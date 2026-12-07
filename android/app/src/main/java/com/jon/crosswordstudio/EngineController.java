@@ -1,0 +1,247 @@
+package com.jon.crosswordstudio;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.Looper;
+import android.os.SystemClock;
+import com.caoccao.javet.interop.V8Host;
+import com.caoccao.javet.interop.V8Runtime;
+import com.caoccao.javet.exceptions.JavetTerminatedException;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.InputStream;
+import java.util.concurrent.atomic.AtomicLong;
+
+/** Owns one embedded V8 runtime on a background thread. No network or WebView. */
+public final class EngineController {
+    public interface Listener { void update(long revision, JSONObject result); }
+    public interface CandidateListener { void result(long revision, JSONObject result); }
+    public interface ThemeListener { void update(long revision, JSONObject result); }
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final HandlerThread thread = new HandlerThread("Crossword fill");
+    private final Handler worker;
+    private final Listener listener;
+    private final Context context;
+    private final AtomicLong versions = new AtomicLong();
+    private volatile Request latest;
+    private volatile ThemeRequest latestTheme;
+    private volatile V8Runtime runtime;
+    private volatile boolean evaluatingStep;
+    private volatile long evaluatingRevision;
+    private boolean ready, closed;
+    private long runningRevision, beganAt, firstFillAt;
+    private int serial;
+    private JSONObject lastResult;
+    private final Runnable begin = () -> startLatest();
+    private final Runnable step = () -> searchStep();
+    private final Runnable themeBegin = () -> startThemeLatest();
+    private final Runnable themeStep = () -> searchThemeStep();
+
+    private static final class ThemeRequest {
+        final long revision; final JSONObject spec; final ThemeListener listener;
+        ThemeRequest(long revision, JSONObject spec, ThemeListener listener) { this.revision = revision; this.spec = spec; this.listener = listener; }
+    }
+
+    private static final class Request {
+        final long revision;
+        final Puzzle puzzle;
+        final long limitMs;
+        final boolean reroll;
+        Request(long revision, Puzzle puzzle, long limitMs, boolean reroll) { this.revision = revision; this.puzzle = puzzle; this.limitMs = limitMs; this.reroll = reroll; }
+    }
+
+    public EngineController(Context context, Listener listener) {
+        this.context = context.getApplicationContext(); this.listener = listener;
+        thread.start(); worker = new Handler(thread.getLooper());
+        worker.post(() -> initialize());
+    }
+
+    private void initialize() {
+        try {
+            runtime = V8Host.getV8Instance().createV8Runtime();
+            try (InputStream input = context.getAssets().open("crossword-engine.js")) {
+                runtime.getExecutor(ProjectStore.read(input, 2000000)).executeVoid();
+            }
+            String words;
+            try (InputStream input = context.getAssets().open("wordlist.txt")) { words = ProjectStore.read(input, 15000000); }
+            Request initial = latest;
+            JSONObject load = new JSONObject().put("op", "loadDictionary").put("text", words);
+            try (InputStream input = context.getAssets().open("familiar-tokens.txt")) { load.put("familiarTokens", ProjectStore.read(input, 15000000)); }
+            try (InputStream input = context.getAssets().open("familiar-exceptions.txt")) { load.put("familiarExceptions", ProjectStore.read(input, 1000000)); }
+            if (initial != null) load.put("minScore", initial.puzzle.minScore).put("banned", new JSONArray(initial.puzzle.banned)).put("familiarOnly", initial.puzzle.familiarOnly);
+            JSONObject loaded = call(load);
+            if (!loaded.optBoolean("ok", false)) throw new IllegalStateException(loaded.optString("error", "The dictionary could not be loaded."));
+            ready = true;
+            if (latestTheme != null) startThemeLatest(); else startLatest();
+        } catch (Throwable error) { fail(versions.get(), "The offline filler could not start.", error); }
+    }
+
+    public long submit(Puzzle puzzle) { return submit(puzzle, 30000); }
+
+    public long submit(Puzzle puzzle, long limitMs) {
+        return submit(puzzle, limitMs, false);
+    }
+
+    public long submit(Puzzle puzzle, long limitMs, boolean reroll) {
+        long revision = versions.incrementAndGet();
+        latestTheme = null; worker.removeCallbacks(themeBegin); worker.removeCallbacks(themeStep);
+        latest = new Request(revision, puzzle.copy(), limitMs, reroll);
+        interruptStaleStep(revision);
+        worker.removeCallbacks(begin); worker.removeCallbacks(step);
+        worker.postDelayed(begin, 90);
+        return revision;
+    }
+
+    public void pause() {
+        long revision = versions.incrementAndGet(); latest = null; latestTheme = null;
+        interruptStaleStep(revision);
+        worker.removeCallbacks(begin); worker.removeCallbacks(step);
+        worker.removeCallbacks(themeBegin); worker.removeCallbacks(themeStep);
+    }
+
+    public long submitTheme(JSONObject spec, ThemeListener listener) {
+        long revision = versions.incrementAndGet(); latest = null;
+        latestTheme = new ThemeRequest(revision, spec, listener); interruptStaleStep(revision);
+        worker.removeCallbacks(begin); worker.removeCallbacks(step); worker.removeCallbacks(themeBegin); worker.removeCallbacks(themeStep);
+        worker.post(themeBegin); return revision;
+    }
+    private void startThemeLatest() {
+        ThemeRequest request = latestTheme;
+        if (!ready || closed || request == null || request.revision != versions.get()) return;
+        try {
+            runningRevision = request.revision;
+            JSONObject command = new JSONObject(request.spec.toString()).put("op", "themeStart").put("revision", request.revision);
+            JSONObject result = call(command); emitTheme(request, result);
+            if (result.optBoolean("searching")) worker.post(themeStep);
+        } catch (Throwable error) {
+            if (error instanceof JavetTerminatedException) { restartAfterCancellation(); return; }
+            themeError(request, error);
+        }
+    }
+    private void searchThemeStep() {
+        ThemeRequest request = latestTheme;
+        if (closed || request == null || request.revision != versions.get()) return;
+        try {
+            JSONObject result; evaluatingRevision = request.revision; evaluatingStep = true;
+            try { result = call(new JSONObject().put("op", "themeStep").put("revision", request.revision).put("budgetMs", 18)); }
+            finally { evaluatingStep = false; }
+            if (request.revision != versions.get()) return;
+            emitTheme(request, result);
+            if (result.optBoolean("searching")) worker.postDelayed(themeStep, 2);
+        } catch (Throwable error) {
+            evaluatingStep = false;
+            if (error instanceof JavetTerminatedException) { restartAfterCancellation(); return; }
+            themeError(request, error);
+        }
+    }
+    private void emitTheme(ThemeRequest request, JSONObject result) {
+        main.post(() -> { if (!closed && latestTheme == request && request.revision == versions.get()) request.listener.update(request.revision, result); });
+    }
+    private void themeError(ThemeRequest request, Throwable error) {
+        try { emitTheme(request, new JSONObject().put("state", "error").put("searching", false).put("error", error.getMessage() == null ? "Theme search failed." : error.getMessage())); }
+        catch (Exception ignored) { }
+    }
+
+    private void interruptStaleStep(long revision) {
+        V8Runtime current = runtime;
+        if (current != null && evaluatingStep && evaluatingRevision < revision) {
+            try { current.terminateExecution(); } catch (Throwable ignored) { }
+        }
+    }
+
+    private void startLatest() {
+        if (!ready || closed) return;
+        Request request = latest;
+        if (request == null || request.revision != versions.get()) return;
+        if (runningRevision == request.revision) return;
+        worker.removeCallbacks(step);
+        runningRevision = request.revision; beganAt = SystemClock.elapsedRealtime(); firstFillAt = 0; serial = -1;
+        try {
+            Puzzle p = request.puzzle;
+            JSONObject command = new JSONObject().put("op", "start").put("revision", request.revision)
+                .put("width", p.size).put("height", p.size).put("cells", new JSONArray(p.cells()))
+                .put("minScore", p.minScore).put("banned", new JSONArray(p.banned))
+                .put("familiarOnly", p.familiarOnly)
+                .put("seed", (int) (System.nanoTime() & 0x7fffffff));
+            if (p.warmSolution != null) command.put("warmSolution", new JSONArray(p.warmSolution));
+            command.put("reroll", request.reroll);
+            lastResult = call(command);
+            emit(request.revision, lastResult);
+            if (lastResult.optBoolean("searching", false)) worker.post(step);
+        } catch (Throwable error) {
+            if (error instanceof JavetTerminatedException) { restartAfterCancellation(); return; }
+            fail(request.revision, "The fill search stopped unexpectedly. Your entries are saved.", error);
+        }
+    }
+
+    private void searchStep() {
+        Request request = latest;
+        if (closed || request == null || request.revision != runningRevision || request.revision != versions.get()) { startLatest(); return; }
+        try {
+            JSONObject result;
+            evaluatingRevision = request.revision; evaluatingStep = true;
+            try { result = call(new JSONObject().put("op", "step").put("revision", request.revision).put("budgetMs", 18)); }
+            finally { evaluatingStep = false; }
+            if (request.revision != versions.get()) { startLatest(); return; }
+            lastResult = result;
+            long now = SystemClock.elapsedRealtime();
+            if (!result.isNull("solution") && result.optJSONArray("solution") != null && firstFillAt == 0) firstFillAt = now;
+            int nextSerial = result.optInt("resultSerial", 0);
+            boolean searching = result.optBoolean("searching", false);
+            boolean budgetUsed = now - beganAt >= request.limitMs || firstFillAt > 0 && now - firstFillAt >= 10000;
+            if (budgetUsed && searching) { result.put("paused", true); result.put("searching", false); }
+            if (nextSerial != serial || !searching || budgetUsed || result.optInt("steps") % 16 == 0) {
+                serial = nextSerial; emit(request.revision, result);
+            }
+            if (searching && !budgetUsed) worker.postDelayed(step, 2);
+        } catch (Throwable error) {
+            evaluatingStep = false;
+            if (error instanceof JavetTerminatedException) { restartAfterCancellation(); return; }
+            if (request.revision != versions.get()) { startLatest(); return; }
+            fail(request.revision, "The fill search stopped unexpectedly. Your entries are saved.", error);
+        }
+    }
+
+    private void restartAfterCancellation() {
+        // A cancellation can arrive just after an old step ends. It must never
+        // turn the newest edit into a permanent error.
+        runningRevision = 0;
+        worker.removeCallbacks(step); worker.removeCallbacks(begin);
+        worker.removeCallbacks(themeStep); worker.removeCallbacks(themeBegin);
+        if (!closed && latestTheme != null) worker.post(themeBegin);
+        else if (!closed && latest != null) worker.post(begin);
+    }
+
+    public void candidates(long revision, int cell, boolean across, CandidateListener callback) {
+        worker.post(() -> {
+            if (!ready || closed || revision != runningRevision || revision != versions.get()) return;
+            try {
+                JSONObject result = call(new JSONObject().put("op", "candidates").put("revision", revision).put("cell", cell)
+                    .put("direction", across ? 0 : 1).put("limit", 100));
+                main.post(() -> { if (!closed && revision == versions.get()) callback.result(revision, result); });
+            } catch (Throwable error) { fail(revision, "Word suggestions could not be loaded.", error); }
+        });
+    }
+
+    private JSONObject call(JSONObject command) throws Exception {
+        String script = "CrosswordEngine.command(" + JSONObject.quote(command.toString()) + ")";
+        String answer = runtime.getExecutor(script).executeString();
+        return new JSONObject(answer);
+    }
+
+    private void emit(long revision, JSONObject data) {
+        main.post(() -> { if (!closed && revision == versions.get()) listener.update(revision, data); });
+    }
+
+    private void fail(long revision, String message, Throwable error) {
+        android.util.Log.e("CrosswordStudio", message, error);
+        try { emit(revision, new JSONObject().put("state", "error").put("message", message).put("detail", error.getClass().getSimpleName())); }
+        catch (Exception ignored) { }
+    }
+
+    public void close() {
+        pause(); closed = true;
+        worker.post(() -> { try { if (runtime != null) runtime.close(); } catch (Exception ignored) {} finally { thread.quitSafely(); } });
+    }
+}

@@ -1,0 +1,191 @@
+{
+  "kind": "host-node-v8-not-android",
+  "timestamp": "2026-12-07T21:55:45.718Z",
+  "fixture": "original-21-4",
+  "dictionary": {
+    "ok": true,
+    "state": "ready",
+    "entries": 183720,
+    "eligibleEntries": 120274,
+    "rejectedLines": 0,
+    "maxLength": 21
+  },
+  "bannedCount": 111,
+  "secondCompletionMs": null,
+  "secondCompletionSource": "engine/benchmarks/original-21-4.json",
+  "edits": [
+    {
+      "old": "TINSELS",
+      "word": "REDRESS",
+      "cells": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "direction": 0,
+      "totalMs": 344,
+      "maxSliceMs": 172,
+      "phases": [
+        "repair-1",
+        "repair-2",
+        "optimizing"
+      ],
+      "state": "filled",
+      "validation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      }
+    },
+    {
+      "old": "RIPIT",
+      "word": "RADAR",
+      "cells": [
+        0,
+        21,
+        42,
+        63,
+        84
+      ],
+      "direction": 1,
+      "totalMs": 327,
+      "maxSliceMs": 26,
+      "phases": [
+        "repair-1",
+        "repair-2",
+        "repair-3",
+        "optimizing"
+      ],
+      "state": "filled",
+      "validation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      }
+    },
+    {
+      "old": "ERENOW",
+      "word": "ELIDES",
+      "cells": [
+        1,
+        22,
+        43,
+        64,
+        85,
+        106
+      ],
+      "direction": 1,
+      "totalMs": 1127,
+      "maxSliceMs": 54,
+      "phases": [
+        "repair-1",
+        "repair-2",
+        "repair-3",
+        "global",
+        "optimizing"
+      ],
+      "state": "filled",
+      "validation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      }
+    },
+    {
+      "old": "DASANI",
+      "word": "DOSAGE",
+      "cells": [
+        2,
+        23,
+        44,
+        65,
+        86,
+        107
+      ],
+      "direction": 1,
+      "totalMs": 271,
+      "maxSliceMs": 17,
+      "phases": [
+        "repair-1",
+        "repair-2",
+        "repair-3",
+        "global",
+        "optimizing"
+      ],
+      "state": "filled",
+      "validation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      }
+    },
+    {
+      "old": "REC",
+      "word": "REP",
+      "cells": [
+        3,
+        24,
+        45
+      ],
+      "direction": 1,
+      "totalMs": 16,
+      "maxSliceMs": 8,
+      "phases": [
+        "repair-1",
+        "repair-2",
+        "repair-3",
+        "optimizing"
+      ],
+      "state": "filled",
+      "validation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      }
+    },
+    {
+      "old": "ERES",
+      "word": "ERES",
+      "cells": [
+        4,
+        25,
+        46,
+        67
+      ],
+      "direction": 1,
+      "totalMs": 1,
+      "maxSliceMs": 0,
+      "phases": [
+        "optimizing"
+      ],
+      "state": "filled",
+      "validation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      }
+    }
+  ]
+}

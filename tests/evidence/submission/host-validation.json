@@ -1,0 +1,25 @@
+{
+  "checked": "2026-12-07",
+  "hostAssertions": 62,
+  "independentImportAssertions": 10,
+  "independentParser": "puzpy 0.6.0",
+  "unicodeFiles": 4,
+  "legacyFiles": 2,
+  "passed": true,
+  "sourceHashes": {
+    "SubmissionData.java": "dc0ef49096c05326b0db92ecc1a31509481428955beeb6b006a5357204225a70",
+    "PuzFormat.java": "53a96b44c8aae5b5c3dd2321c33bbdbe7fab655afd105e83d674fe94acdc6303",
+    "SubmissionProfiles.java": "2fdde0c6148557ad0e6ae0e696611c1c19ab8a343d911d04136978997f48a01a"
+  },
+  "exports": {
+    "puzpy-15-roundtrip.puz": "67db5e400ec9c4cf0d8bb18f14ee04b0aefd305cfb24d102f4aa340c1e729571",
+    "puzpy-21-roundtrip.puz": "a8425822a863342cf30b2573673bb7c438738e0e1f67a345d1c1c8dfadd81954",
+    "puzpy-legacy.puz": "8a1c2c316fad6ac3fe8b49e61409186a162d205420f0546f86c6032d1fc46a8b",
+    "test-15-legacy.puz": "4a4f6a5fae097468924c9e933b00803db977d1a31dbabee33670c091bba5d907",
+    "test-15-plain.puz": "82323f0e2d394004595adb79572895a5e35664e9901a19dbde728caae55faf76",
+    "test-15-rebus.puz": "67db5e400ec9c4cf0d8bb18f14ee04b0aefd305cfb24d102f4aa340c1e729571",
+    "test-21-legacy.puz": "78fd92b37b5f2bebca5dbc6c2663e0fd5de1b4f1001bdcb39fa0d25368f80008",
+    "test-21-plain.puz": "3af37de9a8642619f4d75693f20fdda266b19710ac3749cf2cb08706d9bd2562",
+    "test-21-rebus.puz": "a8425822a863342cf30b2573673bb7c438738e0e1f67a345d1c1c8dfadd81954"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "apkSha256": "ad54f0b49e7ac46c3eb0d345d1ad37d138f5f36f57017d138a5c72176f0e969f",
+  "apkBytes": 53999544,
+  "packagedInputsVerified": {
+    "assets/crossword-engine.js": {
+      "source": "engine/dist/crossword-engine.js",
+      "sha256": "c2248235f831209ee2416e14274b2b19b284573d3dd57e24b8b5f6b9aac0fbfd"
+    },
+    "assets/wordlist.txt": {
+      "source": "data/wordlist.txt",
+      "sha256": "c313b1f0fdd746c0e4a628f9cc51cf0a293ff961e601380cab9e8a607cf79f22"
+    },
+    "assets/familiar-tokens.txt": {
+      "source": "data/familiar-tokens.txt",
+      "sha256": "4fcbc504004c6ff3e5f95e3cb6c1aa5520d28d2019426b1e0d2468fdf5555a9f"
+    },
+    "assets/familiar-exceptions.txt": {
+      "source": "data/familiar-exceptions.txt",
+      "sha256": "875295a5747ad29b7e04c710f5eaf254c55b3f53c5913cd10b67ee77be87deef"
+    },
+    "assets/default-exclusions.txt": {
+      "source": "data/default-exclusions.txt",
+      "sha256": "050b47535b14e5dc78b324c0e23e6ad72bd7f7e84dfc9d2b70556d0372708485"
+    },
+    "assets/templates.json": {
+      "source": "fixtures/templates.json",
+      "sha256": "719ca61f18dabb67db9e25e57917181efcd616680ec665ec8b32b346ba2f4838"
+    }
+  },
+  "nativeLibraries": [
+    "lib/arm64-v8a/libjavet-v8-android.v.6.0.4.so",
+    "lib/x86_64/libjavet-v8-android.v.6.0.4.so"
+  ],
+  "licenseAssets": [
+    "assets/licenses/AGPL-3.0.txt",
+    "assets/licenses/FAMILIARITY_NOTICE.md",
+    "assets/licenses/crosshare-NOTICE.md",
+    "assets/licenses/wordfreq-CODE-LICENSE.txt",
+    "assets/licenses/wordfreq-UPSTREAM-CREDITS.md",
+    "assets/licenses/wordlist-NOTICE.md",
+    "assets/licenses/runtime/JAVET-LICENSE.txt",
+    "assets/licenses/runtime/V8-LICENSE.txt"
+  ],
+  "manifestSource": "android/app/src/main/AndroidManifest.xml",
+  "networkPermissionRequested": false,
+  "archiveMatchesSources": true
+}

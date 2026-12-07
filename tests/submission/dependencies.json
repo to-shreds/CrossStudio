@@ -1,0 +1,9 @@
+{
+  "puzpy": {
+    "version": "0.6.0",
+    "url": "https://files.pythonhosted.org/packages/51/d9/6c51e63b2c56cfe91ef73c67426201b94b0b2e287aa4681c8067064b4f95/puzpy-0.6.0-py3-none-any.whl",
+    "sha256": "ca374a3f0302867646f9546c0472680966b5a3ae6c796b1ba30e63ca0460cb75",
+    "scope": "Independent host validation only; not packaged in the Android app",
+    "project": "https://github.com/alexdej/puzpy"
+  }
+}

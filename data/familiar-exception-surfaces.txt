@@ -1,0 +1,112 @@
+# Original editorial exceptions for the conservative frequency gate. CC0-1.0.
+# These are selected independently of whether a crossword witness uses them.
+# Admission still requires an original score of50 or a separately authored
+# dictionary supplement. Personal bans always override these preferences.
+# Current or broadly recognized music, performers, and authors.
+ADELE
+ARETHA
+BEYONCE
+BAD BUNNY
+BOB DYLAN
+BOB MARLEY
+CARDI B
+DOLLY PARTON
+DUA LIPA
+ED SHEERAN
+EMINEM
+ENO
+ENYA
+ICE SPICE
+JANELLE MONAE
+J COLE
+JENNIFER LOPEZ
+LIZZO
+MITSKI
+OLIVIA RODRIGO
+POST MALONE
+RIHANNA
+ROSALIA
+SHAKIRA
+SZA
+TAYLOR SWIFT
+THE WEEKND
+MAYA ANGELOU
+TONI MORRISON
+JOY HARJO
+AMANDA GORMAN
+IJEOMA OLUO
+OLUO
+# Widely known sport and entertainment references.
+PELE
+OSAKA
+IGA SWIATEK
+COCO GAUFF
+SIMONE BILES
+LEBRON
+SHAQ
+NIA LONG
+ISSa RAE
+SIMU LIU
+PEDRO PASCAL
+ANA DE ARMAS
+MINARI
+ANORA
+MOANA
+ENCANTO
+STUDIO GHIBLI
+HAYAO MIYAZAKI
+MR PIBB
+HBO GO
+NCIS LA
+MII
+NSYNC
+# Everyday modern terms, foods, and tools that a2021 corpus may undercount.
+MEMOJI
+EMOJI
+TIKTOK
+CHATGPT
+WORDLE
+ROBLOX
+IPHONE
+IPAD
+IMAC
+SAAG
+UDON
+PANEER
+TAHINI
+PHO
+GNOCCHI
+AIOLI
+BOBA
+DALGONA
+YUZU
+# Common initialisms and proper names, explicitly reviewed.
+NPR
+HBO
+ESPN
+NCIS
+SVU
+FBI
+CIA
+DNA
+RNA
+USB
+PDF
+WIFI
+GPS
+URL
+CPU
+CFO
+CEO
+EMT
+PPE
+CDC
+NASA
+ESA
+UNESCO
+KIGALI
+NAIROBI
+LAGOS
+TAIPEI
+MARIE CURIE
+ALAN TURING

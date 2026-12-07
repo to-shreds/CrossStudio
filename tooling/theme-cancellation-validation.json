@@ -1,0 +1,74 @@
+{
+  "passed": true,
+  "kind": "host-javet-native-not-android",
+  "familiarOnly": true,
+  "banned": 123,
+  "cases": [
+    {
+      "size": 15,
+      "themeRevision": 100,
+      "newRevision": 101,
+      "themeStepInterrupted": true,
+      "completedThemeStepsBeforeCancellation": 0,
+      "clockCallsAtCheckpoint": 6,
+      "sameContextReused": true,
+      "manualPreserved": true,
+      "rebusPreserved": true,
+      "rebusToken": "OCKET",
+      "staleThemeRejected": true,
+      "staleFillRejected": true,
+      "validation": {
+        "ok": true,
+        "revision": 101,
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      }
+    },
+    {
+      "size": 21,
+      "themeRevision": 102,
+      "newRevision": 103,
+      "themeStepInterrupted": true,
+      "completedThemeStepsBeforeCancellation": 0,
+      "clockCallsAtCheckpoint": 6,
+      "sameContextReused": true,
+      "manualPreserved": true,
+      "rebusPreserved": true,
+      "rebusToken": "RATE",
+      "staleThemeRejected": true,
+      "staleFillRejected": true,
+      "validation": {
+        "ok": true,
+        "revision": 103,
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      }
+    }
+  ],
+  "engineSha256": "d2836f436177a331d4e074ecf004d3e6210a6c6c9e9853b4507fddb815887866",
+  "recovery15Ms": 40,
+  "recovery21Ms": 11,
+  "run_utc": "2026-12-07T23:28:43.910751+00:00",
+  "stderr_empty": true,
+  "method": "A one-shot Date.now wrapper returns the real timestamp unchanged and signals Java after six clock calls inside an executing themeStep. Another Java thread calls native terminateExecution. The same context then starts ordinary fill with fixed letters, an existing rebus, and a reviewed warm witness.",
+  "timing_scope": "Observed host interruption-to-verified-recovery durations for this run. Not Android device performance or a latency guarantee.",
+  "files": {
+    "engine/dist/crossword-engine.js": "d2836f436177a331d4e074ecf004d3e6210a6c6c9e9853b4507fddb815887866",
+    "data/wordlist.txt": "c313b1f0fdd746c0e4a628f9cc51cf0a293ff961e601380cab9e8a607cf79f22",
+    "data/default-exclusions.txt": "050b47535b14e5dc78b324c0e23e6ad72bd7f7e84dfc9d2b70556d0372708485",
+    "data/familiar-tokens.txt": "4fcbc504004c6ff3e5f95e3cb6c1aa5520d28d2019426b1e0d2468fdf5555a9f",
+    "data/familiar-exceptions.txt": "875295a5747ad29b7e04c710f5eaf254c55b3f53c5913cd10b67ee77be87deef",
+    "fixtures/patterns/original-21-4.json": "a2ae5b889f45f577345eca15c924aaa1eb324fcbadcabbbf85dacd429973fa27",
+    "fixtures/phase2/rebus-15.json": "fc27883e884c55bff5243195229881d0120304ab2cbab57d6f7c63978d985ab3",
+    "fixtures/phase2/rebus-21.json": "2c320ed346f60526c01f0aa28ad9855125a3a03fa6fcd0d6a09364617e144693",
+    "tooling/V8ThemeCancellationTest.java": "a77be329380dd5de2c8bf5738289fc7e9e22669769d92a5e696c0d3a11c08478"
+  }
+}

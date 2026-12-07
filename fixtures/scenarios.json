@@ -1,0 +1,34 @@
+[
+  {
+    "id": "15-themes-only",
+    "file": "scenarios/15-themes-only.json"
+  },
+  {
+    "id": "15-partly-manual",
+    "file": "scenarios/15-partly-manual.json"
+  },
+  {
+    "id": "15-near-complete",
+    "file": "scenarios/15-near-complete.json"
+  },
+  {
+    "id": "15-contradiction",
+    "file": "scenarios/15-contradiction.json"
+  },
+  {
+    "id": "21-themes-only",
+    "file": "scenarios/21-themes-only.json"
+  },
+  {
+    "id": "21-partly-manual",
+    "file": "scenarios/21-partly-manual.json"
+  },
+  {
+    "id": "21-near-complete",
+    "file": "scenarios/21-near-complete.json"
+  },
+  {
+    "id": "21-contradiction",
+    "file": "scenarios/21-contradiction.json"
+  }
+]

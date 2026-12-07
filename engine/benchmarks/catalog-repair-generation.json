@@ -1,0 +1,314 @@
+{
+  "kind": "fixture-generation-not-cold-search-timing",
+  "timestamp": "2026-12-07T23:10:36.747Z",
+  "hashes": {
+    "engine/dist/crossword-engine.js": "c2982a4b14cb87aa08832e7fa292dea8084d0c50b3e99341f4e7a8dba1e382dc",
+    "data/wordlist.txt": "c313b1f0fdd746c0e4a628f9cc51cf0a293ff961e601380cab9e8a607cf79f22",
+    "data/default-exclusions.txt": "050b47535b14e5dc78b324c0e23e6ad72bd7f7e84dfc9d2b70556d0372708485",
+    "data/familiar-tokens.txt": "4fcbc504004c6ff3e5f95e3cb6c1aa5520d28d2019426b1e0d2468fdf5555a9f",
+    "data/familiar-exceptions.txt": "875295a5747ad29b7e04c710f5eaf254c55b3f53c5913cd10b67ee77be87deef"
+  },
+  "generated": 0,
+  "attempts": [
+    {
+      "opened": [
+        66,
+        374
+      ],
+      "radius": 1,
+      "wordCount": 140,
+      "elapsedMs": 136,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        66,
+        374
+      ],
+      "radius": 2,
+      "wordCount": 140,
+      "elapsedMs": 2012,
+      "state": "searching"
+    },
+    {
+      "opened": [
+        72,
+        368
+      ],
+      "radius": 1,
+      "wordCount": 140,
+      "elapsedMs": 15,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        72,
+        368
+      ],
+      "radius": 2,
+      "wordCount": 140,
+      "elapsedMs": 29,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        80,
+        360
+      ],
+      "radius": 1,
+      "wordCount": 140,
+      "elapsedMs": 4,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        80,
+        360
+      ],
+      "radius": 2,
+      "wordCount": 140,
+      "elapsedMs": 2014,
+      "state": "searching"
+    },
+    {
+      "opened": [
+        88,
+        352
+      ],
+      "radius": 1,
+      "wordCount": 140,
+      "elapsedMs": 6,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        88,
+        352
+      ],
+      "radius": 2,
+      "wordCount": 140,
+      "elapsedMs": 2003,
+      "state": "searching"
+    },
+    {
+      "opened": [
+        95,
+        345
+      ],
+      "radius": 1,
+      "wordCount": 140,
+      "elapsedMs": 5,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        95,
+        345
+      ],
+      "radius": 2,
+      "wordCount": 140,
+      "elapsedMs": 49,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        110,
+        330
+      ],
+      "radius": 1,
+      "wordCount": 140,
+      "elapsedMs": 35,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        110,
+        330
+      ],
+      "radius": 2,
+      "wordCount": 140,
+      "elapsedMs": 2012,
+      "state": "searching"
+    },
+    {
+      "opened": [
+        115,
+        325
+      ],
+      "radius": 1,
+      "wordCount": 140,
+      "elapsedMs": 4,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        115,
+        325
+      ],
+      "radius": 2,
+      "wordCount": 140,
+      "elapsedMs": 7,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        140,
+        300
+      ],
+      "radius": 1,
+      "wordCount": 140,
+      "elapsedMs": 4,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        140,
+        300
+      ],
+      "radius": 2,
+      "wordCount": 140,
+      "elapsedMs": 2010,
+      "state": "searching"
+    },
+    {
+      "opened": [
+        160,
+        280
+      ],
+      "radius": 1,
+      "wordCount": 140,
+      "elapsedMs": 6,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        160,
+        280
+      ],
+      "radius": 2,
+      "wordCount": 140,
+      "elapsedMs": 2012,
+      "state": "searching"
+    },
+    {
+      "opened": [
+        171,
+        269
+      ],
+      "radius": 1,
+      "wordCount": 140,
+      "elapsedMs": 11,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        171,
+        269
+      ],
+      "radius": 2,
+      "wordCount": 140,
+      "elapsedMs": 27,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        176,
+        264
+      ],
+      "radius": 1,
+      "wordCount": 140,
+      "elapsedMs": 8,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        176,
+        264
+      ],
+      "radius": 2,
+      "wordCount": 140,
+      "elapsedMs": 69,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        180,
+        260
+      ],
+      "radius": 1,
+      "wordCount": 140,
+      "elapsedMs": 4,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        180,
+        260
+      ],
+      "radius": 2,
+      "wordCount": 140,
+      "elapsedMs": 2005,
+      "state": "searching"
+    },
+    {
+      "opened": [
+        193,
+        247
+      ],
+      "radius": 1,
+      "wordCount": 140,
+      "elapsedMs": 5,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        193,
+        247
+      ],
+      "radius": 2,
+      "wordCount": 140,
+      "elapsedMs": 60,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        200,
+        240
+      ],
+      "radius": 1,
+      "wordCount": 140,
+      "elapsedMs": 3,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        200,
+        240
+      ],
+      "radius": 2,
+      "wordCount": 140,
+      "elapsedMs": 79,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        215,
+        225
+      ],
+      "radius": 1,
+      "wordCount": 140,
+      "elapsedMs": 9,
+      "state": "impossible"
+    },
+    {
+      "opened": [
+        215,
+        225
+      ],
+      "radius": 2,
+      "wordCount": 140,
+      "elapsedMs": 7,
+      "state": "impossible"
+    }
+  ]
+}

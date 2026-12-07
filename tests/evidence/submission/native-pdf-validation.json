@@ -1,0 +1,83 @@
+{
+  "checked": "2026-12-07",
+  "runtime": "android.graphics.pdf.PdfDocument",
+  "androidSdk": 30,
+  "smokeApkSha256": "1be562e8493600946f90efaee719ca6216061d91e70d2e0236167b9f56699ac7",
+  "files": [
+    {
+      "file": "test-15-editor.pdf",
+      "pages": 6,
+      "bytes": 383566,
+      "sha256": "5c6e6a1471eb3e35e955e990ab9bc1a3d579ebb554113354defb60ee5790c332",
+      "textWithinMargins": true
+    },
+    {
+      "file": "test-15-rebus.pdf",
+      "pages": 7,
+      "bytes": 385689,
+      "sha256": "0fbbe7d9ad3aa7226d5a4ebf4e411b4ccd5e75d80dd286f21e6ab5eeb2a9e946",
+      "textWithinMargins": true
+    },
+    {
+      "file": "test-15-solver.pdf",
+      "pages": 5,
+      "bytes": 378218,
+      "sha256": "96ae0e89de22913946e2ab1d25e5f27c160c4295cf33b3fa2bb2ca3ede25ed42",
+      "textWithinMargins": true
+    },
+    {
+      "file": "test-15-solution.pdf",
+      "pages": 1,
+      "bytes": 374687,
+      "sha256": "85191c489082a4f83ff2ad63b85f7294fafe3ee0f85bb285536530ae6793a7a3",
+      "textWithinMargins": true
+    },
+    {
+      "file": "test-21-editor.pdf",
+      "pages": 12,
+      "bytes": 396713,
+      "sha256": "d238fe60b0274311378e417abd9f1410089ff05baed745738a87cc6edb114425",
+      "textWithinMargins": true
+    },
+    {
+      "file": "test-21-rebus.pdf",
+      "pages": 13,
+      "bytes": 398665,
+      "sha256": "8cfa2c2cda484a37a017a5e3114486408b1278017f0bb298e9834523e2240513",
+      "textWithinMargins": true
+    },
+    {
+      "file": "test-21-solver.pdf",
+      "pages": 9,
+      "bytes": 386267,
+      "sha256": "27c0e052f533cd4380efa881228c6f1c4c539c908f54ccbcadb97e123a051836",
+      "textWithinMargins": true
+    },
+    {
+      "file": "test-21-solution.pdf",
+      "pages": 1,
+      "bytes": 376446,
+      "sha256": "e99e81685088057d972f8ac9e6808fe0a6ecf8d06aa1710f3fead5a369b8ee2d",
+      "textWithinMargins": true
+    }
+  ],
+  "checks": [
+    "US Letter page dimensions",
+    "reported page counts",
+    "contact information retained",
+    "every original editor clue retained across wrapping and page breaks",
+    "long clue continuation markers retained",
+    "rebus legends and bracketed full answers retained",
+    "all text spans within page margins"
+  ],
+  "sources": {
+    "SubmissionData.java": "dc0ef49096c05326b0db92ecc1a31509481428955beeb6b006a5357204225a70",
+    "SubmissionPdf.java": "e2b0b83c0ad1414fe1b846e30fa04a0cec9218a40a16ee53b51737ab82e0cf66",
+    "SubmissionProfiles.java": "2fdde0c6148557ad0e6ae0e696611c1c19ab8a343d911d04136978997f48a01a"
+  },
+  "visualReview": {
+    "completed": true,
+    "scope": "All eight cover types plus detailed ordinary clue/answer and multi-page clue continuation renders",
+    "findings": "Clear grid numbers, circles, rebus legends and aligned text; no clipping or overlap observed."
+  }
+}

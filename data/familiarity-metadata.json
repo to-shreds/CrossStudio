@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "source": "wordfreq",
+  "sourceVersion": "3.1.1",
+  "author": "Robyn Speer",
+  "sourceUrl": "https://github.com/rspeer/wordfreq",
+  "dataLicense": "CC-BY-SA-4.0",
+  "sourceCodeLicense": "Apache-2.0",
+  "language": "en",
+  "wordlist": "large",
+  "englishDataSha256": "dffae8066b78dce0a6667cf5f58e567054f902674667090a7ac8a8a44628b05c",
+  "wheelSha256": "4b1c6ecffc6198be3396d5cf871c4423ca71c907c231348d352dd54d62b97473",
+  "wholeMinimumZipf": 3.0,
+  "componentMinimumZipf": 3.8,
+  "tokens": 28030,
+  "components": 9373,
+  "editorialExceptions": 237,
+  "exceptionsLicense": "CC0-1.0",
+  "tokensSha256": "4fcbc504004c6ff3e5f95e3cb6c1aa5520d28d2019426b1e0d2468fdf5555a9f",
+  "exceptionsSha256": "875295a5747ad29b7e04c710f5eaf254c55b3f53c5913cd10b67ee77be87deef",
+  "crosswordDictionaryReadByBuilder": false,
+  "runtimeRule": "scripts/data/familiarity.js",
+  "limitations": [
+    "Frequency is an estimate of exposure, not a guarantee of familiarity.",
+    "Token segmentation does not prove that a proposed phrase is idiomatic.",
+    "The original crossword dictionary and user bans still control eligibility.",
+    "The source frequency data largely reflects language through 2021; reviewed exceptions help only a small part of the recency gap.",
+    "A conservative gate can reject good names and specialist terms. Wider source-list profiles remain explicit choices."
+  ]
+}

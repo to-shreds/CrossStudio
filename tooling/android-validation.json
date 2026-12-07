@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-07",
+  "apk": {
+    "path": "dist/Crossword-Studio-0.1.0.apk",
+    "sha256": "ad54f0b49e7ac46c3eb0d345d1ad37d138f5f36f57017d138a5c72176f0e969f",
+    "bytes": 53999544,
+    "version": "0.1.0",
+    "minSdk": 29,
+    "abis": [
+      "arm64-v8a",
+      "x86_64"
+    ],
+    "signingCertificateSha256": "00f0f8a7bf6de5ba574c63bfa6d728ded0c9e4dcb0fab5cb3a2869f79222ac90",
+    "signatureVerified": true,
+    "zipAlignment16KiBVerified": true
+  },
+  "environment": {
+    "androidApi": 30,
+    "androidVersion": "11",
+    "abi": "x86_64",
+    "screenPixels": [
+      720,
+      1280
+    ],
+    "densityDpi": 320,
+    "cpuAcceleration": "Software TCG; no KVM",
+    "graphics": "SwiftShader"
+  },
+  "finalBuildChecks": {
+    "freshDisposableTestProfile": true,
+    "install": {
+      "id": "install_ad54_final",
+      "returncode": 0,
+      "stdout": "Success\n",
+      "stderr": ""
+    },
+    "installedApkFingerprint": {
+      "id": "final_installed_apk_hash",
+      "returncode": 0,
+      "stdout": "ad54f0b49e7ac46c3eb0d345d1ad37d138f5f36f57017d138a5c72176f0e969f  /data/app/~~IQUpNHd7XOTW85QH3nmDAQ==/com.jon.crosswordstudio-v90sFkBTrUATYwpgEwXggQ==/base.apk\n",
+      "stderr": ""
+    },
+    "launch": {
+      "id": "launch_exact_final",
+      "returncode": 0,
+      "stdout": "package:/data/app/~~IQUpNHd7XOTW85QH3nmDAQ==/com.jon.crosswordstudio-v90sFkBTrUATYwpgEwXggQ==/base.apk\n30\nx86_64\nStarting: Intent { cmp=com.jon.crosswordstudio/.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.jon.crosswordstudio/.MainActivity\nTotalTime: 7859\nWaitTime: 7997\nComplete\n",
+      "stderr": ""
+    },
+    "engineAndVocabularyMatchHostRuntimeGate": true,
+    "hostRuntimeGate": "tooling/runtime-validation.json",
+    "complete15x15Displayed": true,
+    "complete21x21Displayed": true,
+    "nativeKeysShowAndHideObserved": true,
+    "gridFitsWithKeyboardHidden": true,
+    "systemBarOverlapObserved": false,
+    "visibleApplicationErrorObserved": false,
+    "screenshots": [
+      {
+        "path": "tests/evidence/android-final-15.png",
+        "sha256": "031ff9350a01860c8e205006e7102fdb341bd595901f44e19c5af8660975ed14",
+        "observed": "15x15 verified complete Familiar fill; keyboard hidden and full grid visible."
+      },
+      {
+        "path": "tests/evidence/android-final-keys.png",
+        "sha256": "364093869f1a44d6a1009cb949efc143dc4533a5bbf405907ad6e94e685a515b",
+        "observed": "Keys toggle reveals the native keyboard and changes its label to Hide keys."
+      },
+      {
+        "path": "tests/evidence/android-final-21.png",
+        "sha256": "35859b9e7abafff55d084f27eeb6b63c8ff7dae1760e46cc942ba81eb293c28a",
+        "observed": "21x21 verified complete Familiar fill; keyboard hidden and alternatives still being checked."
+      }
+    ]
+  },
+  "earlierBuildChecks": {
+    "interimApkSha256": "1648ecf94add41892ebba67b98e62c45e63ed7d846591e7d387e294fba87cd0b",
+    "observed": [
+      "Native 15x15 and 21x21 complete fills",
+      "Typed M became a fixed letter and advanced selection",
+      "Undo restored the suggestion; Redo restored the fixed letter",
+      "Switching puzzles saved Daily 15 with one fixed letter, verified through the saved-puzzle listing"
+    ],
+    "evidence": [
+      "tests/evidence/android-manual-letter.png",
+      "tests/evidence/android-undo.png",
+      "tests/evidence/android-native-21-interim.png",
+      "tests/evidence/android-saved-puzzles.png"
+    ],
+    "preExportFixApkSha256": "60f23b9164c4b18ae3090b9607ae51ef519d84d21a4d5d750d5b10062a641bf5",
+    "preExportFixInstalled": true,
+    "preExportFixLaunchedOrUsedForScreenshots": false,
+    "note": "The final screenshot and launch checks above used the exact final export-fixed APK, not either earlier APK."
+  },
+  "limits": [
+    "Physical ARM64 hardware and Android 17 have not been exercised here.",
+    "Software-emulator timings are not phone-performance measurements.",
+    "The earlier edit/Undo/Redo/autosave sequence was not repeated on the final APK; its exact tested build is identified above."
+  ],
+  "initialEnvironmentFailures": {
+    "description": "The initial software-emulated Android boot hit two system_server watchdog restarts before native app testing. Once the environment settled, installation and final app checks succeeded.",
+    "evidenceDirectory": "tooling/evidence/android-infrastructure"
+  },
+  "emulatorStoppedCleanly": true
+}

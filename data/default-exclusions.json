@@ -1,0 +1,751 @@
+{
+  "name": "Initial general-audience exclusions",
+  "version": 1,
+  "authorship": "Crossword Studio editorial starter preferences, 2026-12-07; CC0-1.0",
+  "description": "An editable starting preference list. These words are valid in many contexts. Exclusion here is not a judgment of the people, languages, or subjects associated with an entry.",
+  "behavior": "Apply to automatic suggestions and full-grid fill. Preserve original published scores. Let the constructor remove any exclusion or enter a deliberate custom answer.",
+  "caution": "This modest list cannot guarantee that every remaining word is familiar. It is not a comprehensive obscurity classifier or a substitute for editorial review.",
+  "banned": [
+    "ADIT",
+    "ADITS",
+    "AER",
+    "AGORAE",
+    "AGUE",
+    "AGUES",
+    "ALAE",
+    "ALAR",
+    "ALEE",
+    "AMEER",
+    "AMEERS",
+    "ANIL",
+    "ANILS",
+    "ANKUS",
+    "ANKUSES",
+    "ANOA",
+    "ARECA",
+    "ARECAS",
+    "ARIL",
+    "ARILS",
+    "AROAR",
+    "ARTEL",
+    "ATNO",
+    "ATNOS",
+    "ATWT",
+    "AUREOLE",
+    "AUREOLES",
+    "DHAMPIR",
+    "EEN",
+    "EENS",
+    "EER",
+    "EFT",
+    "EFTS",
+    "EMEER",
+    "ENATE",
+    "ENE",
+    "ENOL",
+    "ENOLS",
+    "ERE",
+    "ERN",
+    "ERNE",
+    "ERNES",
+    "ERNS",
+    "ERST",
+    "ESE",
+    "ESNE",
+    "ESNES",
+    "ESPIED",
+    "ESPIES",
+    "ESTD",
+    "ETALIA",
+    "ETERNE",
+    "ETSEQ",
+    "ETUI",
+    "ETUIS",
+    "HAE",
+    "HIC",
+    "HOMIEST",
+    "ILE",
+    "ILEA",
+    "ILES",
+    "ILEUM",
+    "ILEX",
+    "IRED",
+    "IRES",
+    "LOTHAIR",
+    "NEER",
+    "NNE",
+    "NNW",
+    "OAST",
+    "OASTS",
+    "ODA",
+    "ODAS",
+    "ODEA",
+    "ODIC",
+    "ODIST",
+    "ODISTS",
+    "OER",
+    "OLEATE",
+    "OLEATES",
+    "OLEIC",
+    "OLEO",
+    "OLIO",
+    "OMN",
+    "OMOO",
+    "ORLE",
+    "ORT",
+    "ORTS",
+    "OSA",
+    "OSAS",
+    "OSIER",
+    "OSIERS",
+    "OSOS",
+    "OSSE",
+    "RDS",
+    "RETE",
+    "RETSINA",
+    "RETSINAS",
+    "RNASE",
+    "RTE",
+    "RTES",
+    "RUH",
+    "SAE",
+    "SNEE",
+    "SNEES",
+    "SSE",
+    "SSW",
+    "STS",
+    "STYLET",
+    "STYLETS",
+    "TAE",
+    "TALI",
+    "TANTARA",
+    "TANTARAS",
+    "TINSELS",
+    "UDO",
+    "ULU",
+    "UVEA",
+    "UVEAL",
+    "UVEAS",
+    "WNW",
+    "WSW",
+    "XIS"
+  ],
+  "entries": [
+    {
+      "word": "ADIT",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ADITS",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "AER",
+      "reason": "Short foreign or partial forms selected for this initial profile",
+      "sourceScore": 50
+    },
+    {
+      "word": "AGORAE",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "AGUE",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "AGUES",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ALAE",
+      "reason": "Specialized scientific forms selected for this initial general-audience profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "ALAR",
+      "reason": "Specialized scientific forms selected for this initial general-audience profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "ALEE",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 50
+    },
+    {
+      "word": "AMEER",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "AMEERS",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ANIL",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 50
+    },
+    {
+      "word": "ANILS",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ANKUS",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ANKUSES",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 50
+    },
+    {
+      "word": "ANOA",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ARECA",
+      "reason": "Rare technical or literary forms identified in the first Sunday fill review",
+      "sourceScore": 40
+    },
+    {
+      "word": "ARECAS",
+      "reason": "Rare technical or literary forms identified in the first Sunday fill review",
+      "sourceScore": 50
+    },
+    {
+      "word": "ARIL",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ARILS",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "AROAR",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 50
+    },
+    {
+      "word": "ARTEL",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ATNO",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 40
+    },
+    {
+      "word": "ATNOS",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 40
+    },
+    {
+      "word": "ATWT",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 40
+    },
+    {
+      "word": "AUREOLE",
+      "reason": "Rare technical or literary forms identified in the first Sunday fill review",
+      "sourceScore": 50
+    },
+    {
+      "word": "AUREOLES",
+      "reason": "Rare technical or literary forms identified in the first Sunday fill review",
+      "sourceScore": 50
+    },
+    {
+      "word": "DHAMPIR",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 50
+    },
+    {
+      "word": "EEN",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "EENS",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "EER",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 50
+    },
+    {
+      "word": "EFT",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "EFTS",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "EMEER",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ENATE",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ENE",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 50
+    },
+    {
+      "word": "ENOL",
+      "reason": "Specialized scientific forms selected for this initial general-audience profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "ENOLS",
+      "reason": "Specialized scientific forms selected for this initial general-audience profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "ERE",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 50
+    },
+    {
+      "word": "ERN",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 50
+    },
+    {
+      "word": "ERNE",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ERNES",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ERNS",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ERST",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ESE",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 50
+    },
+    {
+      "word": "ESNE",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ESNES",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ESPIED",
+      "reason": "Rare technical or literary forms identified in the first Sunday fill review",
+      "sourceScore": 50
+    },
+    {
+      "word": "ESPIES",
+      "reason": "Rare technical or literary forms identified in the first Sunday fill review",
+      "sourceScore": 50
+    },
+    {
+      "word": "ESTD",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 50
+    },
+    {
+      "word": "ETALIA",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 50
+    },
+    {
+      "word": "ETERNE",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ETSEQ",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 50
+    },
+    {
+      "word": "ETUI",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ETUIS",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "HAE",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "HIC",
+      "reason": "Short foreign or partial forms selected for this initial profile",
+      "sourceScore": 50
+    },
+    {
+      "word": "HOMIEST",
+      "reason": "Awkward inflections selected for the initial starter preference profile",
+      "sourceScore": 50
+    },
+    {
+      "word": "ILE",
+      "reason": "Short foreign or partial forms selected for this initial profile",
+      "sourceScore": 50
+    },
+    {
+      "word": "ILEA",
+      "reason": "Specialized scientific forms selected for this initial general-audience profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "ILES",
+      "reason": "Short foreign or partial forms selected for this initial profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "ILEUM",
+      "reason": "Specialized scientific forms selected for this initial general-audience profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "ILEX",
+      "reason": "Specialized scientific forms selected for this initial general-audience profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "IRED",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "IRES",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 50
+    },
+    {
+      "word": "LOTHAIR",
+      "reason": "Specific obscure historical entry identified during review of generated fill",
+      "sourceScore": 50
+    },
+    {
+      "word": "NEER",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "NNE",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 50
+    },
+    {
+      "word": "NNW",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 40
+    },
+    {
+      "word": "OAST",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "OASTS",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 50
+    },
+    {
+      "word": "ODA",
+      "reason": "Short foreign or partial forms selected for this initial profile",
+      "sourceScore": 50
+    },
+    {
+      "word": "ODAS",
+      "reason": "Short foreign or partial forms selected for this initial profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "ODEA",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ODIC",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ODIST",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 50
+    },
+    {
+      "word": "ODISTS",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 50
+    },
+    {
+      "word": "OER",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 50
+    },
+    {
+      "word": "OLEATE",
+      "reason": "Specialized scientific forms selected for this initial general-audience profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "OLEATES",
+      "reason": "Specialized scientific forms selected for this initial general-audience profile",
+      "sourceScore": 50
+    },
+    {
+      "word": "OLEIC",
+      "reason": "Specialized scientific forms selected for this initial general-audience profile",
+      "sourceScore": 50
+    },
+    {
+      "word": "OLEO",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "OLIO",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "OMN",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 40
+    },
+    {
+      "word": "OMOO",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ORLE",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ORT",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ORTS",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "OSA",
+      "reason": "Short foreign or partial forms selected for this initial profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "OSAS",
+      "reason": "Short foreign or partial forms selected for this initial profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "OSIER",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "OSIERS",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "OSOS",
+      "reason": "Short foreign or partial forms selected for this initial profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "OSSE",
+      "reason": "Short foreign or partial forms selected for this initial profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "RDS",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 50
+    },
+    {
+      "word": "RETE",
+      "reason": "Specialized scientific forms selected for this initial general-audience profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "RETSINA",
+      "reason": "Rare technical or literary forms identified in the first Sunday fill review",
+      "sourceScore": 50
+    },
+    {
+      "word": "RETSINAS",
+      "reason": "Rare technical or literary forms identified in the first Sunday fill review",
+      "sourceScore": 50
+    },
+    {
+      "word": "RNASE",
+      "reason": "Specialized scientific forms selected for this initial general-audience profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "RTE",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 50
+    },
+    {
+      "word": "RTES",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 50
+    },
+    {
+      "word": "RUH",
+      "reason": "Short foreign or partial forms selected for this initial profile",
+      "sourceScore": 50
+    },
+    {
+      "word": "SAE",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "SNEE",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "SNEES",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "SSE",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 50
+    },
+    {
+      "word": "SSW",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 50
+    },
+    {
+      "word": "STS",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 50
+    },
+    {
+      "word": "STYLET",
+      "reason": "Rare technical or literary forms identified in the first Sunday fill review",
+      "sourceScore": 40
+    },
+    {
+      "word": "STYLETS",
+      "reason": "Rare technical or literary forms identified in the first Sunday fill review",
+      "sourceScore": 50
+    },
+    {
+      "word": "TAE",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 50
+    },
+    {
+      "word": "TALI",
+      "reason": "Specialized scientific forms selected for this initial general-audience profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "TANTARA",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 50
+    },
+    {
+      "word": "TANTARAS",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "TINSELS",
+      "reason": "Awkward inflections selected for the initial starter preference profile",
+      "sourceScore": 50
+    },
+    {
+      "word": "UDO",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "ULU",
+      "reason": "Archaic, poetic, or specialized fill often encountered chiefly in crosswords",
+      "sourceScore": 40
+    },
+    {
+      "word": "UVEA",
+      "reason": "Specialized scientific forms selected for this initial general-audience profile",
+      "sourceScore": 50
+    },
+    {
+      "word": "UVEAL",
+      "reason": "Specialized scientific forms selected for this initial general-audience profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "UVEAS",
+      "reason": "Specialized scientific forms selected for this initial general-audience profile",
+      "sourceScore": 40
+    },
+    {
+      "word": "WNW",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 40
+    },
+    {
+      "word": "WSW",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 40
+    },
+    {
+      "word": "XIS",
+      "reason": "Compass abbreviations and abbreviated plural or reference fill",
+      "sourceScore": 50
+    }
+  ],
+  "excludedAtClean50": 47
+}

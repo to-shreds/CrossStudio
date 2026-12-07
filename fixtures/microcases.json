@@ -1,0 +1,54 @@
+{
+  "purpose": "Controlled solver correctness fixtures only. These are not user templates or the application dictionary.",
+  "dictionary": "CAT;50\nORE;50\nDEN;50\nCOD;50\nARE;50\nTEN;50\nPAT;50\nPOD;50\nRAT;40\nROD;40\n",
+  "cases": [
+    {
+      "id": "known-clean-completion",
+      "width": 3,
+      "height": 3,
+      "cells": ["C", "A", "T", " ", " ", " ", " ", " ", " "],
+      "witness": ["C", "A", "T", "O", "R", "E", "D", "E", "N"],
+      "expect": "The witness is a complete valid grid with six distinct eligible words."
+    },
+    {
+      "id": "manual-edit-requires-refill",
+      "width": 3,
+      "height": 3,
+      "cells": ["P", "A", "T", " ", " ", " ", " ", " ", " "],
+      "staleWitness": ["C", "A", "T", "O", "R", "E", "D", "E", "N"],
+      "witness": ["P", "A", "T", "O", "R", "E", "D", "E", "N"],
+      "expect": "Reject the old C witness; find a real completion using PAT and POD."
+    },
+    {
+      "id": "direct-dictionary-contradiction",
+      "width": 3,
+      "height": 3,
+      "cells": ["Z", " ", " ", " ", " ", " ", " ", " ", " "],
+      "expect": "No eligible word in this microscopic dictionary starts with Z. A direct contradiction is provable."
+    },
+    {
+      "id": "profile-is-a-hard-constraint",
+      "width": 3,
+      "height": 3,
+      "cells": ["R", " ", " ", " ", " ", " ", " ", " ", " "],
+      "witnessAt40": ["R", "A", "T", "O", "R", "E", "D", "E", "N"],
+      "expect": "No R-starting auto entry at threshold50. At threshold40, RAT/ROD provide a witness. No silent relaxation."
+    },
+    {
+      "id": "explicit-ban-overrides-score",
+      "width": 3,
+      "height": 3,
+      "cells": ["C", " ", " ", " ", " ", " ", " ", " ", " "],
+      "banned": ["COD"],
+      "expect": "The known CAT/ORE/DEN witness is invalid when COD is banned."
+    }
+  ],
+  "rapidEditSequence": [
+    {"revision": 1, "cell": 0, "letter": "C"},
+    {"revision": 2, "cell": 1, "letter": "A"},
+    {"revision": 3, "cell": 2, "letter": "T"},
+    {"revision": 4, "cell": 0, "letter": "P"},
+    {"revision": 5, "cell": 0, "letter": "Z"},
+    {"revision": 6, "cell": 0, "letter": "P"}
+  ]
+}

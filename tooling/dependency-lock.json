@@ -1,0 +1,50 @@
+{
+  "build-tools_r36_linux.zip": {
+    "url": "https://dl.google.com/android/repository/build-tools_r36_linux.zip",
+    "sha1": "b0b6376977657e8ad9b969bacf4093601da2c6fb",
+    "sha256": "5d9ac77fb6ff43d9da518a337b4fcf8f9097113df531d99ccefe80ef7ce8250b",
+    "bytes": 63737259
+  },
+  "platform-36_r02.zip": {
+    "url": "https://dl.google.com/android/repository/platform-36_r02.zip",
+    "sha1": "2c1a80dd4d9f7d0e6dd336ec603d9b5c55a6f576",
+    "sha256": "37607369a28c5b640b3a7998868d45898ebcb777565a0e85f9acf36f29631d2e",
+    "bytes": 65878410
+  },
+  "platform-tools_r37.0.3-linux.zip": {
+    "url": "https://dl.google.com/android/repository/platform-tools_r37.0.3-linux.zip",
+    "sha1": "e1579b288a7ae4e9bc28dedec6a154d78b3c04ed",
+    "sha256": "214548146cadb2ca3508143d8a1d4be4c59de5bb837253e3ede89ed74cf450d1",
+    "bytes": 9571024
+  },
+  "ecj-3.40.0.jar": {
+    "url": "https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.40.0/ecj-3.40.0.jar",
+    "sha1": "5c26f6a20278196f8038a284d885c3796cd7d422",
+    "sha256": "05cc22a24e7982970f63a405fc6c820bc80b806f27f3c5a6236fc475f8f7152b",
+    "bytes": 3312549
+  },
+  "javet-6.0.4.jar": {
+    "url": "https://repo.maven.apache.org/maven2/com/caoccao/javet/javet/6.0.4/javet-6.0.4.jar",
+    "sha1": "551f898ce3b94ba64d8d146d5c57064596f9e792",
+    "sha256": "036a22d023c501e348ddb3eb329136e1e84ed5c0829e4c6e903cbf8a6ca34c76",
+    "bytes": 603546
+  },
+  "javet-v8-android-6.0.4.aar": {
+    "url": "https://repo.maven.apache.org/maven2/com/caoccao/javet/javet-v8-android/6.0.4/javet-v8-android-6.0.4.aar",
+    "sha1": "6ea4734a189a1048c22647e2861acde3030d40c0",
+    "sha256": "be411a44e8aedf530e3aa5fedc1f856c6b7c769c38e29367d857de2e6765e824",
+    "bytes": 104262421
+  },
+  "javet-v8-linux-x86_64-6.0.4.jar": {
+    "url": "https://repo.maven.apache.org/maven2/com/caoccao/javet/javet-v8-linux-x86_64/6.0.4/javet-v8-linux-x86_64-6.0.4.jar",
+    "sha1": "06ced2a39d5cd747c61f37ed7f2befcf9343b3c4",
+    "sha256": "a6dad97c214ce91ce87a145bf3a0aa1f6f30608b0fee63516ecccec532e5e7a3",
+    "bytes": 15663225
+  },
+  "javet-6.0.4-sources.jar": {
+    "url": "https://repo.maven.apache.org/maven2/com/caoccao/javet/javet/6.0.4/javet-6.0.4-sources.jar",
+    "sha1": "6508b08cca8736eca3fab15efa4983ab66cc781f",
+    "sha256": "65c3810d1321581c2710d8310208d39696bb9d76c8ac45512fb67f497ab5648d",
+    "bytes": 517831
+  }
+}

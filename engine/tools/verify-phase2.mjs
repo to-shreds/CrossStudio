@@ -1,0 +1,71 @@
+// Independent physical-cell extraction and source-policy checking.
+// This deliberately does not call the engine's validator or slot builder.
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+const root=new URL('../../',import.meta.url).pathname;
+const read=file=>fs.readFileSync(root+file,'utf8');
+const json=file=>JSON.parse(read(file));
+const gate=vm.createContext({tokens:read('data/familiar-tokens.txt'),exceptions:read('data/familiar-exceptions.txt')});
+vm.runInContext(read('scripts/data/familiarity.js')+'\nglobalThis.accepts=createFamiliarityGate(tokens,exceptions);',gate);
+const banned=new Set(read('data/default-exclusions.txt').split(/\r?\n/).filter(w=>/^[A-Z]+$/.test(w)));
+const eligible=new Set(read('data/wordlist.txt').split(/\r?\n/).map(line=>line.split(';')).filter(([w,s])=>/^[A-Z]{3,21}$/.test(w)&&Number(s)>=50&&!banned.has(w)&&gate.accepts(w)).map(([w])=>w));
+function entries(cells,n){
+ const result=[];let number=0;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const i=y*n+x;if(cells[i]==='.')continue;
+  const across=x===0||cells[i-1]==='.',down=y===0||cells[i-n]==='.';if(across||down)number++;
+  for(const direction of [0,1])if(direction===0?across:down){
+   const positions=[];for(let yy=y,xx=x;yy<n&&xx<n&&cells[yy*n+xx]!=='.';yy+=direction,xx+=1-direction)positions.push(yy*n+xx);
+   assert.ok(positions.length>=3,'Short answer');result.push({number,direction,cells:positions,word:positions.map(j=>cells[j]).join('')});
+  }
+ }
+ return result;
+}
+function verify(label,n,manual,solution){
+ assert.equal(solution.length,n*n,label);assert.equal(manual.length,n*n,label);
+ for(let i=0;i<n*n;i++){
+  if(manual[i]==='.')assert.equal(solution[i],'.',label+' block '+i);
+  else{
+   assert.match(solution[i],/^[A-Z]{1,12}$/,label+' token '+i);
+   assert.equal(solution[i].length,manual[i]===' '?1:manual[i].length,label+' token width '+i);
+   if(manual[i]!==' ')assert.equal(solution[i],manual[i],label+' fixed token '+i);
+  }
+ }
+ const answers=entries(solution,n);assert.equal(new Set(answers.map(e=>e.word)).size,answers.length,label+' duplicate answer');
+ for(const e of answers)assert.ok(eligible.has(e.word),label+' ineligible answer '+e.word);
+ return {label,size:n,entryCount:answers.length,allEligible:true,distinct:true,preservedManual:true,tokenWidthsValid:true};
+}
+const checks=[],catalog=json('fixtures/layout-catalog.json').templates;
+for(const t of catalog)if(t.fillVerified){
+ const manual=t.rows.flatMap(row=>row.split('').map(c=>c==='#'?'.':' '));
+ const solution=t.referenceSolutionRows.flatMap(row=>row.split('').map(c=>c==='#'?'.':c));
+ checks.push(verify('catalog:'+t.id,t.size,manual,solution));
+}
+for(const n of [15,21]){
+ const f=json('fixtures/phase2/rebus-'+n+'.json');
+ checks.push(verify('fixture:'+f.id,n,f.cells,f.solution));
+}
+const report=json('engine/benchmarks/phase2.json');
+for(const [file,hash] of Object.entries(report.hashes))assert.equal(createHash('sha256').update(read(file)).digest('hex'),hash,'Benchmark hash no longer matches '+file);
+for(const c of report.cases){
+ if(c.kind==='rebus'&&c.solution){
+  const f=json('fixtures/phase2/rebus-'+c.size+'.json');
+  checks.push(verify('benchmark:rebus:'+c.size+':'+c.mode,c.size,c.mode==='nearComplete'?f.nearCompleteCells:f.cells,c.solution));
+ }else if(c.kind==='theme')for(const [i,p] of c.results.entries()){
+  checks.push(verify('benchmark:theme:'+c.size+':'+i,c.size,p.manualCells,p.solution));
+  assert.deepEqual(p.placements.map(t=>t.answer).sort(),c.requested.slice().sort());
+  const used=new Set();
+  for(const placement of p.placements){
+   const entry=entries(p.solution,c.size).find(e=>e.direction===placement.direction&&e.number===placement.number);
+   assert.ok(entry);assert.deepEqual(entry.cells,placement.cells);assert.equal(entry.word,placement.answer);
+   const key=placement.direction+':'+placement.number;assert.ok(!used.has(key));used.add(key);
+   if(placement.revealer)assert.equal(Math.floor(placement.cells[0]/c.size),(c.size-1)/2);
+  }
+ }
+}
+const output={kind:'independent-source-and-token-verification',timestamp:new Date().toISOString(),hashes:report.hashes,
+ eligibleEntries:eligible.size,checkedSolutions:checks.length,checks,unresolvedBenchmarks:report.cases.filter(c=>c.kind==='rebus'&&!c.solution).map(c=>({size:c.size,mode:c.mode,state:c.state,elapsedMs:c.elapsedMs}))};
+fs.writeFileSync(root+'engine/benchmarks/phase2-independent.json',JSON.stringify(output,null,2)+'\n');
+console.log(JSON.stringify({checkedSolutions:checks.length,eligibleEntries:eligible.size,unresolvedBenchmarks:output.unresolvedBenchmarks}));

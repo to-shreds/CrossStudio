@@ -1,0 +1,9 @@
+.build-tools/
+.signing/
+build/
+dist/
+artifacts/
+__pycache__/
+*.pyc
+android/app/src/main/assets/
+.data-tools/

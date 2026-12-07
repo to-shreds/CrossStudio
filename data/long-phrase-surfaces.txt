@@ -1,0 +1,253 @@
+# Original starter supplement by Crossword Studio, 2026-12-07. CC0-1.0.
+# Common phrases selected for possible 16-21-letter entries. Source ratings are
+# not inferred or imported. build_long_phrases.py admits only lengths16-21.
+A little bird told me
+A blessing in disguise
+A change of scenery
+A change of heart
+A diamond in the rough
+A dream come true
+A drop in the bucket
+A fish out of water
+A force to be reckoned with
+A fraction of a second
+A matter of life and death
+A method to the madness
+A needle in a haystack
+A picture is worth a thousand words
+A question of timing
+A race against time
+A recipe for disaster
+A shoulder to cry on
+A sight for sore eyes
+A stone's throw away
+A taste of your own medicine
+A thousand times yes
+Actions speak louder than words
+Add insult to injury
+Against all odds
+Ahead of the curve
+All bets are off
+All good things must come to an end
+All in the same boat
+All over the place
+All roads lead to Rome
+All the world's a stage
+An embarrassment of riches
+An offer you can't refuse
+Another day at the office
+Any way you slice it
+Around the clock
+As a matter of fact
+As far as the eye can see
+As luck would have it
+At the drop of a hat
+At the end of the day
+Back to square one
+Barking up the wrong tree
+Beating around the bush
+Beauty and the Beast
+Behind closed doors
+Below the surface
+Best of both worlds
+Better late than never
+Better safe than sorry
+Between you and me
+Birds of a feather
+Bite the hand that feeds you
+Bite off more than you can chew
+Blood is thicker than water
+Break the ice
+Bring home the bacon
+Burning the candle at both ends
+By the skin of your teeth
+Call it a day
+Call a spade a spade
+Can't have it both ways
+Can't take it with you
+Caught in the middle
+Caught red handed
+Change of perspective
+Close but no cigar
+Come rain or shine
+Cost an arm and a leg
+Cross that bridge when we come to it
+Cry over spilled milk
+Cut a long story short
+Cut to the chase
+Devil's in the details
+Don't count your chickens
+Don't hold your breath
+Don't look a gift horse in the mouth
+Don't put all your eggs in one basket
+Down the rabbit hole
+Draw a line in the sand
+Dressed to the nines
+Easier said than done
+Elephant in the room
+Every cloud has a silver lining
+Every dog has its day
+Face the music
+Familiarity breeds contempt
+Far from the madding crowd
+Fifteen minutes of fame
+First come first served
+Fish out of water
+Fly by the seat of your pants
+Food for thought
+For better or worse
+For crying out loud
+For the time being
+Fortune favors the bold
+From start to finish
+Get a taste of your own medicine
+Get down to business
+Get the ball rolling
+Give the benefit of the doubt
+Go back to the drawing board
+Go the extra mile
+Good things come to those who wait
+Grasping at straws
+Great minds think alike
+Happy ever after
+Happily ever after
+Hard to swallow
+Have the last laugh
+Head over heels
+Hear it through the grapevine
+Hit the nail on the head
+Home away from home
+Honesty is the best policy
+How the other half lives
+I couldn't agree more
+I wouldn't bet on it
+I'll cross that bridge
+In a league of their own
+In the blink of an eye
+In the heat of the moment
+In the nick of time
+It goes without saying
+It takes one to know one
+It takes two to tango
+It's a small world
+It's anybody's guess
+It's not rocket science
+Jump on the bandwagon
+Just what the doctor ordered
+Keep an eye on the ball
+Keep your eyes peeled
+Keep your fingers crossed
+Kill two birds with one stone
+Know the ropes
+Last but not least
+Leave no stone unturned
+Let bygones be bygones
+Let sleeping dogs lie
+Let the cat out of the bag
+Life is a bowl of cherries
+Light at the end of the tunnel
+Like a kid in a candy store
+Like father like son
+Long time no see
+Look before you leap
+Lost in translation
+Make a long story short
+Make ends meet
+Make hay while the sun shines
+Make no mistake about it
+Make yourself at home
+Method to the madness
+Misery loves company
+Money doesn't grow on trees
+More than meets the eye
+My lips are sealed
+Necessity is the mother of invention
+Never a dull moment
+Never judge a book by its cover
+New kid on the block
+No news is good news
+No pain no gain
+Not a moment too soon
+Not in a million years
+Nothing to write home about
+Off the beaten path
+On a different wavelength
+On cloud nine
+On the same wavelength
+Once in a blue moon
+One in a million
+Out of sight out of mind
+Out of the frying pan
+Out of this world
+Over the moon
+Paint the town red
+Pass with flying colors
+Patience is a virtue
+People who live in glass houses
+Piece of cake
+Play devil's advocate
+Practice makes perfect
+Put a sock in it
+Put the cart before the horse
+Put your best foot forward
+Read between the lines
+Right off the bat
+Rise to the occasion
+Rome wasn't built in a day
+Rules are made to be broken
+Saved by the bell
+See eye to eye
+See the writing on the wall
+Separate the wheat from the chaff
+Sit on the fence
+Six of one half a dozen of the other
+Slow and steady wins the race
+So far so good
+Speak of the devil
+Spill the beans
+Spread yourself too thin
+Steal someone's thunder
+Still waters run deep
+Straight from the horse's mouth
+Strike while the iron is hot
+Take a rain check
+Take it with a grain of salt
+Take the bull by the horns
+The ball is in your court
+The best of both worlds
+The devil is in the details
+The elephant in the room
+The icing on the cake
+The more the merrier
+The other side of the coin
+The pot calling the kettle black
+The proof is in the pudding
+The sky's the limit
+The straw that broke the camel's back
+The tip of the iceberg
+There's no place like home
+There's no time like the present
+Think outside the box
+Through thick and thin
+Time flies when you're having fun
+Time is of the essence
+To each their own
+Too good to be true
+Turn a blind eye
+Two heads are better than one
+Under the weather
+Until the cows come home
+Variety is the spice of life
+Waste not want not
+Water under the bridge
+We'll see about that
+What goes around comes around
+Whatever floats your boat
+When it rains it pours
+Where there's a will there's a way
+Without a doubt
+You can say that again
+You can't win them all
+You get what you pay for
+You only live once
+Your guess is as good as mine

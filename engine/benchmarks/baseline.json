@@ -1,0 +1,9 @@
+{
+  "engine": "crosshare-source-baseline",
+  "case": "original-15-1",
+  "state": "searching",
+  "firstMs": null,
+  "totalMs": 30021,
+  "maxStepMs": 92,
+  "validation": null
+}

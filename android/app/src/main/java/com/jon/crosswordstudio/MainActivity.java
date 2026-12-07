@@ -1,0 +1,677 @@
+package com.jon.crosswordstudio;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputFilter;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.DateFormat;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+public final class MainActivity extends Activity {
+    private static final int INK = Color.rgb(19,45,50), PAPER = Color.rgb(244,245,241), TEAL = Color.rgb(22,115,107);
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final ArrayDeque<Puzzle> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
+    private Puzzle puzzle;
+    private ProjectStore store;
+    private EngineController engine;
+    private long revision;
+    private GridView grid;
+    private TextView heading, statusTitle, statusDetail, entryLabel;
+    private Button undoButton, redoButton, keepButton, directionButton, keyboardButton;
+    private LinearLayout keyboardPanel;
+    private boolean keyboardVisible = true;
+    private String screen = "grid";
+    private ThemePlannerView themeView;
+    private int themeTargetSize, themeScope;
+    private JSONArray layouts = new JSONArray();
+    private byte[] exportBytes;
+    private JSONArray templates = new JSONArray();
+    private boolean destroyed, background;
+    private String exportData, exportName;
+    private final Runnable saveLater = () -> saveNow(false);
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(INK); getWindow().setNavigationBarColor(PAPER);
+        try {
+            store = new ProjectStore(this);
+            try (InputStream input = getAssets().open("templates.json")) {
+                JSONObject data = new JSONObject(ProjectStore.read(input, 500000)); templates = data.getJSONArray("templates");
+            }
+            try (InputStream input = getAssets().open("layout-catalog.json")) { layouts = new JSONObject(ProjectStore.read(input, 2000000)).getJSONArray("templates"); }
+            puzzle = store.current();
+            if (puzzle == null) puzzle = createPuzzle(15, 0);
+            initializeDefaultBans();
+            applyGlobalBans(puzzle);
+        } catch (Exception error) {
+            puzzle = new Puzzle(15);
+            showErrorLater("The saved puzzle could not be opened. It has not been overwritten. You can open another saved puzzle from the menu.");
+        }
+        buildUi();
+        engine = new EngineController(this, (rev, result) -> receive(rev, result));
+        requestFill(30000);
+    }
+
+    private void buildUi() {
+        screen = "grid"; themeView = null;
+        boolean wide = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(PAPER);
+        root.setFitsSystemWindows(true); setContentView(root);
+        LinearLayout header = row(); header.setPadding(dp(12), dp(3), dp(8), dp(3)); header.setBackgroundColor(INK);
+        LinearLayout brand = new LinearLayout(this); brand.setOrientation(LinearLayout.VERTICAL);
+        TextView name = text("Crossword Studio", 20, Color.WHITE); name.setTypeface(null, Typeface.BOLD);
+        heading = text("", 12, Color.rgb(191,213,208));
+        heading.setSingleLine(true); heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        brand.addView(name); brand.addView(heading); header.addView(brand, new LinearLayout.LayoutParams(0, dp(48), 1));
+        Button menu = button("Menu", () -> showMenu()); menu.setTextColor(Color.WHITE); menu.setBackgroundColor(Color.TRANSPARENT);
+        header.addView(menu, new LinearLayout.LayoutParams(dp(64), dp(48))); root.addView(header);
+
+        LinearLayout toolbar = row(); toolbar.setPadding(dp(6), 0, dp(6), 0);
+        addButton(toolbar, "Puzzles", () -> showProjects(), 1);
+        undoButton = addButton(toolbar, "Undo", () -> restoreHistory(false), 1);
+        redoButton = addButton(toolbar, "Redo", () -> restoreHistory(true), 1);
+        addButton(toolbar, "Zoom", () -> grid.toggleZoom(), 1);
+        keyboardButton = addButton(toolbar, "Keys", () -> toggleKeyboard(), 1);
+        root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(44)));
+
+        LinearLayout status = new LinearLayout(this); status.setOrientation(LinearLayout.VERTICAL); status.setPadding(dp(14), dp(2), dp(14), dp(3));
+        statusTitle = text("Loading offline wordlist…", 14, TEAL); statusTitle.setTypeface(null, Typeface.BOLD);
+        statusDetail = text("Your letters stay fixed. Gray letters are suggestions.", 12, Color.rgb(84,101,105));
+        statusDetail.setMaxLines(2); status.addView(statusTitle); status.addView(statusDetail);
+        root.addView(status, new LinearLayout.LayoutParams(-1, dp(58)));
+
+        LinearLayout workspace = new LinearLayout(this); workspace.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        root.addView(workspace, new LinearLayout.LayoutParams(-1, 0, 1));
+        grid = new GridView(this, (cell, repeat) -> {
+            if (repeat && !puzzle.blocks[cell]) puzzle.across = !puzzle.across;
+            puzzle.selected = cell; refreshSelection();
+        });
+        workspace.addView(grid, wide ? new LinearLayout.LayoutParams(0, -1, 1) : new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout editor = new LinearLayout(this); editor.setOrientation(LinearLayout.VERTICAL);
+        if (wide) {
+            ScrollView editorScroll = new ScrollView(this); editorScroll.setFillViewport(true); editorScroll.addView(editor);
+            workspace.addView(editorScroll, new LinearLayout.LayoutParams(dp(330), -1));
+        } else workspace.addView(editor, new LinearLayout.LayoutParams(-1, -2));
+
+        LinearLayout entryRow = row(); entryRow.setPadding(dp(12), 0, dp(8), 0);
+        entryLabel = text("", 14, INK); entryLabel.setTypeface(null, Typeface.BOLD); entryLabel.setSingleLine(true);
+        entryRow.addView(entryLabel, new LinearLayout.LayoutParams(0, dp(40), 1)); entryLabel.setGravity(Gravity.CENTER_VERTICAL);
+        directionButton = button("Across ⇄", () -> { puzzle.across = !puzzle.across; refreshSelection(); });
+        entryRow.addView(directionButton, new LinearLayout.LayoutParams(dp(96), dp(40))); editor.addView(entryRow);
+
+        LinearLayout actions = row(); actions.setPadding(dp(7), 0, dp(7), dp(3));
+        addButton(actions, "Words", () -> showCandidates(), 1);
+        addButton(actions, "Clues", () -> showClues(), 1);
+        keepButton = addButton(actions, "Keep word", () -> keepWord(), 1);
+        addButton(actions, "New fill", () -> { puzzle.suggestion = null; requestFill(30000, true); }, 1);
+        editor.addView(actions, new LinearLayout.LayoutParams(-1, dp(43)));
+
+        LinearLayout keyboard = new LinearLayout(this); keyboardPanel = keyboard; keyboard.setOrientation(LinearLayout.VERTICAL); keyboard.setPadding(dp(3), dp(3), dp(3), dp(4)); keyboard.setBackgroundColor(Color.rgb(222,228,225));
+        for (String letters : new String[] { "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" }) {
+            LinearLayout keys = row();
+            if (letters.length() < 10) { View gap = new View(this); keys.addView(gap, new LinearLayout.LayoutParams(0, 1, (10 - letters.length()) / 2f)); }
+            for (int i = 0; i < letters.length(); i++) {
+                final char letter = letters.charAt(i); Button key = button(Character.toString(letter), () -> enterLetter(letter));
+                key.setTextSize(17); key.setTypeface(null, Typeface.BOLD); key.setPadding(0,0,0,0); key.setBackground(round(Color.WHITE, 5));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(40), 1); lp.setMargins(dp(1), dp(2), dp(1), dp(2)); keys.addView(key, lp);
+            }
+            if (letters.length() < 10) { View gap = new View(this); keys.addView(gap, new LinearLayout.LayoutParams(0, 1, (10 - letters.length()) / 2f)); }
+            keyboard.addView(keys);
+        }
+        LinearLayout commands = row();
+        addButton(commands, "‹ Entry", () -> { puzzle.nextEntry(-1); refreshSelection(); }, 1);
+        addButton(commands, "■ / □", () -> toggleBlock(), 1).setContentDescription("Toggle black square with symmetry");
+        addButton(commands, "⌫", () -> backspace(), 1).setContentDescription("Delete letter");
+        addButton(commands, "Entry ›", () -> { puzzle.nextEntry(1); refreshSelection(); }, 1);
+        keyboard.addView(commands, new LinearLayout.LayoutParams(-1, dp(42))); editor.addView(keyboard);
+        keyboard.setVisibility(wide || keyboardVisible ? View.VISIBLE : View.GONE);
+        keyboardButton.setContentDescription("Show or hide typing keys to give the grid more room");
+        keyboardButton.setText(keyboard.getVisibility() == View.VISIBLE ? "Hide keys" : "Keys");
+        keyboardButton.setTextSize(12);
+        refreshSelection();
+    }
+
+    private void toggleKeyboard() {
+        keyboardVisible = keyboardPanel.getVisibility() != View.VISIBLE;
+        keyboardPanel.setVisibility(keyboardVisible ? View.VISIBLE : View.GONE);
+        keyboardButton.setText(keyboardVisible ? "Hide keys" : "Keys");
+    }
+
+    private void enterLetter(char letter) {
+        remember();
+        if (puzzle.blocks[puzzle.selected]) puzzle.setBlock(puzzle.selected, false);
+        puzzle.setManualToken(puzzle.selected, Character.toString(letter)); puzzle.moveWithinEntry(1); changed();
+    }
+
+    private void backspace() {
+        if (puzzle.blocks[puzzle.selected]) return;
+        remember();
+        if (puzzle.manual[puzzle.selected] == ' ') puzzle.moveWithinEntry(-1);
+        puzzle.setManualToken(puzzle.selected, " "); changed();
+    }
+
+    private void toggleBlock() { remember(); puzzle.setBlock(puzzle.selected, !puzzle.blocks[puzzle.selected]); changed(); }
+
+    private void keepWord() {
+        Puzzle.Entry entry = puzzle.selectedEntry();
+        if (entry == null || puzzle.suggestion == null) return;
+        remember(); for (int cell : entry.cells) puzzle.setManualToken(cell, puzzle.displayedToken(cell)); changed();
+    }
+
+    private void remember() {
+        undo.addLast(puzzle.copy()); while (undo.size() > 100) undo.removeFirst(); redo.clear();
+    }
+
+    private void restoreHistory(boolean forward) {
+        ArrayDeque<Puzzle> source = forward ? redo : undo, target = forward ? undo : redo;
+        if (source.isEmpty()) return;
+        target.addLast(puzzle.copy()); Puzzle previous = source.removeLast(); previous.preserveAuthoringFrom(puzzle); puzzle = previous; applyGlobalBans(puzzle); changed();
+    }
+
+    private void changed() {
+        puzzle.modified = System.currentTimeMillis();
+        if (!puzzle.stillMatchesSuggestion()) puzzle.suggestion = null;
+        handler.removeCallbacks(saveLater); handler.postDelayed(saveLater, 220);
+        requestFill(30000);
+    }
+
+    private void requestFill(long budget) {
+        requestFill(budget, false);
+    }
+
+    private void requestFill(long budget, boolean reroll) {
+        if (engine == null || destroyed || background || !screen.equals("grid")) return;
+        grid.showTrouble(new HashSet<>());
+        String structural = puzzle.structuralIssue();
+        if (structural != null) {
+            engine.pause(); puzzle.suggestion = null;
+            statusTitle.setText("Adjust the grid"); statusTitle.setTextColor(Color.rgb(145,91,22)); statusDetail.setText(structural);
+            refreshSelection(); return;
+        }
+        statusTitle.setText(puzzle.suggestion == null ? "Searching for a complete fill…" : "Complete fill available · checking alternatives"); statusTitle.setTextColor(TEAL);
+        statusDetail.setText((puzzle.familiarOnly ? "Familiar fill" : puzzle.minScore == 50 ? "Clean list" : "Broader list") + " · Your entries stay fixed · Gray letters can change");
+        revision = engine.submit(puzzle, budget, reroll); refreshSelection();
+    }
+
+    private void receive(long rev, JSONObject result) {
+        if (destroyed || background || !screen.equals("grid") || rev != revision) return;
+        String state = result.optString("state", "error");
+        JSONArray solution = result.optJSONArray("solution");
+        if (solution != null) {
+            try {
+                String[] cells = new String[solution.length()]; for (int i = 0; i < cells.length; i++) cells[i] = solution.getString(i);
+                if (!puzzle.acceptsWitness(cells)) return;
+                puzzle.setWitness(cells);
+                handler.removeCallbacks(saveLater); handler.postDelayed(saveLater, 350);
+            } catch (Exception error) { return; }
+        }
+        Set<Integer> cellsInTrouble = new HashSet<>();
+        JSONArray diagnostics = result.optJSONArray("diagnostics");
+        String diagnostic = "";
+        if (diagnostics != null && diagnostics.length() > 0) {
+            JSONObject first = diagnostics.optJSONObject(0); if (first != null) diagnostic = first.optString("message");
+            for (int k = 0; k < diagnostics.length(); k++) {
+                JSONObject d = diagnostics.optJSONObject(k); JSONArray cells = d == null ? null : d.optJSONArray("cells");
+                if (cells != null) for (int i = 0; i < cells.length(); i++) cellsInTrouble.add(cells.optInt(i, -1));
+            }
+        }
+        grid.showTrouble(cellsInTrouble);
+        boolean paused = result.optBoolean("paused", false), searching = result.optBoolean("searching", false);
+        if (puzzle.suggestion != null && !state.equals("error")) {
+            statusTitle.setText(searching ? "Complete fill found · checking alternatives" : "Complete fill ready"); statusTitle.setTextColor(TEAL);
+            JSONObject validation = result.optJSONObject("validation");
+            int exceptions = validation == null ? 0 : validation.optInt("manualExceptions", 0);
+            statusDetail.setText(exceptions > 0 ? "Suggested fill checked. " + exceptions + " of your fixed answers are outside this wordlist." : "Every suggested word has been checked. Keep any word you like, or edit a square.");
+        } else if (state.equals("impossible")) {
+            statusTitle.setText("No completion with these entries"); statusTitle.setTextColor(Color.rgb(164,65,47));
+            statusDetail.setText(diagnostic.isEmpty() ? "Your fixed letters conflict with the selected wordlist. Try Undo or change an entry." : diagnostic);
+        } else if (state.equals("invalid_grid")) {
+            statusTitle.setText("Review the grid"); statusTitle.setTextColor(Color.rgb(145,91,22)); statusDetail.setText(diagnostic);
+        } else if (paused || state.equals("no_completion_found")) {
+            statusTitle.setText("No complete fill found yet"); statusTitle.setTextColor(Color.rgb(145,91,22));
+            statusDetail.setText("Your entries are safe. Try New fill, Search longer, or Undo. This is not a proof of impossibility.");
+        } else if (state.equals("error")) {
+            statusTitle.setText("Fill search unavailable"); statusTitle.setTextColor(Color.rgb(164,65,47)); statusDetail.setText(result.optString("message", result.optString("error", "Please reopen the app. Your saved entries are preserved.")));
+        } else {
+            statusTitle.setText("Searching for a complete fill…"); statusTitle.setTextColor(TEAL);
+            statusDetail.setText("Testing actual completions using the " + (puzzle.familiarOnly ? "familiar" : puzzle.minScore == 50 ? "clean" : "broader") + " list. You can keep editing.");
+        }
+        refreshSelection();
+    }
+
+    private void refreshSelection() {
+        if (grid == null) return;
+        grid.bind(puzzle);
+        heading.setText(puzzle.title + " · " + puzzle.size + " × " + puzzle.size);
+        Puzzle.Entry e = puzzle.selectedEntry();
+        entryLabel.setText(e == null ? "Black square" : e.label() + " · " + e.cells.length + " squares");
+        directionButton.setText(puzzle.across ? "Across ⇄" : "Down ⇄");
+        keepButton.setEnabled(e != null && puzzle.suggestion != null);
+        undoButton.setEnabled(!undo.isEmpty()); redoButton.setEnabled(!redo.isEmpty());
+        keepButton.setAlpha(keepButton.isEnabled() ? 1f : .38f);
+        undoButton.setAlpha(undoButton.isEnabled() ? 1f : .38f);
+        redoButton.setAlpha(redoButton.isEnabled() ? 1f : .38f);
+    }
+
+    private void showCandidates() {
+        Puzzle.Entry entry = puzzle.selectedEntry(); if (entry == null) { toast("Select a white square first."); return; }
+        final long requested = revision; final int selected = puzzle.selected; final boolean across = puzzle.across;
+        toast("Finding words…");
+        engine.candidates(requested, selected, across, (rev, result) -> {
+            if (rev != revision || selected != puzzle.selected || across != puzzle.across) return;
+            JSONArray choices = result.optJSONArray("candidates");
+            if (choices == null) { toast("The wordlist is still loading. Try again in a moment."); return; }
+            List<String> labels = new ArrayList<>();
+            for (int i = 0; i < choices.length(); i++) {
+                JSONObject item = choices.optJSONObject(i); if (item == null) continue;
+                labels.add(item.optString("word") + (item.optBoolean("verified") ? "   ✓ complete fill checked" : ""));
+            }
+            if (labels.isEmpty()) {
+                new AlertDialog.Builder(this).setTitle(entry.label()).setMessage("No eligible words match " + puzzle.pattern(entry) + ". Clear a crossing letter, change an earlier entry, or adjust your wordlist.").setPositiveButton("OK", null).show(); return;
+            }
+            LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(16), dp(4), dp(16), 0);
+            TextView explanation = text("Only a ✓ means a complete grid has been found using that word. Other words match the letters and will trigger a fresh fill when selected.", 13, INK); body.addView(explanation);
+            android.widget.ListView list = new android.widget.ListView(this);
+            list.setAdapter(new android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, labels));
+            body.addView(list, new LinearLayout.LayoutParams(-1, dp(350)));
+            AlertDialog dialog = new AlertDialog.Builder(this).setTitle(entry.label() + " · " + puzzle.pattern(entry)).setView(body).setNegativeButton("Cancel", null).create();
+            list.setOnItemClickListener((parent, view, position, id) -> {
+                JSONObject item = choices.optJSONObject(position); if (item == null || requested != revision) { dialog.dismiss(); return; }
+                String word = item.optString("word"); JSONArray tokens = item.optJSONArray("cellTokens");
+                if (tokens == null && word.length() != entry.cells.length || tokens != null && tokens.length() != entry.cells.length) return;
+                remember(); for (int i = 0; i < entry.cells.length; i++) puzzle.setManualToken(entry.cells[i], tokens == null ? Character.toString(word.charAt(i)) : tokens.optString(i));
+                dialog.dismiss(); changed();
+            });
+            list.setOnItemLongClickListener((parent, view, position, id) -> {
+                JSONObject item = choices.optJSONObject(position); if (item == null) return true;
+                String word = item.optString("word"); dialog.dismiss(); banWord(word); return true;
+            });
+            dialog.show();
+        });
+    }
+
+    private void showMenu() {
+        final String[] items = { "New 15 × 15 puzzle", "New 21 × 21 puzzle", "Rename / save", "Wordlist settings", "Banned words", "Clear this entry", "Keep entire suggested fill", "Search longer", "Symmetry: " + (puzzle.symmetry ? "on" : "off"), "Export project", "Export IPUZ", "Import project / IPUZ / PUZ", "How to use / credits", "Layout gallery", "Theme workshop / word placement", "Submission suite / PDF / PUZ", "Rebus / circle this square" };
+        new AlertDialog.Builder(this).setTitle("Your construction desk").setItems(items, (dialog, which) -> {
+            switch (which) {
+                case 0: newPuzzleMenu(15); break;
+                case 1: newPuzzleMenu(21); break;
+                case 2: rename(); break;
+                case 3: settings(); break;
+                case 4: bannedWords(); break;
+                case 5:
+                    Puzzle.Entry entry = puzzle.selectedEntry(); if (entry == null) return;
+                    remember(); for (int cell : entry.cells) puzzle.setManualToken(cell, " "); changed(); break;
+                case 6:
+                    if (puzzle.suggestion == null) { toast("Wait for a complete fill first."); return; }
+                    new AlertDialog.Builder(this).setTitle("Keep the entire fill?").setMessage("All suggested letters will become your fixed entries. You can undo this.").setNegativeButton("Cancel", null).setPositiveButton("Keep fill", (d,w) -> {
+                        remember(); for (int i = 0; i < puzzle.manual.length; i++) if (!puzzle.blocks[i]) puzzle.setManualToken(i, puzzle.displayedToken(i)); changed();
+                    }).show(); break;
+                case 7: requestFill(120000); break;
+                case 8: puzzle.symmetry = !puzzle.symmetry; saveNow(false); toast(puzzle.symmetry ? "Blocks now have rotational symmetry." : "Block symmetry is off."); break;
+                case 9: export(false); break;
+                case 10: export(true); break;
+                case 11:
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT); intent.addCategory(Intent.CATEGORY_OPENABLE); intent.setType("*/*"); startActivityForResult(intent, 71); break;
+                case 12: help(); break;
+                case 13: showLayouts(puzzle.size); break;
+                case 14: showThemes(); break;
+                case 15: showSubmission(); break;
+                case 16: rebusDialog(); break;
+            }
+        }).show();
+    }
+
+    private void newPuzzleMenu(int size) { showLayouts(size); }
+
+    private void leaveWorkspace() {
+        if (themeView != null) { themeTargetSize = themeView.targetSize(); themeScope = themeView.scopeSelection(); themeView.pauseSearch(); }
+        if (engine != null) engine.pause();
+        android.view.inputmethod.InputMethodManager input = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        View focus = getCurrentFocus(); if (input != null && focus != null) input.hideSoftInputFromWindow(focus.getWindowToken(), 0);
+        saveNow(false);
+    }
+
+    private void metadataChanged() {
+        puzzle.modified = System.currentTimeMillis();
+        handler.removeCallbacks(saveLater); handler.postDelayed(saveLater, 180);
+    }
+
+    private void showGrid() { leaveWorkspace(); buildUi(); requestFill(30000); }
+
+    private void showClues() {
+        leaveWorkspace(); screen = "clues"; themeView = null;
+        setContentView(new ClueEditorView(this, new ClueEditorView.Host() {
+            public Puzzle getPuzzle() { return puzzle; }
+            public void onClueChanged() { metadataChanged(); }
+            public void onReturnToGrid() { showGrid(); }
+            public void onKeepAnswer(Puzzle.Entry entry) {
+                if (puzzle.displayedWord(entry).contains(" ")) { toast("Finish this answer first."); return; }
+                remember();
+                for (int cell : entry.cells) puzzle.setManualToken(cell, puzzle.displayedToken(cell));
+                metadataChanged();
+            }
+        }));
+    }
+
+    private void showLayouts(int size) {
+        leaveWorkspace(); screen = "layouts"; themeView = null;
+        setContentView(new LayoutPicker(this, layouts, size, new LayoutPicker.Host() {
+            public void back() { showGrid(); }
+            public void chosen(JSONObject template) {
+                try { openNewPuzzle(fromTemplate(template)); }
+                catch (Exception error) { showError(error.getMessage()); }
+            }
+            public void blank(int n) { openNewPuzzle(new Puzzle(n)); }
+        }));
+    }
+
+    private void openNewPuzzle(Puzzle next) {
+        if (!saveNow(false)) return;
+        next.minScore = puzzle.minScore; next.familiarOnly = puzzle.familiarOnly;
+        applyGlobalBans(next); puzzle = next; themeTargetSize = next.size; themeScope = 0; undo.clear(); redo.clear();
+        saveNow(false); buildUi(); changed();
+    }
+
+    private void showThemes() {
+        leaveWorkspace(); screen = "themes";
+        themeView = new ThemePlannerView(this, layouts, new ThemePlannerView.Host() {
+            public Puzzle puzzle() { return MainActivity.this.puzzle; }
+            public void saved() { metadataChanged(); }
+            public void back() { showGrid(); }
+            public void cancel() { if (engine != null) engine.pause(); }
+            public void search(JSONObject request, EngineController.ThemeListener listener) {
+                engine.submitTheme(request, (rev, result) -> { if (!destroyed && !background && screen.equals("themes")) listener.update(rev, result); });
+            }
+            public void apply(JSONObject plan) { applyThemePlan(plan); }
+        });
+        if (themeTargetSize != 0) themeView.restoreOptions(themeTargetSize, themeScope);
+        setContentView(themeView);
+    }
+
+    private void applyThemePlan(JSONObject plan) {
+        try {
+            JSONObject validation = plan.optJSONObject("validation");
+            if (!plan.optBoolean("verified") || validation == null || !validation.optBoolean("valid")) throw new IllegalArgumentException("This plan has no verified complete fill.");
+            int size = plan.getInt("width");
+            if ((size != 15 && size != 21) || plan.getInt("height") != size) throw new IllegalArgumentException("Unsupported plan size.");
+            boolean current = plan.optString("layoutId").equals("current");
+            if (current && size != puzzle.size) throw new IllegalArgumentException("The current grid changed. Search again.");
+            Puzzle next = current ? puzzle.copy() : new Puzzle(size);
+            if (!current) {
+                next.title = puzzle.themeDescription.trim().isEmpty() ? plan.optString("name", "Theme puzzle") : puzzle.themeDescription.split("\n", 2)[0];
+                next.author = puzzle.author; next.email = puzzle.email; next.phone = puzzle.phone; next.address = puzzle.address;
+                next.copyright = puzzle.copyright; next.themeDescription = puzzle.themeDescription;
+                next.publicationProfile = puzzle.publicationProfile; next.aiAssisted = puzzle.aiAssisted;
+                next.minScore = puzzle.minScore; next.familiarOnly = puzzle.familiarOnly;
+                next.revealerPosition = puzzle.revealerPosition; next.themesAcrossOnly = puzzle.themesAcrossOnly; next.themeSymmetry = puzzle.themeSymmetry;
+                for (Puzzle.ThemeWord word : puzzle.themeWords) next.themeWords.add(new Puzzle.ThemeWord(word.answer, word.revealer));
+                next.banned.addAll(puzzle.banned);
+            }
+            JSONArray manual = plan.getJSONArray("manualCells"), solution = plan.getJSONArray("solution");
+            if (manual.length() != size * size || solution.length() != manual.length()) throw new IllegalArgumentException("Incomplete plan data.");
+            String[] witness = new String[manual.length()];
+            for (int i = 0; i < manual.length(); i++) {
+                String token = manual.getString(i); witness[i] = solution.getString(i);
+                if (!token.equals(".") && !token.equals(" ") && !token.matches("[A-Z]{1,12}")) throw new IllegalArgumentException("Invalid square in theme plan.");
+                if (current && (puzzle.blocks[i] != token.equals(".") || !puzzle.fixedToken(i).equals(" ") && !puzzle.fixedToken(i).equals(token))) throw new IllegalArgumentException("Your fixed entries changed. Search again before using this plan.");
+                next.blocks[i] = token.equals("."); if (!next.blocks[i]) next.setManualToken(i, token);
+            }
+            if (!next.acceptsWitness(witness)) throw new IllegalArgumentException("The fill does not match the required entries.");
+            next.setWitness(witness);
+            Set<String> found = new HashSet<>();
+            for (Puzzle.Entry entry : next.entries()) found.add(next.displayedWord(entry));
+            for (Puzzle.ThemeWord word : next.themeWords) if (!found.contains(Puzzle.normalizeWord(word.answer))) throw new IllegalArgumentException("A required theme answer is missing from the plan.");
+            if (!saveNow(false)) return;
+            if (current) remember(); else { undo.clear(); redo.clear(); }
+            next.selectFirstOpen(); puzzle = next; metadataChanged(); saveNow(false); buildUi(); requestFill(30000);
+        } catch (Exception error) { showError(error.getMessage() == null ? "The checked plan could not be applied." : error.getMessage()); }
+    }
+
+    private void showSubmission() {
+        leaveWorkspace(); screen = "submission"; themeView = null;
+        setContentView(new SubmissionScreen(this, new SubmissionScreen.Host() {
+            public Puzzle puzzle() { return MainActivity.this.puzzle; }
+            public void saved() { metadataChanged(); }
+            public void back() { showGrid(); }
+            public void clues() { showClues(); }
+            public void export(String name, String mime, byte[] bytes) { exportDocument(name, mime, bytes); }
+        }));
+    }
+
+    private void rebusDialog() {
+        int cell = puzzle.selected;
+        if (puzzle.blocks[cell]) { toast("Choose a white square first."); return; }
+        LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(18), 0, dp(18), 0);
+        body.addView(text("Enter all letters for this one square. Both crossing answers use the complete token.", 14, INK));
+        EditText token = new EditText(this); token.setSingleLine(true); token.setHint("For example, STAR");
+        token.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        token.setFilters(new InputFilter[] { new InputFilter.LengthFilter(12) });
+        token.setText(puzzle.fixedToken(cell).trim()); body.addView(token);
+        android.widget.CheckBox circle = new android.widget.CheckBox(this); circle.setText("Circle this square"); circle.setChecked(puzzle.circles[cell]); body.addView(circle);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Rebus / circle").setView(body).setNegativeButton("Cancel", null).setPositiveButton("Apply", null).create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String value = token.getText().toString().trim().toUpperCase(java.util.Locale.ROOT);
+            if (!value.isEmpty() && !value.matches("[A-Z]{1,12}")) { token.setError("Use 1 to 12 letters, or leave blank to clear."); return; }
+            remember(); puzzle.setManualToken(cell, value); puzzle.circles[cell] = circle.isChecked(); dialog.dismiss(); changed();
+        })); dialog.show();
+    }
+
+    private void exportDocument(String name, String mime, byte[] bytes) {
+        if (destroyed || isFinishing()) return;
+        exportName = name; exportBytes = bytes; exportData = null;
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT); intent.addCategory(Intent.CATEGORY_OPENABLE); intent.setType(mime); intent.putExtra(Intent.EXTRA_TITLE, name); startActivityForResult(intent, 72);
+    }
+
+    private Puzzle createPuzzle(int size, int offset) throws Exception {
+        int n = 0;
+        for (int i = 0; i < templates.length(); i++) {
+            JSONObject template = templates.getJSONObject(i);
+            if (template.optInt("size") == size && n++ == offset) return fromTemplate(template);
+        }
+        return new Puzzle(size);
+    }
+
+    private Puzzle fromTemplate(JSONObject template) throws Exception {
+        Puzzle p = new Puzzle(template.getInt("size")); p.title = template.optString("name", "New puzzle");
+        JSONArray rows = template.getJSONArray("rows");
+        if (rows.length() != p.size) throw new IllegalArgumentException("Invalid template height.");
+        for (int y = 0; y < p.size; y++) {
+            String row = rows.getString(y); if (row.length() != p.size) throw new IllegalArgumentException("Invalid template width.");
+            for (int x = 0; x < p.size; x++) p.blocks[y * p.size + x] = row.charAt(x) == '#';
+        }
+        JSONArray witness = template.optJSONArray("referenceSolutionRows");
+        if (witness != null && witness.length() == p.size) {
+            List<String> values = new ArrayList<>();
+            for (int y = 0; y < p.size; y++) {
+                String row = witness.getString(y);
+                for (int x = 0; x < row.length(); x++) values.add(row.charAt(x) == '#' ? "." : Character.toString(row.charAt(x)));
+            }
+            if (values.size() == p.size * p.size) p.warmSolution = values.toArray(new String[0]);
+        }
+        JSONArray manualRows = template.optJSONArray("manualRows");
+        if (manualRows != null) {
+            if (manualRows.length() != p.size) throw new IllegalArgumentException("Invalid demonstration grid height.");
+            for (int y = 0; y < p.size; y++) {
+                String row = manualRows.getString(y);
+                if (row.length() != p.size) throw new IllegalArgumentException("Invalid demonstration grid width.");
+                for (int x = 0; x < p.size; x++) { char letter = row.charAt(x); if (letter >= 'A' && letter <= 'Z' && !p.blocks[y * p.size + x]) p.manual[y * p.size + x] = letter; }
+            }
+        }
+        p.selectFirstOpen(); return p;
+    }
+
+    private void showProjects() {
+        if (!saveNow(false)) return;
+        List<Puzzle> saved = store.list();
+        List<String> labels = new ArrayList<>(); labels.add("＋ New 15 × 15"); labels.add("＋ New 21 × 21");
+        for (Puzzle p : saved) labels.add(p.title + " · " + p.size + " × " + p.size + "\n" + p.manualCount() + " fixed letters · " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(p.modified));
+        new AlertDialog.Builder(this).setTitle("Saved puzzles").setItems(labels.toArray(new String[0]), (d, which) -> {
+            if (which < 2) { newPuzzleMenu(which == 0 ? 15 : 21); return; }
+            puzzle = saved.get(which - 2); applyGlobalBans(puzzle); undo.clear(); redo.clear(); grid.resetZoom(); changed();
+        }).show();
+    }
+
+    private void rename() {
+        EditText input = new EditText(this); input.setSingleLine(true); input.setText(puzzle.title); input.setSelectAllOnFocus(true); input.setFilters(new InputFilter[] { new InputFilter.LengthFilter(100) });
+        new AlertDialog.Builder(this).setTitle("Puzzle name").setView(input).setNegativeButton("Cancel", null).setPositiveButton("Save", (d,w) -> {
+            String name = input.getText().toString().trim(); if (!name.isEmpty()) puzzle.title = name; puzzle.modified = System.currentTimeMillis(); saveNow(true); refreshSelection();
+        }).show();
+    }
+
+    private void settings() {
+        String[] choices = { "Familiar fill · default", "Clean source list · more unusual entries", "Broader source list · includes weaker fill" };
+        new AlertDialog.Builder(this).setTitle("Automatic fill vocabulary").setSingleChoiceItems(choices, puzzle.familiarOnly ? 0 : puzzle.minScore == 50 ? 1 : 2, (d,w) -> {
+            remember(); puzzle.minScore = w == 2 ? 40 : 50; puzzle.familiarOnly = w == 0; puzzle.suggestion = null; d.dismiss(); changed();
+        }).setNeutralButton("What this means", (d,w) -> new AlertDialog.Builder(this).setTitle("Wordlist quality").setMessage("Familiar fill uses clean source entries plus a conservative check for familiar words and phrases. It excludes much of the obscure vocabulary that still passes the source’s clean rating. It may also omit a good unusual answer.\n\nClean uses source ratings of at least 50. Broader allows 40 and above. Ratings and frequency checks are editorial aids, not guarantees of familiarity.\n\nThe app never lowers your choice automatically. Ban words you do not want. Your bans apply to future automatic fills across your puzzles. Fully entered manual words are allowed even if they are outside the list.").setPositiveButton("OK",null).show()).setNegativeButton("Done", null).show();
+    }
+
+    private void bannedWords() {
+        List<String> banned = new ArrayList<>(puzzle.banned); java.util.Collections.sort(banned);
+        List<String> options = new ArrayList<>(); options.add("＋ Add a banned word");
+        for (String word : banned) options.add(word + " · tap to allow again");
+        new AlertDialog.Builder(this).setTitle("Banned from automatic fill").setItems(options.toArray(new String[0]), (d,w) -> {
+            if (w == 0) {
+                EditText input = new EditText(this); input.setSingleLine(true); input.setHint("Word or phrase");
+                new AlertDialog.Builder(this).setTitle("Ban a word").setView(input).setNegativeButton("Cancel", null).setPositiveButton("Ban", (x,y) -> banWord(input.getText().toString())).show();
+            } else {
+                puzzle.banned.remove(banned.get(w - 1)); saveGlobalBans(); puzzle.suggestion = null; changed();
+            }
+        }).setNegativeButton("Done", null).show();
+    }
+
+    private void banWord(String text) {
+        String word = Puzzle.normalizeWord(text);
+        if (word.length() < 3 || word.length() > 21) { toast("Enter a word or phrase with 3 to 21 letters."); return; }
+        puzzle.banned.add(word); saveGlobalBans(); puzzle.suggestion = null; changed(); toast(word + " is excluded from automatic fill.");
+    }
+
+    private void applyGlobalBans(Puzzle p) {
+        Set<String> bans = getSharedPreferences("studio", 0).getStringSet("banned", new HashSet<String>());
+        p.banned.clear(); if (bans != null) p.banned.addAll(bans);
+        p.suggestion = null;
+    }
+
+    private void initializeDefaultBans() throws Exception {
+        if (getSharedPreferences("studio", 0).getBoolean("defaultBansAdded", false)) return;
+        Set<String> bans = new LinkedHashSet<>();
+        try (InputStream input = getAssets().open("default-exclusions.txt")) {
+            for (String line : ProjectStore.read(input, 100000).split("\\r?\\n")) {
+                line = line.trim(); if (line.isEmpty() || line.startsWith("#")) continue;
+                String word = Puzzle.normalizeWord(line); if (word.length() >= 3 && word.length() <= 21) bans.add(word);
+            }
+        }
+        getSharedPreferences("studio",0).edit().putStringSet("banned", bans).putBoolean("defaultBansAdded", true).apply();
+    }
+
+    private void saveGlobalBans() { getSharedPreferences("studio",0).edit().putStringSet("banned", new LinkedHashSet<>(puzzle.banned)).apply(); }
+
+    private boolean saveNow(boolean announce) {
+        handler.removeCallbacks(saveLater);
+        if (store == null || puzzle == null) return false;
+        try { store.save(puzzle); if (announce) toast("Puzzle saved."); return true; }
+        catch (Exception error) { showError("Your latest changes could not be saved. Please export the project before closing the app."); return false; }
+    }
+
+    private void export(boolean ipuz) {
+        try {
+            exportData = (ipuz ? ProjectStore.ipuz(puzzle) : ProjectStore.encode(puzzle)).toString(2);
+            exportBytes = exportData.getBytes(StandardCharsets.UTF_8);
+            exportName = puzzle.title.replaceAll("[^A-Za-z0-9_-]+", "-") + (ipuz ? ".ipuz" : ".crossword.json");
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT); intent.addCategory(Intent.CATEGORY_OPENABLE); intent.setType("application/json"); intent.putExtra(Intent.EXTRA_TITLE, exportName); startActivityForResult(intent, 72);
+        } catch (Exception error) { showError(error.getMessage() == null ? "The project could not be prepared for export." : error.getMessage()); }
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request,result,data);
+        if (result != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        try {
+            if (request == 72 && exportBytes != null) {
+                try (OutputStream output = getContentResolver().openOutputStream(uri)) { if (output == null) throw new IllegalStateException(); output.write(exportBytes); }
+                toast("Exported " + exportName + "."); exportData = null; exportBytes = null;
+            } else if (request == 71) {
+                Puzzle imported;
+                try (InputStream input = getContentResolver().openInputStream(uri)) { if (input == null) throw new IllegalArgumentException("The file could not be opened."); byte[] raw = ProjectStore.readBytes(input, ProjectStore.FILE_LIMIT); if (raw.length >= 14 && "ACROSS&DOWN".equals(new String(raw, 2, 11, StandardCharsets.US_ASCII))) imported = SubmissionBridge.toPuzzle(PuzFormat.decode(raw)); else imported = ProjectStore.importFile(new JSONObject(new String(raw, StandardCharsets.UTF_8).replace("\ufeff", ""))); }
+                if (!saveNow(false)) return;
+                imported.id = UUID.randomUUID().toString();
+                Set<String> carriedBans = new HashSet<>(imported.banned); applyGlobalBans(imported); imported.banned.addAll(carriedBans);
+                puzzle = imported; saveGlobalBans(); undo.clear(); redo.clear(); grid.resetZoom(); changed();
+            }
+        } catch (Exception error) { showError(error.getMessage() == null ? "The file operation could not be completed." : error.getMessage()); }
+    }
+
+    private void help() {
+        String text = "The keyboard opens by default. Select a square and type. Hide keys gives the full grid more room. Dark letters are yours and remain fixed. Gray letters belong to a verified complete fill and can change whenever you edit. Tap the same square twice to switch direction.\n\nKeep word fixes the selected suggestion. Words opens pattern matches; a check mark means that word occurs in an actual verified completion. Long-press a word in that list to ban it. New fill searches for another complete arrangement.\n\nUse ■ / □ to change blocks. Rotational symmetry starts on. Zoom magnifies the grid around your selection; drag to move and pinch to adjust. Both 15 × 15 and 21 × 21 puzzles are available from Menu or Puzzles.\n\nChanges save automatically. Undo and redo preserve your edits during this session. Project export preserves fixed letters and preferences. IPUZ can export the answer grid. Clues opens a separate autosaving workshop. If an answer changes, its old clue is kept for review. Use Menu for layouts, themes, rebus squares, and the submission suite. Publisher checks guide PUZ, text, and PDF exports.\n\nA search that has not found a completion is reported honestly. The app never quietly switches to weaker vocabulary. Search longer gives a difficult grid more time.\n\nThis is the 0.2.0 development build. Automatic minimum-change repair and personal word rankings are still planned. Phone performance must be tested on your device.\n\nCREDITS\nExact constraint search for complete fills, with Crosshare bitmap lookup and background optimization, copyright the respective contributors, AGPL-3.0. Wordlist: Spread the Word(list), Brooke Husic and Enrique Henestroza Anguiano, CC BY-NC-SA 4.0, July 2026 snapshot, with separately identified original long phrases. The Familiar profile applies a separately licensed wordfreq token model, CC BY-SA 4.0, and original phrase rules. The wider source lists may contain unfamiliar words even in their clean tier. Runtime: Javet and V8. Full notices are bundled in the APK and source package.\n\nFilling works offline. Clue-history requests and optional managed AI use the internet only when requested. AI generates theme proposals; the exact solver checks their placement and fill.";
+        ScrollView scroll = new ScrollView(this); TextView body = text(text, 14, INK); body.setPadding(dp(20),dp(8),dp(20),dp(12)); scroll.addView(body);
+        new AlertDialog.Builder(this).setTitle("Crossword Studio").setView(scroll).setPositiveButton("Done", null).show();
+    }
+
+    @Override public boolean onKeyDown(int code, KeyEvent event) {
+        if (!screen.equals("grid")) return super.onKeyDown(code, event);
+        if (code == KeyEvent.KEYCODE_DEL) { backspace(); return true; }
+        if (code == KeyEvent.KEYCODE_TAB) { puzzle.nextEntry(event.isShiftPressed() ? -1 : 1); refreshSelection(); return true; }
+        if (code == KeyEvent.KEYCODE_ENTER) { requestFill(30000); return true; }
+        int unicode = event.getUnicodeChar(); char letter = Character.toUpperCase((char) unicode);
+        if (letter >= 'A' && letter <= 'Z' && !event.isCtrlPressed() && !event.isAltPressed()) { enterLetter(letter); return true; }
+        if (unicode == '.' || unicode == '#') { toggleBlock(); return true; }
+        return super.onKeyDown(code,event);
+    }
+
+    @Override protected void onPause() { super.onPause(); saveNow(false); background = true; if (themeView != null) themeView.pauseSearch(); if (engine != null) engine.pause(); }
+    @Override public void onConfigurationChanged(Configuration configuration) {
+        super.onConfigurationChanged(configuration);
+        // The authoring screens remeasure naturally. Keep their fields, dialogs,
+        // in-flight exports and AI callbacks attached to the same live views.
+        if (screen.equals("grid")) { buildUi(); requestFill(30000); }
+    }
+    @Override protected void onResume() { super.onResume(); if (background) { background = false; requestFill(30000); } }
+    @Override public void onBackPressed() { if (!screen.equals("grid")) showGrid(); else super.onBackPressed(); }
+
+    @Override protected void onDestroy() { destroyed = true; handler.removeCallbacksAndMessages(null); if (engine != null) engine.close(); super.onDestroy(); }
+
+    private LinearLayout row() { LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL); return row; }
+    private TextView text(String s, int size, int color) { TextView t = new TextView(this); t.setText(s); t.setTextSize(size); t.setTextColor(color); return t; }
+    private Button button(String label, Runnable action) {
+        Button b = new Button(this); b.setText(label); b.setAllCaps(false); b.setTextSize(13); b.setTextColor(INK); b.setMinWidth(0); b.setMinimumWidth(0); b.setMinHeight(0); b.setMinimumHeight(0); b.setPadding(dp(4),0,dp(4),0);
+        b.setBackground(round(Color.rgb(235,240,235), 6)); b.setOnClickListener(v -> action.run()); return b;
+    }
+    private Button addButton(LinearLayout row, String label, Runnable action, float weight) {
+        Button b = button(label,action); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,-1,weight); lp.setMargins(dp(2),dp(3),dp(2),dp(3)); row.addView(b,lp); return b;
+    }
+    private GradientDrawable round(int color, int radius) { GradientDrawable d = new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius)); return d; }
+    private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+    private void toast(String message) { Toast.makeText(this,message,Toast.LENGTH_SHORT).show(); }
+    private void showError(String message) { if (!isFinishing() && !destroyed) new AlertDialog.Builder(this).setTitle("Crossword Studio").setMessage(message).setPositiveButton("OK",null).show(); }
+    private void showErrorLater(String message) { handler.post(() -> showError(message)); }
+}

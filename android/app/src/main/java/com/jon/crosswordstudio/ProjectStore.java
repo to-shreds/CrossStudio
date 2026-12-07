@@ -1,0 +1,239 @@
+package com.jon.crosswordstudio;
+
+import android.content.Context;
+import android.util.AtomicFile;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+/** Atomic projects preserve fixed tokens, draft clues, and separate provisional fill. */
+public final class ProjectStore {
+    public static final int FILE_LIMIT = 2000000;
+    private final Context context;
+    private final File directory;
+    public ProjectStore(Context context) {
+        this.context = context;
+        directory = new File(context.getFilesDir(), "puzzles");
+        if (!directory.exists() && !directory.mkdirs()) throw new IllegalStateException("Could not create the puzzle folder.");
+    }
+    public void save(Puzzle puzzle) throws Exception {
+        if (!puzzle.id.matches("[A-Za-z0-9-]{1,80}")) throw new IllegalArgumentException("Invalid puzzle identifier.");
+        AtomicFile file = new AtomicFile(new File(directory, puzzle.id + ".json"));
+        FileOutputStream output = null;
+        try {
+            output = file.startWrite(); output.write(encode(puzzle).toString().getBytes(StandardCharsets.UTF_8)); file.finishWrite(output);
+            context.getSharedPreferences("studio", 0).edit().putString("current", puzzle.id).apply();
+        } catch (Exception error) { if (output != null) file.failWrite(output); throw error; }
+    }
+    public Puzzle current() throws Exception {
+        String id = context.getSharedPreferences("studio", 0).getString("current", "");
+        if (id == null || !id.matches("[A-Za-z0-9-]{1,80}")) return null;
+        File file = new File(directory, id + ".json");
+        if (!file.exists() && !new File(file.getPath() + ".bak").exists()) return null;
+        try (InputStream input = new AtomicFile(file).openRead()) { return decode(new JSONObject(read(input, FILE_LIMIT))); }
+    }
+    public List<Puzzle> list() {
+        List<Puzzle> puzzles = new ArrayList<>(); File[] files = directory.listFiles();
+        if (files != null) for (File file : files) if (file.getName().endsWith(".json")) {
+            try (InputStream input = new AtomicFile(file).openRead()) { puzzles.add(decode(new JSONObject(read(input, FILE_LIMIT)))); }
+            catch (Exception error) { android.util.Log.w("CrosswordStudio", "Could not read saved puzzle " + file.getName(), error); }
+        }
+        Collections.sort(puzzles, (a,b) -> Long.compare(b.modified, a.modified)); return puzzles;
+    }
+    public static JSONObject encode(Puzzle p) throws Exception {
+        JSONObject data = new JSONObject().put("format", "crossword-studio").put("version", 2).put("id", p.id)
+            .put("title", p.title).put("size", p.size).put("cells", new JSONArray(p.cells()))
+            .put("selected", p.selected).put("across", p.across).put("symmetry", p.symmetry)
+            .put("minScore", p.minScore).put("banned", new JSONArray(p.banned)).put("modified", p.modified).put("familiarOnly", p.familiarOnly);
+        data.put("author", p.author).put("email", p.email).put("phone", p.phone).put("address", p.address)
+            .put("copyright", p.copyright).put("notes", p.notes).put("themeDescription", p.themeDescription).put("publicationProfile", p.publicationProfile)
+            .put("revealerPosition", p.revealerPosition).put("themesAcrossOnly", p.themesAcrossOnly).put("themeSymmetry", p.themeSymmetry).put("aiAssisted", p.aiAssisted).put("themeless", p.themeless);
+        JSONArray circles = new JSONArray(); for (int i = 0; i < p.circles.length; i++) if (p.circles[i]) circles.put(i); data.put("circles", circles);
+        JSONObject clues = new JSONObject(); for (Map.Entry<String,Puzzle.Clue> c : p.clues.entrySet()) clues.put(c.getKey(), new JSONObject().put("text", c.getValue().text).put("answer", c.getValue().answer).put("source", c.getValue().source)); data.put("clues", clues);
+        JSONArray themes = new JSONArray(); for (Puzzle.ThemeWord w : p.themeWords) themes.put(new JSONObject().put("answer", w.answer).put("revealer", w.revealer)); data.put("themeWords", themes);
+        if (p.importedIpuz != null) data.put("importedIpuz", new JSONObject(p.importedIpuz));
+        if (p.warmSolution != null) data.put("cachedSolution", new JSONArray(p.warmSolution));
+        return data;
+    }
+    public static Puzzle decode(JSONObject data) throws Exception {
+        int version = data.optInt("version");
+        if (!"crossword-studio".equals(data.optString("format")) || version < 1 || version > 2) throw new IllegalArgumentException("This is not a supported Crossword Studio project.");
+        Puzzle p = new Puzzle(data.getInt("size")); JSONArray cells = data.getJSONArray("cells");
+        if (cells.length() != p.size * p.size) throw new IllegalArgumentException("The saved grid has the wrong number of squares.");
+        for (int i = 0; i < cells.length(); i++) {
+            String token = cells.getString(i);
+            if (token.equals(".") || token.equals("#")) p.blocks[i] = true;
+            else if (token.equals(" ") || token.matches("[A-Z]{1,12}")) p.setManualToken(i, token);
+            else throw new IllegalArgumentException("The saved grid contains an unsupported square.");
+        }
+        String id = data.optString("id", p.id); if (id.matches("[A-Za-z0-9-]{1,80}")) p.id = id;
+        p.title = limited(data.optString("title", "Untitled"), 100);
+        p.selected = Math.max(0, Math.min(p.manual.length - 1, data.optInt("selected", 0)));
+        p.across = data.optBoolean("across", true); p.symmetry = data.optBoolean("symmetry", true);
+        p.minScore = data.optInt("minScore", 50) == 40 ? 40 : 50; p.familiarOnly = data.optBoolean("familiarOnly", p.minScore == 50);
+        p.modified = data.optLong("modified", System.currentTimeMillis());
+        p.author = data.optString("author"); p.email = data.optString("email"); p.phone = data.optString("phone"); p.address = data.optString("address");
+        p.copyright = data.optString("copyright"); p.notes = data.optString("notes"); p.themeDescription = data.optString("themeDescription");
+        p.publicationProfile = data.optString("publicationProfile", "nyt"); p.revealerPosition = data.optString("revealerPosition", "either");
+        p.themesAcrossOnly = data.optBoolean("themesAcrossOnly", true); p.themeSymmetry = data.optBoolean("themeSymmetry", true); p.aiAssisted = data.optBoolean("aiAssisted"); p.themeless = data.optBoolean("themeless");
+        JSONArray circles = data.optJSONArray("circles"); if (circles != null) for (int i = 0; i < circles.length(); i++) { int at = circles.getInt(i); if (at >= 0 && at < p.circles.length && !p.blocks[at]) p.circles[at] = true; }
+        JSONObject clueData = data.optJSONObject("clues"); if (clueData != null) {
+            java.util.Iterator<String> keys = clueData.keys(); while (keys.hasNext()) { String key = keys.next(); JSONObject c = clueData.optJSONObject(key); if (c != null) { Puzzle.Clue clue = new Puzzle.Clue(c.optString("text"), c.optString("answer")); clue.source = c.optString("source"); p.clues.put(key, clue); } }
+        }
+        JSONArray themes = data.optJSONArray("themeWords"); if (themes != null) for (int i = 0; i < themes.length(); i++) { JSONObject w = themes.getJSONObject(i); p.themeWords.add(new Puzzle.ThemeWord(w.optString("answer"), w.optBoolean("revealer"))); }
+        JSONObject original = data.optJSONObject("importedIpuz"); if (original != null) { original = new JSONObject(original.toString()); original.remove("org.crosswordstudio.project"); p.importedIpuz = original.toString(); }
+        JSONArray banned = data.optJSONArray("banned"); if (banned != null) {
+            if (banned.length() > 20000) throw new IllegalArgumentException("This project has too many exclusions.");
+            for (int i = 0; i < banned.length(); i++) { String word = Puzzle.normalizeWord(banned.getString(i)); if (!word.isEmpty() && word.length() <= 21) p.banned.add(word); }
+        }
+        JSONArray cached = data.optJSONArray("cachedSolution"); if (cached != null && cached.length() == p.manual.length) {
+            String[] witness = new String[cached.length()]; boolean valid = true;
+            for (int i = 0; i < witness.length; i++) { witness[i] = cached.optString(i, ""); if (!witness[i].matches("[A-Z]{1,12}|[.#]")) valid = false; }
+            if (valid) p.warmSolution = witness;
+        }
+        if (version == 1 && original != null) {
+            Puzzle source = parseIpuz(original);
+            for (Map.Entry<String,Puzzle.Clue> c : source.clues.entrySet()) p.clues.put(c.getKey(), c.getValue().copy());
+            // Version one retained these fields only inside its original IPUZ.
+            // A new explicit project field, including an intentional blank, wins.
+            if (!data.has("title")) p.title = source.title;
+            if (!data.has("author")) p.author = source.author;
+            if (!data.has("copyright")) p.copyright = source.copyright;
+            if (!data.has("notes")) p.notes = source.notes;
+        }
+        return p;
+    }
+    private static String limited(String text, int length) { return text.length() <= length ? text : text.substring(0, length); }
+
+    public static JSONObject ipuz(Puzzle p) throws Exception {
+        for (Puzzle.Entry e : p.entries()) if (p.clueNeedsReview(e)) throw new IllegalArgumentException("Review clues whose answers changed before exporting IPUZ. Export project keeps every draft safely.");
+        JSONObject result = p.importedIpuz == null ? new JSONObject() : new JSONObject(p.importedIpuz);
+        result.remove("org.crosswordstudio.project");
+        result.put("version", "http://ipuz.org/v2").put("kind", new JSONArray().put("http://ipuz.org/crossword#1"))
+            .put("title", p.title).put("author", p.author).put("copyright", p.copyright).put("notes", p.notes)
+            .put("dimensions", new JSONObject().put("width", p.size).put("height", p.size));
+        int[] numbers = new int[p.manual.length]; for (Puzzle.Entry e : p.entries()) numbers[e.cells[0]] = e.number;
+        JSONArray grid = new JSONArray(), solution = new JSONArray(), across = new JSONArray(), down = new JSONArray();
+        for (int y = 0; y < p.size; y++) {
+            JSONArray line = new JSONArray(), answers = new JSONArray();
+            for (int x = 0; x < p.size; x++) {
+                int i = y * p.size + x; Object value = p.blocks[i] ? "#" : numbers[i];
+                if (p.circles[i] && !p.blocks[i]) value = new JSONObject().put("cell", value).put("style", new JSONObject().put("shapebg", "circle"));
+                line.put(value); answers.put(p.blocks[i] ? "#" : p.displayedToken(i));
+            }
+            grid.put(line); solution.put(answers);
+        }
+        for (Puzzle.Entry e : p.entries()) { Puzzle.Clue clue = p.clue(e); (e.across ? across : down).put(new JSONArray().put(e.number).put(clue == null ? "" : clue.text)); }
+        result.put("puzzle", grid).put("clues", new JSONObject().put("Across", across).put("Down", down));
+        if (p.complete()) result.put("solution", solution); else result.remove("solution");
+        result.put("org.crosswordstudio.project", encode(p)); return result;
+    }
+
+    public static Puzzle importFile(JSONObject data) throws Exception {
+        if (data.has("format")) return decode(data);
+        Puzzle embedded = null;
+        if (data.has("org.crosswordstudio.project")) {
+            try { embedded = decode(data.getJSONObject("org.crosswordstudio.project")); } catch (Exception invalidExtension) { /* Outer IPUZ may still be valid. */ }
+            if (embedded != null && embeddedMatches(data, embedded)) {
+                JSONObject original = new JSONObject(data.toString()); original.remove("org.crosswordstudio.project");
+                embedded.importedIpuz = original.toString(); visibleMetadata(data, embedded, embedded);
+                Puzzle outer = parseIpuz(original);
+                for (Map.Entry<String,Puzzle.Clue> c : outer.clues.entrySet()) {
+                    Puzzle.Clue old = embedded.clues.get(c.getKey());
+                    if (old == null || !old.text.equals(c.getValue().text)) embedded.clues.put(c.getKey(), c.getValue().copy());
+                }
+                System.arraycopy(outer.circles, 0, embedded.circles, 0, outer.circles.length);
+                return embedded;
+            }
+        }
+        Puzzle p = parseIpuz(data);
+        if (embedded != null) {
+            // The outer grid is authoritative, but changing an answer does not
+            // discard the constructor's contact details or drafting preferences.
+            p.id = embedded.id; p.email = embedded.email; p.phone = embedded.phone; p.address = embedded.address;
+            p.themeDescription = embedded.themeDescription; p.publicationProfile = embedded.publicationProfile;
+            p.revealerPosition = embedded.revealerPosition; p.themesAcrossOnly = embedded.themesAcrossOnly;
+            p.themeSymmetry = embedded.themeSymmetry; p.aiAssisted = embedded.aiAssisted; p.themeless = embedded.themeless;
+            p.symmetry = embedded.symmetry; p.minScore = embedded.minScore; p.familiarOnly = embedded.familiarOnly;
+            p.banned.addAll(embedded.banned);
+            for (Puzzle.ThemeWord word : embedded.themeWords) p.themeWords.add(new Puzzle.ThemeWord(word.answer, word.revealer));
+            visibleMetadata(data, p, embedded);
+            for (Map.Entry<String,Puzzle.Clue> c : p.clues.entrySet()) {
+                Puzzle.Clue old = embedded.clues.get(c.getKey());
+                if (old != null && old.text.equals(c.getValue().text)) {
+                    c.getValue().answer = old.answer; c.getValue().source = old.source;
+                }
+            }
+            java.util.Set<String> active = new java.util.HashSet<>(); for (Puzzle.Entry entry : p.entries()) active.add(entry.key());
+            for (Map.Entry<String,Puzzle.Clue> old : embedded.clues.entrySet()) if (!active.contains(old.getKey())) p.clues.put(old.getKey(), old.getValue().copy());
+        }
+        return p;
+    }
+    private static void visibleMetadata(JSONObject outer, Puzzle target, Puzzle fallback) {
+        target.title = limited(outer.has("title") ? outer.optString("title", "") : fallback.title, 100);
+        target.author = outer.has("author") ? outer.optString("author", "") : fallback.author;
+        target.copyright = outer.has("copyright") ? outer.optString("copyright", "") : fallback.copyright;
+        target.notes = outer.has("notes") ? outer.optString("notes", "") : fallback.notes;
+    }
+    private static Puzzle parseIpuz(JSONObject data) throws Exception {
+        JSONObject dimensions = data.optJSONObject("dimensions");
+        if (dimensions == null || dimensions.optInt("width") != dimensions.optInt("height")) throw new IllegalArgumentException("Choose a square 15 × 15 or 21 × 21 project or IPUZ file.");
+        Puzzle p = new Puzzle(dimensions.getInt("width")); JSONArray rows = data.getJSONArray("puzzle"), solution = data.optJSONArray("solution");
+        if (rows.length() != p.size || solution != null && solution.length() != p.size) throw new IllegalArgumentException("The imported grid has the wrong height.");
+        for (int y = 0; y < p.size; y++) {
+            JSONArray row = rows.getJSONArray(y), answers = solution == null ? null : solution.getJSONArray(y);
+            if (row.length() != p.size || answers != null && answers.length() != p.size) throw new IllegalArgumentException("The imported grid has the wrong width.");
+            for (int x = 0; x < p.size; x++) {
+                Object value = row.get(x); JSONObject style = null;
+                if (value instanceof JSONObject) { style = ((JSONObject)value).optJSONObject("style"); value = ((JSONObject)value).opt("cell"); }
+                if (value == null || value == JSONObject.NULL) throw new IllegalArgumentException("Shaped grids are not supported.");
+                int cell = y * p.size + x; p.blocks[cell] = value.toString().equals("#");
+                if (style != null && !p.blocks[cell]) p.circles[cell] = "circle".equals(style.optString("shapebg"));
+                if (answers != null && !p.blocks[cell]) {
+                    String answer = answers.isNull(x) ? "" : answers.get(x).toString().toUpperCase(java.util.Locale.ROOT);
+                    if (answer.equals("0") || answer.trim().isEmpty()) continue;
+                    if (!answer.matches("[A-Z]{1,12}")) throw new IllegalArgumentException("A square must contain 1 to 12 letters.");
+                    p.setManualToken(cell, answer);
+                }
+            }
+        }
+        p.title = limited(data.optString("title", "Imported puzzle"), 100); p.author = data.optString("author"); p.copyright = data.optString("copyright"); p.notes = data.optString("notes");
+        JSONObject original = new JSONObject(data.toString()); original.remove("org.crosswordstudio.project"); p.importedIpuz = original.toString();
+        JSONObject clues = data.optJSONObject("clues"); if (clues != null) for (Puzzle.Entry e : p.entries()) {
+            JSONArray section = clues.optJSONArray(e.across ? "Across" : "Down"); if (section == null) continue;
+            for (int i = 0; i < section.length(); i++) {
+                JSONArray clue = section.optJSONArray(i);
+                if (clue != null && clue.length() >= 2 && clue.optInt(0, -1) == e.number) p.setClue(e, clue.optString(1), p.displayedWord(e));
+            }
+        }
+        p.selectFirstOpen(); return p;
+    }
+    private static boolean embeddedMatches(JSONObject data, Puzzle embedded) {
+        try {
+            Puzzle outer = parseIpuz(data); if (outer.size != embedded.size) return false;
+            boolean withSolution = data.has("solution");
+            for (int i = 0; i < outer.manual.length; i++) {
+                if (outer.blocks[i] != embedded.blocks[i]) return false;
+                if (withSolution && !outer.blocks[i]) {
+                    String expected = embedded.manual[i] != ' ' ? embedded.fixedToken(i) : embedded.warmSolution == null ? " " : embedded.warmSolution[i];
+                    if (!expected.equals(outer.fixedToken(i))) return false;
+                }
+            }
+            return true;
+        } catch (Exception error) { return false; }
+    }
+    public static String read(InputStream input, int limit) throws Exception { return new String(readBytes(input, limit), StandardCharsets.UTF_8); }
+    public static byte[] readBytes(InputStream input, int limit) throws Exception {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream(); byte[] buffer = new byte[8192]; int n;
+        while ((n = input.read(buffer)) != -1) { if (bytes.size() + n > limit) throw new IllegalArgumentException("That file is larger than this app supports."); bytes.write(buffer, 0, n); }
+        return bytes.toByteArray();
+    }
+}

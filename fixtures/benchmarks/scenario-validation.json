@@ -1,0 +1,58 @@
+[
+  {
+    "id": "15-contradiction",
+    "valid": true,
+    "directContradictionPattern": "QZX   "
+  },
+  {
+    "id": "15-near-complete",
+    "valid": true,
+    "fixedLetters": 152,
+    "entryCount": 78
+  },
+  {
+    "id": "15-partly-manual",
+    "valid": true,
+    "fixedLetters": 88,
+    "entryCount": 78
+  },
+  {
+    "id": "15-rapid-edit",
+    "valid": true,
+    "verifiedRevisions": 6
+  },
+  {
+    "id": "15-themes-only",
+    "valid": true,
+    "fixedLetters": 16,
+    "entryCount": 78
+  },
+  {
+    "id": "21-contradiction",
+    "valid": true,
+    "directContradictionPattern": "QZX    "
+  },
+  {
+    "id": "21-near-complete",
+    "valid": true,
+    "fixedLetters": 333,
+    "entryCount": 144
+  },
+  {
+    "id": "21-partly-manual",
+    "valid": true,
+    "fixedLetters": 158,
+    "entryCount": 144
+  },
+  {
+    "id": "21-rapid-edit",
+    "valid": true,
+    "verifiedRevisions": 7
+  },
+  {
+    "id": "21-themes-only",
+    "valid": true,
+    "fixedLetters": 18,
+    "entryCount": 144
+  }
+]

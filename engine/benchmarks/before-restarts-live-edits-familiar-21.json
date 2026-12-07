@@ -1,0 +1,40 @@
+{
+  "kind": "observed-host-node-v8-run",
+  "note": "Recorded from command output after the standard live-edits report was replaced by the subsequent restart trial.",
+  "profile": "familiar",
+  "hashes": {
+    "engine/dist/crossword-engine.js": "4b06577cf4859e889c16f28e15d822e11c0696f67d4d977718ff221c7920ed11",
+    "data/wordlist.txt": "c313b1f0fdd746c0e4a628f9cc51cf0a293ff961e601380cab9e8a607cf79f22",
+    "data/default-exclusions.txt": "050b47535b14e5dc78b324c0e23e6ad72bd7f7e84dfc9d2b70556d0372708485",
+    "data/familiar-tokens.txt": "4fcbc504004c6ff3e5f95e3cb6c1aa5520d28d2019426b1e0d2468fdf5555a9f",
+    "data/familiar-exceptions.txt": "875295a5747ad29b7e04c710f5eaf254c55b3f53c5913cd10b67ee77be87deef"
+  },
+  "fixture": "original-21-4",
+  "source": "engine/benchmarks/familiar-2-original-21-4.json",
+  "target": "engine/benchmarks/familiar-3-original-21-4.json",
+  "edit": {
+    "old": "ALABAMA",
+    "word": "ARTFORM",
+    "cells": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "direction": 0,
+    "totalMs": 15003,
+    "maxSliceMs": 245,
+    "phases": [
+      "repair-1",
+      "repair-2",
+      "repair-3",
+      "global"
+    ],
+    "state": "searching",
+    "validation": null
+  },
+  "bannedCount": 123
+}

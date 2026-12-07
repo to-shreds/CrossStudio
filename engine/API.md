@@ -1,0 +1,135 @@
+# Embedded engine API
+
+Evaluate `dist/crossword-engine.js` once in an isolated JavaScript runtime. All calls use `CrosswordEngine.command(JSON_string)`, which returns a JSON string synchronously. Run this runtime on a background thread. Keep all accesses serialized. A host may terminate an expensive call when cancelling, then start a new search.
+
+## Dictionary
+
+`{"op":"loadDictionary","text":"SIR;50\nORE;50\n..."}` loads normalized A–Z entries of length 3 through 21 and original numeric scores 0 through 100. Invalid lines are counted and rejected. Duplicate entries keep the highest score. The returned count identifies loaded and eligible entries. The default eligible threshold is 50.
+
+Production callers also supply `familiarTokens` and `familiarExceptions`, the text of the two independently licensed vocabulary assets. The bundle includes the shared `createFamiliarityGate` implementation from `scripts/data/familiarity.js` and computes which source entries meet that policy in memory. It does not change the source scores. Token lines are `WORD;W` for whole words or `WORD;C` for words also accepted as phrase components. Exceptions contain one normalized entry per line. Both files support comment lines beginning with `#`.
+
+Use `familiarOnly:true` with `minScore:50` on both dictionary loading and every search for the default Familiar profile. Use `familiarOnly:false,minScore:50` for source Clean and `familiarOnly:false,minScore:40` for Broader. Bans apply to all three profiles. Profile changes rebuild the index and clear matching caches. Requesting Familiar without a valid model is an error; the engine never silently broadens it. The returned dictionary information includes `familiarEntries` and `familiarityModelCounts`; `eligibleEntries` is the count after the actual score, ban, and familiarity filters. The lower-level API defaults `familiarOnly` to false for explicit compatibility with baseline tests; the Android interface defaults it to true.
+
+A `familiarText` newline allowlist input exists for isolated tests and takes precedence over token inputs. Production packaging must retain the separate source dictionary, token model, and editorial exceptions instead of distributing their combined intersection. Familiarity is an approximate word-and-phrase preference policy, not a guarantee that every answer will be familiar to every person.
+
+## Search
+
+`{"op":"start","revision":1,"width":15,"height":15,"cells":[...],"minScore":50,"banned":["ESNE"],"seed":1}` starts a search from the manual grid. Cells are uppercase tokens, a space for empty, and a period for a block. An ordinary token contains one A–Z letter; a rebus token contains 2–12 A–Z letters. Every supplied token is fixed. Automatic suggestions must never be passed back as manual cells unless the constructor explicitly accepts them.
+
+`{"op":"step","revision":1,"budgetMs":20}` advances the search cooperatively. Repeat while `searching` is true. The default budget is 20 ms and the accepted range is 1 to 50 ms. This is a target, not a hard latency guarantee.
+
+Every snapshot includes `revision`, `state`, `searching`, `solution`, `resultSerial`, `elapsedMs`, `steps`, `improvements`, `candidateVisits`, `eligibleEntries`, `minScore`, `familiarOnly`, `diagnostics`, and `validation`. `solution` is either null or a complete, validated array matching the grid dimensions. `resultSerial` changes when a new witness appears; this lets the host avoid repainting an identical board. `validation` includes `valid`, `minWordScore`, `averageWordScore`, `manualExceptions`, and `entryCount`.
+
+The default `strategy` is `hybrid`: exact arc-consistency/MRV feasibility search over Crosshare’s dictionary, followed by Crosshare’s score-based optimizer. Supplying `strategy:"crosshare"` retains the original algorithm as a comparison path for ordinary single-letter grids. Rebus grids use the exact finder and finish after a verified complete fill; they do not enter the single-letter Crosshare optimizer. A complete witness is always independently validated before either path publishes it. Snapshot `phase:"optimizing"` means a full witness has already been found and the Crosshare optimizer is checking further possibilities. Candidate visit counts from different strategies are not directly comparable performance metrics.
+
+| State | Meaning |
+|---|---|
+| searching | No witness yet; search continues. |
+| filled | A verified full grid is available; search continues. |
+| complete | The bounded search ended with a verified full grid. This is not a global optimality claim. |
+| no_completion_found | The bounded search ended without a witness. It does not prove impossibility. |
+| impossible | A direct contradiction, or exhaustive global feasibility search, proved no completion within the configured dictionary and constraints. |
+| invalid_grid | The grid contains short answers or disconnected open cells. |
+| cancelled | The host stopped searching; an existing valid witness may remain. |
+| error | Input or runtime error. |
+
+`{"op":"cancel","revision":1}` stops the specified search. `{"op":"snapshot"}` reads current state. A mismatched revision on step, candidates, or cancel cannot advance or cancel the newer search. A host must also ignore any response whose revision is older than the visible manual grid.
+
+An optional `warmSolution` on start can preserve a previous complete witness if it still meets every new constraint. The adapter also checks its last witness automatically. If a manual edit invalidates that witness, it is used only as a private repair hint. The visible solution stays null until a new complete witness passes validation. Repair tries affected entries and increasingly wider crossing neighborhoods, then falls back to the full manual-only grid. Snapshot `phase` identifies `repair-1`, `repair-2`, `repair-3`, or `global`. `reroll:true` on start skips warm-witness reuse and local repair, so a different seed can search for another full fill.
+
+The feasibility finder explores all remaining candidate assignments unless cancelled or paused by the host. If its unrestricted global search actually exhausts them, the snapshot reports `impossible` with an `exhaustive_contradiction` diagnostic. A failed repair neighborhood, a host time limit, or the original Crosshare algorithm’s bounded failure cannot produce that proof state. On hard grids, a proof can take much longer than finding a single viable completion.
+
+To escape an unfavorable branch order, global feasibility search restarts after one second of actual search work with a new deterministic seed, alternating use of the previous fill as a preference. Its per-attempt allowance doubles after every four restarts. Restarting does not imply impossibility and never publishes a partial result. `restarts` records the count. Fixed letters, the active vocabulary, and independent validation remain identical across attempts.
+
+## Suggestions
+
+`{"op":"candidates","revision":1,"cell":0,"direction":0,"limit":40}` returns candidates for the Across slot containing cell 0. Direction 1 means Down. Results contain `number`, `direction`, `pattern`, `cells`, `total`, and `candidates:[{word,score,verified,cellTokens}]`. Apply `cellTokens` to the listed physical cells; do not split `word` into individual letters when a rebus is present.
+
+`verified` is true only when the candidate is the selected entry in a validated complete grid. Other candidates are pattern matches and have not been proven to admit a full completion. Applying any candidate must start a fresh actual fill search.
+
+`{"op":"validate","solution":[...]}` independently checks a supplied solution against the current manual grid and dictionary. It returns `valid`, failure details, and vocabulary statistics. This is also used internally before publishing any solver result.
+
+## Rebus semantics
+
+A rebus occupies one physical cell and has the same literal token in its Across and Down answers. For example, `['C','AND','Y']` is a three-cell answer spelling CANDY; the crossing Down answer also contains AND at that cell. Answer domains use the expanded letter length, while crossings, numbering, grid dimensions, and solution arrays use physical cells. The witness validator checks both representations and rejects token-width changes or overflow into adjacent cells.
+
+The constructor specifies a rebus token explicitly. Unknown empty cells remain one-letter cells; the solver does not invent rebus locations or unknown multi-letter tokens. Adding, changing, or removing a fixed rebus invalidates incompatible old witnesses. An older fill may guide private local repair, including when the token width changed, but no repaired fill is displayed until it passes full validation. Fixed custom answers retain the existing manual-exception policy; automatically chosen answers must meet the active score, Familiar, and exclusion filters.
+
+The bundled source dictionary contains entries of 3–21 expanded letters. A fully specified manual or theme answer may be longer, but an unfinished automatic answer longer than 21 letters has no eligible source candidates. Different Across/Down readings of the same square, punctuation tokens, and symbolic images are not supported by this engine contract.
+
+## Layout catalog
+
+`fixtures/layout-catalog.json` has a top-level `templates` array. Each preset includes `id`, `name`, `size`, `width`, `height`, `rows`, `metrics`, `category`, `geometryVerified`, and `fillVerified`. In `rows`, `#` is a block and `.` is empty. The original Daily 15, Sunday 21, and Sunday practice starters remain available.
+
+The catalog has 48 presets: 22 at 15 × 15 and 26 at 21 × 21. Geometry checks confirm rotational symmetry, connectivity, and a minimum answer length of three physical cells. Metrics include word count, block count, block percentage, three-letter count, and an answer-length histogram. Long-theme layouts include even and odd theme lengths, with rotated options for Down themes. Metrics do not assert that the dictionary can fill a layout.
+
+`fillVerified:true` means the preset includes an actual complete `referenceSolutionRows` witness. Four catalog entries have such witnesses, representing three distinct geometries because the two original Sunday starters share a shape. Other presets are explicitly geometry-only. The original Sunday has 144 entries; lower-count Sunday options include 124–140 entries but currently lack a saved Familiar reference witness. Publication eligibility is a separate submission-preflight concern.
+
+`{"op":"gridMetrics","width":15,"height":15,"cells":[...]}` computes the current grid’s structural metrics without starting a fill search. The catalog is reproducible with `python3 scripts/data/build_layout_catalog.py`.
+
+## Theme placement
+
+Theme search is an incremental deterministic constraint search over supplied layouts. It assigns the requested answers to actual slots, preserves every existing manual cell, checks requested revealer and symmetry constraints, and searches for a complete fill around each assignment. A result is published only with an independently validated full solution. No language model participates in placement or feasibility decisions.
+
+Begin with an operation of this form:
+
+```json
+{
+  "op": "themeStart",
+  "revision": 42,
+  "themeWords": [
+    {"answer": "STRING"},
+    {"answer": "CARTOON", "revealer": true}
+  ],
+  "layouts": [
+    {
+      "id": "current-grid",
+      "name": "Current grid",
+      "width": 15,
+      "height": 15,
+      "cells": [],
+      "warmSolution": []
+    }
+  ],
+  "revealerPosition": "center",
+  "acrossOnly": true,
+  "requireThemeSymmetry": false,
+  "maxResults": 3,
+  "perAttemptMs": 5000,
+  "maxAttempts": 80,
+  "maxTotalMs": 45000,
+  "minScore": 50,
+  "familiarOnly": true,
+  "banned": [],
+  "seed": 2
+}
+```
+
+Replace the empty arrays with actual grid cells and, optionally, a previous complete solution. Catalog layouts can instead supply `size`, `rows`, and `referenceSolutionRows` directly. Up to 160 layouts are accepted; identical geometry and manual-cell arrays are deduplicated. Up to 12 distinct theme answers and at most one revealer are accepted. A bare string in `themeWords` is equivalent to an object with `answer`. Spaces and punctuation in `answer` are removed when normalizing.
+
+An explicitly bracketed rebus theme should be parsed by the host into `tokens`, for example `{"answer":"CANDY","tokens":["C","AND","Y"]}`. The token list contains 3–21 physical cells, each with 1–12 letters. If both `answer` and `tokens` are supplied, their expanded text must agree. Do not supply `tokens` for ordinary answer text unless the host deliberately means to require that exact physical tokenization. An ordinary answer can fit a slot that already contains a fixed rebus.
+
+Advance using `{"op":"themeStep","revision":42,"budgetMs":18}`. Read with `{"op":"themeSnapshot"}` and cancel with `{"op":"themeCancel","revision":42}`. The planner owns the same isolated solver instance as ordinary refill. The host must pause ordinary steps while planning, then start a fresh ordinary search for the selected plan or restored current grid. An ordinary `start` clears the planner. Mismatched revisions cannot advance or cancel newer theme work.
+
+### Placement constraints
+
+- `acrossOnly` defaults to true. With false, either direction is allowed; each selected slot still holds exactly one requested theme answer.
+- `revealerPosition` is `center`, `bottomRight`, or `either` (default). A center Across revealer is on the exact middle row. A center Down revealer is on the middle column and spans the middle cell. Bottom-right means the first row is in the bottom 35% of rows and the answer reaches the rightmost 35% of columns. These are explicit placement conventions, not publisher rules.
+- Layout rotational symmetry and theme-placement symmetry are distinct. `requireThemeSymmetry:true` requires every non-revealer theme slot to have a non-revealer theme slot at its 180-degree counterpart, in the same direction. A self-symmetric central slot satisfies that condition. The revealer is exempt. With false, theme pairing is a ranking preference only.
+- Current-grid mode is represented by supplying the current manual cells as the sole layout. Catalog mode supplies empty catalog layouts and should create a new project only after the constructor selects a result.
+
+### Results and limits
+
+Theme snapshots contain `revision`, `state`, `searching`, `elapsedMs`, `attempts`, `failedAttempts`, `generatedNodes`, `layoutsConsidered`, `results`, `requireThemeSymmetry`, `diagnostics`, and `ranking`. States are `searching`, `complete`, `no_placement_found`, and `cancelled`.
+
+Each result contains `layoutId`, `name`, dimensions, `manualCells`, complete token-array `solution`, `placements`, `validation`, `metrics`, `score`, and `verified:true`. Each placement contains `answer`, `revealer`, `number`, `direction`, physical `cells`, `cellTokens`, and `inputIndex`. The returned `manualCells` includes the chosen theme answers plus preexisting manual cells. Other fill remains a suggestion.
+
+Results are ranked by a small preference for fewer three-letter answers and paired theme positions. `score` is an internal ordering value, not a 0–100 answer-quality grade. It can exceed 100. Only the placements examined within the budget are compared; the engine does not claim globally optimal word placement or globally best fill.
+
+Defaults are 3 results, 80 attempts, 5 seconds per fill attempt, and 45 seconds overall. Allowed maxima are 8 results, 500 attempts, 30 seconds per attempt, and 300 seconds overall. Hosts may set a longer overall allowance. Budgets are cooperative targets rather than hard wall-clock guarantees. Reaching a budget or exhausting the bounded assignment pass with no verified result yields `no_placement_found`; this never asserts that no valid theme placement exists.
+
+## Phase 2 verification and observed limits
+
+Run `node --test engine/tests/engine.test.mjs engine/tests/phase2.test.mjs` for exact correctness cases. Run `node engine/phase2-benchmark.mjs` for production Familiar theme and rebus work, and `node engine/tools/verify-phase2.mjs` for an independent check of every recorded completed fill against source vocabulary, exclusions, manual tokens, geometry, and unique answers. Timing reports identify host Node/V8, not Android device performance.
+
+The checked examples cover genuine new complete fills for both supported sizes, including rebus edits from ordinary prior fills. A completely blank 21 × 21 rebus grid can still remain unresolved after 20 seconds. Several geometry-only Sunday presets also remained unresolved after 15-second cold attempts. These observations justify progress and cancellation controls; they do not justify a dead-end warning. A saved reference or a nearby previous fill often makes repair substantially faster, but does not guarantee immediate completion for an arbitrary theme set or layout.

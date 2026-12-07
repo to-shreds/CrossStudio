@@ -1,0 +1,105 @@
+{
+  "profile": "Familiar",
+  "minimumSourceScore": 50,
+  "defaultExclusions": 123,
+  "eligibleEntries": 64831,
+  "originalScore50BeforeBans": 120311,
+  "sourceCleanAfterBans": 120264,
+  "sourceBroaderAfterBans": 183597,
+  "modelCounts": {
+    "whole": 28030,
+    "components": 9373,
+    "exceptions": 237
+  },
+  "byClassification": {
+    "whole": 24395,
+    "segmented": 40205,
+    "editorial": 231
+  },
+  "byLength": {
+    "3": 1110,
+    "4": 2210,
+    "5": 3304,
+    "6": 5001,
+    "7": 9411,
+    "8": 10312,
+    "9": 9659,
+    "10": 8310,
+    "11": 5679,
+    "12": 2771,
+    "13": 2447,
+    "14": 1402,
+    "15": 3082,
+    "16": 23,
+    "17": 31,
+    "18": 29,
+    "19": 21,
+    "20": 19,
+    "21": 10
+  },
+  "rejectedExamples": [
+    "ANKUSES",
+    "TANTARA",
+    "DHAMPIR",
+    "ETALIA",
+    "STYLETS",
+    "ARECAS",
+    "AUREOLES",
+    "ESPIES",
+    "RETSINAS",
+    "HOMIEST",
+    "TINSELS",
+    "ALOST",
+    "NENES",
+    "ATEETER",
+    "TOASTEE",
+    "IMARET",
+    "CARIOLE",
+    "EOLITHS",
+    "NAIADES",
+    "PEIGNOIRS",
+    "SANGAREE",
+    "SEERESS"
+  ],
+  "acceptedExamples": [
+    {
+      "word": "MINARI",
+      "kind": "editorial",
+      "parts": [
+        "MINARI"
+      ]
+    },
+    {
+      "word": "ANORA",
+      "kind": "editorial",
+      "parts": [
+        "ANORA"
+      ]
+    },
+    {
+      "word": "OLUO",
+      "kind": "editorial",
+      "parts": [
+        "OLUO"
+      ]
+    },
+    {
+      "word": "GETARAISE",
+      "kind": "segmented",
+      "parts": [
+        "GET",
+        "A",
+        "RAISE"
+      ]
+    },
+    {
+      "word": "SPREADYOURSELFTOOTHIN",
+      "kind": "editorial",
+      "parts": [
+        "SPREADYOURSELFTOOTHIN"
+      ]
+    }
+  ],
+  "policySha256": "1f29d34963eccd611e6ba37c90c917c1a2cbb19219c6b50adedc9f58719cc6e6",
+  "note": "Aggregate verification only. The separate licensed datasets are intersected at runtime; no combined word list is distributed."
+}

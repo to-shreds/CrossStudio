@@ -1,0 +1,57 @@
+{
+  "kind": "host-node-v8-not-android",
+  "timestamp": "2026-12-07T22:08:26.875Z",
+  "node": "v24.22.3",
+  "platform": "linux",
+  "profile": "familiar",
+  "seed": 3,
+  "hashes": {
+    "engine/dist/crossword-engine.js": "95e7456bcad5f66c1142d10b9d32168af7313ee8babc8c8bf7ea5d31e995357f",
+    "data/wordlist.txt": "c313b1f0fdd746c0e4a628f9cc51cf0a293ff961e601380cab9e8a607cf79f22",
+    "data/default-exclusions.txt": "050b47535b14e5dc78b324c0e23e6ad72bd7f7e84dfc9d2b70556d0372708485",
+    "data/familiar-tokens.txt": "4fcbc504004c6ff3e5f95e3cb6c1aa5520d28d2019426b1e0d2468fdf5555a9f",
+    "data/familiar-exceptions.txt": "875295a5747ad29b7e04c710f5eaf254c55b3f53c5913cd10b67ee77be87deef"
+  },
+  "loadMs": 1767,
+  "dictionary": {
+    "ok": true,
+    "state": "ready",
+    "entries": 183720,
+    "eligibleEntries": 64831,
+    "familiarEntries": 90482,
+    "familiarOnly": true,
+    "familiarityModelCounts": {
+      "whole": 28030,
+      "components": 9373,
+      "exceptions": 237
+    },
+    "rejectedLines": 0,
+    "maxLength": 21
+  },
+  "bannedCount": 123,
+  "cases": [
+    {
+      "case": "fixtures/patterns/original-21-4.json",
+      "profile": "familiar",
+      "seed": 3,
+      "width": 21,
+      "height": 21,
+      "state": "filled",
+      "firstMs": 882,
+      "totalMs": 1899,
+      "maxStepMs": 238,
+      "p95StepMs": 22,
+      "steps": 81,
+      "candidateVisits": 70594,
+      "improvements": 1,
+      "validation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      }
+    }
+  ]
+}

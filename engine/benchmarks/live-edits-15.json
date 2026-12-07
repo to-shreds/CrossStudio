@@ -1,0 +1,186 @@
+{
+  "kind": "host-node-v8-not-android",
+  "timestamp": "2026-12-07T21:53:47.715Z",
+  "fixture": "open-15-2",
+  "dictionary": {
+    "ok": true,
+    "state": "ready",
+    "entries": 183720,
+    "eligibleEntries": 120311,
+    "rejectedLines": 0,
+    "maxLength": 21
+  },
+  "bannedCount": 111,
+  "secondCompletionMs": 1862,
+  "edits": [
+    {
+      "old": "UNSURE",
+      "word": "SASSES",
+      "cells": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "direction": 0,
+      "totalMs": 50,
+      "maxSliceMs": 16,
+      "phases": [
+        "repair-1",
+        "optimizing"
+      ],
+      "state": "filled",
+      "validation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      }
+    },
+    {
+      "old": "SAVANT",
+      "word": "SEETHE",
+      "cells": [
+        0,
+        15,
+        30,
+        45,
+        60,
+        75
+      ],
+      "direction": 1,
+      "totalMs": 88,
+      "maxSliceMs": 17,
+      "phases": [
+        "repair-1",
+        "repair-2",
+        "optimizing"
+      ],
+      "state": "filled",
+      "validation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      }
+    },
+    {
+      "old": "ARUBAN",
+      "word": "ANNEAL",
+      "cells": [
+        1,
+        16,
+        31,
+        46,
+        61,
+        76
+      ],
+      "direction": 1,
+      "totalMs": 20,
+      "maxSliceMs": 9,
+      "phases": [
+        "repair-1",
+        "repair-2",
+        "repair-3",
+        "optimizing"
+      ],
+      "state": "filled",
+      "validation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      }
+    },
+    {
+      "old": "STATIC",
+      "word": "STRATI",
+      "cells": [
+        2,
+        17,
+        32,
+        47,
+        62,
+        77
+      ],
+      "direction": 1,
+      "totalMs": 13,
+      "maxSliceMs": 6,
+      "phases": [
+        "repair-1",
+        "repair-2",
+        "repair-3",
+        "optimizing"
+      ],
+      "state": "filled",
+      "validation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      }
+    },
+    {
+      "old": "SRI",
+      "word": "SRO",
+      "cells": [
+        3,
+        18,
+        33
+      ],
+      "direction": 1,
+      "totalMs": 8,
+      "maxSliceMs": 2,
+      "phases": [
+        "repair-1",
+        "repair-2",
+        "repair-3",
+        "optimizing"
+      ],
+      "state": "filled",
+      "validation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      }
+    },
+    {
+      "old": "EELS",
+      "word": "EELS",
+      "cells": [
+        4,
+        19,
+        34,
+        49
+      ],
+      "direction": 1,
+      "totalMs": 1,
+      "maxSliceMs": 0,
+      "phases": [
+        "optimizing"
+      ],
+      "state": "filled",
+      "validation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      }
+    }
+  ]
+}

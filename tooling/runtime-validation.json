@@ -1,0 +1,113 @@
+{
+  "scope": "Host integration of the production JavaScript bundle in Javet V8. Timings do not represent Android phone performance.",
+  "inputsSha256": {
+    "engine/dist/crossword-engine.js": "c2248235f831209ee2416e14274b2b19b284573d3dd57e24b8b5f6b9aac0fbfd",
+    "data/wordlist.txt": "c313b1f0fdd746c0e4a628f9cc51cf0a293ff961e601380cab9e8a607cf79f22",
+    "data/default-exclusions.txt": "050b47535b14e5dc78b324c0e23e6ad72bd7f7e84dfc9d2b70556d0372708485",
+    "data/familiar-tokens.txt": "4fcbc504004c6ff3e5f95e3cb6c1aa5520d28d2019426b1e0d2468fdf5555a9f",
+    "data/familiar-exceptions.txt": "875295a5747ad29b7e04c710f5eaf254c55b3f53c5913cd10b67ee77be87deef",
+    "fixtures/benchmarks/daily15-reviewed.json": "e03100af5a76a9ec491c1318b00fd62f0254184ed29f33f6bb175cf9b62f6c2d",
+    "fixtures/benchmarks/sunday21-reviewed.json": "99f2d7dba010c7dabb89ed179c186de56bad36d300f2a8133436d684e2f86f6f"
+  },
+  "coldFillBenchmarks": [
+    {
+      "fixture": "open-15-2",
+      "runtime": "Javet 6.0.4 / V8 15.8.62.52",
+      "dictionaryMs": 1356,
+      "dictionary": {
+        "ok": true,
+        "state": "ready",
+        "entries": 183720,
+        "eligibleEntries": 64831,
+        "familiarEntries": 90482,
+        "familiarOnly": true,
+        "familiarityModelCounts": {
+          "whole": 28030,
+          "components": 9373,
+          "exceptions": 237
+        },
+        "rejectedLines": 0,
+        "maxLength": 21
+      },
+      "banned": 123,
+      "familiarOnly": true,
+      "seed": 1,
+      "budgetMs": 15000,
+      "elapsedMs": 302,
+      "maxStepMs": 31,
+      "calls": 14,
+      "state": "filled",
+      "validation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      }
+    },
+    {
+      "fixture": "original-21-4",
+      "runtime": "Javet 6.0.4 / V8 15.8.62.52",
+      "dictionaryMs": 1356,
+      "dictionary": {
+        "ok": true,
+        "state": "ready",
+        "entries": 183720,
+        "eligibleEntries": 64831,
+        "familiarEntries": 90482,
+        "familiarOnly": true,
+        "familiarityModelCounts": {
+          "whole": 28030,
+          "components": 9373,
+          "exceptions": 237
+        },
+        "rejectedLines": 0,
+        "maxLength": 21
+      },
+      "banned": 123,
+      "familiarOnly": true,
+      "seed": 1,
+      "budgetMs": 15000,
+      "elapsedMs": 1808,
+      "maxStepMs": 62,
+      "calls": 88,
+      "state": "filled",
+      "validation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      }
+    }
+  ],
+  "engineSmoke": {
+    "passed": true,
+    "runtime": "Javet V8 6.0.4",
+    "filled": "SIRORENAP",
+    "manualPreserved": true,
+    "contradictionDetected": true,
+    "staleRejected": true
+  },
+  "productionCancellation": {
+    "passed": true,
+    "productionSearchInterrupted": true,
+    "sameContextReused": true,
+    "newRevision": 3,
+    "manualPreserved": true,
+    "staleRejected": true,
+    "banned": 123,
+    "familiarOnly": true,
+    "validation": {
+      "valid": true,
+      "failures": [],
+      "minWordScore": 50,
+      "averageWordScore": 50,
+      "manualExceptions": 0,
+      "entryCount": 78
+    }
+  },
+  "productionCancellationRecoveryMs": 16
+}

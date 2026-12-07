@@ -1,0 +1,53 @@
+{
+  "version": "0.2.0",
+  "apkSha256": "dbe95a051d10461195cddaec6325b9ca7afd216db76a070da39264f5674ad2f2",
+  "apkBytes": 54073344,
+  "packagedInputsVerified": {
+    "assets/crossword-engine.js": {
+      "source": "engine/dist/crossword-engine.js",
+      "sha256": "d2836f436177a331d4e074ecf004d3e6210a6c6c9e9853b4507fddb815887866"
+    },
+    "assets/wordlist.txt": {
+      "source": "data/wordlist.txt",
+      "sha256": "c313b1f0fdd746c0e4a628f9cc51cf0a293ff961e601380cab9e8a607cf79f22"
+    },
+    "assets/familiar-tokens.txt": {
+      "source": "data/familiar-tokens.txt",
+      "sha256": "4fcbc504004c6ff3e5f95e3cb6c1aa5520d28d2019426b1e0d2468fdf5555a9f"
+    },
+    "assets/familiar-exceptions.txt": {
+      "source": "data/familiar-exceptions.txt",
+      "sha256": "875295a5747ad29b7e04c710f5eaf254c55b3f53c5913cd10b67ee77be87deef"
+    },
+    "assets/default-exclusions.txt": {
+      "source": "data/default-exclusions.txt",
+      "sha256": "050b47535b14e5dc78b324c0e23e6ad72bd7f7e84dfc9d2b70556d0372708485"
+    },
+    "assets/templates.json": {
+      "source": "fixtures/templates.json",
+      "sha256": "719ca61f18dabb67db9e25e57917181efcd616680ec665ec8b32b346ba2f4838"
+    },
+    "assets/layout-catalog.json": {
+      "source": "fixtures/layout-catalog.json",
+      "sha256": "b3581bb7df0b34bd3b00e7d76134997b934003a8b62a5d39fcef33af9512df98"
+    }
+  },
+  "nativeLibraries": [
+    "lib/arm64-v8a/libjavet-v8-android.v.6.0.4.so",
+    "lib/x86_64/libjavet-v8-android.v.6.0.4.so"
+  ],
+  "licenseAssets": [
+    "assets/licenses/AGPL-3.0.txt",
+    "assets/licenses/FAMILIARITY_NOTICE.md",
+    "assets/licenses/crosshare-NOTICE.md",
+    "assets/licenses/wordfreq-CODE-LICENSE.txt",
+    "assets/licenses/wordfreq-UPSTREAM-CREDITS.md",
+    "assets/licenses/wordlist-NOTICE.md",
+    "assets/licenses/runtime/JAVET-LICENSE.txt",
+    "assets/licenses/runtime/V8-LICENSE.txt"
+  ],
+  "networkPermissionRequested": true,
+  "networkScope": "User-requested clue history and managed theme AI; fill stays offline.",
+  "manifestSource": "android/app/src/main/AndroidManifest.xml",
+  "archiveMatchesSources": true
+}

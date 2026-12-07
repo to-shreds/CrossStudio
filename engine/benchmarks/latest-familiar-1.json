@@ -1,0 +1,82 @@
+{
+  "kind": "host-node-v8-not-android",
+  "timestamp": "2026-12-07T22:12:44.987Z",
+  "node": "v24.22.3",
+  "platform": "linux",
+  "profile": "familiar",
+  "seed": 1,
+  "hashes": {
+    "engine/dist/crossword-engine.js": "c2248235f831209ee2416e14274b2b19b284573d3dd57e24b8b5f6b9aac0fbfd",
+    "data/wordlist.txt": "c313b1f0fdd746c0e4a628f9cc51cf0a293ff961e601380cab9e8a607cf79f22",
+    "data/default-exclusions.txt": "050b47535b14e5dc78b324c0e23e6ad72bd7f7e84dfc9d2b70556d0372708485",
+    "data/familiar-tokens.txt": "4fcbc504004c6ff3e5f95e3cb6c1aa5520d28d2019426b1e0d2468fdf5555a9f",
+    "data/familiar-exceptions.txt": "875295a5747ad29b7e04c710f5eaf254c55b3f53c5913cd10b67ee77be87deef"
+  },
+  "loadMs": 1435,
+  "dictionary": {
+    "ok": true,
+    "state": "ready",
+    "entries": 183720,
+    "eligibleEntries": 64831,
+    "familiarEntries": 90482,
+    "familiarOnly": true,
+    "familiarityModelCounts": {
+      "whole": 28030,
+      "components": 9373,
+      "exceptions": 237
+    },
+    "rejectedLines": 0,
+    "maxLength": 21
+  },
+  "bannedCount": 123,
+  "cases": [
+    {
+      "case": "fixtures/patterns/open-15-2.json",
+      "profile": "familiar",
+      "seed": 1,
+      "width": 15,
+      "height": 15,
+      "state": "filled",
+      "firstMs": 308,
+      "totalMs": 1319,
+      "maxStepMs": 80,
+      "p95StepMs": 29,
+      "steps": 60,
+      "restarts": 0,
+      "candidateVisits": 179139,
+      "improvements": 1,
+      "validation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      }
+    },
+    {
+      "case": "fixtures/patterns/original-21-4.json",
+      "profile": "familiar",
+      "seed": 1,
+      "width": 21,
+      "height": 21,
+      "state": "filled",
+      "firstMs": 2532,
+      "totalMs": 3552,
+      "maxStepMs": 36,
+      "p95StepMs": 21,
+      "steps": 175,
+      "restarts": 2,
+      "candidateVisits": 114303,
+      "improvements": 1,
+      "validation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      }
+    }
+  ]
+}

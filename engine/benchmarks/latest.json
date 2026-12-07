@@ -1,0 +1,39 @@
+{
+  "kind": "host-node-v8-not-android",
+  "timestamp": "2026-12-07T21:54:26.607Z",
+  "node": "v24.22.3",
+  "platform": "linux",
+  "loadMs": 1496,
+  "dictionary": {
+    "ok": true,
+    "state": "ready",
+    "entries": 183720,
+    "eligibleEntries": 120311,
+    "rejectedLines": 0,
+    "maxLength": 21
+  },
+  "bannedCount": 111,
+  "cases": [
+    {
+      "case": "fixtures/patterns/original-21-4.json",
+      "width": 21,
+      "height": 21,
+      "state": "filled",
+      "firstMs": 2126,
+      "totalMs": 3133,
+      "maxStepMs": 463,
+      "p95StepMs": 32,
+      "steps": 67,
+      "candidateVisits": 76417,
+      "improvements": 1,
+      "validation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      }
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+# Android build and runtime tooling
+
+Run `python3 tooling/bootstrap.py` once, then `bash android/build.sh`.
+The build uses the checked dependency hashes, Android API 36 stubs and build tools 36.0.0,
+Eclipse Java compiler 3.40.0, D8, zipalign, and apksigner. Java 21 is sufficient; Gradle and
+a separate JDK compiler are not required. The app itself uses Java 8 syntax.
+
+The native runtime is Javet 6.0.4 / V8 15.8.62.52. Android code uses the Android AAR
+classes; host tests use the JVM JAR and the Linux x86_64 native JAR. The default APK
+includes ARM64 and x86_64, requires Android 10 (API 29), and compresses native libraries.
+The app manifest must set `android:extractNativeLibs="true"`. Both selected native
+libraries have 16 KB ELF load alignment. The target Android version comes from the
+application manifest. Runtime licensing is bundled from the upstream AAR.
+
+## Signing
+
+The first build creates a 3072-bit RSA PKCS12 application signing key under the ignored
+`.signing` directory. Preserve that directory privately for future compatible updates.
+Do not include it in source archives or Git. `CROSSWORD_SIGNING_DIR` can specify a
+restored signing directory. The script verifies the resulting APK signature and ZIP
+alignment, and records its SHA-256 alongside the APK. It does not publish anything.
+
+## Host runtime smoke
+
+```sh
+mkdir -p build/host
+java -jar .build-tools/ecj-3.40.0.jar -8 -encoding UTF-8 -cp .build-tools/javet-6.0.4.jar -d build/host tooling/V8Smoke.java
+java -cp build/host:.build-tools/javet-6.0.4.jar:.build-tools/javet-v8-linux-x86_64-6.0.4.jar V8Smoke
+```
+
+For production integration and cancellation checks, compile the other harnesses into
+the same directory, then run them from the project root:
+
+```sh
+java -jar .build-tools/ecj-3.40.0.jar -8 -encoding UTF-8 -cp .build-tools/javet-6.0.4.jar -d build/host tooling/V8EngineSmoke.java tooling/V8FixtureBenchmark.java tooling/V8ProductionCancellationTest.java
+java -cp build/host:.build-tools/javet-6.0.4.jar:.build-tools/javet-v8-linux-x86_64-6.0.4.jar V8EngineSmoke
+java -cp build/host:.build-tools/javet-6.0.4.jar:.build-tools/javet-v8-linux-x86_64-6.0.4.jar V8ProductionCancellationTest
+java -cp build/host:.build-tools/javet-6.0.4.jar:.build-tools/javet-v8-linux-x86_64-6.0.4.jar V8FixtureBenchmark fixtures/benchmarks/open-15-2.json fixtures/patterns/original-21-4.json
+```
+
+The benchmark uses the production dictionary, Familiar token and exception assets,
+and default exclusions. `CROSSWORD_BENCHMARK_SEED` selects the reproducible search
+seed, and `CROSSWORD_BENCHMARK_MS` sets a per-fixture budget. Cancellation
+testing interrupts a real 21 by 21 search from another thread, then verifies that a
+newer request can return a valid completion while preserving a manual letter in the
+same V8 context. These are host integration tests; they do not measure phone speed.
+`runtime-validation.json` records the final measured inputs and their SHA-256 hashes.
+
+The harnesses load the extracted native library from `.build-tools/javet-host`.
+This avoids collisions when isolated command environments reuse the same process ID.
+
+## Optional emulator
+
+`python3 tooling/setup_emulator.py` downloads the official API 30 system image and
+Linux emulator, about 1 GB. Then run `python3 tooling/emulator_service.py`. The service
+runs emulator and adb in the same process namespace. It uses software CPU emulation
+when KVM is unavailable, so its timings are not representative of a physical phone.
+Its first boot can take more than ten minutes without hardware acceleration.
+
+The service writes `.build-tools/emulator-service.json`. Once ready, atomically write
+a command to `.build-tools/emulator-command.json`, for example:
+
+```json
+{"id":"install","args":["install","-r","/absolute/path/to/app.apk"],"timeout":180}
+```
+
+Its output is `.build-tools/emulator-result-install.json`. For screenshot commands,
+include `"output":"tests/evidence/screenshot.png"`; binary stdout is saved to that
+project-relative path. Send `{"id":"stop","shutdown":true}` to stop the service.
+The service uses a temporary read-only disk overlay so a previous AVD remains intact.
+
+The runtime-only native smoke build can be made with:
+
+```sh
+bash android/build.sh --app tooling/runtime-smoke --abis x86_64 --output .build-tools/runtime-smoke.apk
+```
+
+## Upstream references
+
+- https://www.caoccao.com/Javet/tutorial/basic/installation.html
+- https://github.com/caoccao/Javet/tree/6.0.4
+- https://developer.android.com/tools
+
+The first reference documents Android V8 API 29 support for current releases and
+16 KB page support beginning with Javet 4.1.4. The AAR itself declares API 24; the
+app deliberately uses the more conservative documented minimum of API 29.
+
+## Repository artifact restoration
+
+The complete signed APK is supplied directly as a download. A repository copy may be split into numbered binary parts because the connector has a per-request size limit. The parts are an exact byte-preserving copy of the same signed APK. The adjacent `Crossword-Studio-0.1.0-apk-parts.json` records order, sizes, and SHA-256 checksums.
+
+Run `python3 restore-apk.py` from the repository artifact folder, or invoke `tooling/restore_repo_apk.py` with the manifest path. The helper verifies every part and the whole output before making the APK available. It does not overwrite an existing file with different contents and does not need signing material.

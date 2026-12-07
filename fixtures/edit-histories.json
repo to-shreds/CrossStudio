@@ -1,0 +1,12 @@
+[
+  {
+    "id": "15-rapid-edit",
+    "file": "fixtures/scenarios/15-rapid-edit.json",
+    "steps": 6
+  },
+  {
+    "id": "21-rapid-edit",
+    "file": "fixtures/scenarios/21-rapid-edit.json",
+    "steps": 7
+  }
+]

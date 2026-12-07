@@ -1,0 +1,122 @@
+[
+  {
+    "id": "original-15-1",
+    "file": "patterns/original-15-1.json",
+    "blocks": 38,
+    "wordCount": 70,
+    "minLength": 3,
+    "maxLength": 9,
+    "connected": true,
+    "symmetric": true
+  },
+  {
+    "id": "original-15-2",
+    "file": "patterns/original-15-2.json",
+    "blocks": 38,
+    "wordCount": 70,
+    "minLength": 3,
+    "maxLength": 9,
+    "connected": true,
+    "symmetric": true
+  },
+  {
+    "id": "original-15-3",
+    "file": "patterns/original-15-3.json",
+    "blocks": 38,
+    "wordCount": 70,
+    "minLength": 3,
+    "maxLength": 9,
+    "connected": true,
+    "symmetric": true
+  },
+  {
+    "id": "original-15-4",
+    "file": "patterns/original-15-4.json",
+    "blocks": 38,
+    "wordCount": 70,
+    "minLength": 3,
+    "maxLength": 9,
+    "connected": true,
+    "symmetric": true
+  },
+  {
+    "id": "original-15-5",
+    "file": "patterns/original-15-5.json",
+    "blocks": 38,
+    "wordCount": 68,
+    "minLength": 3,
+    "maxLength": 9,
+    "connected": true,
+    "symmetric": true
+  },
+  {
+    "id": "original-15-6",
+    "file": "patterns/original-15-6.json",
+    "blocks": 38,
+    "wordCount": 68,
+    "minLength": 3,
+    "maxLength": 9,
+    "connected": true,
+    "symmetric": true
+  },
+  {
+    "id": "original-21-1",
+    "file": "patterns/original-21-1.json",
+    "blocks": 76,
+    "wordCount": 132,
+    "minLength": 3,
+    "maxLength": 13,
+    "connected": true,
+    "symmetric": true
+  },
+  {
+    "id": "original-21-2",
+    "file": "patterns/original-21-2.json",
+    "blocks": 76,
+    "wordCount": 140,
+    "minLength": 3,
+    "maxLength": 9,
+    "connected": true,
+    "symmetric": true
+  },
+  {
+    "id": "original-21-3",
+    "file": "patterns/original-21-3.json",
+    "blocks": 76,
+    "wordCount": 142,
+    "minLength": 3,
+    "maxLength": 21,
+    "connected": true,
+    "symmetric": true
+  },
+  {
+    "id": "original-21-4",
+    "file": "patterns/original-21-4.json",
+    "blocks": 76,
+    "wordCount": 144,
+    "minLength": 3,
+    "maxLength": 9,
+    "connected": true,
+    "symmetric": true
+  },
+  {
+    "id": "original-21-5",
+    "file": "patterns/original-21-5.json",
+    "blocks": 76,
+    "wordCount": 134,
+    "minLength": 3,
+    "maxLength": 9,
+    "connected": true,
+    "symmetric": true
+  },
+  {
+    "id": "original-21-6",
+    "file": "patterns/original-21-6.json",
+    "blocks": 76,
+    "wordCount": 136,
+    "minLength": 3,
+    "maxLength": 9,
+    "connected": true,
+    "symmetric": true
+  }
+]

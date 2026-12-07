@@ -1,0 +1,36 @@
+{
+  "install_ready": {
+    "id": "install_ready",
+    "returncode": 1,
+    "stdout": "Performing Streamed Install\n",
+    "stderr": "adb: failed to install /workspace/scratch/e947c6182c27/crossword-studio/dist/Crossword-Studio-0.1.0.apk: cmd: Failure calling service package: Broken pipe (32)\n\n"
+  },
+  "install_nostream": {
+    "id": "install_nostream",
+    "error": "Command '['/workspace/scratch/e947c6182c27/crossword-studio/.build-tools/platform-tools/platform-tools/adb', '-s', 'emulator-5554', 'install', '--no-streaming', '-r', '/workspace/scratch/e947c6182c27/crossword-studio/dist/Crossword-Studio-0.1.0.apk']' timed out after 180 seconds"
+  },
+  "device_health": {
+    "id": "device_health",
+    "returncode": 0,
+    "stdout": "3\n1\nFilesystem      Size  Used Avail Use% Mounted on\n/dev/block/dm-5 5.8G  241M  5.4G   5% /data/user/0\n2977\n",
+    "stderr": ""
+  },
+  "final_package_status": {
+    "id": "final_package_status",
+    "returncode": 0,
+    "stdout": "3\npackage:/data/app/~~3bFJEWFaobMgl3if2v3cVA==/com.jon.crosswordstudio-9-i3Mu-X6P2pyZiJpGDaUg==/base.apk\n",
+    "stderr": ""
+  },
+  "interim_device_apk_hash": {
+    "id": "interim_device_apk_hash",
+    "returncode": 0,
+    "stdout": "1648ecf94add41892ebba67b98e62c45e63ed7d846591e7d387e294fba87cd0b  /data/app/~~3bFJEWFaobMgl3if2v3cVA==/com.jon.crosswordstudio-9-i3Mu-X6P2pyZiJpGDaUg==/base.apk\n",
+    "stderr": ""
+  },
+  "launch_installed": {
+    "id": "launch_installed",
+    "returncode": 0,
+    "stdout": "Starting: Intent { cmp=com.jon.crosswordstudio/.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.jon.crosswordstudio/.MainActivity\nTotalTime: 11410\nWaitTime: 11639\nComplete\n",
+    "stderr": ""
+  }
+}
