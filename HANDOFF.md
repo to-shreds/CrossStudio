@@ -2,7 +2,7 @@
 
 ## Native document selection
 
-The test package now includes a small Android Instrumentation driver. It selects the exact synthetic filename through the system document row's accessibility action and observes the return to CrossStudio. The normal app still requests the system picker, reads the returned URI and creates its own saved project. This driver is separate from the production APK. The independent file-content assertions and release signing requirements continue to apply.
+The test package now includes a small Android Instrumentation driver. It selects the exact synthetic filename through the system document row's accessibility action and observes the return to CrossStudio. Keyboard confirmation in this separate system window uses the Android UiAutomation test API. The normal app requests the system picker, reads the returned URI and creates its own saved project. This driver is separate from the production APK. The independent file-content assertions and release signing requirements continue to apply.
 
 ## Android file exchange test
 

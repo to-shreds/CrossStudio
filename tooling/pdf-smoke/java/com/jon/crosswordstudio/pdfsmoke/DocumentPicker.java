@@ -53,8 +53,9 @@ public final class DocumentPicker extends Instrumentation {
                         boolean clicked = !activated && document.performAction(AccessibilityNodeInfo.ACTION_CLICK);
                         if (clicked) activated = true;
                         else if (document.performAction(AccessibilityNodeInfo.ACTION_FOCUS)) {
-                            sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER);
-                            activated = true;
+                            KeyEvent down = new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER);
+                            KeyEvent up = KeyEvent.changeAction(down, KeyEvent.ACTION_UP);
+                            activated = automation.injectInputEvent(down,true) && automation.injectInputEvent(up,true);
                         }
                     }
                 }
