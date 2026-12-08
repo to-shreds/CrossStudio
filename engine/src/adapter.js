@@ -14,6 +14,7 @@ let revision = 0;
 let resultSerial = 0;
 let themePlanner = null;
 let repairPlanner = null;
+let improvePlanner = null;
 // Optional Advanced fill and personal ratings. With Advanced off and no Preferred or
 // Discouraged ratings, none of this state is consulted and Standard runs unchanged.
 let qualityInputs = null, qualityModel = null, corrections = new Map(), familiarCorrections = new Set();
@@ -114,6 +115,7 @@ function loadDictionary(args) {
   familiarityLoaded=typeof args.familiarText==='string'||typeof args.familiarTokens==='string';
   familiarityModelCounts=null;
   qualityInputs=null;qualityModel=null;qualityCache.clear();corrections=new Map();familiarCorrections=new Set();ordering=null;
+  familyCache.clear();flagCache.clear();runCache.clear();improvePlanner=null;
   familiarWords=new Set(typeof args.familiarText==='string'?args.familiarText.split(/\r?\n/).map(w=>w.trim().toUpperCase()).filter(w=>/^[A-Z]{3,21}$/.test(w)):[]);
   let rejected=0;
   const lines=String(args.text||'').split(/\r?\n/);
@@ -153,7 +155,7 @@ function loadQuality(args) {
   const familiar=typeof args.familiarTokens==='string'?createFamiliarityGate(args.familiarTokens,args.familiarExceptions||''):word=>familiarWords.has(word);
   familiarCorrections=new Set(Array.from(next.keys()).filter(word=>familiar(word)));
   corrections=next;qualityInputs={tokens:args.qualityTokens,lemmas:args.phraseLemmas};
-  qualityModel=createQualityModel(qualityInputs.tokens,qualityInputs.lemmas);qualityCache.clear();
+  qualityModel=createQualityModel(qualityInputs.tokens,qualityInputs.lemmas);qualityCache.clear();familyCache.clear();flagCache.clear();
   if(ordering&&ordering.advanced)profileKey=null;
   return {ok:true,qualityAvailable:true,corrections:corrections.size,familiarCorrections:familiarCorrections.size,qualityModelCounts:qualityModel.modelCounts};
 }
@@ -276,6 +278,24 @@ function makeRunner(template,optimize) {
   }
 }
 
+// With a fill policy, the first checked fill is followed by the policy search instead of the
+// legacy optimizer. A settled request (an applied alternative or improvement) keeps its fill.
+function beginPolicy(){
+  if(runner)current.previousVisits+=runner.candidateVisits||0;
+  const best={solution:current.solution.slice(),report:evaluatePolicy(current.solution,current),validation:current.validation};
+  current.report=best.report;current.pool.offer(best.solution,best.report,best.validation);
+  if(current.settle||current.planning){runner=null;current.state='complete';current.phase=current.planning?'verified_theme':'settled';return;}
+  current.phase='policy';current.state='filled';
+  current.onBetter=b=>{current.solution=b.solution.slice();current.validation=b.validation;current.report=b.report;current.improvements++;current.resultSerial=++resultSerial;};
+  runner=new PolicyRunner(current,best);
+  syncPolicy();
+  if(runner.completed)current.state='complete';
+}
+
+function syncPolicy(){
+  if(runner&&runner.kind==='policy'){current.proof=runner.proof;current.policyDiagnostics=runner.diagnostics;current.policyReason=runner.reason;}
+}
+
 function beginOptimization(){
   if(current.hasRebus||current.planning){runner=null;current.state='complete';current.phase=current.hasRebus?'verified_rebus':'verified_theme';return;}
   if(runner)current.previousVisits+=runner.candidateVisits||0;
@@ -296,7 +316,7 @@ function restartGlobal() {
 }
 
 function start(args,fromTheme=false) {
-  if(!fromTheme){themePlanner=null;repairPlanner=null;}
+  if(!fromTheme){themePlanner=null;repairPlanner=null;improvePlanner=null;}
   if(!allWords.size)throw Error('Load the dictionary first.');
   const width=Number(args.width),height=Number(args.height);
   if(!Number.isInteger(width)||!Number.isInteger(height)||width<3||height<3||width>21||height>21)throw Error('Grid dimensions must be between 3 and 21.');
@@ -308,11 +328,15 @@ function start(args,fromTheme=false) {
   runner=null;revision=Number(args.revision);
   if(!Number.isSafeInteger(revision)||revision<0)throw Error('A nonnegative integer revision is required.');
   const advanced=args.advanced===true;
+  const policy=args.policy?normalizePolicy(args.policy):null;
+  if(policy&&policy.duplication!=='off'&&!qualityModel)throw Error('Repeated-word checks need the word-quality inputs, which have not been loaded.');
   ensureProfile(minScore,args.banned||[],familiarOnly,advanced,args.ratings||null);
   const slots=slotsFor(width,height,cells);
   current={revision,width,height,cells,slots,minScore,familiarOnly,advanced,state:'searching',solution:null,
     diagnostics:[],started:Date.now(),improvements:0,steps:0,validation:null,resultSerial:++resultSerial,
     planning:fromTheme,hasRebus:cells.some(c=>c.length>1),previousVisits:0,phase:'global',phaseIndex:0,restarts:0,seed:args.seed===undefined?1:Number(args.seed),strategy:args.strategy||DEFAULT_STRATEGY};
+  if(policy)Object.assign(current,{policy,settle:args.settle===true,deadline:current.started+policy.budgetMs,pool:new FillPool(slots,6),
+    report:null,proof:null,policyDiagnostics:[],policyReason:null});
   const short=slots.filter(s=>s.cells.length<3);
   if(short.length||!connected(width,height,cells)) {
     current.state='invalid_grid';
@@ -341,7 +365,8 @@ function start(args,fromTheme=false) {
   current.warm=args.reroll?null:warm;
   current.phases=!args.reroll&&!current.solution?repairTemplates(warm,current):[];
   current.phases.push({cells,name:'global'});
-  if(current.solution&&(current.strategy!=='crosshare'||current.hasRebus))beginOptimization();
+  if(current.solution&&current.policy)beginPolicy();
+  else if(current.solution&&(current.strategy!=='crosshare'||current.hasRebus))beginOptimization();
   else makeRunner(current.phases[0]);
   return snapshot();
 }
@@ -356,7 +381,23 @@ function snapshot(extra) {
     candidateVisits:current.previousVisits+(runner?runner.candidateVisits||0:0),
     eligibleEntries:eligible.size,minScore:current.minScore,familiarOnly:current.familiarOnly,
     ...(current.advanced?{advanced:true}:{}),
-    diagnostics:current.diagnostics,validation:current.validation,...extra};
+    diagnostics:current.diagnostics,validation:current.validation,...(current.policy?policySnapshot():{}),...extra};
+}
+
+function policySnapshot() {
+  const searching=!!runner&&!runner.completed&&current.state!=='cancelled';
+  return {policy:current.report,policyState:current.solution?policyState(current.report,searching,current.proof):searching?'searching':'not_found',
+    policyDiagnostics:current.policyDiagnostics,policyReason:current.policyReason,alternativesCount:current.pool.items.length,
+    intensity:current.policy.intensity,budgetMs:current.policy.budgetMs};
+}
+
+function alternatives(args) {
+  if(!current||!current.pool)return {ok:true,revision,alternatives:[]};
+  if(args.revision!==undefined&&Number(args.revision)!==current.revision)return {ok:true,revision:current.revision,stale:true,alternatives:[]};
+  const base=current.solution,key=s=>s.join('|');
+  return {ok:true,revision:current.revision,alternatives:current.pool.items.map((item,k)=>({id:k+1,current:!!base&&key(item.solution)===key(base),
+    solution:item.solution.slice(),summary:policySummary(item.report),policy:item.report,validation:item.validation,
+    changes:base?changedAnswers(base,item.solution,current.slots):[]}))};
 }
 
 function step(args) {
@@ -365,7 +406,9 @@ function step(args) {
   if(!runner||runner.completed||current.state==='cancelled')return snapshot();
   const budget=Math.max(1,Math.min(50,Number(args.budgetMs)||20));
   const started=Date.now();runner.step(budget);current.steps++;current.phaseSearchMs+=Date.now()-started;
-  if(runner.kind==='witness'&&current.solution)beginOptimization();
+  syncPolicy();
+  if(current.policy&&runner.kind!=='policy'&&current.solution)beginPolicy();
+  else if(runner.kind==='witness'&&current.solution)beginOptimization();
   else if(current.phase.startsWith('repair-')&&(runner.completed||current.solution||Date.now()-current.phaseStarted>=250))nextPhase(!!current.solution);
   else if(runner.completed){
     if(current.solution)current.state='complete';
@@ -405,7 +448,7 @@ function dispatch(args) {
   switch(args.op) {
     case 'loadDictionary':return loadDictionary(args);
     case 'themeStart':
-      runner=null;themePlanner=null;repairPlanner=null;revision=Number(args.revision);
+      runner=null;themePlanner=null;repairPlanner=null;improvePlanner=null;revision=Number(args.revision);
       themePlanner=new ThemePlanner(args);return themePlanner.snapshot();
     case 'themeStep':if(!themePlanner)throw Error('No theme search is active.');return themePlanner.step(args);
     case 'themeSnapshot':if(!themePlanner)throw Error('No theme search is active.');return themePlanner.snapshot();
@@ -414,7 +457,7 @@ function dispatch(args) {
       if(args.revision!==undefined&&Number(args.revision)!==themePlanner.revision)return themePlanner.snapshot({stale:true});
       return themePlanner.cancel();
     case 'repairStart':
-      runner=null;themePlanner=null;repairPlanner=null;revision=Number(args.revision);
+      runner=null;themePlanner=null;repairPlanner=null;improvePlanner=null;revision=Number(args.revision);
       repairPlanner=new RepairPlanner(args);return repairPlanner.snapshot();
     case 'repairStep':if(!repairPlanner)throw Error('No repair search is active.');return repairPlanner.step(args);
     case 'repairSnapshot':if(!repairPlanner)throw Error('No repair search is active.');return repairPlanner.snapshot();
@@ -427,9 +470,29 @@ function dispatch(args) {
     case 'step':return step(args);
     case 'snapshot':return snapshot();
     case 'candidates':return candidates(args);
+    case 'alternatives':return alternatives(args);
+    case 'policyReport':{
+      // A policy report for any complete fill of the current grid (for the Quality screen).
+      if(!current)throw Error('No current grid.');
+      const policy=normalizePolicy(args.policy||{});
+      if(policy.duplication!=='off'&&!qualityModel)throw Error('Repeated-word checks need the word-quality inputs, which have not been loaded.');
+      const solution=Array.isArray(args.solution)?args.solution.map(String):current.solution;
+      if(!solution)throw Error('No complete fill to check.');
+      return {ok:true,revision:current.revision,validation:validateWitness(solution,current,current.slots),policy:evaluatePolicy(solution,{cells:current.cells,slots:current.slots,policy})};
+    }
+    case 'improveStart':
+      runner=null;themePlanner=null;repairPlanner=null;improvePlanner=null;revision=Number(args.revision);
+      improvePlanner=new ImprovePlanner(args);return improvePlanner.snapshot();
+    case 'improveStep':if(!improvePlanner)throw Error('No improvement search is active.');return improvePlanner.step(args);
+    case 'improveSnapshot':if(!improvePlanner)throw Error('No improvement search is active.');return improvePlanner.snapshot();
+    case 'improveCancel':
+      if(!improvePlanner)throw Error('No improvement search is active.');
+      if(args.revision!==undefined&&Number(args.revision)!==improvePlanner.revision)return improvePlanner.snapshot({stale:true});
+      return improvePlanner.cancel();
     case 'cancel':
       if(themePlanner&&(args.revision===undefined||Number(args.revision)===themePlanner.revision))return themePlanner.cancel();
       if(repairPlanner&&(args.revision===undefined||Number(args.revision)===repairPlanner.revision))return repairPlanner.cancel();
+      if(improvePlanner&&(args.revision===undefined||Number(args.revision)===improvePlanner.revision))return improvePlanner.cancel();
       if(current&&(args.revision===undefined||Number(args.revision)===current.revision)){runner=null;current.state='cancelled';}
       return snapshot();
     case 'loadQuality':return loadQuality(args);

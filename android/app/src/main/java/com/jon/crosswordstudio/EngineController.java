@@ -113,7 +113,7 @@ public final class EngineController {
         if (!ready || closed || request == null || request.revision != versions.get()) return;
         try {
             runningRevision = request.revision;
-            if (request.spec.optBoolean("advanced")) ensureQuality();
+            if (needsQuality(request.spec)) ensureQuality();
             JSONObject command = new JSONObject(request.spec.toString()).put("op", request.op + "Start").put("revision", request.revision);
             JSONObject result = call(command); emitTheme(request, result);
             if (result.optBoolean("searching")) worker.post(themeStep);
@@ -162,7 +162,7 @@ public final class EngineController {
         runningRevision = request.revision; beganAt = SystemClock.elapsedRealtime(); firstFillAt = 0; serial = -1;
         try {
             Puzzle p = request.puzzle;
-            if (request.options.optBoolean("advanced")) ensureQuality();
+            if (needsQuality(request.options)) ensureQuality();
             JSONObject command = new JSONObject(request.options.toString()).put("op", "start").put("revision", request.revision)
                 .put("width", p.size).put("height", p.size).put("cells", new JSONArray(p.cells()))
                 .put("seed", (int) (System.nanoTime() & 0x7fffffff));
@@ -229,7 +229,13 @@ public final class EngineController {
         });
     }
 
-    /** The word-quality data is read only when Advanced fill is first used. */
+    /** Advanced scoring and repeated-word checks both read the word-quality data. */
+    static boolean needsQuality(JSONObject options) {
+        JSONObject policy = options.optJSONObject("policy");
+        return options.optBoolean("advanced") || policy != null && !"off".equals(policy.optString("duplication", "off"));
+    }
+
+    /** The word-quality data is read only when Advanced fill or repeated-word checks are first used. */
     private void ensureQuality() throws Exception {
         if (qualityLoaded) return;
         JSONObject load = new JSONObject().put("op", "loadQuality");

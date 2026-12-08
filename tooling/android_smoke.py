@@ -45,6 +45,17 @@ def ui():
     raise RuntimeError("Could not read Android accessibility hierarchy")
 
 
+def swipe_up(nodes):
+    # Scroll inside the largest scrollable view (a menu dialog is shorter than the screen).
+    boxes=[tuple(map(int,re.findall(r"\d+",n.get("bounds")))) for n in nodes if n.get("scrollable")=="true"]
+    if boxes:
+        l,t,r,b=max(boxes,key=lambda x:(x[2]-x[0])*(x[3]-x[1]))
+        x=(l+r)//2;y1=t+(b-t)*4//5;y2=t+(b-t)//5
+        adb("shell","input","swipe",str(x),str(y1),str(x),str(y2),"400")
+    else:
+        adb("shell","input","swipe","355","1060","355","390","400")
+
+
 def find(text, *, prefix=False, scroll=False):
     for attempt in range(9):
         nodes = ui()
@@ -53,7 +64,7 @@ def find(text, *, prefix=False, scroll=False):
             if (value.casefold().startswith(text.casefold()) if prefix else value.casefold()==text.casefold()):
                 return node
         if scroll and attempt>=1:
-            adb("shell","input","swipe","355","1060","355","390","400")
+            swipe_up(nodes)
         else:
             time.sleep(.35)
     raise AssertionError("Missing Android control: "+text+"; visible text: "+str([n.get("text") for n in nodes if n.get("text")])[:2200])
