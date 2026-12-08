@@ -83,7 +83,7 @@ jobs:
         env:
           CROSSSTUDIO_SIGNING_ZIP_B64: ${{ secrets.CROSSSTUDIO_SIGNING_ZIP_B64 }}
         run: python3 tooling/restore_release_identity.py
-      - name: Sign and verify the production APK and install over an original-key 0.3.0 build
+      - name: Sign and verify the production APK and install over an original-key 0.4.0 build
         run: |
           set -euo pipefail
           ./build.sh

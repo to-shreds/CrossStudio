@@ -1,5 +1,14 @@
 # Crossword Studio handoff
 
+## 0.4.1 checkpoint · December 8, 2026
+
+0.4.1 adds the repair workshop on branch `development/0.4.1`, versionCode 5. Release notes are docs/RELEASE-0.4.1.md and results are in docs/VERIFICATION.md.
+
+- Engine: `engine/src/repair.js` (`RepairPlanner`), reached through `repairStart`, `repairStep`, `repairSnapshot` and `repairCancel` (engine/API.md). It reuses the ordinary search in isolation for each attempt: the unchanged grid first unless `skipAsIs`, every single-answer change ranked by candidate domains and crossing dependencies, one retry with a fresh seed for a single change its allowance did not settle, then pairs from the ten best-ranked answers only when no single change works. Allowance per attempt is 2.5 s up to 15 × 15 and 6 s on larger grids; the total budget comes from the app (10, 20 or 40 s). Each proposal is rebuilt and checked by `verify()` before it is offered. Ranking: fewest changed letters, then answers, then Advanced quality or source score.
+- App: `RepairPlan.java` holds protection, the request and the app's own second check of each proposal (`Proposal`), staleness, apply and undo. `Puzzle.entryLocks` (key `Entry.key()`, true or false) overrides the defaults per answer; a 0.4.0 project has none and is protected by the defaults (typed and theme answers). A square is protected while any answer through it is protected; rebus squares are never changed. Settings live in SharedPreferences `studio` (`repairProtectTyped`, `repairProtectThemes`, `repairAutoOffer`, `repairBudget` in seconds, `repairMaxChanges`).
+- Tests: `engine/tests/repair.test.mjs`, `tests/RepairTest.java`, `tooling/V8RepairSmoke.java` and the repair path in `tooling/android_smoke.py`, which seeds `fixtures/scenarios/repair-15.json`. `node engine/tools/repair-fixture.mjs` regenerates both fixtures from the reviewed layouts.
+- Upgrades: QA builds the previous version from the v0.4.0 release commit 73227cf (`tooling/check_android.py`). The release candidate installs over the published v0.4.0 APK, pinned by SHA-256 in `.github/workflows/release.yml`.
+
 ## 0.4.0 checkpoint · December 8, 2026
 
 0.4.0 adds optional Advanced fill and personal word ratings; Standard fill is unchanged and remains the default. Pull request [to-shreds/CrossStudio#4](https://github.com/to-shreds/CrossStudio/pull/4) carries the work from branch `development/0.4.0`. Its full host and Android checks passed in [run 47995165077](https://github.com/to-shreds/CrossStudio/actions/runs/47995165077). Release notes are docs/RELEASE-0.4.0.md; measured results and limits are in docs/VERIFICATION.md.

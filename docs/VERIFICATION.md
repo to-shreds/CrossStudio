@@ -1,5 +1,21 @@
 # CrossStudio verification
 
+## 0.4.1 checks · December 8, 2026
+
+0.4.1 adds the repair workshop. Standard fill, Advanced fill and word ratings are unchanged from 0.4.0.
+
+| Area | Observation |
+| --- | --- |
+| Standard identity | The 0.4.1 engine reproduced all 46 frozen fixed-seed Standard traces exactly, with the same 64,831 eligible entries and 39 independently verified fills. Every host check run repeats this comparison. |
+| Repair engine | 10 new engine tests. On 3 × 3 grids with a known answer set: a protected crossing square is never changed and forces the two-letter repair; every single-answer change is ruled out before any pair is tried, and the best repair changes exactly the two letters no single change can fix; a grid where every typed letter is protected reports that nothing may change; one-answer scope rules out what needs two; stale and cancelled searches stop and a new edit replaces the search; and a grid that only needed more search is reported as fillable without changes. On the real dictionary: a one-letter repair on the reviewed 15 × 15 and 21 × 21 layouts that keeps the protected answer and its crossing square, a 21 × 21 search with a 100 ms budget that ends as budget reached without inventing a repair, a 15 × 15 grid where a full search rules out every single change and pair by proof, and cancellation midway through a 21 × 21 search. Each proposal in these tests is rebuilt and checked by code in the test file itself. All 40 engine tests pass. |
+| Search allowance | Each single change gets 2.5 s to settle on grids up to 15 × 15 and 6 s on larger grids, and one that does not settle is retried once from a fresh start before any pair. On the 21 × 21 fixture with the former fixed 2.5 s, the correct change never settled and the one-letter repair arrived only through a pair after 20 s; with the 6 s allowance it is found as a single change at 3.5 s on the host. |
+| App model | 726 Java assertions on both grid sizes: typed and theme answers protected by default, partial answers not, a shared crossing square protected while any answer through it is, explicit locks for partial answers, rebus squares never changed, 0.4.0 projects (no locks) protected by the defaults after upgrade, locks saved, reloaded with malformed keys dropped, kept by copies and grid Undo, the request carrying the exact grid, protection, budget and allowance, the app's own check refusing a repair that changes a protected square, changes an unlisted letter or is unverified, staleness after an edit or a protection change, apply changing only the repair's squares and undo restoring the letters. |
+| Javet V8 (the phone's runtime) | With the production dictionary, the 15 × 15 one-letter repair took 128 ms (2 repairs, all 5 single changes tried) and the 21 × 21 one 9.4 s (1 repair, all 7 single changes tried). A stale step was refused, cancellation took under 1 ms and stopped all work, and ordinary search resumed afterward. |
+| Android (emulator) | ANDROID_ROW |
+| Host regressions | 40 engine tests, 40 puzzle-model checks, 32 project/IPUZ checks, 446 state and migration checks, 40 Undo/Redo checks, 44 clue/AI contract checks, 89 history checks, 44 ratings assertions and 726 repair assertions passed, with 75 exporter assertions and 10 independent PUZ import checks. |
+
+Repair searches one or two answers within its allowance; a grid that needs larger changes reports that no repair was found in that scope, which is not proof that none exists. These are Linux host and emulator measurements, not phone timings.
+
 ## 0.4.0 checks · December 8, 2026
 
 0.4.0 adds optional Advanced fill and personal word ratings. Standard fill was frozen before any solver change and is the default. Evidence is in [tests/evidence/0.4.0](../tests/evidence/0.4.0/).
