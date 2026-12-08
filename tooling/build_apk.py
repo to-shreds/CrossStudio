@@ -35,23 +35,33 @@ def require_tools():
         run([sys.executable, ROOT / "tooling/bootstrap.py"])
 
 
-def make_signing_key():
+RELEASE_PACKAGE = "com.jon.crosswordstudio"
+RELEASE_CERT = "00f0f8a7bf6de5ba574c63bfa6d728ded0c9e4dcb0fab5cb3a2869f79222ac90"
+
+
+def release_identity():
     folder = Path(os.environ.get("CROSSWORD_SIGNING_DIR", ROOT / ".signing"))
-    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
-    key = folder / "crossword-studio.p12"
-    password = folder / "password.txt"
-    if key.exists() and not password.exists():
-        raise RuntimeError("Signing key exists but its password file is missing")
-    if not key.exists():
-        if not password.exists():
-            password.write_text(secrets.token_urlsafe(32) + "\n")
-            password.chmod(0o600)
-        run(["keytool", "-genkeypair", "-noprompt", "-keystore", key,
-             "-storetype", "PKCS12", "-storepass:file", password,
-             "-alias", "crossword-studio", "-keyalg", "RSA", "-keysize", "3072",
-             "-validity", "10000", "-dname", "CN=Crossword Studio, O=Personal Projects, C=US"])
-        key.chmod(0o600)
-    return key, password
+    key, password = folder / "crossword-studio.p12", folder / "password.txt"
+    if not key.is_file() or not password.is_file():
+        raise ValueError("Restore the original private signing backup for a release build. See tooling/README.md.")
+    der = subprocess.check_output(["keytool", "-exportcert", "-alias", "crossword-studio",
+                                   "-keystore", key, "-storepass:file", password])
+    if hashlib.sha256(der).hexdigest() != RELEASE_CERT:
+        raise ValueError("The certificate differs from the original CrossStudio signer.")
+    return key, password, "crossword-studio"
+
+
+def emulator_identity():
+    folder = CACHE / "emulator-identity"
+    folder.mkdir(exist_ok=True, mode=0o700)
+    key, password = folder / "test.p12", folder / "test.pass"
+    if not key.is_file():
+        password.write_text(secrets.token_urlsafe(32) + "\n")
+        password.chmod(0o600)
+        run(["keytool", "-genkeypair", "-noprompt", "-keystore", key, "-storetype", "PKCS12",
+             "-storepass:file", password, "-alias", "emulator-test", "-keyalg", "RSA",
+             "-keysize", "2048", "-validity", "365", "-dname", "CN=CrossStudio Emulator Test"])
+    return key, password, "emulator-test"
 
 
 def main():
@@ -59,7 +69,12 @@ def main():
     parser.add_argument("--abis", default="arm64-v8a,x86_64")
     parser.add_argument("--output", default=None)
     parser.add_argument("--app", default=None, help="Alternate native source root for the runtime smoke test")
+    parser.add_argument("--emulator-test", action="store_true", help="Install under a separate test application ID")
+    parser.add_argument("--unsigned", action="store_true", help="Compile an aligned, unsigned production APK")
     args = parser.parse_args()
+    if args.emulator_test and args.unsigned:
+        parser.error("Choose one build type")
+    identity = None if args.unsigned else emulator_identity() if args.emulator_test else release_identity()
     abis = args.abis.split(",")
     if not abis or any(x not in ("arm64-v8a", "x86_64", "armeabi-v7a", "x86") for x in abis):
         parser.error("Unsupported ABI")
@@ -75,7 +90,11 @@ def main():
     version = m.get(android_ns + "versionName", "0.1.0")
     if minimum < 29:
         raise RuntimeError("This V8 runtime requires Android 10 / API 29 or newer")
-    output = Path(args.output).resolve() if args.output else ROOT / "dist" / ("Crossword-Studio-" + version + ".apk")
+    package = m.get("package")
+    if not args.emulator_test and package != RELEASE_PACKAGE:
+        parser.error("Production output requires the original application ID")
+    suffix = "-emulator-test" if args.emulator_test else "-unsigned" if args.unsigned else ""
+    output = Path(args.output).resolve() if args.output else ROOT / "dist" / ("Crossword-Studio-" + version + suffix + ".apk")
     output.parent.mkdir(parents=True, exist_ok=True)
     if BUILD.exists():
         shutil.rmtree(BUILD)
@@ -88,6 +107,14 @@ def main():
     resdir = app / "res"
     link = [bt / "aapt2", "link", "-o", BUILD / "resources.ap_", "-I", android,
             "--manifest", manifest, "--java", BUILD / "generated", "--auto-add-overlay"]
+    if args.emulator_test:
+        package += ".qa"
+        # Give only the isolated emulator build access to run-as for state assertions.
+        m.find("application").set(android_ns + "debuggable", "true")
+        manifest = BUILD / "test-manifest.xml"
+        ET.ElementTree(m).write(manifest, encoding="utf-8", xml_declaration=True)
+        link[link.index("--manifest") + 1] = manifest
+        link.extend(["--rename-manifest-package", package])
     if resdir.exists() and any(x.is_file() for x in resdir.rglob("*")):
         run([bt / "aapt2", "compile", "--dir", resdir, "-o", resources])
         link.append(resources)
@@ -116,19 +143,36 @@ def main():
         for p in sorted((ROOT / "tooling/licenses").glob("*.txt")):
             z.write(p, "assets/licenses/runtime/" + p.name)
         for abi in abis:
-            for p in sorted((CACHE / "javet-android/jni" / abi).glob("*.so")):
+            libs = sorted((CACHE / "javet-android/jni" / abi).glob("*.so"))
+            if not libs:
+                raise RuntimeError("Missing native V8 library for " + abi)
+            for p in libs:
                 z.write(p, "lib/" + abi + "/" + p.name)
     aligned = BUILD / "aligned.apk"
     run([bt / "zipalign", "-f", "-P", "16", "4", unsigned, aligned])
-    key, password = make_signing_key()
-    temporary_output = BUILD / "signed.apk"
-    run(["java", "-jar", bt / "lib/apksigner.jar", "sign", "--ks", key,
-         "--ks-key-alias", "crossword-studio", "--ks-pass", "file:" + str(password),
-         "--out", temporary_output, aligned])
-    run(["java", "-jar", bt / "lib/apksigner.jar", "verify", "--verbose", "--print-certs", temporary_output])
-    run([bt / "zipalign", "-c", "-P", "16", "4", temporary_output])
-    shutil.copy2(temporary_output, output)
+    packaged = aligned
+    cert = None
+    if identity:
+        key, password, alias = identity
+        packaged = BUILD / "signed.apk"
+        signer = ["java", "-jar", bt / "lib/apksigner.jar"]
+        run([*signer, "sign", "--ks", key, "--ks-key-alias", alias, "--ks-pass",
+             "file:" + str(password), "--out", packaged, aligned])
+        verification = subprocess.check_output([*signer, "verify", "--print-certs", packaged], text=True)
+        cert = next(line.split(": ", 1)[1] for line in verification.splitlines()
+                    if line.startswith("Signer #1 certificate SHA-256 digest: "))
+        if not args.emulator_test and cert != RELEASE_CERT:
+            raise RuntimeError("Signed APK certificate mismatch")
+    run([bt / "zipalign", "-c", "-P", "16", "4", packaged])
+    info = subprocess.check_output([bt / "aapt2", "dump", "badging", packaged], text=True).splitlines()[0]
+    if "name='" + package + "'" not in info or "versionCode='" + m.get(android_ns + "versionCode") + "'" not in info:
+        raise RuntimeError("Packaged application identity or version mismatch")
+    pending = output.with_suffix(".apk.pending")
+    shutil.copyfile(packaged, pending)
+    pending.replace(output)
     result = {"apk": str(output), "sha256": hashlib.sha256(output.read_bytes()).hexdigest(),
+              "package": package, "versionCode": int(m.get(android_ns + "versionCode")),
+              "certificateSha256": cert, "buildType": suffix.lstrip("-") or "release",
               "bytes": output.stat().st_size, "version": version, "minSdk": minimum,
               "abis": abis, "javet": "6.0.4", "compiler": "ECJ 3.40.0",
               "androidBuildTools": "36.0.0", "compileSdk": 36}

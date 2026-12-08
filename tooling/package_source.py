@@ -27,7 +27,7 @@ MAX_SOURCE_BYTES = 256 * 1024 * 1024
 # Explicit files and directory/extension rules. Unknown root files, downloads,
 # screenshots, runtime binaries, APKs, and generated JS bundles are not included.
 ALLOWED_FILES = {
-    '.gitignore', 'LICENSE', 'NOTICE.md', 'README.md', 'HANDOFF.md', 'build.sh',
+    '.gitignore', 'AGENTS.md', 'LICENSE', 'NOTICE.md', 'README.md', 'HANDOFF.md', 'build.sh',
     'android/build.sh', 'android/app/src/main/AndroidManifest.xml',
     'engine/API.md', 'engine/NOTICE.md', 'engine/build.mjs',
     'engine/benchmark.mjs', 'engine/edit-benchmark.mjs',
@@ -46,7 +46,8 @@ ALLOWED_TREES = {
     'fixtures': {'.json', '.jsonl', '.md'},
     'scripts/data': {'.py', '.js', '.mjs'},
     'tests': {'.java', '.py', '.mjs', '.json', '.jsonl', '.md', '.txt'},
-    'tooling': {'.py', '.java', '.json', '.md', '.txt', '.xml'},
+    '.github/workflows': {'.yml', '.yaml'},
+    'tooling': {'.sh', '.py', '.java', '.json', '.md', '.txt', '.xml'},
 }
 EXCLUDED_PARTS = {
     '.git', '.signing', '.build-tools', '.data-tools', 'build', 'dist',

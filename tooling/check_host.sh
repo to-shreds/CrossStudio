@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p build/checks/classes
+python3 tooling/bootstrap.py
+python3 tooling/setup_host.py
+node engine/build.mjs
+node --test --test-isolation=none --test-reporter=tap engine/tests/*.test.mjs | tee build/checks/engine.tap
+python3 tests/run_java.py | tee build/checks/models.txt
+python3 tests/submission/run.py | tee build/checks/exports.txt
+javet=.build-tools/javet-6.0.4.jar
+java -jar .build-tools/ecj-3.40.0.jar -8 -nowarn -encoding UTF-8 -cp "$javet" -d build/checks/classes tooling/V8{Smoke,EngineSmoke,ProductionCancellationTest,ThemeCancellationTest}.java
+for harness in V8Smoke V8EngineSmoke V8ProductionCancellationTest V8ThemeCancellationTest; do
+  java -cp "build/checks/classes:$javet:.build-tools/javet-v8-linux-x86_64-6.0.4.jar" "$harness" | tee "build/checks/$harness.txt"
+done
+CROSSWORD_BENCHMARK_DIR="$PWD/build/checks" node engine/phase2-benchmark.mjs
+CROSSWORD_BENCHMARK_DIR="$PWD/build/checks" node engine/tools/verify-phase2.mjs

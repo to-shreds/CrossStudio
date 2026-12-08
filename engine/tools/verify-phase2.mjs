@@ -47,7 +47,8 @@ for(const n of [15,21]){
  const f=json('fixtures/phase2/rebus-'+n+'.json');
  checks.push(verify('fixture:'+f.id,n,f.cells,f.solution));
 }
-const report=json('engine/benchmarks/phase2.json');
+const reportDir = process.env.CROSSWORD_BENCHMARK_DIR || root + 'engine/benchmarks';
+const report = JSON.parse(fs.readFileSync(reportDir + '/phase2.json', 'utf8'));
 for(const [file,hash] of Object.entries(report.hashes))assert.equal(createHash('sha256').update(read(file)).digest('hex'),hash,'Benchmark hash no longer matches '+file);
 for(const c of report.cases){
  if(c.kind==='rebus'&&c.solution){
@@ -67,5 +68,5 @@ for(const c of report.cases){
 }
 const output={kind:'independent-source-and-token-verification',timestamp:new Date().toISOString(),hashes:report.hashes,
  eligibleEntries:eligible.size,checkedSolutions:checks.length,checks,unresolvedBenchmarks:report.cases.filter(c=>c.kind==='rebus'&&!c.solution).map(c=>({size:c.size,mode:c.mode,state:c.state,elapsedMs:c.elapsedMs}))};
-fs.writeFileSync(root+'engine/benchmarks/phase2-independent.json',JSON.stringify(output,null,2)+'\n');
+fs.writeFileSync(reportDir + '/phase2-independent.json',JSON.stringify(output,null,2)+'\n');
 console.log(JSON.stringify({checkedSolutions:checks.length,eligibleEntries:eligible.size,unresolvedBenchmarks:output.unresolvedBenchmarks}));

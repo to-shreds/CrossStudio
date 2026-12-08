@@ -26,6 +26,8 @@ Historical clue matches help research; absence of a match does not establish ori
 
 ## Build and verify
 
+Development and the 0.3.0 release gates are in [the roadmap](docs/ROADMAP.md). For a clean cloud checkout run `bash tooling/check_host.sh` and `./build.sh --emulator-test`. A compatible release requires the original signing backup.
+
 The build uses Node.js 24, Python 3, Java 21 with `keytool`, and pinned Android tooling downloaded by `tooling/bootstrap.py`. Gradle and Android Studio are not required.
 
 ```bash

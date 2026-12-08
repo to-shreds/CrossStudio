@@ -14,11 +14,9 @@ application manifest. Runtime licensing is bundled from the upstream AAR.
 
 ## Signing
 
-The first build creates a 3072-bit RSA PKCS12 application signing key under the ignored
-`.signing` directory. Preserve that directory privately for future compatible updates.
-Do not include it in source archives or Git. `CROSSWORD_SIGNING_DIR` can specify a
-restored signing directory. The script verifies the resulting APK signature and ZIP
-alignment, and records its SHA-256 alongside the APK. It does not publish anything.
+Release builds read the existing crossword-studio.p12 and password.txt from the private CROSSWORD_SIGNING_DIR (default .signing). The builder checks the original public certificate before compilation and again on the signed APK. It fails if the original identity is absent. Keep both files private. A clean checkout can run ./build.sh --unsigned for compilation, or ./build.sh --emulator-test for an isolated application with the .qa suffix. Only that explicit test mode uses an ephemeral emulator certificate. Use the regular ./build.sh for an upgrade release.
+
+Run python3 tooling/verify_recovery.py in a full clone to reproduce the frozen 0.2.0 source ZIP at its original SHA-256. Run bash tooling/check_host.sh for the pinned dependencies, regressions, Javet cancellation, performance cases and independent witness verifier. Test reports are written under build/checks. Runtime downloads are unnecessary on the phone.
 
 ## Host runtime smoke
 
