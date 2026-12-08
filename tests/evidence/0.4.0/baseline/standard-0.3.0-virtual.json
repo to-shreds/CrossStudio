@@ -2,10 +2,10 @@
   "tool": "engine/tools/fill-baseline.mjs",
   "clock": "virtual",
   "callsPerVirtualMs": 8,
-  "node": "v24.22.3",
+  "node": "v22.23.5",
   "engineSha256": "d2836f436177a331d4e074ecf004d3e6210a6c6c9e9853b4507fddb815887866",
   "inputHashes": {
-    "engine/dist/crossword-engine.js": "d2836f436177a331d4e074ecf004d3e6210a6c6c9e9853b4507fddb815887866",
+    "engine/dist/crossword-engine.js": "39a06a1faacf12f1c126dceeb669534ec12d6ac183491335f72ab09828e66097",
     "data/wordlist.txt": "c313b1f0fdd746c0e4a628f9cc51cf0a293ff961e601380cab9e8a607cf79f22",
     "data/default-exclusions.txt": "050b47535b14e5dc78b324c0e23e6ad72bd7f7e84dfc9d2b70556d0372708485",
     "data/familiar-tokens.txt": "4fcbc504004c6ff3e5f95e3cb6c1aa5520d28d2019426b1e0d2468fdf5555a9f",
@@ -25,7 +25,7 @@
     "qualityEntries": null,
     "corrections": null
   },
-  "loadMs": 858,
+  "loadMs": 820,
   "cases": [
     {
       "id": "15-cold-reference-layout",
@@ -34,7 +34,7 @@
       "seed": 1,
       "firstState": "filled",
       "firstWitnessMs": 65,
-      "wallFirstMs": 156,
+      "wallFirstMs": 125,
       "firstPhase": "optimizing",
       "visitsAtFirst": 99,
       "stepsAtFirst": 4,
@@ -48,6 +48,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -71,7 +72,7 @@
       "seed": 2,
       "firstState": "filled",
       "firstWitnessMs": 69,
-      "wallFirstMs": 64,
+      "wallFirstMs": 66,
       "firstPhase": "optimizing",
       "visitsAtFirst": 113,
       "stepsAtFirst": 4,
@@ -85,6 +86,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -122,6 +124,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -145,7 +148,7 @@
       "seed": 4,
       "firstState": "filled",
       "firstWitnessMs": 40,
-      "wallFirstMs": 47,
+      "wallFirstMs": 48,
       "firstPhase": "optimizing",
       "visitsAtFirst": 51,
       "stepsAtFirst": 3,
@@ -159,6 +162,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -182,7 +186,7 @@
       "seed": 5,
       "firstState": "filled",
       "firstWitnessMs": 77,
-      "wallFirstMs": 101,
+      "wallFirstMs": 72,
       "firstPhase": "optimizing",
       "visitsAtFirst": 132,
       "stepsAtFirst": 5,
@@ -196,6 +200,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -219,7 +224,7 @@
       "seed": 1,
       "firstState": "filled",
       "firstWitnessMs": 11,
-      "wallFirstMs": 7,
+      "wallFirstMs": 8,
       "firstPhase": "optimizing",
       "visitsAtFirst": 16,
       "stepsAtFirst": 2,
@@ -233,6 +238,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -270,6 +276,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -307,6 +314,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -330,7 +338,7 @@
       "seed": 1,
       "firstState": "filled",
       "firstWitnessMs": 17,
-      "wallFirstMs": 13,
+      "wallFirstMs": 10,
       "firstPhase": "optimizing",
       "visitsAtFirst": 29,
       "stepsAtFirst": 1,
@@ -344,6 +352,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -381,6 +390,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -418,6 +428,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -441,7 +452,7 @@
       "seed": 1,
       "firstState": "filled",
       "firstWitnessMs": 93,
-      "wallFirstMs": 69,
+      "wallFirstMs": 74,
       "firstPhase": "optimizing",
       "visitsAtFirst": 157,
       "stepsAtFirst": 6,
@@ -455,6 +466,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -478,7 +490,7 @@
       "seed": 2,
       "firstState": "filled",
       "firstWitnessMs": 62,
-      "wallFirstMs": 51,
+      "wallFirstMs": 55,
       "firstPhase": "optimizing",
       "visitsAtFirst": 104,
       "stepsAtFirst": 4,
@@ -492,6 +504,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -515,7 +528,7 @@
       "seed": 3,
       "firstState": "filled",
       "firstWitnessMs": 93,
-      "wallFirstMs": 69,
+      "wallFirstMs": 73,
       "firstPhase": "optimizing",
       "visitsAtFirst": 157,
       "stepsAtFirst": 6,
@@ -529,6 +542,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -566,6 +580,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -596,6 +611,7 @@
       "restartsAtFirst": 0,
       "firstSolutionSha256": null,
       "firstValidation": null,
+      "firstQuality": null,
       "diagnostics": [
         "no_candidates"
       ],
@@ -615,6 +631,7 @@
       "restartsAtFirst": 4,
       "firstSolutionSha256": null,
       "firstValidation": null,
+      "firstQuality": null,
       "diagnostics": [
         "exhaustive_contradiction"
       ],
@@ -627,7 +644,7 @@
       "seed": 1,
       "firstState": "filled",
       "firstWitnessMs": 4641,
-      "wallFirstMs": 3399,
+      "wallFirstMs": 3519,
       "firstPhase": "optimizing",
       "visitsAtFirst": 8345,
       "stepsAtFirst": 258,
@@ -641,6 +658,7 @@
         "manualExceptions": 0,
         "entryCount": 70
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -664,7 +682,7 @@
       "seed": 2,
       "firstState": "filled",
       "firstWitnessMs": 3634,
-      "wallFirstMs": 2730,
+      "wallFirstMs": 2840,
       "firstPhase": "optimizing",
       "visitsAtFirst": 6290,
       "stepsAtFirst": 202,
@@ -678,6 +696,7 @@
         "manualExceptions": 0,
         "entryCount": 70
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -701,7 +720,7 @@
       "seed": 3,
       "firstState": "filled",
       "firstWitnessMs": 2626,
-      "wallFirstMs": 1730,
+      "wallFirstMs": 1963,
       "firstPhase": "optimizing",
       "visitsAtFirst": 4990,
       "stepsAtFirst": 146,
@@ -715,6 +734,7 @@
         "manualExceptions": 0,
         "entryCount": 70
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -738,7 +758,7 @@
       "seed": 1,
       "firstState": "complete",
       "firstWitnessMs": 51,
-      "wallFirstMs": 53,
+      "wallFirstMs": 58,
       "firstPhase": "verified_rebus",
       "visitsAtFirst": 0,
       "stepsAtFirst": 3,
@@ -752,6 +772,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "complete",
@@ -775,7 +796,7 @@
       "seed": 2,
       "firstState": "complete",
       "firstWitnessMs": 53,
-      "wallFirstMs": 54,
+      "wallFirstMs": 58,
       "firstPhase": "verified_rebus",
       "visitsAtFirst": 0,
       "stepsAtFirst": 3,
@@ -789,6 +810,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "complete",
@@ -812,7 +834,7 @@
       "seed": 1,
       "firstState": "complete",
       "firstWitnessMs": 1,
-      "wallFirstMs": 2,
+      "wallFirstMs": 1,
       "firstPhase": "verified_rebus",
       "visitsAtFirst": 0,
       "stepsAtFirst": 1,
@@ -826,6 +848,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "complete",
@@ -849,7 +872,7 @@
       "seed": 1,
       "firstState": "complete",
       "firstWitnessMs": 2,
-      "wallFirstMs": 2,
+      "wallFirstMs": 1,
       "firstPhase": "verified_rebus",
       "visitsAtFirst": 0,
       "stepsAtFirst": 1,
@@ -863,6 +886,7 @@
         "manualExceptions": 0,
         "entryCount": 78
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "complete",
@@ -909,7 +933,8 @@
         "averageWordScore": 50,
         "manualExceptions": 0,
         "entryCount": 78
-      }
+      },
+      "firstQuality": null
     },
     {
       "id": "21-cold-reference-layout",
@@ -918,7 +943,7 @@
       "seed": 1,
       "firstState": "filled",
       "firstWitnessMs": 1681,
-      "wallFirstMs": 1297,
+      "wallFirstMs": 1384,
       "firstPhase": "optimizing",
       "visitsAtFirst": 2699,
       "stepsAtFirst": 94,
@@ -932,6 +957,7 @@
         "manualExceptions": 0,
         "entryCount": 144
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -955,7 +981,7 @@
       "seed": 2,
       "firstState": "filled",
       "firstWitnessMs": 673,
-      "wallFirstMs": 641,
+      "wallFirstMs": 714,
       "firstPhase": "optimizing",
       "visitsAtFirst": 1039,
       "stepsAtFirst": 38,
@@ -969,6 +995,7 @@
         "manualExceptions": 0,
         "entryCount": 144
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -992,7 +1019,7 @@
       "seed": 3,
       "firstState": "filled",
       "firstWitnessMs": 378,
-      "wallFirstMs": 334,
+      "wallFirstMs": 368,
       "firstPhase": "optimizing",
       "visitsAtFirst": 666,
       "stepsAtFirst": 21,
@@ -1006,6 +1033,7 @@
         "manualExceptions": 0,
         "entryCount": 144
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -1029,7 +1057,7 @@
       "seed": 4,
       "firstState": "filled",
       "firstWitnessMs": 188,
-      "wallFirstMs": 227,
+      "wallFirstMs": 260,
       "firstPhase": "optimizing",
       "visitsAtFirst": 243,
       "stepsAtFirst": 11,
@@ -1043,6 +1071,7 @@
         "manualExceptions": 0,
         "entryCount": 144
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -1066,7 +1095,7 @@
       "seed": 5,
       "firstState": "filled",
       "firstWitnessMs": 1164,
-      "wallFirstMs": 1077,
+      "wallFirstMs": 1104,
       "firstPhase": "optimizing",
       "visitsAtFirst": 1833,
       "stepsAtFirst": 65,
@@ -1080,6 +1109,7 @@
         "manualExceptions": 0,
         "entryCount": 144
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -1103,7 +1133,7 @@
       "seed": 1,
       "firstState": "filled",
       "firstWitnessMs": 8731,
-      "wallFirstMs": 6748,
+      "wallFirstMs": 6796,
       "firstPhase": "optimizing",
       "visitsAtFirst": 13482,
       "stepsAtFirst": 487,
@@ -1117,6 +1147,7 @@
         "manualExceptions": 0,
         "entryCount": 144
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "complete",
@@ -1140,7 +1171,7 @@
       "seed": 2,
       "firstState": "filled",
       "firstWitnessMs": 1644,
-      "wallFirstMs": 1344,
+      "wallFirstMs": 1269,
       "firstPhase": "optimizing",
       "visitsAtFirst": 2406,
       "stepsAtFirst": 93,
@@ -1154,6 +1185,7 @@
         "manualExceptions": 0,
         "entryCount": 144
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -1177,7 +1209,7 @@
       "seed": 3,
       "firstState": "filled",
       "firstWitnessMs": 4699,
-      "wallFirstMs": 3733,
+      "wallFirstMs": 3571,
       "firstPhase": "optimizing",
       "visitsAtFirst": 7084,
       "stepsAtFirst": 263,
@@ -1191,6 +1223,7 @@
         "manualExceptions": 0,
         "entryCount": 144
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "complete",
@@ -1221,6 +1254,7 @@
       "restartsAtFirst": 9,
       "firstSolutionSha256": null,
       "firstValidation": null,
+      "firstQuality": null,
       "diagnostics": [],
       "problems": []
     },
@@ -1231,7 +1265,7 @@
       "seed": 1,
       "firstState": "filled",
       "firstWitnessMs": 92,
-      "wallFirstMs": 115,
+      "wallFirstMs": 137,
       "firstPhase": "optimizing",
       "visitsAtFirst": 105,
       "stepsAtFirst": 6,
@@ -1245,6 +1279,7 @@
         "manualExceptions": 0,
         "entryCount": 144
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -1268,7 +1303,7 @@
       "seed": 2,
       "firstState": "filled",
       "firstWitnessMs": 138,
-      "wallFirstMs": 162,
+      "wallFirstMs": 183,
       "firstPhase": "optimizing",
       "visitsAtFirst": 186,
       "stepsAtFirst": 8,
@@ -1282,6 +1317,7 @@
         "manualExceptions": 0,
         "entryCount": 144
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -1305,7 +1341,7 @@
       "seed": 3,
       "firstState": "filled",
       "firstWitnessMs": 139,
-      "wallFirstMs": 161,
+      "wallFirstMs": 181,
       "firstPhase": "optimizing",
       "visitsAtFirst": 189,
       "stepsAtFirst": 8,
@@ -1319,6 +1355,7 @@
         "manualExceptions": 0,
         "entryCount": 144
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -1342,7 +1379,7 @@
       "seed": 1,
       "firstState": "filled",
       "firstWitnessMs": 7,
-      "wallFirstMs": 10,
+      "wallFirstMs": 7,
       "firstPhase": "optimizing",
       "visitsAtFirst": 10,
       "stepsAtFirst": 1,
@@ -1356,6 +1393,7 @@
         "manualExceptions": 0,
         "entryCount": 144
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "filled",
@@ -1386,6 +1424,7 @@
       "restartsAtFirst": 0,
       "firstSolutionSha256": null,
       "firstValidation": null,
+      "firstQuality": null,
       "diagnostics": [
         "no_candidates"
       ],
@@ -1405,6 +1444,7 @@
       "restartsAtFirst": 0,
       "firstSolutionSha256": null,
       "firstValidation": null,
+      "firstQuality": null,
       "diagnostics": [
         "exhaustive_contradiction"
       ],
@@ -1424,6 +1464,7 @@
       "restartsAtFirst": 9,
       "firstSolutionSha256": null,
       "firstValidation": null,
+      "firstQuality": null,
       "diagnostics": [],
       "problems": []
     },
@@ -1434,7 +1475,7 @@
       "seed": 1,
       "firstState": "complete",
       "firstWitnessMs": 589,
-      "wallFirstMs": 553,
+      "wallFirstMs": 628,
       "firstPhase": "verified_rebus",
       "visitsAtFirst": 0,
       "stepsAtFirst": 33,
@@ -1448,6 +1489,7 @@
         "manualExceptions": 0,
         "entryCount": 144
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "complete",
@@ -1478,6 +1520,7 @@
       "restartsAtFirst": 9,
       "firstSolutionSha256": null,
       "firstValidation": null,
+      "firstQuality": null,
       "diagnostics": [],
       "problems": []
     },
@@ -1502,6 +1545,7 @@
         "manualExceptions": 0,
         "entryCount": 144
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "complete",
@@ -1539,6 +1583,7 @@
         "manualExceptions": 0,
         "entryCount": 144
       },
+      "firstQuality": null,
       "diagnostics": [],
       "problems": [],
       "finalState": "complete",
@@ -1562,7 +1607,7 @@
       "seed": 2,
       "state": "complete",
       "elapsedMs": 3686,
-      "wallMs": 2836,
+      "wallMs": 2975,
       "attempts": 1,
       "firstSolutionSha256": "53304b8b455dc2597ccf81567d640a6bb3d765a8f98ce46036cec367eb544628",
       "placements": [
@@ -1585,7 +1630,8 @@
         "averageWordScore": 50,
         "manualExceptions": 0,
         "entryCount": 144
-      }
+      },
+      "firstQuality": null
     }
   ],
   "totals": {
@@ -1594,8 +1640,8 @@
     "problems": 0
   },
   "process": {
-    "userCpuSeconds": 102.221,
-    "systemCpuSeconds": 0.68,
-    "peakRssMiB": 670.8
+    "userCpuSeconds": 103.81,
+    "systemCpuSeconds": 0.816,
+    "peakRssMiB": 382.5
   }
 }

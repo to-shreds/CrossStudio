@@ -1,12 +1,12 @@
 {
-  "recordedUtc": "2026-12-08T05:15:14.532089+00:00",
+  "recordedUtc": "2026-12-08T06:08:50.049394+00:00",
   "host": "Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39",
   "cpu": "x86_64",
   "cpuCount": 4,
-  "node": "v24.22.3",
+  "node": "v22.23.5",
   "engineSha256": "d2836f436177a331d4e074ecf004d3e6210a6c6c9e9853b4507fddb815887866",
   "inputHashes": {
-    "engine/dist/crossword-engine.js": "d2836f436177a331d4e074ecf004d3e6210a6c6c9e9853b4507fddb815887866",
+    "engine/dist/crossword-engine.js": "39a06a1faacf12f1c126dceeb669534ec12d6ac183491335f72ab09828e66097",
     "data/wordlist.txt": "c313b1f0fdd746c0e4a628f9cc51cf0a293ff961e601380cab9e8a607cf79f22",
     "data/default-exclusions.txt": "050b47535b14e5dc78b324c0e23e6ad72bd7f7e84dfc9d2b70556d0372708485",
     "data/familiar-tokens.txt": "4fcbc504004c6ff3e5f95e3cb6c1aa5520d28d2019426b1e0d2468fdf5555a9f",
@@ -14,7 +14,7 @@
   },
   "extraArguments": [
     "--engine",
-    "engine/dist/crossword-engine.js built from tag v0.3.0 (SHA-256 d2836f43...)"
+    "engine/dist/crossword-engine.js as built at the v0.3.0 release commit fbbb95c6c512dd43b4f99a8f02166a6ad6ff004f"
   ],
   "dictionary": {
     "entries": 183720,
@@ -675,43 +675,43 @@
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 170,
-        "p95Ms": 174
+        "medianMs": 124,
+        "p95Ms": 126
       },
       "15-cold-reference-layout#2": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 62,
-        "p95Ms": 64
+        "medianMs": 69,
+        "p95Ms": 72
       },
       "15-cold-reference-layout#3": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 65,
-        "p95Ms": 66
+        "medianMs": 67,
+        "p95Ms": 71
       },
       "15-cold-reference-layout#4": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 47,
-        "p95Ms": 55
+        "medianMs": 49,
+        "p95Ms": 52
       },
       "15-cold-reference-layout#5": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 67,
-        "p95Ms": 69
+        "medianMs": 74,
+        "p95Ms": 89
       },
       "15-edit-from-previous-fill#1": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 9,
-        "p95Ms": 9
+        "medianMs": 7,
+        "p95Ms": 8
       },
       "15-edit-from-previous-fill#2": {
         "trials": 5,
@@ -731,14 +731,14 @@
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 9,
-        "p95Ms": 10
+        "medianMs": 10,
+        "p95Ms": 12
       },
       "15-partly-manual#2": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 8,
+        "medianMs": 9,
         "p95Ms": 9
       },
       "15-partly-manual#3": {
@@ -746,35 +746,35 @@
         "verified": 5,
         "completionRate": 1.0,
         "medianMs": 9,
-        "p95Ms": 12
+        "p95Ms": 10
       },
       "15-themes-only#1": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 67,
-        "p95Ms": 68
+        "medianMs": 74,
+        "p95Ms": 76
       },
       "15-themes-only#2": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 49,
-        "p95Ms": 50
+        "medianMs": 55,
+        "p95Ms": 56
       },
       "15-themes-only#3": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 70,
-        "p95Ms": 71
+        "medianMs": 73,
+        "p95Ms": 74
       },
       "15-near-complete#1": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 17,
-        "p95Ms": 17
+        "medianMs": 14,
+        "p95Ms": 15
       },
       "15-contradiction#1": {
         "trials": 5,
@@ -794,36 +794,36 @@
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 4403,
-        "p95Ms": 4407
+        "medianMs": 4497,
+        "p95Ms": 4503
       },
       "15-cold-geometry-only-preset#2": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 3390,
-        "p95Ms": 3392
+        "medianMs": 3480,
+        "p95Ms": 3482
       },
       "15-cold-geometry-only-preset#3": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 2384,
-        "p95Ms": 2399
+        "medianMs": 2469,
+        "p95Ms": 2474
       },
       "15-rebus-cold#1": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 57,
-        "p95Ms": 59
+        "medianMs": 60,
+        "p95Ms": 62
       },
       "15-rebus-cold#2": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 54,
-        "p95Ms": 75
+        "medianMs": 58,
+        "p95Ms": 59
       },
       "15-rebus-near-complete#1": {
         "trials": 5,
@@ -843,64 +843,64 @@
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 8,
-        "p95Ms": 12
+        "medianMs": 7,
+        "p95Ms": 7
       },
       "21-cold-reference-layout#1": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 1652,
-        "p95Ms": 1659
+        "medianMs": 1711,
+        "p95Ms": 1739
       },
       "21-cold-reference-layout#2": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 612,
-        "p95Ms": 706
+        "medianMs": 664,
+        "p95Ms": 730
       },
       "21-cold-reference-layout#3": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 298,
-        "p95Ms": 320
+        "medianMs": 358,
+        "p95Ms": 377
       },
       "21-cold-reference-layout#4": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 210,
-        "p95Ms": 223
+        "medianMs": 239,
+        "p95Ms": 246
       },
       "21-cold-reference-layout#5": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 1179,
-        "p95Ms": 1190
+        "medianMs": 1210,
+        "p95Ms": 1213
       },
       "21-edit-from-previous-fill#1": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 8687,
-        "p95Ms": 8708
+        "medianMs": 8673,
+        "p95Ms": 8679
       },
       "21-edit-from-previous-fill#2": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 1614,
-        "p95Ms": 1626
+        "medianMs": 1612,
+        "p95Ms": 1625
       },
       "21-edit-from-previous-fill#3": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 4649,
-        "p95Ms": 4656
+        "medianMs": 4654,
+        "p95Ms": 4670
       },
       "21-partly-manual#1": {
         "trials": 5,
@@ -913,29 +913,29 @@
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 119,
-        "p95Ms": 121
+        "medianMs": 138,
+        "p95Ms": 142
       },
       "21-themes-only#2": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 163,
-        "p95Ms": 168
+        "medianMs": 191,
+        "p95Ms": 202
       },
       "21-themes-only#3": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 160,
-        "p95Ms": 165
+        "medianMs": 194,
+        "p95Ms": 223
       },
       "21-near-complete#1": {
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
         "medianMs": 7,
-        "p95Ms": 9
+        "p95Ms": 8
       },
       "21-contradiction#1": {
         "trials": 5,
@@ -962,8 +962,8 @@
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 575,
-        "p95Ms": 582
+        "medianMs": 638,
+        "p95Ms": 648
       },
       "21-rebus-cold#2": {
         "trials": 5,
@@ -990,14 +990,14 @@
         "trials": 5,
         "verified": 5,
         "completionRate": 1.0,
-        "medianMs": 3547,
-        "p95Ms": 3590
+        "medianMs": 3569,
+        "p95Ms": 3576
       }
     },
-    "totalMedianMs": 34435,
-    "peakRssMiB": 645.9,
-    "cpuSeconds": 197.255,
-    "loadMs": 854,
+    "totalMedianMs": 35081,
+    "peakRssMiB": 451.5,
+    "cpuSeconds": 192.769,
+    "loadMs": 813,
     "problems": 0
   },
   "scope": "Linux host Node/V8, not an Android device. Deterministic traces use a counted virtual clock (engine work units) so they reproduce on any machine. Wall-clock medians include only verified fills; unresolved cases count against completion rate. Peak RSS and CPU are per process and include dictionary load."

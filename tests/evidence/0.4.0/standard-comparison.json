@@ -1,0 +1,14 @@
+{
+  "mode": "standard",
+  "passed": true,
+  "failures": [],
+  "notes": [
+    "totalMedianMs: 35081 -> 35149 (1.002x)",
+    "peakRssMiB: 451.5 -> 456.4 (1.011x)",
+    "cpuSeconds: 192.769 -> 192.807 (1.000x)"
+  ],
+  "baselineEngine": "d2836f436177a331d4e074ecf004d3e6210a6c6c9e9853b4507fddb815887866",
+  "candidateEngine": "39a06a1faacf12f1c126dceeb669534ec12d6ac183491335f72ab09828e66097",
+  "tolerance": 1.2,
+  "floorMs": 25
+}
