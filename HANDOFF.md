@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## Native document selection
+
+The test package now includes a small Android Instrumentation driver. It selects the exact synthetic filename through the system document row's accessibility action and observes the return to CrossStudio. The normal app still requests the system picker, reads the returned URI and creates its own saved project. This driver is separate from the production APK. The independent file-content assertions and release signing requirements continue to apply.
+
 ## Android file exchange test
 
 The real file picker wrote the project, and the exported grid matched the expected manual cells. The harness had written a frequently changing accessibility XML file into shared storage, which appeared in the Android picker during import. It now stores UI traces in shell-private temporary storage, watches the actual file choice and requires a separate imported puzzle with matching content. Device failure screenshots and a restricted activity log are retained for diagnosis. See the job result for end-to-end import acceptance.

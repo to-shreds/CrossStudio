@@ -103,30 +103,12 @@ def download_folder():
         click("Downloads")
 
 def select_download(filename):
-    # DocumentsUI initially shows Recent and can change rows when a storage root loads.
-    # Wait for an actual application return before assuming a tap selected the file.
-    for attempt in range(12):
-        nodes = ui()
-        if any(n.get("package") == pkg and n.get("text") == "Puzzles" for n in nodes):
-            if attempt:
-                return
-            time.sleep(.6)
-            continue
-        if not any(n.get("package","").endswith("documentsui") for n in nodes):
-            time.sleep(.6)
-            continue
-        confirm = next((n for n in nodes if n.get("text","").casefold() == "open"
-                        and n.get("class") == "android.widget.Button"), None)
-        if confirm is not None:
-            tap(confirm)
-        else:
-            item = next((n for n in nodes if n.get("text") == filename and n.get("resource-id") == "android:id/title"), None)
-            if item is None:
-                download_folder()
-            else:
-                tap(item)
-        time.sleep(.8)
-    raise AssertionError("Android file picker did not return after selecting " + filename)
+    download_folder()
+    find(filename, scroll=True)
+    driver = "com.jon.crosswordstudio.pdfsmoke/.DocumentPicker"
+    result = adb("shell","am","instrument","-w","-r","-e","filename",filename,driver).decode()
+    if "INSTRUMENTATION_CODE: -1" not in result or "selection=" + filename not in result:
+        raise AssertionError("Native document selection failed: " + result)
 
 
 def edit_and_exchange(file, project_id):
@@ -324,6 +306,7 @@ def main():
     key("KEYCODE_BACK");find("Puzzles")
     (OUT/"phone.png").write_bytes(adb("exec-out","screencap","-p"))
     passed("Gallery size and word-count filtering, default keyboard, clue workshop, theme/AI entry point, rebus dialog and NYT desk open offline")
+    install(ROOT/".build-tools/pdf-smoke.apk")
     edit_and_exchange(file,seed["id"])
     launch()
     (OUT/"qa-gfxinfo.txt").write_bytes(adb("shell","dumpsys","gfxinfo",pkg))
@@ -335,7 +318,8 @@ try:
     evidence["passed"]=True
 except Exception:
     (OUT/"last-failure.png").write_bytes(adb("exec-out","screencap","-p"))
-    (OUT/"qa-failure-log.txt").write_bytes(adb("logcat","-d","-t","350","ActivityTaskManager:I","DocumentsUI:D","CrosswordStudio:W","AndroidRuntime:E","*:S"))
+    activity_log = adb("logcat","-d","ActivityTaskManager:I","DocumentsUI:D","CrosswordStudio:W","AndroidRuntime:E","*:S")
+    (OUT/"qa-failure-log.txt").write_bytes(b"\n".join(activity_log.splitlines()[-350:]))
     raise
 finally:
     report.write_text(json.dumps(evidence,indent=2)+"\n")
