@@ -38,6 +38,11 @@ function verify(label,n,manual,solution){
  return {label,size:n,entryCount:answers.length,allEligible:true,distinct:true,preservedManual:true,tokenWidthsValid:true};
 }
 if (process.argv[2] === '--device-witness') {
+ // --advanced also admits the enumerated score corrections, under the same familiarity gate and bans.
+ if (process.argv[4] === '--advanced') for (const line of read('data/score-corrections.txt').split(/\r?\n/)) {
+  const [w, s] = line.split(';');
+  if (/^[A-Z]{3,21}$/.test(w) && Number(s) >= 50 && !banned.has(w) && gate.accepts(w)) eligible.add(w);
+ }
  const sample = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
  const checked = verify('installed Android ordinary fill', sample.size, sample.cells, sample.solution);
  console.log(JSON.stringify({...checked, eligibleEntries:eligible.size}));

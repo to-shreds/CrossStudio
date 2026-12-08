@@ -39,7 +39,12 @@ public final class Puzzle {
     public boolean familiarOnly = true;
     public String importedIpuz;
     public long modified = System.currentTimeMillis();
-    public final Set<String> banned = new LinkedHashSet<>();
+    /** Words rejected for this puzzle only. They never become global ratings on their own. */
+    public final Set<String> rejected = new LinkedHashSet<>();
+    /** Advanced fill override: "default" follows the app setting, or "standard" / "advanced". */
+    public String fillMode = "default";
+    /** A pre-0.4.0 project's copy of the old global ban list; read once on import, never saved. */
+    public final Set<String> legacyBans = new LinkedHashSet<>();
 
     public Puzzle(int size) {
         if (size != 15 && size != 21) throw new IllegalArgumentException("Choose a 15 × 15 or 21 × 21 grid.");
@@ -62,7 +67,7 @@ public final class Puzzle {
         p.id = id; p.title = title; p.selected = selected; p.across = across;
         p.symmetry = symmetry; p.minScore = minScore; p.modified = modified;
         p.familiarOnly = familiarOnly; p.importedIpuz = importedIpuz;
-        p.banned.addAll(banned);
+        p.rejected.addAll(rejected); p.fillMode = fillMode;
         p.author = author; p.email = email; p.phone = phone; p.address = address; p.copyright = copyright;
         p.notes = notes; p.themeDescription = themeDescription; p.publicationProfile = publicationProfile;
         for (Map.Entry<String,Clue> c : clues.entrySet()) p.clues.put(c.getKey(), c.getValue().copy());
@@ -70,6 +75,14 @@ public final class Puzzle {
         p.revealerPosition = revealerPosition; p.themesAcrossOnly = themesAcrossOnly; p.themeSymmetry = themeSymmetry; p.aiAssisted = aiAssisted; p.themeless = themeless;
         p.targetDay=targetDay; p.difficulty=difficulty; p.fileSurname=fileSurname;
         return p;
+    }
+
+    public boolean advanced(boolean appSetting) {
+        return "advanced".equals(fillMode) || !"standard".equals(fillMode) && appSetting;
+    }
+
+    public static String fillMode(String value) {
+        return "standard".equals(value) || "advanced".equals(value) ? value : "default";
     }
 
     public String[] cells() {

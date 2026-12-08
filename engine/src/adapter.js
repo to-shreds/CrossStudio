@@ -13,6 +13,12 @@ let current = null;
 let revision = 0;
 let resultSerial = 0;
 let themePlanner = null;
+// Optional Advanced fill and personal ratings. With Advanced off and no Preferred or
+// Discouraged ratings, none of this state is consulted and Standard runs unchanged.
+let qualityInputs = null, qualityModel = null, corrections = new Map(), familiarCorrections = new Set();
+const qualityCache = new Map();
+let ordering = null, bandOf = word => band(eligible.get(word));
+const qualityBand = q => q >= 75 ? 3 : q >= 55 ? 2 : q >= 35 ? 1 : 0;
 
 function slotsFor(width,height,cells) {
   const slots=[];
@@ -65,15 +71,38 @@ function normalizeCells(cells,width,height) {
   });
 }
 
-function ensureProfile(minScore,banned,familiarOnly=false) {
+const normalizeWords = list => Array.from(new Set((list||[]).map(w=>String(w).toUpperCase().replace(/[^A-Z]/g,'')).filter(Boolean))).sort();
+
+function qualityOf(word) {
+  let q=qualityCache.get(word);
+  if(q===undefined){q=qualityModel(word,allWords.has(word)?allWords.get(word):corrections.get(word)||0);qualityCache.set(word,q);}
+  return q;
+}
+
+function ensureProfile(minScore,banned,familiarOnly=false,advanced=false,ratings=null) {
   if(familiarOnly&&(!familiarityLoaded||familiarWords.size===0))throw Error('The familiar vocabulary list has not been loaded.');
-  const ban=Array.from(new Set((banned||[]).map(w=>String(w).toUpperCase().replace(/[^A-Z]/g,'')))).sort();
-  const key=JSON.stringify([minScore,ban,familiarOnly]);
-  if(key===profileKey)return;
+  if(advanced&&!qualityInputs)throw Error('Advanced fill needs the word-quality inputs, which have not been loaded.');
+  const ban=normalizeWords(banned);
   const bannedSet=new Set(ban);
+  const preferred=normalizeWords(ratings&&ratings.preferred).filter(w=>!bannedSet.has(w));
+  const discouraged=normalizeWords(ratings&&ratings.discouraged).filter(w=>!bannedSet.has(w)&&!preferred.includes(w));
+  const personal=advanced||preferred.length>0||discouraged.length>0;
+  const key=personal?JSON.stringify([minScore,ban,familiarOnly,advanced,preferred,discouraged]):JSON.stringify([minScore,ban,familiarOnly]);
+  if(key===profileKey)return;
   eligible=new Map();
   for(const [word,score] of allWords)if(score>=minScore&&!bannedSet.has(word)&&(!familiarOnly||familiarWords.has(word)))eligible.set(word,score);
-  const pairs=Array.from(eligible,([w,s])=>[w,band(s)]);
+  if(advanced)for(const [word,score] of corrections)if(!eligible.has(word)&&score>=minScore&&!bannedSet.has(word)&&(!familiarOnly||familiarCorrections.has(word)))eligible.set(word,score);
+  if(!personal){
+    ordering=null;bandOf=word=>band(eligible.get(word));
+  }else{
+    if(advanced&&!qualityModel)qualityModel=createQualityModel(qualityInputs.tokens,qualityInputs.lemmas);
+    const up=new Set(preferred),down=new Set(discouraged);
+    const tier=word=>up.has(word)?1:down.has(word)?-1:0;
+    const base=advanced?word=>qualityBand(qualityOf(word)):word=>band(eligible.get(word));
+    bandOf=word=>{const t=tier(word);return t>0?3:t<0?0:base(word);};
+    ordering={advanced,quality:advanced?qualityOf:null,tier:up.size||down.size?tier:null,preferred:up,discouraged:down};
+  }
+  const pairs=Array.from(eligible.keys(),w=>[w,bandOf(w)]);
   WordDB.setDb(WordDB.rawBuild(pairs));
   profileKey=key;
 }
@@ -83,6 +112,7 @@ function loadDictionary(args) {
   allWords=new Map();
   familiarityLoaded=typeof args.familiarText==='string'||typeof args.familiarTokens==='string';
   familiarityModelCounts=null;
+  qualityInputs=null;qualityModel=null;qualityCache.clear();corrections=new Map();familiarCorrections=new Set();ordering=null;
   familiarWords=new Set(typeof args.familiarText==='string'?args.familiarText.split(/\r?\n/).map(w=>w.trim().toUpperCase()).filter(w=>/^[A-Z]{3,21}$/.test(w)):[]);
   let rejected=0;
   const lines=String(args.text||'').split(/\r?\n/);
@@ -100,8 +130,31 @@ function loadDictionary(args) {
     for(const word of allWords.keys())if(accepts(word))familiarWords.add(word);
     familiarityModelCounts=accepts.modelCounts;
   }
-  ensureProfile(args.minScore===undefined?50:Number(args.minScore),args.banned||[],args.familiarOnly===true);
-  return {ok:true,state:'ready',entries:allWords.size,eligibleEntries:eligible.size,familiarEntries:familiarWords.size,familiarOnly:args.familiarOnly===true,familiarityModelCounts,rejectedLines:rejected,maxLength:21};
+  if(typeof args.qualityTokens==='string'||typeof args.phraseLemmas==='string'||typeof args.scoreCorrections==='string')loadQuality(args);
+  ensureProfile(args.minScore===undefined?50:Number(args.minScore),args.banned||[],args.familiarOnly===true,args.advanced===true,args.ratings||null);
+  const extra=qualityInputs?{qualityAvailable:true,corrections:corrections.size,qualityModelCounts:qualityModel?qualityModel.modelCounts:null}:{};
+  return {ok:true,state:'ready',entries:allWords.size,eligibleEntries:eligible.size,familiarEntries:familiarWords.size,familiarOnly:args.familiarOnly===true,familiarityModelCounts,rejectedLines:rejected,maxLength:21,...extra};
+}
+
+// The word-quality inputs are loaded only when Advanced fill is first used, so Standard
+// never parses or holds them. Corrections apply only to words the source list omits.
+function loadQuality(args) {
+  if(typeof args.qualityTokens!=='string'||typeof args.phraseLemmas!=='string'||typeof args.scoreCorrections!=='string')throw Error('Advanced fill needs the quality tokens, phrase lemmas and score corrections together.');
+  const next=new Map();
+  for(const raw of args.scoreCorrections.split(/\r?\n/)){
+    const line=raw.trim();if(!line||line.startsWith('#'))continue;
+    const [word,value]=line.split(';');const score=Number(value);
+    if(!/^[A-Z]{3,21}$/.test(word)||!Number.isFinite(score)||score<0||score>100)throw Error('Invalid score correction.');
+    if(!allWords.has(word))next.set(word,score);
+  }
+  // The Familiar profile admits a corrected entry only if it passes the same familiarity gate.
+  // The gate is rebuilt here and released afterward, so Standard never holds it.
+  const familiar=typeof args.familiarTokens==='string'?createFamiliarityGate(args.familiarTokens,args.familiarExceptions||''):word=>familiarWords.has(word);
+  familiarCorrections=new Set(Array.from(next.keys()).filter(word=>familiar(word)));
+  corrections=next;qualityInputs={tokens:args.qualityTokens,lemmas:args.phraseLemmas};
+  qualityModel=createQualityModel(qualityInputs.tokens,qualityInputs.lemmas);qualityCache.clear();
+  if(ordering&&ordering.advanced)profileKey=null;
+  return {ok:true,qualityAvailable:true,corrections:corrections.size,familiarCorrections:familiarCorrections.size,qualityModelCounts:qualityModel.modelCounts};
 }
 
 function validateWitness(solution,request,slots) {
@@ -129,8 +182,25 @@ function validateWitness(solution,request,slots) {
       const s=eligible.get(word);minWordScore=Math.min(minWordScore,s);totalScore+=s;scored++;
     }
   }
-  return {valid:failures.length===0,failures,minWordScore:scored?minWordScore:null,
+  const result={valid:failures.length===0,failures,minWordScore:scored?minWordScore:null,
     averageWordScore:scored?Math.round(totalScore/scored*10)/10:null,manualExceptions,entryCount:slots.length};
+  if(ordering)Object.assign(result,personalSummary(solution,request,slots));
+  return result;
+}
+
+// Ratings and quality describe automatic answers only; answers the constructor typed are never counted.
+function personalSummary(solution,request,slots) {
+  let preferred=0,discouraged=0,total=0,count=0,lowest=null;
+  for(const slot of slots) {
+    if(slot.cells.every(i=>request.cells[i]!==' '))continue;
+    const word=slot.cells.map(i=>solution[i]).join('');
+    if(ordering.preferred.has(word))preferred++;
+    if(ordering.discouraged.has(word))discouraged++;
+    if(ordering.quality&&eligible.has(word)){const q=ordering.quality(word);total+=q;count++;lowest=lowest===null?q:Math.min(lowest,q);}
+  }
+  const summary={preferredAnswers:preferred,discouragedAnswers:discouraged};
+  if(ordering.quality)Object.assign(summary,{averageQuality:count?Math.round(total/count*10)/10:null,minQuality:lowest});
+  return summary;
 }
 
 function seededRandom(seed) {
@@ -150,7 +220,7 @@ function repairTemplates(warm,request) {
   for(const slot of request.slots) {
     const word=slot.cells.map(i=>warm[i]).join('');
     const manuallyFixed=slot.cells.every(i=>request.cells[i]!==' ');
-    if((!manuallyFixed&&!eligible.has(word))||seenWords.has(word)) {
+    if((!manuallyFixed&&(!eligible.has(word)||ordering&&ordering.discouraged.has(word)))||seenWords.has(word)) {
       for(const i of slot.cells)released.add(i);
       for(const i of seenWords.get(word)||[])released.add(i);
     }
@@ -178,6 +248,8 @@ function makeRunner(template,optimize) {
       current.diagnostics.push({type:'invalid_result',message:'An engine result failed validation and was discarded.',details:checked.failures});
       return;
     }
+    // An improvement may never add Discouraged answers to the fill it replaces.
+    if(ordering&&current.solution&&current.validation&&checked.discouragedAnswers>current.validation.discouragedAnswers)return;
     const changed=!current.solution||solution.join('')!==current.solution.join('');
     if(changed){current.solution=solution.slice();current.validation=checked;current.improvements++;current.resultSerial=++resultSerial;}
     current.state='filled';
@@ -187,9 +259,20 @@ function makeRunner(template,optimize) {
     runner=new Autofiller(template.cells,current.width,current.height,new Set(),new Set(),(_input,solution)=>onResult(solution),()=>{});
     runner.kind='crosshare';runner.random=random;
     if(optimize&&current.solution){
-      runner.solnCost=current.slots.reduce((total,s)=>{const w=s.cells.map(i=>current.solution[i]).join('');return total+(eligible.has(w)?WordDB.scoreToCost(band(eligible.get(w))):5)+0.01;},0);
+      runner.solnCost=current.slots.reduce((total,s)=>{const w=s.cells.map(i=>current.solution[i]).join('');return total+(eligible.has(w)?WordDB.scoreToCost(bandOf(w)):5)+0.01;},0);
     }
-  }else runner=new WitnessFinder(template.cells,current.slots,current.restarts%2?null:current.warm,random,onResult);
+  }else{
+    // Advanced alternates: even restarts order candidates by quality, odd restarts by crossing
+    // flexibility alone (ratings still apply), so a grid Standard can fill is not lost to quality
+    // ordering; the optimizer's quality bands then improve whichever fill is found first.
+    let order=ordering&&ordering.quality&&current.restarts%2?(ordering.tier?{...ordering,quality:null}:null):ordering;
+    // Discouraged answers are used only when needed: they are left out until a search without them
+    // is exhausted, and after about four seconds without a fill they are allowed on alternate attempts.
+    const exclude=!!(order&&order.discouraged.size&&!current.allowDiscouraged&&(current.restarts<4||current.restarts%2===0));
+    if(exclude)order={...order,excludeDiscouraged:true};
+    runner=new WitnessFinder(template.cells,current.slots,current.restarts%2?null:current.warm,random,onResult,order);
+    runner.excludedDiscouraged=exclude;
+  }
 }
 
 function beginOptimization(){
@@ -223,9 +306,10 @@ function start(args,fromTheme=false) {
   const previous=current;
   runner=null;revision=Number(args.revision);
   if(!Number.isSafeInteger(revision)||revision<0)throw Error('A nonnegative integer revision is required.');
-  ensureProfile(minScore,args.banned||[],familiarOnly);
+  const advanced=args.advanced===true;
+  ensureProfile(minScore,args.banned||[],familiarOnly,advanced,args.ratings||null);
   const slots=slotsFor(width,height,cells);
-  current={revision,width,height,cells,slots,minScore,familiarOnly,state:'searching',solution:null,
+  current={revision,width,height,cells,slots,minScore,familiarOnly,advanced,state:'searching',solution:null,
     diagnostics:[],started:Date.now(),improvements:0,steps:0,validation:null,resultSerial:++resultSerial,
     planning:fromTheme,hasRebus:cells.some(c=>c.length>1),previousVisits:0,phase:'global',phaseIndex:0,restarts:0,seed:args.seed===undefined?1:Number(args.seed),strategy:args.strategy||DEFAULT_STRATEGY};
   const short=slots.filter(s=>s.cells.length<3);
@@ -249,7 +333,9 @@ function start(args,fromTheme=false) {
   if(!warm&&previous&&previous.width===width&&previous.height===height)warm=previous.solution;
   if(warm&&!args.reroll) {
     const validated=validateWitness(warm,current,slots);
-    if(validated.valid){current.solution=warm.slice();current.validation=validated;current.state='filled';}
+    // A previous fill that uses a Discouraged answer is only a repair hint, so the answer
+    // is replaced when a fill without it can be found.
+    if(validated.valid&&!validated.discouragedAnswers){current.solution=warm.slice();current.validation=validated;current.state='filled';}
   }
   current.warm=args.reroll?null:warm;
   current.phases=!args.reroll&&!current.solution?repairTemplates(warm,current):[];
@@ -268,6 +354,7 @@ function snapshot(extra) {
     steps:current.steps,improvements:current.improvements,phase:current.phase,strategy:current.strategy,restarts:current.restarts,
     candidateVisits:current.previousVisits+(runner?runner.candidateVisits||0:0),
     eligibleEntries:eligible.size,minScore:current.minScore,familiarOnly:current.familiarOnly,
+    ...(current.advanced?{advanced:true}:{}),
     diagnostics:current.diagnostics,validation:current.validation,...extra};
 }
 
@@ -281,6 +368,7 @@ function step(args) {
   else if(current.phase.startsWith('repair-')&&(runner.completed||current.solution||Date.now()-current.phaseStarted>=250))nextPhase(!!current.solution);
   else if(runner.completed){
     if(current.solution)current.state='complete';
+    else if(runner.kind==='witness'&&current.phase==='global'&&runner.excludedDiscouraged){current.allowDiscouraged=true;restartGlobal();}
     else if(runner.kind==='witness'&&current.phase==='global'&&!current.diagnostics.some(d=>d.type==='invalid_result')){
       current.state='impossible';
       current.diagnostics.push({type:'exhaustive_contradiction',message:'No full completion exists with the current fixed letters and vocabulary settings. Every remaining word assignment has been ruled out.'});
@@ -300,7 +388,14 @@ function candidates(args) {
   const witness=current.solution?slot.cells.map(i=>current.solution[i]).join(''):null;
   const limit=Math.max(1,Math.min(200,Number(args.limit)||40));
   const words=matched.map(([word])=>({word,score:eligible.get(word),verified:word===witness,cellTokens:slot.cells.map((_,p)=>word.slice(slot.offsets[p],slot.offsets[p]+slot.widths[p]))}));
-  words.sort((a,b)=>Number(b.verified)-Number(a.verified)||b.score-a.score||a.word.localeCompare(b.word));
+  if(ordering){
+    for(const w of words){
+      if(ordering.preferred.has(w.word))w.rating='preferred';else if(ordering.discouraged.has(w.word))w.rating='discouraged';
+      if(ordering.quality)w.quality=ordering.quality(w.word);
+    }
+    const tier=w=>w.rating==='preferred'?1:w.rating==='discouraged'?-1:0;
+    words.sort((a,b)=>Number(b.verified)-Number(a.verified)||tier(b)-tier(a)||(ordering.quality?b.quality-a.quality:0)||b.score-a.score||a.word.localeCompare(b.word));
+  }else words.sort((a,b)=>Number(b.verified)-Number(a.verified)||b.score-a.score||a.word.localeCompare(b.word));
   return {ok:true,revision:current.revision,number:slot.number,direction:slot.direction,
     pattern:slot.pattern,cells:slot.cells,total:words.length,candidates:words.slice(0,limit)};
 }
@@ -326,10 +421,12 @@ function dispatch(args) {
       if(themePlanner&&(args.revision===undefined||Number(args.revision)===themePlanner.revision))return themePlanner.cancel();
       if(current&&(args.revision===undefined||Number(args.revision)===current.revision)){runner=null;current.state='cancelled';}
       return snapshot();
+    case 'loadQuality':return loadQuality(args);
     case 'validate':
       if(!current)throw Error('No current grid.');
       return {ok:true,revision:current.revision,...validateWitness(args.solution,current,current.slots)};
-    case 'dictionaryInfo':return {ok:true,entries:allWords.size,eligibleEntries:eligible.size,familiarEntries:familiarWords.size};
+    case 'dictionaryInfo':return {ok:true,entries:allWords.size,eligibleEntries:eligible.size,familiarEntries:familiarWords.size,
+      ...(qualityInputs?{qualityAvailable:true,corrections:corrections.size}:{})};
     default:throw Error('Unknown engine operation.');
   }
 }

@@ -9,3 +9,5 @@ Javet and V8 retain their own licenses. Their notices are included under `toolin
 The independent familiarity token model is derived from wordfreq data and is distributed separately under CC BY-SA 4.0. The program computes the intersection with the crossword wordlist in memory. Original phrase rules and explicit exceptions are identified separately. No combined database is relicensed as either source’s original work.
 
 The initial sample grids and validation fixtures are newly generated for this project. A cached suggested fill is a complete, checked example, not a substitute for running the filling engine on the constructor’s edits.
+
+Optional Advanced fill adds three separately licensed data files, combined only in memory on the device: a second wordfreq-derived frequency model under CC BY-SA 4.0, multiword phrase breaks from Princeton WordNet 3.0 under the WordNet 3.0 license (`data/WORDNET-LICENSE.txt`), and score corrections that restate selected Spread the Word(list) entries under CC BY-NC-SA 4.0, selected by original CC0 project work. See `data/QUALITY_NOTICE.md`. Standard fill does not read them.

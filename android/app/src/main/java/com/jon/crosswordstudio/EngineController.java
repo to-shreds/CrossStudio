@@ -29,7 +29,7 @@ public final class EngineController {
     private volatile V8Runtime runtime;
     private volatile boolean evaluatingStep;
     private volatile long evaluatingRevision;
-    private boolean ready, closed;
+    private boolean ready, closed, qualityLoaded;
     private long runningRevision, beganAt, firstFillAt;
     private int serial;
     private JSONObject lastResult;
@@ -46,9 +46,10 @@ public final class EngineController {
     private static final class Request {
         final long revision;
         final Puzzle puzzle;
+        final JSONObject options;
         final long limitMs;
         final boolean reroll;
-        Request(long revision, Puzzle puzzle, long limitMs, boolean reroll) { this.revision = revision; this.puzzle = puzzle; this.limitMs = limitMs; this.reroll = reroll; }
+        Request(long revision, Puzzle puzzle, JSONObject options, long limitMs, boolean reroll) { this.revision = revision; this.puzzle = puzzle; this.options = options; this.limitMs = limitMs; this.reroll = reroll; }
     }
 
     public EngineController(Context context, Listener listener) {
@@ -69,7 +70,7 @@ public final class EngineController {
             JSONObject load = new JSONObject().put("op", "loadDictionary").put("text", words);
             try (InputStream input = context.getAssets().open("familiar-tokens.txt")) { load.put("familiarTokens", ProjectStore.read(input, 15000000)); }
             try (InputStream input = context.getAssets().open("familiar-exceptions.txt")) { load.put("familiarExceptions", ProjectStore.read(input, 1000000)); }
-            if (initial != null) load.put("minScore", initial.puzzle.minScore).put("banned", new JSONArray(initial.puzzle.banned)).put("familiarOnly", initial.puzzle.familiarOnly);
+            if (initial != null) load.put("minScore", initial.options.getInt("minScore")).put("banned", initial.options.getJSONArray("banned")).put("familiarOnly", initial.options.getBoolean("familiarOnly"));
             JSONObject loaded = call(load);
             if (!loaded.optBoolean("ok", false)) throw new IllegalStateException(loaded.optString("error", "The dictionary could not be loaded."));
             ready = true;
@@ -77,16 +78,11 @@ public final class EngineController {
         } catch (Throwable error) { fail(versions.get(), "The offline filler could not start.", error); }
     }
 
-    public long submit(Puzzle puzzle) { return submit(puzzle, 30000); }
-
-    public long submit(Puzzle puzzle, long limitMs) {
-        return submit(puzzle, limitMs, false);
-    }
-
-    public long submit(Puzzle puzzle, long limitMs, boolean reroll) {
+    /** Options come from {@link WordRatings#engineOptions}: vocabulary, exclusions, ratings and Advanced. */
+    public long submit(Puzzle puzzle, JSONObject options, long limitMs, boolean reroll) throws Exception {
         long revision = versions.incrementAndGet();
         latestTheme = null; worker.removeCallbacks(themeBegin); worker.removeCallbacks(themeStep);
-        latest = new Request(revision, puzzle.copy(), limitMs, reroll);
+        latest = new Request(revision, puzzle.copy(), new JSONObject(options.toString()), limitMs, reroll);
         interruptStaleStep(revision);
         worker.removeCallbacks(begin); worker.removeCallbacks(step);
         worker.postDelayed(begin, 90);
@@ -111,6 +107,7 @@ public final class EngineController {
         if (!ready || closed || request == null || request.revision != versions.get()) return;
         try {
             runningRevision = request.revision;
+            if (request.spec.optBoolean("advanced")) ensureQuality();
             JSONObject command = new JSONObject(request.spec.toString()).put("op", "themeStart").put("revision", request.revision);
             JSONObject result = call(command); emitTheme(request, result);
             if (result.optBoolean("searching")) worker.post(themeStep);
@@ -159,10 +156,9 @@ public final class EngineController {
         runningRevision = request.revision; beganAt = SystemClock.elapsedRealtime(); firstFillAt = 0; serial = -1;
         try {
             Puzzle p = request.puzzle;
-            JSONObject command = new JSONObject().put("op", "start").put("revision", request.revision)
+            if (request.options.optBoolean("advanced")) ensureQuality();
+            JSONObject command = new JSONObject(request.options.toString()).put("op", "start").put("revision", request.revision)
                 .put("width", p.size).put("height", p.size).put("cells", new JSONArray(p.cells()))
-                .put("minScore", p.minScore).put("banned", new JSONArray(p.banned))
-                .put("familiarOnly", p.familiarOnly)
                 .put("seed", (int) (System.nanoTime() & 0x7fffffff));
             if (p.warmSolution != null) command.put("warmSolution", new JSONArray(p.warmSolution));
             command.put("reroll", request.reroll);
@@ -222,6 +218,20 @@ public final class EngineController {
                 main.post(() -> { if (!closed && revision == versions.get()) callback.result(revision, result); });
             } catch (Throwable error) { fail(revision, "Word suggestions could not be loaded.", error); }
         });
+    }
+
+    /** The word-quality data is read only when Advanced fill is first used. */
+    private void ensureQuality() throws Exception {
+        if (qualityLoaded) return;
+        JSONObject load = new JSONObject().put("op", "loadQuality");
+        try (InputStream input = context.getAssets().open("quality-tokens.txt")) { load.put("qualityTokens", ProjectStore.read(input, 5000000)); }
+        try (InputStream input = context.getAssets().open("phrase-lemmas.txt")) { load.put("phraseLemmas", ProjectStore.read(input, 5000000)); }
+        try (InputStream input = context.getAssets().open("score-corrections.txt")) { load.put("scoreCorrections", ProjectStore.read(input, 1000000)); }
+        try (InputStream input = context.getAssets().open("familiar-tokens.txt")) { load.put("familiarTokens", ProjectStore.read(input, 15000000)); }
+        try (InputStream input = context.getAssets().open("familiar-exceptions.txt")) { load.put("familiarExceptions", ProjectStore.read(input, 1000000)); }
+        JSONObject loaded = call(load);
+        if (!loaded.optBoolean("ok", false)) throw new IllegalStateException(loaded.optString("error", "The Advanced fill data could not be loaded."));
+        qualityLoaded = true;
     }
 
     private JSONObject call(JSONObject command) throws Exception {

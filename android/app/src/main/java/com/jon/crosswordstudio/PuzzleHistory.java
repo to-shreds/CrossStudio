@@ -83,7 +83,8 @@ final class PuzzleHistory {
     }
     private String fingerprint(JSONObject project, Puzzle p) throws Exception {
         for (String key : new String[]{"modified","cachedSolution","selected","across"}) project.remove(key);
-        project.put("banned", new JSONArray(new TreeSet<String>(p.banned)));
+        project.remove("banned");
+        project.put("rejected", new JSONArray(new TreeSet<String>(p.rejected)));
         return hash(canonical(project).getBytes(StandardCharsets.UTF_8));
     }
 

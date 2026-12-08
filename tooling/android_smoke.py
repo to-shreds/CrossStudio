@@ -67,6 +67,52 @@ def tap(node):
 def click(text, **kw): tap(find(text,**kw))
 
 
+def long_press(node):
+    left,top,right,bottom = map(int,re.findall(r"\d+",node.get("bounds")))
+    x,y = str((left+right)//2),str((top+bottom)//2)
+    adb("shell","input","swipe",x,y,x,y,"900")
+
+
+def find_containing(fragment, tries=16):
+    for _ in range(tries):
+        nodes = ui()
+        for node in nodes:
+            if fragment in node.get("text",""):
+                return node
+        time.sleep(.5)
+    raise AssertionError("Missing text containing "+fragment+"; visible text: "+str([n.get("text") for n in nodes if n.get("text")])[:2200])
+
+
+def wait_for_checked_fill(seconds):
+    """Wait for a verified fill; any error state fails at once instead of timing out."""
+    deadline = time.monotonic()+seconds
+    while time.monotonic() < deadline:
+        texts = [n.get("text","") for n in ui()]
+        if any(t.startswith(("Fill search unavailable","Fill could not be verified")) for t in texts):
+            raise AssertionError("Fill failed: "+str(texts)[:1500])
+        if any(t.startswith("Complete fill") for t in texts) and any(t.startswith("Every suggested word has been checked.") for t in texts):
+            return
+        time.sleep(1)
+    raise TimeoutError("No checked fill within "+str(seconds)+" s")
+
+
+def first_default_exclusion():
+    words = []
+    for line in (ROOT/"data/default-exclusions.txt").read_text().splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            word = re.sub(r"[^A-Z]","",line.upper())
+            if 3 <= len(word) <= 21: words.append(word)
+    return sorted(words)[0]
+
+
+def ratings_migrated():
+    # 0.3.0 kept one global ban list; 0.4.0 must show it unchanged as the Excluded rating.
+    menu("Word ratings")
+    find(first_default_exclusion()+" · Excluded")
+    key("KEYCODE_BACK")
+
+
 def key(code): adb("shell","input","keyevent",code)
 
 
@@ -281,6 +327,37 @@ def edit_and_exchange(file, project_id):
     evidence["deviceWitness"] = json.loads(checked)
     passed("After rapid offline edits Android kept the new manual cells separate and displayed a completion accepted by the independent witness checker")
     launch()
+    menu("Fill method: Standard")
+    click("Always Advanced here")
+    click("Apply")
+    wait_for_checked_fill(150)
+    key("KEYCODE_HOME")
+    time.sleep(.8)
+    advanced = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+active))
+    assert advanced["fillMode"] == "advanced" and advanced["cells"] == loaded["cells"]
+    witness.write_text(json.dumps({"size":15,"cells":advanced["cells"],"solution":advanced["cachedSolution"]}))
+    checked = subprocess.check_output(["node","engine/tools/verify-phase2.mjs","--device-witness",witness,"--advanced"],cwd=ROOT)
+    evidence["advancedDeviceWitness"] = json.loads(checked)
+    passed("Advanced fill for this puzzle loaded its word-quality data offline and showed a completion accepted by the independent witness checker")
+    launch()
+    prefs_before = adb("exec-out","run-as",pkg,"cat","shared_prefs/studio.xml")
+    click("Words")
+    choice = find_containing("✓ complete fill checked")
+    rejected = choice.get("text").split()[0]
+    long_press(choice)
+    click("Leave out of this puzzle")
+    find("Puzzles")
+    key("KEYCODE_HOME")
+    time.sleep(.8)
+    after_reject = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+active))
+    assert after_reject["rejected"] == [rejected], after_reject.get("rejected")
+    assert adb("exec-out","run-as",pkg,"cat","shared_prefs/studio.xml") == prefs_before, "a per-puzzle rejection changed the global ratings"
+    launch()
+    menu("Word ratings")
+    find("This puzzle only: 1 word left out")
+    key("KEYCODE_BACK")
+    passed("Leaving "+rejected+" out of one puzzle saved it on that puzzle only and left the global word ratings byte-for-byte unchanged")
+    launch()
     menu("Import project / IPUZ / PUZ")
     select_download(project_download)
     find("Upgrade witness",prefix=True)
@@ -315,12 +392,14 @@ def main():
             rows=[n.get("text","") for n in ui()]
             assert any("UpgradeMarker" in s and re.search(r"\b[1-9]\d* fixed",s) for s in rows), rows
             key("KEYCODE_BACK");key("KEYCODE_HOME")
-        passed("Historical production signer and package accepted install-over upgrades with saved project and fixed cell")
+        launch();ratings_migrated();key("KEYCODE_HOME")
+        passed("Historical production signer and package accepted install-over upgrades with saved project, fixed cell and global exclusions as Excluded ratings")
         return
     find("Hide keys");key("KEYCODE_HOME");time.sleep(1)
     file,seed=saved_project()
     assert "G" in seed["cells"]
-    passed("Recovered 0.2.0 QA build saved a letter through the native keyboard")
+    assert "banned" in seed, "0.3.0 projects carry a copy of the global ban list"
+    passed("0.3.0 QA build saved a letter through the native keyboard")
     # Seed old-format private data after a real edit, including fields difficult to type via ADB.
     adb("shell","am","force-stop",pkg)
     open_cells=[i for i,v in enumerate(seed["cells"]) if v!="."]
@@ -331,14 +410,16 @@ def main():
                 symmetry=False,publicationProfile="nyt")
     seed["cells"][open_cells[1]]="STAR"
     adb("shell",f"run-as {pkg} sh -c 'cat > files/puzzles/{file}'",data=json.dumps(seed).encode())
-    launch();measure_navigation("0.2.0");key("KEYCODE_HOME")
+    launch();measure_navigation("0.3.0");key("KEYCODE_HOME")
     install(args.current);launch();find("Upgrade witness",prefix=True)
-    measure_navigation("0.3.0")
+    measure_navigation("0.4.0")
     key("KEYCODE_HOME");time.sleep(.8)
     _,after=saved_project()
     for field in ("id","title","cells","clues","circles","themeWords","email","author","address","notes","symmetry","themeDescription","publicationProfile"):
         assert after[field]==seed[field],field
-    passed("Install-over 0.2.0 retained fixed rebus, circles, draft clues, theme, author and puzzle settings")
+    assert "banned" not in after and "rejected" not in after and "fillMode" not in after, "the old global copy is not turned into per-puzzle rejections"
+    launch();ratings_migrated();key("KEYCODE_HOME")
+    passed("Install-over 0.3.0 retained fixed rebus, circles, draft clues, theme, author and settings, and kept global exclusions as Excluded ratings")
     adb("shell","svc","wifi","disable");adb("shell","svc","data","disable")
     launch();find("Hide keys")
     key("KEYCODE_TAB");key("KEYCODE_DPAD_RIGHT");click("Clues");find("Clue workshop");key("KEYCODE_BACK")

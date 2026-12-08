@@ -19,6 +19,12 @@ for source, target in [
     ('data/FAMILIARITY_NOTICE.md', 'licenses/FAMILIARITY_NOTICE.md'),
     ('data/wordfreq-UPSTREAM-CREDITS.md', 'licenses/wordfreq-UPSTREAM-CREDITS.md'),
     ('data/wordfreq-CODE-LICENSE.txt', 'licenses/wordfreq-CODE-LICENSE.txt'),
+    ('data/quality-tokens.txt', 'quality-tokens.txt'),
+    ('data/phrase-lemmas.txt', 'phrase-lemmas.txt'),
+    ('data/score-corrections.txt', 'score-corrections.txt'),
+    ('data/quality-metadata.json', 'quality-metadata.json'),
+    ('data/QUALITY_NOTICE.md', 'licenses/QUALITY_NOTICE.md'),
+    ('data/WORDNET-LICENSE.txt', 'licenses/WORDNET-LICENSE.txt'),
     ('engine/NOTICE.md', 'licenses/crosshare-NOTICE.md'),
     ('engine/vendor/crosshare/LICENSE', 'licenses/AGPL-3.0.txt'),
 ]:

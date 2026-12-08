@@ -6,6 +6,7 @@ const WitnessFinder = (()=>{
   let lengths=new Map();
   const MASK30=(1n<<30n)-1n;
   const hexCounts=[0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4];
+  const QUALITY_WEIGHT=0.15,HIGH_QUALITY=55;
   function fromBits(bits) {
     let n=0n;
     for(let i=bits.length-1;i>=0;i--)n=(n<<30n)|BigInt(bits[i]);
@@ -30,8 +31,8 @@ const WitnessFinder = (()=>{
     return result;
   }
   return class WitnessFinder {
-    constructor(cells,slots,warm,random,onResult) {
-      this.cells=cells;this.slots=slots;this.random=random;this.onResult=onResult;
+    constructor(cells,slots,warm,random,onResult,ordering=null) {
+      this.cells=cells;this.slots=slots;this.random=random;this.onResult=onResult;this.ordering=ordering;
       this.kind='witness';this.completed=false;this.candidateVisits=0;this.nodes=0;
       this.countCache=new Map();this.fixed=[];this.domains=[];this.crosses=slots.map(()=>[]);
       this.same=new Map();this.db=slots.map(s=>data(s.expandedLength||s.cells.length));this.warmWords=[];
@@ -48,9 +49,21 @@ const WitnessFinder = (()=>{
       });
       for(const refs of byCell.values())if(refs.length===2){const [[a,p],[b,q]]=refs;this.crosses[a].push([b,p,q]);this.crosses[b].push([a,q,p]);}
       for(let a=0;a<slots.length;a++)if(!this.fixed[a])for(const word of fixedWords){const i=this.db[a].byWord.get(word);if(i!==undefined)this.domains[a]&=~(1n<<BigInt(i));}
+      // A search that excludes Discouraged answers proves, when exhausted, that the grid needs one.
+      if(ordering&&ordering.excludeDiscouraged)for(let a=0;a<slots.length;a++)if(!this.fixed[a])for(const word of ordering.discouraged){const i=this.db[a].byWord.get(word);if(i!==undefined)this.domains[a]&=~(1n<<BigInt(i));}
       this.generator=fixedConflict?this.empty():this.search(this.domains,slots.map((_,i)=>i).filter(i=>!this.fixed[i]));
     }
     *empty(){return null;}
+    qualities(a) {
+      const d=this.db[a];
+      if(!d.quality){d.quality=new Uint8Array(d.words.length);d.words.forEach((w,i)=>{d.quality[i]=this.ordering.quality(w[0]);});}
+      return d.quality;
+    }
+    tiers(a) {
+      const d=this.db[a];
+      if(!d.tier){d.tier=new Int8Array(d.words.length);d.words.forEach((w,i)=>{d.tier[i]=this.ordering.tier(w[0]);});}
+      return d.tier;
+    }
     count(n) {
       if(this.countCache.has(n))return this.countCache.get(n);
       const str=n.toString(16);let total=0;
@@ -107,10 +120,28 @@ const WitnessFinder = (()=>{
         for(const [b,p,q] of this.crosses[a])if(!this.fixed[b])value+=Math.log2(1+this.count(ds[b]&mask(this.db[b],q,word.charCodeAt(p)-65)));
         return value;
       };
-      const sample=choices.slice(0,128).map(i=>[i,promise(i)]).sort((x,y)=>y[1]-x[1]);
-      const ordered=sample.map(x=>x[0]).concat(choices.slice(128));
+      let ordered;
+      if(this.ordering&&this.ordering.quality){
+        // Advanced: half of the 128 first-tried candidates are drawn from well-scored answers and
+        // half from all answers, both in the seeded shuffle order, so fills still vary by seed and
+        // flexible words stay available. The sample is ranked by crossing flexibility plus quality.
+        const q=this.qualities(a),high=[],rest=[];
+        for(const i of choices)(q[i]>=HIGH_QUALITY?high:rest).push(i);
+        const take=Math.min(64,high.length),fill=128-take;
+        const sample=high.slice(0,take).concat(rest.slice(0,fill)).map(i=>[i,promise(i)+QUALITY_WEIGHT*q[i]]).sort((x,y)=>y[1]-x[1]);
+        ordered=sample.map(x=>x[0]).concat(high.slice(take),rest.slice(fill));
+      }else{
+        const sample=choices.slice(0,128).map(i=>[i,promise(i)]).sort((x,y)=>y[1]-x[1]);
+        ordered=sample.map(x=>x[0]).concat(choices.slice(128));
+      }
       const preferred=this.db[a].byWord.get(this.warmWords[a]);
       if(preferred!==undefined){const p=ordered.indexOf(preferred);if(p>=0){ordered.splice(p,1);ordered.unshift(preferred);}}
+      if(this.ordering&&this.ordering.tier){
+        // Personal ratings: Preferred answers first, Discouraged only after every other option.
+        const t=this.tiers(a),up=[],mid=[],down=[];
+        for(const i of ordered)(t[i]>0?up:t[i]<0?down:mid).push(i);
+        ordered=up.concat(mid,down);
+      }
       for(const i of ordered){
         this.candidateVisits++;yield;
         const next=ds.slice();next[a]=1n<<BigInt(i);
