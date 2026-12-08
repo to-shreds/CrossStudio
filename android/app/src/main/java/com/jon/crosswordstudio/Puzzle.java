@@ -45,6 +45,9 @@ public final class Puzzle {
     public String fillMode = "default";
     /** A pre-0.4.0 project's copy of the old global ban list; read once on import, never saved. */
     public final Set<String> legacyBans = new LinkedHashSet<>();
+    /** Per-answer repair locks keyed by Entry.key(): true protects, false lets repair change the
+     * answer's typed letters. An answer without a lock follows the app-wide protection defaults. */
+    public final Map<String, Boolean> entryLocks = new java.util.TreeMap<>();
 
     public Puzzle(int size) {
         if (size != 15 && size != 21) throw new IllegalArgumentException("Choose a 15 × 15 or 21 × 21 grid.");
@@ -67,7 +70,7 @@ public final class Puzzle {
         p.id = id; p.title = title; p.selected = selected; p.across = across;
         p.symmetry = symmetry; p.minScore = minScore; p.modified = modified;
         p.familiarOnly = familiarOnly; p.importedIpuz = importedIpuz;
-        p.rejected.addAll(rejected); p.fillMode = fillMode;
+        p.rejected.addAll(rejected); p.fillMode = fillMode; p.entryLocks.putAll(entryLocks);
         p.author = author; p.email = email; p.phone = phone; p.address = address; p.copyright = copyright;
         p.notes = notes; p.themeDescription = themeDescription; p.publicationProfile = publicationProfile;
         for (Map.Entry<String,Clue> c : clues.entrySet()) p.clues.put(c.getKey(), c.getValue().copy());
@@ -100,6 +103,7 @@ public final class Puzzle {
         aiAssisted = latest.aiAssisted; themeless = latest.themeless;
         clues.clear(); for (Map.Entry<String,Clue> clue : latest.clues.entrySet()) clues.put(clue.getKey(), clue.getValue().copy());
         themeWords.clear(); for (ThemeWord word : latest.themeWords) themeWords.add(new ThemeWord(word.answer, word.revealer));
+        entryLocks.clear(); entryLocks.putAll(latest.entryLocks);
     }
 
     public String fixedToken(int cell) {

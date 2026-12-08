@@ -35,6 +35,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 
 public final class MainActivity extends Activity {
@@ -50,6 +51,7 @@ public final class MainActivity extends Activity {
     private EngineController engine;
     private WordRatings ratings = new WordRatings(null, null, null);
     private long revision;
+    private long repairRevision = -1, offeredRepair = -1;
     private GridView grid;
     private TextView heading, statusTitle, statusDetail, entryLabel;
     private Button undoButton, redoButton, keepButton, directionButton, keyboardButton;
@@ -273,12 +275,14 @@ public final class MainActivity extends Activity {
             statusDetail.setText("Every suggested word has been checked. Keep any word you like, or edit a square.");
         } else if (state.equals("impossible")) {
             statusTitle.setText("No completion with these entries"); statusTitle.setTextColor(Color.rgb(164,65,47));
-            statusDetail.setText(diagnostic.isEmpty() ? "Your fixed letters conflict with the selected wordlist. Try Undo or change an entry." : diagnostic);
+            statusDetail.setText((diagnostic.isEmpty() ? "Your fixed letters conflict with the selected wordlist. Try Undo or change an entry." : diagnostic) + " Menu, Repair workshop can suggest the smallest change.");
+            offerRepair(rev, state);
         } else if (state.equals("invalid_grid")) {
             statusTitle.setText("Review the grid"); statusTitle.setTextColor(Color.rgb(145,91,22)); statusDetail.setText(diagnostic);
         } else if (paused || state.equals("no_completion_found")) {
             statusTitle.setText("No complete fill found yet"); statusTitle.setTextColor(Color.rgb(145,91,22));
-            statusDetail.setText("Your entries are safe. Try New fill, Search longer, or Undo. This is not a proof of impossibility.");
+            statusDetail.setText("Your entries are safe. Try New fill, Search longer, Undo, or Menu, Repair workshop. This is not a proof of impossibility.");
+            if (state.equals("no_completion_found")) offerRepair(rev, state);
         } else if (state.equals("error")) {
             statusTitle.setText("Fill search unavailable"); statusTitle.setTextColor(Color.rgb(164,65,47)); statusDetail.setText(result.optString("message", result.optString("error", "Please reopen the app. Your saved entries are preserved.")));
         } else {
@@ -341,7 +345,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showMenu() {
-        final String[] items = { "New 15 × 15 puzzle", "New 21 × 21 puzzle", "Rename / save", "Wordlist settings", "Fill method: " + (advanced() ? "Advanced" : "Standard"), "Word ratings", "Clear this entry", "Keep entire suggested fill", "Search longer", "Symmetry: " + (puzzle.symmetry ? "on" : "off"), "Export project", "Export IPUZ", "Import project / IPUZ / PUZ", "How to use", "About / credits", "Layout gallery", "Theme workshop / word placement", "Submission suite / PDF / PUZ", "Rebus / circle this square", "Puzzle history / checkpoints" };
+        final String[] items = { "New 15 × 15 puzzle", "New 21 × 21 puzzle", "Rename / save", "Wordlist settings", "Fill method: " + (advanced() ? "Advanced" : "Standard"), "Word ratings", "Repair workshop", "Clear this entry", "Keep entire suggested fill", "Search longer", "Symmetry: " + (puzzle.symmetry ? "on" : "off"), "Export project", "Export IPUZ", "Import project / IPUZ / PUZ", "How to use", "About / credits", "Layout gallery", "Theme workshop / word placement", "Submission suite / PDF / PUZ", "Rebus / circle this square", "Puzzle history / checkpoints" };
         new AlertDialog.Builder(this).setTitle("Your construction desk").setItems(items, (dialog, which) -> {
             String item = items[which];
             if (item.startsWith("Fill method")) { fillMethod(); return; }
@@ -352,6 +356,7 @@ public final class MainActivity extends Activity {
                 case "Rename / save": rename(); break;
                 case "Wordlist settings": settings(); break;
                 case "Word ratings": wordRatings(); break;
+                case "Repair workshop": repairWorkshop(); break;
                 case "Clear this entry":
                     Puzzle.Entry entry = puzzle.selectedEntry(); if (entry == null) return;
                     if (!beforeChange("Before clearing entry")) return;
@@ -617,6 +622,187 @@ public final class MainActivity extends Activity {
         }).show();
     }
 
+    // Repair workshop. Searches run only when asked (or, if the setting is on, are offered when
+    // automatic fill is stuck). Nothing in the puzzle changes until a verified repair is applied.
+    private RepairPlan.Settings repairSettings() {
+        android.content.SharedPreferences prefs = getSharedPreferences("studio", 0);
+        RepairPlan.Settings s = new RepairPlan.Settings();
+        s.protectTyped = prefs.getBoolean("repairProtectTyped", true); s.protectThemes = prefs.getBoolean("repairProtectThemes", true);
+        s.autoOffer = prefs.getBoolean("repairAutoOffer", false);
+        s.budgetSeconds = RepairPlan.Settings.budget(prefs.getInt("repairBudget", 20)); s.maxChanges = RepairPlan.Settings.changes(prefs.getInt("repairMaxChanges", 2));
+        return s;
+    }
+
+    private void repairWorkshop() {
+        if (puzzle.structuralIssue() != null) { toast("Adjust the grid before looking for repairs."); return; }
+        RepairPlan.Settings s = repairSettings();
+        int answers = 0; for (Puzzle.Entry e : puzzle.entries()) if (RepairPlan.protection(puzzle, e, s) != null) answers++;
+        int squares = RepairPlan.protectedCells(puzzle, s).size(), open = RepairPlan.changeableCells(puzzle, s).size();
+        String message = "Repair looks for the smallest changes to your typed letters that make a complete fill possible. It tries changing one answer at a time before any two together, and every repair it shows comes with a complete fill that has been checked."
+            + "\n\nProtected: " + answers + (answers == 1 ? " answer, " : " answers, ") + squares + (squares == 1 ? " square" : " squares")
+            + "\nRepair may change: " + open + (open == 1 ? " typed letter" : " typed letters")
+            + "\nSearch: up to " + s.budgetSeconds + " seconds, " + (s.maxChanges == 1 ? "one answer at a time" : "up to two answers together")
+            + "\n\nNothing changes until you choose a repair and apply it. Undo reverses it.";
+        new AlertDialog.Builder(this).setTitle("Repair workshop").setMessage(message)
+            .setPositiveButton("Find repairs", (d, w) -> findRepairs(false))
+            .setNeutralButton("Protected answers", (d, w) -> protectedAnswers())
+            .setNegativeButton("Repair settings", (d, w) -> repairSettingsDialog()).show();
+    }
+
+    private void protectedAnswers() {
+        RepairPlan.Settings s = repairSettings();
+        List<Puzzle.Entry> typed = RepairPlan.typedEntries(puzzle);
+        if (typed.isEmpty()) { new AlertDialog.Builder(this).setTitle("Protected answers").setMessage("You have not typed any letters yet. Answers you type are protected unless you allow repair to change them.").setPositiveButton("OK", null).show(); return; }
+        String[] labels = new String[typed.size()]; boolean[] checked = new boolean[typed.size()];
+        for (int i = 0; i < labels.length; i++) {
+            Puzzle.Entry e = typed.get(i); String why = RepairPlan.protection(puzzle, e, s);
+            labels[i] = e.label() + "  " + puzzle.pattern(e) + ("theme".equals(why) ? "  · theme" : "locked".equals(why) ? "  · locked" : "");
+            checked[i] = why != null;
+        }
+        boolean[] chosen = checked.clone();
+        new AlertDialog.Builder(this).setTitle("Protect these answers").setMultiChoiceItems(labels, chosen, (d, w, on) -> chosen[w] = on)
+            .setNegativeButton("Cancel", null).setPositiveButton("Save", (d, w) -> {
+                boolean any = false; for (int i = 0; i < chosen.length; i++) any |= chosen[i] != checked[i];
+                if (!any) return;
+                remember();
+                for (int i = 0; i < chosen.length; i++) if (chosen[i] != checked[i]) puzzle.entryLocks.put(typed.get(i).key(), chosen[i]);
+                puzzle.modified = System.currentTimeMillis(); saveNow(false);
+                toast("Protection saved. A square stays protected while any answer through it is protected.");
+            }).show();
+    }
+
+    private void repairSettingsDialog() {
+        RepairPlan.Settings s = repairSettings();
+        LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(20), dp(4), dp(20), 0);
+        android.widget.CheckBox offer = new android.widget.CheckBox(this); offer.setText("Offer repair when automatic fill is stuck"); offer.setChecked(s.autoOffer); body.addView(offer);
+        android.widget.CheckBox typed = new android.widget.CheckBox(this); typed.setText("Protect answers I type"); typed.setChecked(s.protectTyped); body.addView(typed);
+        android.widget.CheckBox themes = new android.widget.CheckBox(this); themes.setText("Protect theme answers"); themes.setChecked(s.protectThemes); body.addView(themes);
+        TextView budgetLabel = text("Search allowance", 14, TEAL); budgetLabel.setPadding(0, dp(10), 0, 0); body.addView(budgetLabel);
+        android.widget.RadioGroup budget = new android.widget.RadioGroup(this); int[] seconds = { 10, 20, 40 }; android.widget.RadioButton[] budgets = new android.widget.RadioButton[3];
+        for (int i = 0; i < 3; i++) { budgets[i] = new android.widget.RadioButton(this); budgets[i].setText(seconds[i] + " seconds"); budgets[i].setId(View.generateViewId()); budget.addView(budgets[i]); if (seconds[i] == s.budgetSeconds) budget.check(budgets[i].getId()); }
+        body.addView(budget);
+        TextView scopeLabel = text("Changes per repair", 14, TEAL); scopeLabel.setPadding(0, dp(10), 0, 0); body.addView(scopeLabel);
+        android.widget.RadioGroup scope = new android.widget.RadioGroup(this);
+        android.widget.RadioButton one = new android.widget.RadioButton(this), two = new android.widget.RadioButton(this);
+        one.setText("One answer"); two.setText("Up to two answers"); one.setId(View.generateViewId()); two.setId(View.generateViewId());
+        scope.addView(one); scope.addView(two); scope.check(s.maxChanges == 1 ? one.getId() : two.getId()); body.addView(scope);
+        ScrollView scroll = new ScrollView(this); scroll.addView(body);
+        new AlertDialog.Builder(this).setTitle("Repair settings").setView(scroll).setNegativeButton("Cancel", null).setPositiveButton("Save", (d, w) -> {
+            int chosenSeconds = s.budgetSeconds; for (int i = 0; i < 3; i++) if (budget.getCheckedRadioButtonId() == budgets[i].getId()) chosenSeconds = seconds[i];
+            boolean saved = getSharedPreferences("studio", 0).edit().putBoolean("repairAutoOffer", offer.isChecked()).putBoolean("repairProtectTyped", typed.isChecked())
+                .putBoolean("repairProtectThemes", themes.isChecked()).putInt("repairBudget", chosenSeconds).putInt("repairMaxChanges", scope.getCheckedRadioButtonId() == one.getId() ? 1 : 2).commit();
+            if (!saved) showError("The repair settings could not be saved."); else toast("Repair settings saved.");
+        }).show();
+    }
+
+    private void findRepairs(boolean knownImpossible) {
+        if (engine == null) return;
+        RepairPlan.Settings s = repairSettings();
+        if (RepairPlan.changeableCells(puzzle, s).isEmpty()) {
+            new AlertDialog.Builder(this).setTitle("Nothing repair may change").setMessage("Every typed letter is protected. Choose Protected answers to let repair change an answer, then search again.")
+                .setPositiveButton("Protected answers", (d, w) -> protectedAnswers()).setNegativeButton("Close", null).show();
+            return;
+        }
+        final String[] base = puzzle.cells(); final TreeSet<Integer> baseProtected = RepairPlan.protectedCells(puzzle, s);
+        JSONObject spec;
+        try { spec = RepairPlan.request(puzzle, s, ratings.engineOptions(puzzle, advanced()), knownImpossible); }
+        catch (Exception error) { showError("The repair search could not be prepared. " + error.getMessage()); return; }
+        TextView progress = text("Starting…", 14, INK); progress.setPadding(dp(22), dp(8), dp(22), 0);
+        final AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Looking for repairs").setView(progress).setCancelable(false)
+            .setNegativeButton("Cancel", (d, w) -> { repairRevision = -1; engine.pause(); toast("Repair search cancelled. Nothing changed."); requestFill(30000); }).show();
+        final long[] mine = new long[1];
+        mine[0] = repairRevision = engine.submitRepair(spec, (rev, result) -> {
+            if (rev != repairRevision || rev != mine[0]) return;
+            if (result.optBoolean("searching")) { progress.setText(repairProgress(result)); return; }
+            repairRevision = -1; dialog.dismiss();
+            showRepairs(result, base, baseProtected);
+            requestFill(30000);
+        });
+    }
+
+    private String repairProgress(JSONObject r) {
+        JSONObject t = r.optJSONObject("tried"); if (t == null) return "Searching…";
+        JSONArray found = r.optJSONArray("proposals"); int n = found == null ? 0 : found.length();
+        int retries = t.optInt("retries");
+        return "Tried " + t.optInt("singles") + " of " + t.optInt("totalSingles") + " single-answer changes"
+            + (retries > 0 ? "\nRetried " + retries + (retries == 1 ? " change that needed more time" : " changes that needed more time") : "")
+            + (t.optInt("pairs") > 0 ? "\nTried " + t.optInt("pairs") + " of " + t.optInt("totalPairs") + " pairs" : "")
+            + "\nVerified repairs so far: " + n + "\n" + Math.round(r.optLong("elapsedMs") / 1000.0) + " of " + Math.round(r.optLong("budgetMs") / 1000.0) + " seconds";
+    }
+
+    private void showRepairs(JSONObject result, String[] base, TreeSet<Integer> baseProtected) {
+        String state = result.optString("state"), note = "";
+        JSONArray diagnostics = result.optJSONArray("diagnostics");
+        if (diagnostics != null && diagnostics.length() > 0) note = diagnostics.optJSONObject(diagnostics.length() - 1).optString("message");
+        if ("fillable_as_is".equals(state)) {
+            JSONObject fill = result.optJSONObject("fillableAsIs"); JSONArray solution = fill == null ? null : fill.optJSONArray("solution");
+            new AlertDialog.Builder(this).setTitle("No change needed").setMessage("A longer search found a complete fill that keeps every letter you typed.")
+                .setNegativeButton("Close", null).setPositiveButton("Show the fill", (d, w) -> {
+                    if (solution == null || !Arrays.equals(puzzle.cells(), base)) { toast("The grid changed after this search. Search again."); return; }
+                    String[] cells = new String[solution.length()]; for (int i = 0; i < cells.length; i++) cells[i] = solution.optString(i);
+                    if (!puzzle.acceptsWitness(cells)) { toast("That fill no longer matches the grid."); return; }
+                    puzzle.warmSolution = cells; changed();
+                }).show();
+            return;
+        }
+        if ("error".equals(state)) { showError(result.optString("error", "The repair search failed. Nothing changed.")); return; }
+        List<RepairPlan.Proposal> proposals = new ArrayList<>(); int rejected = 0;
+        JSONArray list = result.optJSONArray("proposals");
+        if (list != null) for (int i = 0; i < list.length(); i++) {
+            try { proposals.add(new RepairPlan.Proposal(base, baseProtected, list.getJSONObject(i))); } catch (Exception error) { rejected++; }
+        }
+        if (proposals.isEmpty()) {
+            String why = "invalid_grid".equals(state) || "nothing_to_change".equals(state) ? note : note.isEmpty() ? "No verified repair was found within this search." : note;
+            new AlertDialog.Builder(this).setTitle("No repair found").setMessage(why + (rejected > 0 ? "\n\n" + rejected + " result(s) failed the app's own check and were discarded." : "") + "\n\nNothing changed.")
+                .setNeutralButton("Protected answers", (d, w) -> protectedAnswers()).setPositiveButton("OK", null).show();
+            return;
+        }
+        String[] items = new String[proposals.size()];
+        for (int i = 0; i < items.length; i++) {
+            RepairPlan.Proposal p = proposals.get(i);
+            items[i] = (i + 1) + ". " + p.summary() + "\n" + android.text.TextUtils.join("\n", p.changes) + "\nKeeps " + p.baseProtected.size() + " protected squares · complete fill checked";
+        }
+        final String ranking = result.optString("ranking") + (note.isEmpty() ? "" : "\n\n" + note);
+        new AlertDialog.Builder(this).setTitle("Choose a repair to preview").setItems(items, (d, w) -> previewRepair(proposals, w, result, base, baseProtected))
+            .setNeutralButton("How these are ranked", (d, w) -> new AlertDialog.Builder(this).setTitle("Ranking").setMessage(ranking).setPositiveButton("Back", (x, y) -> showRepairs(result, base, baseProtected)).show())
+            .setNegativeButton("Close", null).show();
+    }
+
+    private void previewRepair(List<RepairPlan.Proposal> proposals, int index, JSONObject result, String[] base, TreeSet<Integer> baseProtected) {
+        RepairPlan.Proposal p = proposals.get(index);
+        Puzzle preview = puzzle.copy(); preview.selected = -1;
+        try { p.apply(preview); preview.setWitness(p.solution); }
+        catch (Exception error) { toast("This repair no longer matches the grid. Search again."); return; }
+        LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(16), dp(4), dp(16), 0);
+        body.addView(text(p.summary() + "\n" + android.text.TextUtils.join("\n", p.changes), 14, INK));
+        body.addView(text("Red squares change. Blue squares are protected and stay exactly as they are. Gray letters are the checked fill, which you can still change later.", 12, Color.rgb(84,96,98)));
+        GridView view = new GridView(this, (cell, repeat) -> { });
+        view.bind(preview); view.showTrouble(new HashSet<>(p.changedCells)); view.showProtected(new HashSet<>(p.baseProtected));
+        body.addView(view, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(300)));
+        new AlertDialog.Builder(this).setTitle("Repair " + (index + 1) + " of " + proposals.size()).setView(body)
+            .setNegativeButton("Back", (d, w) -> showRepairs(result, base, baseProtected))
+            .setPositiveButton("Apply repair", (d, w) -> {
+                if (p.stale(puzzle, repairSettings())) {
+                    new AlertDialog.Builder(this).setTitle("This repair is out of date").setMessage("The grid or its protected answers changed after this repair was found. Nothing was changed. Search again for repairs that fit the current grid.")
+                        .setPositiveButton("Search again", (x, y) -> findRepairs(false)).setNegativeButton("Close", null).show();
+                    return;
+                }
+                if (!beforeChange("Before repair")) return;
+                remember(); p.apply(puzzle); changed();
+                toast("Repair applied. Undo puts your previous letters back.");
+            }).show();
+    }
+
+    /** With the setting on, a stuck fill offers a repair search. It never applies one by itself. */
+    private void offerRepair(long rev, String state) {
+        RepairPlan.Settings s = repairSettings();
+        if (!s.autoOffer || offeredRepair == rev || repairRevision != -1 || RepairPlan.changeableCells(puzzle, s).isEmpty()) return;
+        offeredRepair = rev;
+        new AlertDialog.Builder(this).setTitle("Automatic fill is stuck")
+            .setMessage("No complete fill was found with your current letters. Repair can look for the smallest changes to letters you have not protected. Nothing changes unless you approve a repair.")
+            .setPositiveButton("Look for repairs", (d, w) -> findRepairs("impossible".equals(state))).setNegativeButton("Not now", null).show();
+    }
+
     private void wordRatings() {
         List<String> rated = new ArrayList<>();
         for (String word : ratings.preferred()) rated.add(word);
@@ -799,7 +985,7 @@ public final class MainActivity extends Activity {
     }
 
     private void help() {
-        String text = "The keyboard opens by default. Select a square and type. Hide keys gives the full grid more room. Dark letters are yours and remain fixed. Gray letters belong to a verified complete fill and can change whenever you edit. Tap the same square twice to switch direction.\n\nKeep word fixes the selected suggestion. Words opens pattern matches; a check mark means that word occurs in an actual verified completion. Long-press a word in that list to leave it out of this puzzle or to give it a rating for every puzzle. New fill searches for another complete arrangement.\n\nFill method chooses Standard or Advanced fill for all puzzles, with an optional choice for this puzzle. Standard is the default. Advanced also scores answers with free, openly licensed word-quality data and tries the best-scored answers first.\n\nWord ratings apply to automatic fill in every puzzle. Preferred answers are tried first, Discouraged answers are used only when the grid needs them, and Excluded answers are never filled automatically. Anything you type yourself is kept and never flagged.\n\nUse ■ / □ to change blocks. Rotational symmetry starts on. Zoom magnifies the grid around your selection; drag to move and pinch to adjust. Both 15 × 15 and 21 × 21 puzzles are available from Menu or Puzzles.\n\nChanges save automatically. Puzzle history in Menu lets you preview, pin and restore checkpoints. Undo and redo preserve your edits during this session. Project export preserves fixed letters and preferences. IPUZ can export the answer grid. Clues opens a separate autosaving workshop. If an answer changes, its old clue is kept for review. Use Menu for layouts, themes, rebus squares, and the submission suite. Publisher checks guide PUZ, text, and PDF exports.\n\nA search that has not found a completion is reported honestly. The app never quietly switches to weaker vocabulary. Search longer gives a difficult grid more time.\n\nThis is the " + versionName() + " construction app. Automatic minimum-change repair is still planned. Phone performance must be tested on your device.\n\nFilling works offline. Clue-history requests and optional managed AI use the internet only when requested. AI generates theme proposals; the exact solver checks their placement and fill. Credits and licenses are in About / credits.";
+        String text = "The keyboard opens by default. Select a square and type. Hide keys gives the full grid more room. Dark letters are yours and remain fixed. Gray letters belong to a verified complete fill and can change whenever you edit. Tap the same square twice to switch direction.\n\nKeep word fixes the selected suggestion. Words opens pattern matches; a check mark means that word occurs in an actual verified completion. Long-press a word in that list to leave it out of this puzzle or to give it a rating for every puzzle. New fill searches for another complete arrangement.\n\nFill method chooses Standard or Advanced fill for all puzzles, with an optional choice for this puzzle. Standard is the default. Advanced also scores answers with free, openly licensed word-quality data and tries the best-scored answers first.\n\nWord ratings apply to automatic fill in every puzzle. Preferred answers are tried first, Discouraged answers are used only when the grid needs them, and Excluded answers are never filled automatically. Anything you type yourself is kept and never flagged.\n\nWhen no fill fits your letters, Menu, Repair workshop looks for the smallest change to letters you have not protected. Answers you type and theme answers are protected unless you choose otherwise. It tries one answer at a time before two together, shows each repair with its checked complete fill, and changes nothing until you apply one. Undo reverses it.\n\nUse ■ / □ to change blocks. Rotational symmetry starts on. Zoom magnifies the grid around your selection; drag to move and pinch to adjust. Both 15 × 15 and 21 × 21 puzzles are available from Menu or Puzzles.\n\nChanges save automatically. Puzzle history in Menu lets you preview, pin and restore checkpoints. Undo and redo preserve your edits during this session. Project export preserves fixed letters and preferences. IPUZ can export the answer grid. Clues opens a separate autosaving workshop. If an answer changes, its old clue is kept for review. Use Menu for layouts, themes, rebus squares, and the submission suite. Publisher checks guide PUZ, text, and PDF exports.\n\nA search that has not found a completion is reported honestly. The app never quietly switches to weaker vocabulary. Search longer gives a difficult grid more time.\n\nThis is the " + versionName() + " construction app. Automatic minimum-change repair is still planned. Phone performance must be tested on your device.\n\nFilling works offline. Clue-history requests and optional managed AI use the internet only when requested. AI generates theme proposals; the exact solver checks their placement and fill. Credits and licenses are in About / credits.";
         ScrollView scroll = new ScrollView(this); TextView body = text(text, 14, INK); body.setPadding(dp(20),dp(8),dp(20),dp(12)); scroll.addView(body);
         new AlertDialog.Builder(this).setTitle("How to use Crossword Studio").setView(scroll).setPositiveButton("Done", null).show();
     }

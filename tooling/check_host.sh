@@ -9,8 +9,8 @@ node --test --test-isolation=none --test-reporter=tap engine/tests/*.test.mjs | 
 python3 tests/run_java.py | tee build/checks/models.txt
 python3 tests/submission/run.py | tee build/checks/exports.txt
 javet=.build-tools/javet-6.0.4.jar
-java -jar .build-tools/ecj-3.40.0.jar -8 -nowarn -encoding UTF-8 -cp "$javet" -d build/checks/classes tooling/V8{Smoke,EngineSmoke,ProductionCancellationTest,ThemeCancellationTest,AdvancedSmoke}.java
-for harness in V8Smoke V8EngineSmoke V8ProductionCancellationTest V8ThemeCancellationTest V8AdvancedSmoke; do
+java -jar .build-tools/ecj-3.40.0.jar -8 -nowarn -encoding UTF-8 -cp "$javet" -d build/checks/classes tooling/V8{Smoke,EngineSmoke,ProductionCancellationTest,ThemeCancellationTest,AdvancedSmoke,RepairSmoke}.java
+for harness in V8Smoke V8EngineSmoke V8ProductionCancellationTest V8ThemeCancellationTest V8AdvancedSmoke V8RepairSmoke; do
   java -cp "build/checks/classes:$javet:.build-tools/javet-v8-linux-x86_64-6.0.4.jar" "$harness" | tee "build/checks/$harness.txt"
 done
 CROSSWORD_BENCHMARK_DIR="$PWD/build/checks" node engine/phase2-benchmark.mjs

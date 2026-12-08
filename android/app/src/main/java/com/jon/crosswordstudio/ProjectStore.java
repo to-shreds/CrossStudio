@@ -73,6 +73,7 @@ public final class ProjectStore {
         // 0.4.0 stores only this puzzle's own rejections; the global ratings are not copied into projects.
         if (!p.rejected.isEmpty()) data.put("rejected", new JSONArray(p.rejected));
         if (!"default".equals(p.fillMode)) data.put("fillMode", p.fillMode);
+        if (!p.entryLocks.isEmpty()) { JSONObject locks = new JSONObject(); for (java.util.Map.Entry<String,Boolean> e : p.entryLocks.entrySet()) locks.put(e.getKey(), e.getValue().booleanValue()); data.put("entryLocks", locks); }
         data.put("targetDay",p.targetDay).put("difficulty",p.difficulty).put("fileSurname",p.fileSurname);
         data.put("author", p.author).put("email", p.email).put("phone", p.phone).put("address", p.address)
             .put("copyright", p.copyright).put("notes", p.notes).put("themeDescription", p.themeDescription).put("publicationProfile", p.publicationProfile)
@@ -117,6 +118,7 @@ public final class ProjectStore {
         // an import can honor it for that puzzle without changing anyone's global ratings.
         words(data.optJSONArray("banned"), p.legacyBans);
         p.fillMode = Puzzle.fillMode(data.optString("fillMode", "default"));
+        locks(data.optJSONObject("entryLocks"), p);
         JSONArray cached = data.optJSONArray("cachedSolution"); if (cached != null && cached.length() == p.manual.length) {
             String[] witness = new String[cached.length()]; boolean valid = true;
             for (int i = 0; i < witness.length; i++) { witness[i] = cached.optString(i, ""); if (!witness[i].matches("[A-Z]{1,12}|[.#]")) valid = false; }
@@ -134,6 +136,13 @@ public final class ProjectStore {
         }
         return p;
     }
+    /** Keeps only well-formed answer keys; a lock that no longer names an answer is harmless. */
+    private static void locks(JSONObject locks, Puzzle p) {
+        if (locks == null) return;
+        java.util.Iterator<String> keys = locks.keys();
+        while (keys.hasNext()) { String key = keys.next(); Object value = locks.opt(key); if (key.matches("[AD]:(\\d+,){3,21}") && value instanceof Boolean) p.entryLocks.put(key, (Boolean) value); }
+    }
+
     private static void words(JSONArray list, java.util.Set<String> target) throws Exception {
         if (list == null) return;
         if (list.length() > 20000) throw new IllegalArgumentException("This project has too many exclusions.");
@@ -192,7 +201,7 @@ public final class ProjectStore {
             p.revealerPosition = embedded.revealerPosition; p.themesAcrossOnly = embedded.themesAcrossOnly;
             p.themeSymmetry = embedded.themeSymmetry; p.aiAssisted = embedded.aiAssisted; p.themeless = embedded.themeless;
             p.symmetry = embedded.symmetry; p.minScore = embedded.minScore; p.familiarOnly = embedded.familiarOnly;
-            p.rejected.addAll(embedded.rejected); p.legacyBans.addAll(embedded.legacyBans); p.fillMode = embedded.fillMode;
+            p.rejected.addAll(embedded.rejected); p.legacyBans.addAll(embedded.legacyBans); p.fillMode = embedded.fillMode; p.entryLocks.putAll(embedded.entryLocks);
             for (Puzzle.ThemeWord word : embedded.themeWords) p.themeWords.add(new Puzzle.ThemeWord(word.answer, word.revealer));
             visibleMetadata(data, p, embedded);
             for (Map.Entry<String,Puzzle.Clue> c : p.clues.entrySet()) {

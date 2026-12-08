@@ -96,6 +96,17 @@ def wait_for_checked_fill(seconds):
     raise TimeoutError("No checked fill within "+str(seconds)+" s")
 
 
+def wait_for(text, seconds, fail=()):
+    """Wait for an exact title; a listed failure title fails at once with what the screen says."""
+    deadline = time.monotonic()+seconds
+    while time.monotonic() < deadline:
+        texts = [n.get("text","") for n in ui()]
+        if text in texts: return
+        if any(t in texts for t in fail): raise AssertionError("Unexpected result: "+str(texts)[:1500])
+        time.sleep(1)
+    raise TimeoutError("No "+text+" within "+str(seconds)+" s")
+
+
 def first_default_exclusion():
     words = []
     for line in (ROOT/"data/default-exclusions.txt").read_text().splitlines():
@@ -107,10 +118,62 @@ def first_default_exclusion():
 
 
 def ratings_migrated():
-    # 0.3.0 kept one global ban list; 0.4.0 must show it unchanged as the Excluded rating.
+    # Global word ratings, including the default exclusions, must read the same after an install-over.
     menu("Word ratings")
     find(first_default_exclusion()+" · Excluded")
     key("KEYCODE_BACK")
+
+
+def repair_workshop():
+    """Seed a stuck 15 x 15 puzzle, find a repair, preview and apply it, check its fill, then undo."""
+    case = json.loads((ROOT/"fixtures/scenarios/repair-15.json").read_text())
+    project = {"format":"crossword-studio","version":2,"id":"repair-desk","title":"Repair desk","size":15,"cells":case["cells"],
+               "selected":case["wrongCell"],"across":False,"symmetry":True,"minScore":50,"modified":1,"familiarOnly":True}
+    adb("shell","am","force-stop",pkg)
+    adb("shell",f"run-as {pkg} sh -c 'cat > files/puzzles/repair-desk.json'",data=json.dumps(project).encode())
+    launch(); click("Puzzles"); click("Repair desk",prefix=True)
+    find("No completion with these entries")
+    menu("Repair workshop")
+    find_containing("Protected: 1 answer")
+    click("Find repairs")
+    started = time.monotonic()
+    wait_for("Choose a repair to preview", 150, fail=("No repair found","Nothing repair may change"))
+    evidence["repairSearchObservedMs"] = round((time.monotonic()-started)*1000)
+    first = find_containing("1. Change 1 letter in")
+    tap(first)
+    click("Apply repair")
+    wait_for_checked_fill(150)
+    time.sleep(1.2)
+    repaired = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/repair-desk.json"))
+    changed = [i for i,(a,b) in enumerate(zip(case["cells"],repaired["cells"])) if a!=b]
+    assert changed == [case["wrongCell"]], changed
+    for i in case["protectedCells"]: assert repaired["cells"][i] == case["cells"][i], i
+    witness = OUT/"repair-witness.json"
+    witness.write_text(json.dumps({"size":15,"cells":repaired["cells"],"solution":repaired["cachedSolution"]}))
+    evidence["repairWitness"] = json.loads(subprocess.check_output(["node","engine/tools/verify-phase2.mjs","--device-witness",witness],cwd=ROOT))
+    passed("Repair kept the protected answer and its crossing, changed one unprotected letter only after approval, and its fill passed the independent witness checker")
+    click("Undo")
+    time.sleep(1.2)
+    undone = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/repair-desk.json"))
+    assert undone["cells"] == case["cells"], "Undo did not restore the letters from before the repair"
+    passed("Undo restored every letter from before the repair")
+    # The project above carries no entryLocks, exactly as 0.4.0 saves every project, so its protection came from the defaults.
+    menu("Repair workshop")
+    click("Protected answers")
+    boxes = [n for n in ui() if n.get("class")=="android.widget.CheckedTextView"]
+    on = [n for n in boxes if n.get("checked")=="true"]
+    assert len(on)==1, [(n.get("text"),n.get("checked")) for n in boxes]
+    tap(on[0]); click("Save")
+    time.sleep(1.2)
+    unlocked = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/repair-desk.json"))
+    assert list(unlocked.get("entryLocks",{}).values()) == [False], unlocked.get("entryLocks")
+    assert unlocked["cells"] == case["cells"], "changing protection changed letters"
+    adb("shell","am","force-stop",pkg)
+    launch(); click("Puzzles"); click("Repair desk",prefix=True)
+    menu("Repair workshop")
+    find_containing("Protected: 0 answers")
+    key("KEYCODE_BACK")
+    passed("A project saved without entry locks, as 0.4.0 saves it, protected its typed answer by default; unprotecting it saved one explicit lock that survived a restart")
 
 
 def key(code): adb("shell","input","keyevent",code)
@@ -357,6 +420,7 @@ def edit_and_exchange(file, project_id):
     find("This puzzle only: 1 word left out")
     key("KEYCODE_BACK")
     passed("Leaving "+rejected+" out of one puzzle saved it on that puzzle only and left the global word ratings byte-for-byte unchanged")
+    repair_workshop()
     launch()
     menu("Import project / IPUZ / PUZ")
     select_download(project_download)
@@ -364,7 +428,7 @@ def edit_and_exchange(file, project_id):
     key("KEYCODE_HOME")
     time.sleep(.8)
     copies = adb("shell","run-as",pkg,"ls","files/puzzles").decode().splitlines()
-    ids = {file,copy_file,active}
+    ids = {file,copy_file,active,"repair-desk.json"}
     new_file = next(n for n in copies if n.endswith(".json") and n not in ids)
     chosen = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+new_file))
     assert chosen["cells"] == edited["cells"] and chosen["clues"] == edited["clues"]
@@ -398,8 +462,8 @@ def main():
     find("Hide keys");key("KEYCODE_HOME");time.sleep(1)
     file,seed=saved_project()
     assert "G" in seed["cells"]
-    assert "banned" in seed, "0.3.0 projects carry a copy of the global ban list"
-    passed("0.3.0 QA build saved a letter through the native keyboard")
+    assert "banned" not in seed and "entryLocks" not in seed, "0.4.0 projects keep ratings globally and carry no entry locks"
+    passed("0.4.0 QA build saved a letter through the native keyboard")
     # Seed old-format private data after a real edit, including fields difficult to type via ADB.
     adb("shell","am","force-stop",pkg)
     open_cells=[i for i,v in enumerate(seed["cells"]) if v!="."]
@@ -407,19 +471,19 @@ def main():
                 email="tester@example.invalid",address="1 Example Street",themeDescription="Synthetic theme",
                 notes="Preserve my drafts",themeWords=[{"answer":"STAR","revealer":True}],
                 clues={"retained-layout":{"text":"An earlier clue","answer":"STAR","source":"local notebook"}},
-                symmetry=False,publicationProfile="nyt")
+                symmetry=False,publicationProfile="nyt",rejected=["OREO"],fillMode="standard")
     seed["cells"][open_cells[1]]="STAR"
     adb("shell",f"run-as {pkg} sh -c 'cat > files/puzzles/{file}'",data=json.dumps(seed).encode())
-    launch();measure_navigation("0.3.0");key("KEYCODE_HOME")
+    launch();measure_navigation("0.4.0");key("KEYCODE_HOME")
     install(args.current);launch();find("Upgrade witness",prefix=True)
-    measure_navigation("0.4.0")
+    measure_navigation("0.4.1")
     key("KEYCODE_HOME");time.sleep(.8)
     _,after=saved_project()
-    for field in ("id","title","cells","clues","circles","themeWords","email","author","address","notes","symmetry","themeDescription","publicationProfile"):
+    for field in ("id","title","cells","clues","circles","themeWords","email","author","address","notes","symmetry","themeDescription","publicationProfile","rejected","fillMode"):
         assert after[field]==seed[field],field
-    assert "banned" not in after and "rejected" not in after and "fillMode" not in after, "the old global copy is not turned into per-puzzle rejections"
+    assert "entryLocks" not in after, "opening a 0.4.0 project must not invent entry locks; its protection comes from the defaults"
     launch();ratings_migrated();key("KEYCODE_HOME")
-    passed("Install-over 0.3.0 retained fixed rebus, circles, draft clues, theme, author and settings, and kept global exclusions as Excluded ratings")
+    passed("Install-over 0.4.0 retained fixed rebus, circles, draft clues, theme, author, per-puzzle fill method and left-out words, added no entry locks, and kept global Excluded ratings")
     adb("shell","svc","wifi","disable");adb("shell","svc","data","disable")
     launch();find("Hide keys")
     key("KEYCODE_TAB");key("KEYCODE_DPAD_RIGHT");click("Clues");find("Clue workshop");key("KEYCODE_BACK")

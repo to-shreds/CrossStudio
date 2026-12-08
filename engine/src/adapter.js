@@ -13,6 +13,7 @@ let current = null;
 let revision = 0;
 let resultSerial = 0;
 let themePlanner = null;
+let repairPlanner = null;
 // Optional Advanced fill and personal ratings. With Advanced off and no Preferred or
 // Discouraged ratings, none of this state is consulted and Standard runs unchanged.
 let qualityInputs = null, qualityModel = null, corrections = new Map(), familiarCorrections = new Set();
@@ -108,7 +109,7 @@ function ensureProfile(minScore,banned,familiarOnly=false,advanced=false,ratings
 }
 
 function loadDictionary(args) {
-  runner=null;current=null;themePlanner=null;profileKey=null;
+  runner=null;current=null;themePlanner=null;repairPlanner=null;profileKey=null;
   allWords=new Map();
   familiarityLoaded=typeof args.familiarText==='string'||typeof args.familiarTokens==='string';
   familiarityModelCounts=null;
@@ -295,7 +296,7 @@ function restartGlobal() {
 }
 
 function start(args,fromTheme=false) {
-  if(!fromTheme)themePlanner=null;
+  if(!fromTheme){themePlanner=null;repairPlanner=null;}
   if(!allWords.size)throw Error('Load the dictionary first.');
   const width=Number(args.width),height=Number(args.height);
   if(!Number.isInteger(width)||!Number.isInteger(height)||width<3||height<3||width>21||height>21)throw Error('Grid dimensions must be between 3 and 21.');
@@ -404,7 +405,7 @@ function dispatch(args) {
   switch(args.op) {
     case 'loadDictionary':return loadDictionary(args);
     case 'themeStart':
-      runner=null;themePlanner=null;revision=Number(args.revision);
+      runner=null;themePlanner=null;repairPlanner=null;revision=Number(args.revision);
       themePlanner=new ThemePlanner(args);return themePlanner.snapshot();
     case 'themeStep':if(!themePlanner)throw Error('No theme search is active.');return themePlanner.step(args);
     case 'themeSnapshot':if(!themePlanner)throw Error('No theme search is active.');return themePlanner.snapshot();
@@ -412,6 +413,15 @@ function dispatch(args) {
       if(!themePlanner)throw Error('No theme search is active.');
       if(args.revision!==undefined&&Number(args.revision)!==themePlanner.revision)return themePlanner.snapshot({stale:true});
       return themePlanner.cancel();
+    case 'repairStart':
+      runner=null;themePlanner=null;repairPlanner=null;revision=Number(args.revision);
+      repairPlanner=new RepairPlanner(args);return repairPlanner.snapshot();
+    case 'repairStep':if(!repairPlanner)throw Error('No repair search is active.');return repairPlanner.step(args);
+    case 'repairSnapshot':if(!repairPlanner)throw Error('No repair search is active.');return repairPlanner.snapshot();
+    case 'repairCancel':
+      if(!repairPlanner)throw Error('No repair search is active.');
+      if(args.revision!==undefined&&Number(args.revision)!==repairPlanner.revision)return repairPlanner.snapshot({stale:true});
+      return repairPlanner.cancel();
     case 'gridMetrics':{const width=Number(args.width),height=Number(args.height);const cells=normalizeCells(args.cells,width,height);return {ok:true,...themeMetrics(width,height,cells)};}
     case 'start':return start(args);
     case 'step':return step(args);
@@ -419,6 +429,7 @@ function dispatch(args) {
     case 'candidates':return candidates(args);
     case 'cancel':
       if(themePlanner&&(args.revision===undefined||Number(args.revision)===themePlanner.revision))return themePlanner.cancel();
+      if(repairPlanner&&(args.revision===undefined||Number(args.revision)===repairPlanner.revision))return repairPlanner.cancel();
       if(current&&(args.revision===undefined||Number(args.revision)===current.revision)){runner=null;current.state='cancelled';}
       return snapshot();
     case 'loadQuality':return loadQuality(args);

@@ -38,9 +38,10 @@ public final class EngineController {
     private final Runnable themeBegin = () -> startThemeLatest();
     private final Runnable themeStep = () -> searchThemeStep();
 
+    /** A planner search: theme placement or repair. Both run on the one serialized worker. */
     private static final class ThemeRequest {
-        final long revision; final JSONObject spec; final ThemeListener listener;
-        ThemeRequest(long revision, JSONObject spec, ThemeListener listener) { this.revision = revision; this.spec = spec; this.listener = listener; }
+        final long revision; final JSONObject spec; final ThemeListener listener; final String op;
+        ThemeRequest(long revision, JSONObject spec, ThemeListener listener, String op) { this.revision = revision; this.spec = spec; this.listener = listener; this.op = op; }
     }
 
     private static final class Request {
@@ -96,9 +97,14 @@ public final class EngineController {
         worker.removeCallbacks(themeBegin); worker.removeCallbacks(themeStep);
     }
 
-    public long submitTheme(JSONObject spec, ThemeListener listener) {
+    public long submitTheme(JSONObject spec, ThemeListener listener) { return submitPlanner(spec, listener, "theme"); }
+
+    /** Repair proposals for the exact grid in the spec. Nothing is applied by the engine. */
+    public long submitRepair(JSONObject spec, ThemeListener listener) { return submitPlanner(spec, listener, "repair"); }
+
+    private long submitPlanner(JSONObject spec, ThemeListener listener, String op) {
         long revision = versions.incrementAndGet(); latest = null;
-        latestTheme = new ThemeRequest(revision, spec, listener); interruptStaleStep(revision);
+        latestTheme = new ThemeRequest(revision, spec, listener, op); interruptStaleStep(revision);
         worker.removeCallbacks(begin); worker.removeCallbacks(step); worker.removeCallbacks(themeBegin); worker.removeCallbacks(themeStep);
         worker.post(themeBegin); return revision;
     }
@@ -108,7 +114,7 @@ public final class EngineController {
         try {
             runningRevision = request.revision;
             if (request.spec.optBoolean("advanced")) ensureQuality();
-            JSONObject command = new JSONObject(request.spec.toString()).put("op", "themeStart").put("revision", request.revision);
+            JSONObject command = new JSONObject(request.spec.toString()).put("op", request.op + "Start").put("revision", request.revision);
             JSONObject result = call(command); emitTheme(request, result);
             if (result.optBoolean("searching")) worker.post(themeStep);
         } catch (Throwable error) {
@@ -121,7 +127,7 @@ public final class EngineController {
         if (closed || request == null || request.revision != versions.get()) return;
         try {
             JSONObject result; evaluatingRevision = request.revision; evaluatingStep = true;
-            try { result = call(new JSONObject().put("op", "themeStep").put("revision", request.revision).put("budgetMs", 18)); }
+            try { result = call(new JSONObject().put("op", request.op + "Step").put("revision", request.revision).put("budgetMs", 18)); }
             finally { evaluatingStep = false; }
             if (request.revision != versions.get()) return;
             emitTheme(request, result);
@@ -136,7 +142,7 @@ public final class EngineController {
         main.post(() -> { if (!closed && latestTheme == request && request.revision == versions.get()) request.listener.update(request.revision, result); });
     }
     private void themeError(ThemeRequest request, Throwable error) {
-        try { emitTheme(request, new JSONObject().put("state", "error").put("searching", false).put("error", error.getMessage() == null ? "Theme search failed." : error.getMessage())); }
+        try { emitTheme(request, new JSONObject().put("state", "error").put("searching", false).put("error", error.getMessage() == null ? ("repair".equals(request.op) ? "Repair search failed." : "Theme search failed.") : error.getMessage())); }
         catch (Exception ignored) { }
     }
 
