@@ -52,7 +52,14 @@ public final class ProjectStore {
     }
     public List<Puzzle> list() {
         List<Puzzle> puzzles = new ArrayList<>(); File[] files = directory.listFiles();
-        if (files != null) for (File file : files) if (file.getName().endsWith(".json")) {
+        java.util.Set<String> projects = new java.util.HashSet<>();
+        if (files != null) for (File file : files) {
+            String name = file.getName();
+            if (name.endsWith(".json.bak")) name = name.substring(0, name.length() - 4);
+            if (name.endsWith(".json")) projects.add(name);
+        }
+        for (String name : projects) {
+            File file = new File(directory, name);
             try (InputStream input = new AtomicFile(file).openRead()) { puzzles.add(decode(new JSONObject(read(input, FILE_LIMIT)))); }
             catch (Exception error) { android.util.Log.w("CrosswordStudio", "Could not read saved puzzle " + file.getName(), error); }
         }
@@ -171,6 +178,7 @@ public final class ProjectStore {
             // The outer grid is authoritative, but changing an answer does not
             // discard the constructor's contact details or drafting preferences.
             p.id = embedded.id; p.email = embedded.email; p.phone = embedded.phone; p.address = embedded.address;
+            p.targetDay = embedded.targetDay; p.difficulty = embedded.difficulty; p.fileSurname = embedded.fileSurname;
             p.themeDescription = embedded.themeDescription; p.publicationProfile = embedded.publicationProfile;
             p.revealerPosition = embedded.revealerPosition; p.themesAcrossOnly = embedded.themesAcrossOnly;
             p.themeSymmetry = embedded.themeSymmetry; p.aiAssisted = embedded.aiAssisted; p.themeless = embedded.themeless;

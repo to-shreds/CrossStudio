@@ -1,0 +1,13 @@
+{
+  "package": "com.jon.crosswordstudio.qa",
+  "checks": [
+    "Recovered 0.2.0 QA build saved a letter through the native keyboard",
+    "Install-over 0.2.0 retained fixed rebus, circles, draft clues, theme, author and puzzle settings",
+    "Offline named and pinned checkpoint preview, rollback, restart, and reversal through the Android UI",
+    "Gallery size and word-count filtering, default keyboard, clue workshop, theme/AI entry point, rebus dialog and NYT desk open offline"
+  ],
+  "apkSha256": "a13994b5241197645206b32481c52226d6b0b47f265310a7d146f3f96f8d67ad",
+  "api": "30",
+  "previousApkSha256": "b607b9d23a90547ecf9d8e7deb10293c392847a63b52946002082a47018bd652",
+  "passed": true
+}

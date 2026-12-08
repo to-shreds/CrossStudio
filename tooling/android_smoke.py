@@ -94,6 +94,99 @@ def saved_project():
 def open_history():
     click("Puzzles"); click("History of this puzzle");find("Puzzle history")
 
+def download_folder():
+    nodes = ui()
+    drawer = next((n for n in nodes if n.get("content-desc","").casefold()
+                   in ("show roots","open navigation drawer","show navigation drawer")), None)
+    if drawer is not None:
+        tap(drawer)
+        click("Downloads")
+
+
+def edit_and_exchange(file, project_id):
+    versions = "files/history/" + project_id
+    open_history()
+    click("Settings")
+    click("5 min")
+    click("Off")
+    click("Apply")
+    assert any("History is off. Autosave is on." in n.get("text","") and
+               "Draft saved" in n.get("text","") for n in ui())
+    click("Close")
+    before = adb("shell","run-as",pkg,"ls",versions)
+    click("Clues")
+    click("Write an original clue…", scroll=True)
+    adb("shell","input","text","SyntheticDraft")
+    click("‹ Grid")
+    menu("Rebus / circle this square")
+    token = next(n for n in ui() if n.get("class") == "android.widget.EditText")
+    tap(token)
+    adb("shell","input","keyevent","KEYCODE_MOVE_END", *(["KEYCODE_DEL"] * 12))
+    adb("shell","input","text","OWL")
+    circle = find("Circle this square")
+    if circle.get("checked") != "true":
+        tap(circle)
+    click("Apply")
+    key("KEYCODE_HOME")
+    time.sleep(.8)
+    _, edited = saved_project()
+    assert any(c["text"] == "SyntheticDraft" for c in edited["clues"].values())
+    assert any(edited["cells"][i] == "OWL" for i in edited["circles"])
+    assert before == adb("shell","run-as",pkg,"ls",versions)
+    passed("History off keeps ordinary autosave for a typed clue, edited rebus and circle; last save is visible")
+    launch()
+    menu("Export IPUZ")
+    download_folder()
+    click("Save")
+    find("Puzzles")
+    files = adb("shell","ls","/sdcard/Download").decode().splitlines()
+    exported = next(f.strip() for f in files if f.startswith("Upgrade-witness.ipuz"))
+    ipuz = json.loads(adb("exec-out","cat","/sdcard/Download/"+exported))
+    assert ipuz["org.crosswordstudio.project"]["cells"] == edited["cells"]
+    menu("Import project / IPUZ / PUZ")
+    download_folder()
+    click(exported, scroll=True)
+    find("Puzzles")
+    key("KEYCODE_HOME")
+    time.sleep(.8)
+    paths = adb("shell","run-as",pkg,"ls","files/puzzles").decode().splitlines()
+    copy_file = next(n for n in paths if n.endswith(".json") and n != file)
+    imported = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+copy_file))
+    assert imported["id"] != project_id
+    for field in ("cells","circles","clues","themeWords","email","notes"):
+        assert imported[field] == edited[field], field
+    passed("Android system file picker exported and imported IPUZ into a separate puzzle with retained authoring")
+    # Model the interrupted-write states used by Android's older and newer AtomicFile.
+    adb("shell","am","force-stop",pkg)
+    path = "files/puzzles/" + file
+    adb("shell","run-as",pkg,"mv",path,path+".bak")
+    adb("shell",f"run-as {pkg} sh -c 'cat > {path}.new'",data=b'{"partial":')
+    launch()
+    click("Puzzles")
+    rows = [n.get("text","") for n in ui()]
+    assert sum(t.startswith("Upgrade witness") for t in rows) == 2, rows
+    recovered = json.loads(adb("exec-out","run-as",pkg,"cat",path))
+    assert recovered["cells"] == edited["cells"] and recovered["clues"] == edited["clues"]
+    key("KEYCODE_BACK")
+    passed("A different puzzle with only its AtomicFile backup reappeared after restart with its authored state")
+    path = "files/puzzles/" + copy_file
+    old = json.loads(adb("exec-out","run-as",pkg,"cat",path))
+    letter = "Q" if old["cells"][old["selected"]] != "Q" else "J"
+    adb("shell","run-as",pkg,"chmod","500","files/puzzles")
+    try:
+        key("KEYCODE_"+letter)
+        find("Your latest changes could not be saved.",prefix=True)
+        on_disk = json.loads(adb("exec-out","run-as",pkg,"cat",path))
+        assert on_disk["cells"] == old["cells"]
+    finally:
+        adb("shell","run-as",pkg,"chmod","700","files/puzzles")
+    click("OK")
+    key("KEYCODE_HOME")
+    time.sleep(.8)
+    recovered = json.loads(adb("exec-out","run-as",pkg,"cat",path))
+    assert recovered["cells"][old["selected"]] == letter
+    passed("Ordinary save failure was reported, kept the prior file intact and saved the pending edit on retry")
+
 
 def main():
     evidence["api"]=adb("shell","getprop","ro.build.version.sdk").decode().strip()
@@ -164,6 +257,10 @@ def main():
     key("KEYCODE_BACK");find("Puzzles")
     (OUT/"phone.png").write_bytes(adb("exec-out","screencap","-p"))
     passed("Gallery size and word-count filtering, default keyboard, clue workshop, theme/AI entry point, rebus dialog and NYT desk open offline")
+    edit_and_exchange(file,seed["id"])
+    launch()
+    (OUT/"qa-gfxinfo.txt").write_bytes(adb("shell","dumpsys","gfxinfo",pkg))
+    (OUT/"qa-memory.txt").write_bytes(adb("shell","dumpsys","meminfo",pkg))
 
 
 try:

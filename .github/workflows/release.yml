@@ -118,7 +118,7 @@ jobs:
           tag="candidate-$version-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           cp "docs/RELEASE-$version.md" dist/Release-notes.md
           cp build/device-checks/release-identity.json dist/Verification.json
-          tar -czf dist/Verification-evidence.tar.gz build/checks/*.txt build/checks/*.tap build/checks/*.json build/device-checks/*.json build/pdf-verification build/submission-pdfs/*.pdf
+          tar -czf dist/Verification-evidence.tar.gz build/checks/*.txt build/checks/*.tap build/checks/*.json build/device-checks/*.json build/device-checks/qa-*.txt build/pdf-verification build/submission-pdfs/*.pdf
           cd dist
           sha256sum *.apk *.zip *.tar.gz *.json *.md > SHA256SUMS
           gh release create "$tag" --target "$GITHUB_SHA" --prerelease --latest=false --title "CrossStudio $version signed candidate" --notes-file Release-notes.md *.apk *.zip *.tar.gz *.json *.md SHA256SUMS

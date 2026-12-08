@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## Save and interchange regression checkpoint
+
+Re-importing a visibly edited IPUZ now keeps the selected publisher day, difficulty and filename surname. The saved project picker recovers a noncurrent Android AtomicFile if only its backup survives an interrupted write. Native display also checks the solver's independent validation result before accepting a new completion. Fresh tests passed 446 state and migration assertions and all 89 history checks. The Android test now exercises a typed clue and rebus, file exchange, history off, a damaged in-progress save and a recoverable write failure. The preceding full hosted job passed both host and Android checks, including all 10 native PDFs (run 47960736508). Check the new hosted job before reporting the additional device tests as passed.
+
 ## Hosted phone and private storage checks
 
 Run 47959604669 completed the Android 11 install-over with a saved keyboard entry, fixed rebus, circles, clues, author and settings. The offline UI tests passed for pinned checkpoint preview, rollback, restart, reversal, gallery filters and the authoring screens. The PDF harness produced its files. The subsequent rendering step needed Poppler on the GitHub runner. Both CI and release setup now install it explicitly. The private recovery release passed its downloaded-source checksum in run 47959601874. That run also reported that the original signing secret was absent. These are new observations on the test build and original source archive.

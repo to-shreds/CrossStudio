@@ -239,6 +239,12 @@ public final class MainActivity extends Activity {
         JSONArray solution = result.optJSONArray("solution");
         if (solution != null) {
             try {
+                JSONObject checked = result.optJSONObject("validation");
+                if (checked == null || !checked.optBoolean("valid")) {
+                    statusTitle.setText("Fill could not be verified");
+                    statusDetail.setText("Your fixed entries are safe. Try New fill to search again.");
+                    return;
+                }
                 String[] cells = new String[solution.length()]; for (int i = 0; i < cells.length; i++) cells[i] = solution.getString(i);
                 if (!puzzle.acceptsWitness(cells)) return;
                 puzzle.setWitness(cells);

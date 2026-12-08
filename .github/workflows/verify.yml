@@ -77,6 +77,7 @@ jobs:
             build/device-checks/*.json
             build/device-checks/*.xml
             build/device-checks/*.png
+            build/device-checks/qa-*.txt
             build/device-checks/emulator.log
             build/pdf-verification/
             build/submission-pdfs/*.pdf
