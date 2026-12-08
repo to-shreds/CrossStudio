@@ -1,0 +1,93 @@
+{
+  "checked": "2026-12-08T01:00:39.511205+00:00",
+  "runtime": "android.graphics.pdf.PdfDocument",
+  "androidSdk": 30,
+  "smokeApkSha256": "3ea6015b856b0d79918f164395bfbead8db6243deec0db3f5c8ab22e95fdfd20",
+  "files": [
+    {
+      "file": "test-15-editor.pdf",
+      "pages": 6,
+      "bytes": 383422,
+      "sha256": "8a988ec5eebe6585b9788d6e8ff204a7dbbb5316746f110ac8adfd0ec2483c57",
+      "textWithinMargins": true
+    },
+    {
+      "file": "test-15-nyt-editor.pdf",
+      "pages": 6,
+      "bytes": 383637,
+      "sha256": "56bbd600b4baf8ac00a653b5adfffbc2cb0e0afbc7430ef205cf0a6ffc50d3ca",
+      "textWithinMargins": true
+    },
+    {
+      "file": "test-15-rebus.pdf",
+      "pages": 7,
+      "bytes": 385689,
+      "sha256": "0fbbe7d9ad3aa7226d5a4ebf4e411b4ccd5e75d80dd286f21e6ab5eeb2a9e946",
+      "textWithinMargins": true
+    },
+    {
+      "file": "test-15-solver.pdf",
+      "pages": 5,
+      "bytes": 378218,
+      "sha256": "96ae0e89de22913946e2ab1d25e5f27c160c4295cf33b3fa2bb2ca3ede25ed42",
+      "textWithinMargins": true
+    },
+    {
+      "file": "test-15-solution.pdf",
+      "pages": 1,
+      "bytes": 374687,
+      "sha256": "85191c489082a4f83ff2ad63b85f7294fafe3ee0f85bb285536530ae6793a7a3",
+      "textWithinMargins": true
+    },
+    {
+      "file": "test-21-editor.pdf",
+      "pages": 12,
+      "bytes": 396551,
+      "sha256": "7af1c3c519a9157f663e9ef9803a11ae6e9e8c204222900ad11f99694fa99caa",
+      "textWithinMargins": true
+    },
+    {
+      "file": "test-21-nyt-editor.pdf",
+      "pages": 11,
+      "bytes": 395703,
+      "sha256": "e52ed67e4d2f8d80a5c051a88c768d7e4054c92ec46af2c7868a3ebc4feb7239",
+      "textWithinMargins": true
+    },
+    {
+      "file": "test-21-rebus.pdf",
+      "pages": 13,
+      "bytes": 398665,
+      "sha256": "8cfa2c2cda484a37a017a5e3114486408b1278017f0bb298e9834523e2240513",
+      "textWithinMargins": true
+    },
+    {
+      "file": "test-21-solver.pdf",
+      "pages": 9,
+      "bytes": 386267,
+      "sha256": "27c0e052f533cd4380efa881228c6f1c4c539c908f54ccbcadb97e123a051836",
+      "textWithinMargins": true
+    },
+    {
+      "file": "test-21-solution.pdf",
+      "pages": 1,
+      "bytes": 376446,
+      "sha256": "e99e81685088057d972f8ac9e6808fe0a6ecf8d06aa1710f3fead5a369b8ee2d",
+      "textWithinMargins": true
+    }
+  ],
+  "checks": [
+    "US Letter page dimensions",
+    "reported page counts",
+    "contact information retained",
+    "every original editor clue retained across wrapping and page breaks",
+    "long clue continuation markers retained",
+    "rebus legends and bracketed full answers retained",
+    "all text spans within page margins"
+  ],
+  "sources": {
+    "SubmissionData.java": "2ab8870226b1ca9558a61c7edd34b6d6d91182727d80aec189b2d5538d45209f",
+    "SubmissionPdf.java": "8f36a99bd715ec5bf7e218f0999d36bbf259e079c9f88dcb096037e00869fdaf",
+    "SubmissionProfiles.java": "1bed2dc50bc8f21c714b73b00d421a301f2f0e435910c36ae7c927905af80799",
+    "NytSubmission.java": "6906a160423bfb568383af4bad3b79303f3301ac1b13ba6f40db692551797960"
+  }
+}

@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## Native PDF checkpoint
+
+On the local Android 11 API 30 software emulator, production PdfDocument generated 10 stress PDFs covering 71 pages. Fresh independent checks covered every editor clue, page bounds, contact and solution on the same grid page, right-aligned answer text, rebus legends and marked drafts. Visually inspected a numbered circled/rebus grid, its contact block and a double-spaced clue page. Evidence is under tests/evidence/0.3.0/android. The PR now runs Android UI, offline and install-over checks in addition to host tests. Check the Actions jobs for the current commit. The original signing backup is still required for production distribution.
+
 ## NYT implementation checkpoint
 
 The submission desk now uses the November 25, 2026 supplied NYT profile, per-puzzle target day and difficulty, an optional filename surname, actual word counts, checked-square and structural defects, editorial exceptions and local advisories. PDF layout and draft labeling have been revised. Original WSJ, LAT, PUZ and general PDF paths remain covered. Fresh host submission tests passed, including 75 exporter assertions, independent puzpy parsing and 10 independent import assertions. Both sizes passed the revised project round trip and rollback tests. Android rendering, installation and the original-key signed update still require their separate acceptance steps.
