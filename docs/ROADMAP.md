@@ -1,6 +1,6 @@
 # Development and release roadmap
 
-**Current release target: 1.0.0.** Jon approved combining the former 0.4.2 and 0.5.0 plans and additional owner-requested usability/editorial features into one release. The controlling specification and phased acceptance criteria are in [PLAN-1.0.md](PLAN-1.0.md). Preserve the checkpoints below as historical and technical context; the formerly separate 0.4.2 and 0.5.0 items are now internal milestones, not public releases. The shipped 0.4.1 remains the stable baseline until 1.0 passes release gates.
+**Current release target: 1.0.0.** Jon approved combining the former 0.4.2 and 0.5.0 plans and additional owner-requested usability/editorial features into one release. The controlling specification and phased acceptance criteria are in [PLAN-1.0.md](PLAN-1.0.md). Preserve the checkpoints below as historical and technical context; the formerly separate 0.4.2 and 0.5.0 items are now internal milestones, not public releases. The shipped 0.4.1 remains the stable baseline until 1.0 passes release gates. For 1.0, Advanced fill replaces Standard as the global default; retain Standard as an explicit choice and preserve explicit existing preferences and per-puzzle overrides. The old off-by-default description below applies to the historical 0.4.0 release only.
 
 ## 0.3.0 · construction and release reliability
 
