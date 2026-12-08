@@ -8,7 +8,7 @@ on:
         required: true
         options: [check, candidate, publish]
   push:
-    tags: ['check-release-*', 'verify-signer-*', 'hold-upgrade-*']
+    tags: ['check-release-*', 'verify-signer-*', 'hold-upgrade-*', 'publish-checked-*']
 permissions:
   contents: read
 jobs:
@@ -156,13 +156,30 @@ jobs:
           cd "$RUNNER_TEMP/downloaded"
           cmp SHA256SUMS "$stage/dist/SHA256SUMS"
           sha256sum -c SHA256SUMS
-  candidate:
+  publish-checked:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/publish-checked-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check independent run identities, publish and download the checked release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tooling/publish_checked_release.sh "${GITHUB_REF_NAME#publish-checked-}"
+
+  release-tests:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.operation == 'candidate' || inputs.operation == 'publish') && needs.access.outputs.configured == 'true'
     needs: access
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -175,19 +192,71 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.22.3'
-      - name: Verify source, regressions, benchmark and Android authoring
+      - name: Verify the recovered source and run host regressions
         run: |
           set -euo pipefail
           python3 tooling/verify_recovery.py
           bash tooling/check_host.sh
-          python3 tooling/benchmark_suite.py
+      - name: Run five benchmark trials and independently check their fills
+        run: python3 tooling/benchmark_suite.py
+      - name: Prepare the Android emulator and PDF readers
+        run: |
+          set -euo pipefail
           sudo rm -rf "${ANDROID_HOME:?}/ndk"
           sudo setfacl -m u:"$(id -un)":rw /dev/kvm
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends poppler-utils
           python3 -m venv .build-tools/qa-python
           .build-tools/qa-python/bin/pip install PyMuPDF==1.26.6 Pillow==12.0.0
-          .build-tools/qa-python/bin/python tooling/check_android.py
+      - name: Test Android authoring, file exchange and submission PDFs
+        run: .build-tools/qa-python/bin/python tooling/check_android.py
+      - name: Preserve successful acceptance before signing
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-tests-${{ github.run_id }}
+          overwrite: true
+          path: |
+            build/checks/*.txt
+            build/checks/*.tap
+            build/checks/*.json
+            build/repeated-benchmarks/
+            build/device-checks/*.json
+            build/device-checks/qa-*.txt
+            build/pdf-verification/
+            build/submission-pdfs/*.pdf
+          if-no-files-found: error
+          retention-days: 7
+
+  candidate:
+    needs: release-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.3'
+      - name: Retrieve the successful host, Android and PDF acceptance evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" -n "release-tests-$GITHUB_RUN_ID" --dir build
+          jq -e '.passed == true and .deviceWitness.preservedManual == true' build/device-checks/android-smoke.json > /dev/null
+          test -s build/repeated-benchmarks/summary.json
+          test -s build/pdf-verification/native-pdf-validation.json
+          sudo rm -rf "${ANDROID_HOME:?}/ndk"
+          sudo setfacl -m u:"$(id -un)":rw /dev/kvm
       - name: Select private runner directory
         run: echo "CROSSWORD_SIGNING_DIR=$RUNNER_TEMP/crossstudio-release-identity" >> "$GITHUB_ENV"
       - name: Restore original release identity
@@ -200,7 +269,7 @@ jobs:
           ./build.sh
           apk=$(find dist -maxdepth 1 -name 'Crossword-Studio-*.apk' -print -quit)
           python3 tooling/verify_apk.py "$apk" > build/device-checks/release-identity.json
-          .build-tools/qa-python/bin/python tooling/check_android.py --signed "$apk"
+          python3 tooling/check_android.py --signed "$apk"
           python3 tooling/package_source.py
       - name: Remove private signing files
         if: always()

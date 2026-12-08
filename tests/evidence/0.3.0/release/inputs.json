@@ -1,0 +1,21 @@
+{
+  "releaseCommit": "fbbb95c6c512dd43b4f99a8f02166a6ad6ff004f",
+  "releaseTree": "765d0da873eb4dc0281bac6161422f10d2adc2b6",
+  "hostAndroidAndPdfs": {
+    "run": 47970762343,
+    "artifactTree": "765d0da873eb4dc0281bac6161422f10d2adc2b6",
+    "artifactCommit": "596885b032dab03fec25f1ee08adf971cf3834ae",
+    "hostArtifactSha256": "56c72f9b212c181c381414fe77255c8b779bee98ce9e0a8f746df238252f1a50",
+    "androidArtifactSha256": "46efdaa5d90404d211bd5279fe41b4d4b3dbed5d5eb56a98f9f634b4437417de"
+  },
+  "exactSignedUpgrade": {
+    "run": 47973932699,
+    "commit": "fbbb95c6c512dd43b4f99a8f02166a6ad6ff004f",
+    "artifactSha256": "7c1b25ca369899181ee621f1e6245f7932bd5cdef20d898469d52eb2a2889652"
+  },
+  "repeatBenchmarks": "The attached raw five-trial suite is the Linux cloud measurement recorded in tests/evidence/0.3.0/host-performance.json. GitHub run 47970935474 repeated the host suite, five trials and all Android authoring checks on the release tag. Its second emulator reported an Android System UI nonresponse before opening 0.2.0. The separate original-key run 47973932699 successfully installed the selected signed APK over 0.2.0 in a fresh emulator.",
+  "version": "0.3.0",
+  "apkSha256": "4c3049cd7b641b4449cb9217666be9691347c5c8f813c4a00a93c04dcde13206",
+  "sourceSha256": "69e5f965b9bad3c1879faf0c7b4095b0b155965b4451d8c54fe9301f5535c172",
+  "rawBenchmarksSha256": "9a1b102fdfdf227d01162b25b0740231aa20bbc4687a86b1ec585b0b1c212fa7"
+}
