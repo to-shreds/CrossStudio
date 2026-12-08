@@ -19,7 +19,7 @@ env = dict(os.environ, CROSSWORD_ADB=str(ADB), ANDROID_AVD_HOME=str(CACHE/"avds"
 parser = argparse.ArgumentParser()
 parser.add_argument("--running", action="store_true", help="Use the task's already booted disposable emulator")
 parser.add_argument("--signed", type=Path, help="Test this release APK with the historical production signer")
-parser.add_argument("--previous", type=Path, help="Exact original 0.1.0 APK for signed upgrade test")
+parser.add_argument("--previous", type=Path, help="Exact published original-key APK to install first in the signed upgrade test")
 args = parser.parse_args()
 
 
@@ -27,23 +27,28 @@ def run(*argv):
     subprocess.run(list(map(str, argv)), cwd=ROOT, env=env, check=True)
 
 
+PREVIOUS_RELEASE = "fbbb95c6c512dd43b4f99a8f02166a6ad6ff004f"  # v0.3.0 release commit
+
+
 def old_build(folder, signed):
     archive = folder / "source.tar"
     with archive.open("wb") as stream:
-        subprocess.run(["git","archive","6f7849df0ae1ef03014f4cccfe70a9d3dc0cbeb6"],cwd=ROOT,check=True,stdout=stream)
+        subprocess.run(["git","archive",PREVIOUS_RELEASE],cwd=ROOT,check=True,stdout=stream)
     with tarfile.open(archive) as source:
         source.extractall(folder,filter="data")
     run("node",folder/"engine/build.mjs")
     run(sys.executable,folder/"tooling/prepare_assets.py")
-    target=OUT/("previous-0.2.0-signed.apk" if signed else "previous-0.2.0-qa.apk")
+    target=OUT/("previous-0.3.0-signed.apk" if signed else "previous-0.3.0-qa.apk")
     run(sys.executable,"tooling/build_apk.py","--app",folder/"android/app/src/main","--output",target,
         "--abis","x86_64",*([] if signed else ["--emulator-test"]))
     return target
 
 
 run(sys.executable,"tooling/bootstrap.py")
-with tempfile.TemporaryDirectory() as staging:
-    previous=old_build(Path(staging),bool(args.signed))
+previous=args.previous if args.signed and args.previous else None
+if previous is None:
+    with tempfile.TemporaryDirectory() as staging:
+        previous=old_build(Path(staging),bool(args.signed))
 if not args.signed:
     current=OUT/"current-qa.apk"
     run("bash","build.sh","--emulator-test","--abis","x86_64","--output",current)
@@ -74,9 +79,7 @@ with (OUT/"emulator.log").open("wb") as log:
                 time.sleep(2)
             else: raise TimeoutError("Android boot timed out")
         if args.signed:
-            initial=args.previous or previous
-            steps=["--intermediate",previous] if args.previous else []
-            run(sys.executable,"tooling/android_smoke.py",initial,current,*steps,"--production")
+            run(sys.executable,"tooling/android_smoke.py",previous,current,"--production")
         else:
             run(sys.executable,"tests/submission/emulator_smoke.py")
             run(sys.executable,"tests/submission/verify_pdfs.py")

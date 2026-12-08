@@ -42,6 +42,15 @@ def inspect_package(apk):
                 frozen[name] = hashlib.sha256(archive.read(name)).hexdigest()
                 if frozen[name] != reference['sha256']:
                     raise ValueError('Standard input differs from recovered baseline: ' + name)
+        elif tuple(map(int, version.split('.'))) >= (0, 4, 0):
+            # The engine gains Advanced fill, but every Standard vocabulary and layout input is
+            # unchanged, and the Advanced-only inputs are exactly the reviewed files.
+            pinned = {name: ref for name, ref in recorded['packagedInputsVerified'].items() if name != 'assets/crossword-engine.js'}
+            pinned.update(recorded['advancedInputs'])
+            for name, reference in pinned.items():
+                frozen[name] = hashlib.sha256(archive.read(name)).hexdigest()
+                if frozen[name] != reference['sha256']:
+                    raise ValueError('Pinned input differs from its reviewed version: ' + name)
     return {'package': RELEASE_PACKAGE, 'versionCode': code, 'version': version,
             'sha256': hashlib.sha256(apk.read_bytes()).hexdigest(), 'bytes': apk.stat().st_size,
             'abis': ['arm64-v8a', 'x86_64'], 'zipAlignmentKiB': 16, 'offlineAssetsChecked': True,

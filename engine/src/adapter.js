@@ -248,6 +248,8 @@ function makeRunner(template,optimize) {
       current.diagnostics.push({type:'invalid_result',message:'An engine result failed validation and was discarded.',details:checked.failures});
       return;
     }
+    // An improvement may never add Discouraged answers to the fill it replaces.
+    if(ordering&&current.solution&&current.validation&&checked.discouragedAnswers>current.validation.discouragedAnswers)return;
     const changed=!current.solution||solution.join('')!==current.solution.join('');
     if(changed){current.solution=solution.slice();current.validation=checked;current.improvements++;current.resultSerial=++resultSerial;}
     current.state='filled';
@@ -259,7 +261,18 @@ function makeRunner(template,optimize) {
     if(optimize&&current.solution){
       runner.solnCost=current.slots.reduce((total,s)=>{const w=s.cells.map(i=>current.solution[i]).join('');return total+(eligible.has(w)?WordDB.scoreToCost(bandOf(w)):5)+0.01;},0);
     }
-  }else runner=new WitnessFinder(template.cells,current.slots,current.restarts%2?null:current.warm,random,onResult,ordering);
+  }else{
+    // Advanced alternates: even restarts order candidates by quality, odd restarts by crossing
+    // flexibility alone (ratings still apply), so a grid Standard can fill is not lost to quality
+    // ordering; the optimizer's quality bands then improve whichever fill is found first.
+    let order=ordering&&ordering.quality&&current.restarts%2?(ordering.tier?{...ordering,quality:null}:null):ordering;
+    // Discouraged answers are used only when needed: they are left out until a search without them
+    // is exhausted, and after about four seconds without a fill they are allowed on alternate attempts.
+    const exclude=!!(order&&order.discouraged.size&&!current.allowDiscouraged&&(current.restarts<4||current.restarts%2===0));
+    if(exclude)order={...order,excludeDiscouraged:true};
+    runner=new WitnessFinder(template.cells,current.slots,current.restarts%2?null:current.warm,random,onResult,order);
+    runner.excludedDiscouraged=exclude;
+  }
 }
 
 function beginOptimization(){
@@ -355,6 +368,7 @@ function step(args) {
   else if(current.phase.startsWith('repair-')&&(runner.completed||current.solution||Date.now()-current.phaseStarted>=250))nextPhase(!!current.solution);
   else if(runner.completed){
     if(current.solution)current.state='complete';
+    else if(runner.kind==='witness'&&current.phase==='global'&&runner.excludedDiscouraged){current.allowDiscouraged=true;restartGlobal();}
     else if(runner.kind==='witness'&&current.phase==='global'&&!current.diagnostics.some(d=>d.type==='invalid_result')){
       current.state='impossible';
       current.diagnostics.push({type:'exhaustive_contradiction',message:'No full completion exists with the current fixed letters and vocabulary settings. Every remaining word assignment has been ruled out.'});

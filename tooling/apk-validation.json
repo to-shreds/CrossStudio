@@ -39,15 +39,32 @@
   "licenseAssets": [
     "assets/licenses/AGPL-3.0.txt",
     "assets/licenses/FAMILIARITY_NOTICE.md",
+    "assets/licenses/QUALITY_NOTICE.md",
+    "assets/licenses/WORDNET-LICENSE.txt",
     "assets/licenses/crosshare-NOTICE.md",
+    "assets/licenses/runtime/JAVET-LICENSE.txt",
+    "assets/licenses/runtime/V8-LICENSE.txt",
     "assets/licenses/wordfreq-CODE-LICENSE.txt",
     "assets/licenses/wordfreq-UPSTREAM-CREDITS.md",
-    "assets/licenses/wordlist-NOTICE.md",
-    "assets/licenses/runtime/JAVET-LICENSE.txt",
-    "assets/licenses/runtime/V8-LICENSE.txt"
+    "assets/licenses/wordlist-NOTICE.md"
   ],
   "networkPermissionRequested": true,
   "networkScope": "User-requested clue history and managed theme AI; fill stays offline.",
   "manifestSource": "android/app/src/main/AndroidManifest.xml",
-  "archiveMatchesSources": true
+  "archiveMatchesSources": true,
+  "advancedInputs": {
+    "assets/quality-tokens.txt": {
+      "source": "data/quality-tokens.txt",
+      "sha256": "475da6860aa39dcc5ce58ac38c377643e410f4f6b339856c4a2a765ce85b5b16"
+    },
+    "assets/phrase-lemmas.txt": {
+      "source": "data/phrase-lemmas.txt",
+      "sha256": "f3d5f53ae122f279b591d2dbb151a2b883e8adc3c1308fd19ebcecf5b578b108"
+    },
+    "assets/score-corrections.txt": {
+      "source": "data/score-corrections.txt",
+      "sha256": "35db840c7606aeb935890cd40bb437d41be4035ae9269302352f2d3e22df8c9b"
+    }
+  },
+  "standardInputsNote": "From 0.4.0 the engine bundle changes, so every other packaged Standard input must still match packagedInputsVerified exactly, and the Advanced-only inputs must match advancedInputs."
 }

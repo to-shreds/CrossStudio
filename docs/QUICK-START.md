@@ -1,10 +1,10 @@
-# Crossword Studio 0.3.0
+# Crossword Studio 0.4.0
 
-This Android update adds the authoring and submission tools to the existing 15 × 15 and 21 × 21 construction workbench. You can continue your saved puzzles and keep working offline; history references and optional AI use a network connection when you request them.
+This Android update adds an optional Advanced fill and personal word ratings to the 15 × 15 and 21 × 21 construction workbench, alongside the authoring and submission tools. You can continue your saved puzzles and keep working offline; history references and optional AI use a network connection when you request them.
 
 ## Install or update
 
-When the signed 0.3.0 APK is available in the private release, download it on your 64-bit Android 10 or newer device. Open the file, allow installation from the browser or file manager if Android asks, and choose **Update**. Open CrossStudio to see your saved projects. Export any project you want to move to another device. Uninstalling removes private local data. [Release status](https://github.com/to-shreds/ProjectStatus/blob/main/projects/crossword-studio/STATUS.md)
+When the signed 0.4.0 APK is available in the private release, download it on your 64-bit Android 10 or newer device. Open the file, allow installation from the browser or file manager if Android asks, and choose **Update**. Open CrossStudio to see your saved projects. Export any project you want to move to another device. Uninstalling removes private local data. [Release status](https://github.com/to-shreds/ProjectStatus/blob/main/projects/crossword-studio/STATUS.md)
 
 The APK includes ARM64 and x86_64 support. The separate source archive is for development and is not needed to use the app.
 
@@ -14,7 +14,17 @@ The keyboard opens by default. Tap a square and type. Tap the same square again,
 
 Dark letters are your fixed entries. Gray letters belong to a complete checked fill and can change after an edit. Keep word accepts the selected suggestion. Words shows candidates: a check mark means a candidate belongs to an actual complete fill; an unchecked match still needs a completion search. New fill asks for another arrangement.
 
-Menu, Wordlist settings offers Familiar, Clean source, and Broader source. Familiar is the default. The app does not loosen that choice automatically. A fully entered manual answer can be an intentional exception to the wordlist. Long-press an unwanted answer in Words, or use Menu, Banned words, to exclude it from future automatic fill.
+Menu, Wordlist settings offers Familiar, Clean source, and Broader source. Familiar is the default. The app does not loosen that choice automatically. A fully entered manual answer can be an intentional exception to the wordlist, and the app never flags anything you typed.
+
+## Standard or Advanced fill
+
+Standard fill is the default and searches exactly as 0.3.0 did. Menu, Fill method lets you turn on Advanced fill for every puzzle, and separately choose Follow the setting for all puzzles, Always Standard here, or Always Advanced here for the open puzzle. Advanced fill scores automatic answers with free, openly licensed word-quality data and tries the better-scoring answers first. It also treats phrases such as ICED TEA and ON THE GO fairly and can use about 200 common answers the source list scored too low, such as PIECE OF CAKE. It does not add any other words. With Advanced off, no extra scoring or searching runs. Menu, About / credits lists every data source and its license.
+
+## Rate words
+
+Menu, Word ratings keeps one list that applies to automatic fill in every puzzle. Preferred answers are tried first. Discouraged answers are used only when no fill without them is found. Excluded answers are never filled automatically; your 0.3.0 banned words appear here as Excluded. Ratings never change what you type yourself.
+
+Long-press an answer in Words to rate it, or choose Leave out of this puzzle to keep it out of only the open puzzle. Leaving a word out of one puzzle never becomes a standing rating. Word ratings shows how many words the open puzzle leaves out and lets you put them back.
 
 Undo and Redo cover grid edits during the current session while preserving later authoring work. Projects save automatically. Puzzles switches between saved constructions.
 

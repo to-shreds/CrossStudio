@@ -6,7 +6,7 @@ const WitnessFinder = (()=>{
   let lengths=new Map();
   const MASK30=(1n<<30n)-1n;
   const hexCounts=[0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4];
-  const QUALITY_WEIGHT=0.15;
+  const QUALITY_WEIGHT=0.15,HIGH_QUALITY=55;
   function fromBits(bits) {
     let n=0n;
     for(let i=bits.length-1;i>=0;i--)n=(n<<30n)|BigInt(bits[i]);
@@ -49,6 +49,8 @@ const WitnessFinder = (()=>{
       });
       for(const refs of byCell.values())if(refs.length===2){const [[a,p],[b,q]]=refs;this.crosses[a].push([b,p,q]);this.crosses[b].push([a,q,p]);}
       for(let a=0;a<slots.length;a++)if(!this.fixed[a])for(const word of fixedWords){const i=this.db[a].byWord.get(word);if(i!==undefined)this.domains[a]&=~(1n<<BigInt(i));}
+      // A search that excludes Discouraged answers proves, when exhausted, that the grid needs one.
+      if(ordering&&ordering.excludeDiscouraged)for(let a=0;a<slots.length;a++)if(!this.fixed[a])for(const word of ordering.discouraged){const i=this.db[a].byWord.get(word);if(i!==undefined)this.domains[a]&=~(1n<<BigInt(i));}
       this.generator=fixedConflict?this.empty():this.search(this.domains,slots.map((_,i)=>i).filter(i=>!this.fixed[i]));
     }
     *empty(){return null;}
@@ -120,13 +122,14 @@ const WitnessFinder = (()=>{
       };
       let ordered;
       if(this.ordering&&this.ordering.quality){
-        // Advanced: the shuffled candidates are grouped by word quality, then the best 128
-        // are ordered by crossing flexibility plus a quality weight, so feasibility still leads.
-        const q=this.qualities(a),buckets=Array.from({length:101},()=>[]);
-        for(const i of choices)buckets[q[i]].push(i);
-        const byQuality=[];for(let b=100;b>=0;b--)for(const i of buckets[b])byQuality.push(i);
-        const sample=byQuality.slice(0,128).map(i=>[i,promise(i)+QUALITY_WEIGHT*q[i]]).sort((x,y)=>y[1]-x[1]);
-        ordered=sample.map(x=>x[0]).concat(byQuality.slice(128));
+        // Advanced: half of the 128 first-tried candidates are drawn from well-scored answers and
+        // half from all answers, both in the seeded shuffle order, so fills still vary by seed and
+        // flexible words stay available. The sample is ranked by crossing flexibility plus quality.
+        const q=this.qualities(a),high=[],rest=[];
+        for(const i of choices)(q[i]>=HIGH_QUALITY?high:rest).push(i);
+        const take=Math.min(64,high.length),fill=128-take;
+        const sample=high.slice(0,take).concat(rest.slice(0,fill)).map(i=>[i,promise(i)+QUALITY_WEIGHT*q[i]]).sort((x,y)=>y[1]-x[1]);
+        ordered=sample.map(x=>x[0]).concat(high.slice(take),rest.slice(fill));
       }else{
         const sample=choices.slice(0,128).map(i=>[i,promise(i)]).sort((x,y)=>y[1]-x[1]);
         ordered=sample.map(x=>x[0]).concat(choices.slice(128));
