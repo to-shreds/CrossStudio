@@ -1,0 +1,20 @@
+{
+  "sample": "ALABAMA (public synthetic lookup)",
+  "rows": 201,
+  "nytRows": 25,
+  "latestYear": 2022,
+  "gatewayReady": true,
+  "centralRoutingConfigured": true,
+  "unauthenticatedCrosswordStatus": 401,
+  "routerVersion": "routing-v1",
+  "managerDeployment": "dpl_Am5R4AN8JAdC85uCojdTdPH91Lre",
+  "managerState": "READY",
+  "managerSourceFilesMatched": 20,
+  "managerBundle": "manager-v11.js",
+  "managerAuth": "Vercel sign-in required for anonymous browser",
+  "freshSharedAiTests": 36,
+  "freshRouterTests": 38,
+  "freshManagerTests": 2,
+  "backendSource": "02f423c7c39ea70221ce933c114f5d4bc856e476",
+  "scope": "Public synthetic clue, service health, source and mocked providers. No authenticated model invocation or settings change."
+}

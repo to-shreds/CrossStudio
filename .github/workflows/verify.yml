@@ -3,6 +3,15 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      repeat_benchmarks:
+        description: Run five independent timing trials on both grid sizes
+        type: boolean
+        default: false
+      preserve_evidence:
+        description: Preserve a checked source and evidence archive in private Releases
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -26,6 +35,8 @@ jobs:
           node-version: '24.22.3'
       - run: python3 tooling/verify_recovery.py
       - run: bash tooling/check_host.sh
+      - if: inputs.repeat_benchmarks
+        run: python3 tooling/benchmark_suite.py
       - run: ./build.sh --unsigned
       - run: python3 tooling/package_source.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -36,9 +47,41 @@ jobs:
             build/checks/*.txt
             build/checks/*.tap
             build/checks/*.json
+            build/repeated-benchmarks/
             dist/*-unsigned-build.json
           if-no-files-found: error
           retention-days: 7
+  preserve:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.preserve_evidence
+    needs: [host, android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Archive this run and check downloaded release bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 tooling/package_source.py
+          gh run download "$GITHUB_RUN_ID" -p 'host-checks-*' -D "$RUNNER_TEMP/host"
+          gh run download "$GITHUB_RUN_ID" -p 'android-checks-*' -D "$RUNNER_TEMP/android"
+          tar -czf dist/Verification-evidence.tar.gz -C "$RUNNER_TEMP" host android
+          cp docs/VERIFICATION.md dist/Verification.md
+          cp tooling/prepare-release.html dist/Prepare-CrossStudio-release.html
+          tag="verification-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          cd dist
+          sha256sum *.zip Verification-evidence.tar.gz Verification.md Prepare-CrossStudio-release.html > SHA256SUMS
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --latest=false --title 'CrossStudio verified source and test evidence' --notes "Private build evidence from Actions run $GITHUB_RUN_ID. Phone APKs are delivered by the signed-release workflow." *.zip Verification-evidence.tar.gz Verification.md Prepare-CrossStudio-release.html SHA256SUMS
+          gh release download "$tag" --dir "$RUNNER_TEMP/check-download"
+          cd "$RUNNER_TEMP/check-download"
+          cmp SHA256SUMS "$GITHUB_WORKSPACE/dist/SHA256SUMS"
+          sha256sum -c SHA256SUMS
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 25

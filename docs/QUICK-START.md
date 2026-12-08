@@ -1,10 +1,10 @@
-# Crossword Studio 0.2.0
+# Crossword Studio 0.3.0
 
 This Android update adds the authoring and submission tools to the existing 15 × 15 and 21 × 21 construction workbench. You can continue your saved puzzles and keep working offline; history references and optional AI use a network connection when you request them.
 
 ## Install or update
 
-Open `Crossword-Studio-0.2.0.apk` on a 64-bit Android device running Android 10 or newer. If Android asks, allow the browser or file manager to install this application. Install it over the existing app to preserve local projects. Keep a project export before changing devices; uninstalling the app removes its private local data.
+When the signed 0.3.0 APK is available in the private release, download it on your 64-bit Android 10 or newer device. Open the file, allow installation from the browser or file manager if Android asks, and choose **Update**. Open CrossStudio to see your saved projects. Export any project you want to move to another device. Uninstalling removes private local data. [Release status](https://github.com/to-shreds/ProjectStatus/blob/main/projects/crossword-studio/STATUS.md)
 
 The APK includes ARM64 and x86_64 support. The separate source archive is for development and is not needed to use the app.
 
@@ -73,7 +73,7 @@ The checks cover incomplete fill, missing or outdated clues, duplicate answers, 
 | Cover message draft | Contact information, a subject, and theme material to review |
 | Complete submission ZIP | PUZ, compatible legacy copy, editor PDF, cover draft, checklist, project backup, IPUZ, and WSJ text when applicable |
 
-**Use the publication’s accepted format.** WSJ’s regular-crossword specifications accept PUZ or its documented grid text. LAT’s linked guidelines prefer PUZ, expressly reject PDFs, and require one letter per square. Their PDF buttons create review copies. NYT output remains a formatting draft until you check current official instructions. Open official submission instructions is available on the same screen. The app prepares and saves files; it does not submit them. [Publisher sources and dates](submissions/SOURCES.md) explain the distinctions.
+**Choose the publication’s accepted format.** WSJ accepts PUZ or its documented grid text. LAT prefers PUZ and requires one letter per square. Their PDF buttons create review copies. The NYT profile prepares the specified PDF and labels it as a draft if the puzzle has unresolved submission checks. **Open official submission instructions** takes you to the publisher. You choose when to submit your files. [Publisher sources and dates](submissions/SOURCES.md)
 
 ## Preserve work and handle difficult fills
 

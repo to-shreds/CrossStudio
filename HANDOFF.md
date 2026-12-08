@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## Independent benchmark and service checks
+
+Five fresh host trials separately measured ordinary cold and changed answers, cold and warm rebuses and theme placements. Every completed witness passed an independent physical-cell and vocabulary check. Each trial returned 11 new fills and checked six references. Ordinary cold medians were 251 ms on the 15 and 1,688 ms on the 21. All five cold Sunday rebus searches remained unresolved at 20 seconds. The optional gateway, router and manager suites also passed 76 tests, and the 20 deployed manager source identifiers matched. The original production 0.1.0 APK installed and its device bytes matched the recovered checksum. The updated docs/VERIFICATION.md identifies the current and historical evidence. The public signing identity is known. The private release key is still required on the hosted runner.
+
 ## Save and interchange regression checkpoint
 
 Re-importing a visibly edited IPUZ now keeps the selected publisher day, difficulty and filename surname. The saved project picker recovers a noncurrent Android AtomicFile if only its backup survives an interrupted write. Native display also checks the solver's independent validation result before accepting a new completion. Fresh tests passed 446 state and migration assertions and all 89 history checks. The Android test now exercises a typed clue and rebus, file exchange, history off, a damaged in-progress save and a recoverable write failure. The preceding full hosted job passed both host and Android checks, including all 10 native PDFs (run 47960736508). Check the new hosted job before reporting the additional device tests as passed.

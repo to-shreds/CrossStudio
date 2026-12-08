@@ -2,14 +2,15 @@
 
 A native Android construction app for American newspaper 15 × 15 and 21 × 21 crosswords. Your entered letters stay fixed. Gray suggestions appear only after an actual complete fill passes independent checks. Edits trigger a new completion search, and time limits are never presented as proof that a grid is impossible.
 
-Version 0.2 adds layout selection, clue writing and history references, theme placement, rebuses, optional theme AI, and submission preparation. Filling, construction, clue editing, saving, and exports work offline. Historical clue lookups and the optional managed AI connection use the internet when requested. The app uses native Java controls and an embedded V8 worker; it has no WebView.
+Version 0.3.0 adds per-puzzle history with reversible restore and a submission desk based on the November 25, 2026 NYT guidelines supplied by the constructor. Filling, construction, clue editing, saving and exports work offline. Historical clue lookups and optional managed AI use the internet when requested. The app uses native Java controls and an embedded V8 worker.
 
-Start with [the quick guide](docs/QUICK-START.md). [Release notes](docs/RELEASE-0.2.0.md) describe the new tools and practical limits; [verification](docs/VERIFICATION.md) separates tested behavior from pending release checks.
+The quick guide covers everyday construction. The release notes describe the changes, and the verification report records tested behavior and outstanding release checks. [Quick guide](docs/QUICK-START.md) · [0.3.0 release notes](docs/RELEASE-0.3.0.md) · [Verification](docs/VERIFICATION.md)
 
 ## Construction and authoring
 
 - **48 layout presets**, including 22 daily and 26 Sunday options, with previews, word counts, block counts, longest-entry sizes, and filters. Four include checked starter fills; other presets require a completion search after selection. Selecting a layout creates a new saved project.
 - **Keyboard visible by default**, with Hide keys, Across/Down navigation, zoom, pinch, and panning.
+- **Puzzle history** in the Puzzles menu lets you preview, name, pin, restore and reverse a checkpoint. It defaults to five minutes. Autosave and session Undo/Redo operate independently.
 - **Clues on the main screen** opens a separate autosaving workshop. It tracks written and unfinished clues, retains old drafts, and flags a clue when its answer changes. Historical references offer an NYT filter and local wording comparison.
 - **Themes and placement** searches preset layouts or the current grid for complete fills containing your required answers and a revealer in the middle or lower right. Only checked completed plans are offered. An optional AI assistant proposes or critiques themes; the ordinary solver checks placement and fill.
 - **Rebus cells and circles**, including 2–12 letters in one square and bracket notation in theme answers.

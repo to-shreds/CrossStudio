@@ -14,4 +14,5 @@ for harness in V8Smoke V8EngineSmoke V8ProductionCancellationTest V8ThemeCancell
   java -cp "build/checks/classes:$javet:.build-tools/javet-v8-linux-x86_64-6.0.4.jar" "$harness" | tee "build/checks/$harness.txt"
 done
 CROSSWORD_BENCHMARK_DIR="$PWD/build/checks" node engine/phase2-benchmark.mjs
+CROSSWORD_BENCHMARK_DIR="$PWD/build/checks" node engine/tools/standard-benchmark.mjs
 CROSSWORD_BENCHMARK_DIR="$PWD/build/checks" node engine/tools/verify-phase2.mjs
