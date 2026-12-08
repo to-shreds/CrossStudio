@@ -1,0 +1,41 @@
+{
+  "run": 47970762343,
+  "source": "0701eb3973d37d5c0a970cce136f4164f155ab3a",
+  "api": "30",
+  "rendering": "KVM CPU, SwiftShader graphics",
+  "task": "24 physical key events on the same saved 15 by 15 puzzle after resetting gfxinfo, twelve right and left pairs",
+  "results": {
+    "0.2.0": {
+      "keys": 24,
+      "elapsedMs": 15454,
+      "frames": 25,
+      "p50Ms": 8,
+      "p90Ms": 11,
+      "p95Ms": 14,
+      "p99Ms": 38,
+      "totalPssKiB": 155509
+    },
+    "0.3.0": {
+      "keys": 24,
+      "elapsedMs": 15531,
+      "frames": 25,
+      "p50Ms": 8,
+      "p90Ms": 11,
+      "p95Ms": 12,
+      "p99Ms": 24,
+      "totalPssKiB": 154183
+    }
+  },
+  "androidChecks": 12,
+  "offlineEditToObservedFillMs": 2134,
+  "witness": {
+    "label": "installed Android ordinary fill",
+    "size": 15,
+    "entryCount": 78,
+    "allEligible": true,
+    "distinct": true,
+    "preservedManual": true,
+    "tokenWidthsValid": true,
+    "eligibleEntries": 64831
+  }
+}
