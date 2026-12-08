@@ -99,6 +99,23 @@ public final class EngineController {
 
     public long submitTheme(JSONObject spec, ThemeListener listener) { return submitPlanner(spec, listener, "theme"); }
 
+    /** Improve fill proposals for the exact grid and fill in the spec. Nothing is applied by the engine. */
+    public long submitImprove(JSONObject spec, ThemeListener listener) { return submitPlanner(spec, listener, "improve"); }
+
+    /**
+     * A read-only question about the current fill search (alternatives or a policy report). It is
+     * answered only while that search's revision is still the newest, so stale answers never arrive.
+     */
+    public void query(long revision, JSONObject command, CandidateListener callback) {
+        worker.post(() -> {
+            if (!ready || closed || revision != runningRevision || revision != versions.get()) return;
+            try {
+                JSONObject result = call(new JSONObject(command.toString()).put("revision", revision));
+                main.post(() -> { if (!closed && revision == versions.get()) callback.result(revision, result); });
+            } catch (Throwable error) { android.util.Log.e("CrosswordStudio", "Engine query failed", error); }
+        });
+    }
+
     /** Repair proposals for the exact grid in the spec. Nothing is applied by the engine. */
     public long submitRepair(JSONObject spec, ThemeListener listener) { return submitPlanner(spec, listener, "repair"); }
 

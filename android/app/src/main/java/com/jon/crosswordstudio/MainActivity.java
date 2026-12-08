@@ -261,6 +261,9 @@ public final class MainActivity extends Activity {
         try {
             JSONObject options = settings.engineOptions(puzzle, ratings);
             JSONObject policy = options.optJSONObject("policy");
+            // A fill the constructor just chose stays as chosen instead of being searched again.
+            if (settleNext && policy != null && puzzle.warmSolution != null) options.put("settle", true);
+            settleNext = false;
             long limit = budget;
             if (policy != null) {
                 // The engine keeps its own allowance for the new search modes; Search longer extends it.
@@ -344,6 +347,167 @@ public final class MainActivity extends Activity {
     }
 
     private JSONObject lastPolicy;
+    private boolean settleNext;
+    private long improveRevision = -1;
+
+    /** Alternative fills the current search has checked, best first; tap one to preview it. */
+    private void alternativeFills() {
+        if (engine == null || puzzle.suggestion == null || puzzle.warmSolution == null) { toast("Alternatives appear once a checked fill is on screen."); return; }
+        if (fill().resolve(puzzle).legacy()) {
+            new AlertDialog.Builder(this).setTitle("Alternative fills").setMessage("Alternatives are kept while a personal requirement (pangram or repeated words) or Quick or Best quality search is on. With every requirement off and Balanced search, CrossStudio uses the original 0.4 optimizer, which keeps only its best fill. Use Improve fill to compare proposals instead.")
+                .setPositiveButton("Improve fill", (d, w) -> improveFill(null, "the whole grid")).setNegativeButton("Close", null).show();
+            return;
+        }
+        final String[] base = puzzle.cells(), shown = puzzle.warmSolution.clone();
+        try {
+            engine.query(revision, new JSONObject().put("op", "alternatives"), (rev, result) -> {
+                if (rev != revision) return;
+                JSONArray list = result.optJSONArray("alternatives");
+                if (list == null || list.length() < 2) { toast("No other checked fills yet. Try again after the search has run a little longer."); return; }
+                showAlternatives(list, base, shown);
+            });
+        } catch (Exception error) { showError("Alternatives could not be read. " + error.getMessage()); }
+    }
+
+    private void showAlternatives(JSONArray list, String[] base, String[] shown) {
+        String kind = advanced() ? "quality" : "score";
+        String[] items = new String[list.length()];
+        for (int i = 0; i < items.length; i++) {
+            JSONObject a = list.optJSONObject(i);
+            int changed = a.optJSONArray("changes") == null ? 0 : a.optJSONArray("changes").length();
+            items[i] = (i + 1) + ". " + (a.optBoolean("current") ? "On screen · " : changed + (changed == 1 ? " answer differs · " : " answers differ · "))
+                + PolicyText.summaryLine(a.optJSONObject("summary"), kind);
+        }
+        new AlertDialog.Builder(this).setTitle("Alternative fills (checked)").setItems(items, (d, w) -> {
+            JSONObject a = list.optJSONObject(w);
+            if (a.optBoolean("current")) { toast("That fill is already on screen."); return; }
+            previewFill("Alternative " + (w + 1), a, base, shown, () -> showAlternatives(list, base, shown));
+        }).setNegativeButton("Close", null).show();
+    }
+
+    /** Improve the checked fill on screen, everywhere or inside a region. Nothing changes until applied. */
+    private void improveFill(List<Integer> region, String scope) {
+        if (engine == null) return;
+        if (puzzle.structuralIssue() != null) { toast("Adjust the grid before improving the fill."); return; }
+        if (puzzle.suggestion == null || puzzle.warmSolution == null) { toast("Improve starts from a checked fill. Wait for one, or use New fill."); return; }
+        final String[] base = puzzle.cells(), shown = puzzle.warmSolution.clone();
+        JSONObject spec;
+        try {
+            FillSettings settings = fill(); FillSettings.Resolved r = settings.resolve(puzzle);
+            spec = settings.engineOptions(puzzle, ratings);
+            JSONObject policy = FillSettings.policy(puzzle, r);
+            if (FillSettings.QUICK.equals(r.intensity)) policy.put("intensity", FillSettings.BALANCED);
+            spec.put("policy", policy).put("width", puzzle.size).put("height", puzzle.size)
+                .put("cells", new JSONArray(base)).put("solution", new JSONArray(shown)).put("seed", (int) (System.nanoTime() & 0x7fffffff));
+            if (region != null) spec.put("region", new JSONArray(region));
+        } catch (Exception error) { showError("Improve could not be prepared. " + error.getMessage()); return; }
+        TextView progress = text("Starting…", 14, INK); progress.setPadding(dp(22), dp(8), dp(22), 0);
+        final AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Improving " + scope).setView(progress).setCancelable(false)
+            .setNegativeButton("Stop", (d, w) -> { improveRevision = -1; engine.pause(); settleNext = true; requestFill(30000); toast("Improve stopped. Nothing changed."); }).show();
+        final long[] mine = new long[1];
+        mine[0] = improveRevision = engine.submitImprove(spec, (rev, result) -> {
+            if (rev != improveRevision || rev != mine[0]) return;
+            JSONArray found = result.optJSONArray("proposals");
+            if (result.optBoolean("searching")) {
+                int better = 0; for (int i = 0; found != null && i < found.length(); i++) if (found.optJSONObject(i).optBoolean("better")) better++;
+                progress.setText("Better fills found so far: " + better + "\n" + Math.round(result.optLong("elapsedMs") / 1000.0) + " of " + Math.round(result.optLong("budgetMs") / 1000.0)
+                    + " seconds\nOnly squares you have not typed can change" + (region != null ? ", and only inside the selected area." : "."));
+                return;
+            }
+            improveRevision = -1; dialog.dismiss();
+            settleNext = true; requestFill(30000);
+            showImprovements(result, base, shown);
+        });
+    }
+
+    private void improveAround() {
+        Puzzle.Entry entry = puzzle.selectedEntry();
+        if (entry == null || puzzle.selected < 0) { toast("Select a square first."); return; }
+        String[] scopes = { "This answer and its crossing answers", "5 × 5 area around this square", "9 × 9 area around this square" };
+        new AlertDialog.Builder(this).setTitle("Improve which area?").setItems(scopes, (d, w) -> {
+            List<Integer> region = new ArrayList<>();
+            if (w == 0) {
+                java.util.TreeSet<Integer> own = new java.util.TreeSet<>(), cells = new java.util.TreeSet<>();
+                for (int i : entry.cells) own.add(i);
+                for (Puzzle.Entry e : puzzle.entries()) for (int i : e.cells) if (own.contains(i)) { for (int j : e.cells) cells.add(j); break; }
+                region.addAll(cells);
+            } else {
+                int r = w == 1 ? 2 : 4, n = puzzle.size, cx = puzzle.selected % n, cy = puzzle.selected / n;
+                for (int y = Math.max(0, cy - r); y <= Math.min(n - 1, cy + r); y++)
+                    for (int x = Math.max(0, cx - r); x <= Math.min(n - 1, cx + r); x++) if (!puzzle.blocks[y * n + x]) region.add(y * n + x);
+            }
+            improveFill(region, w == 0 ? entry.label() + " and its crossings" : scopes[w].replace(" around this square", ""));
+        }).setNegativeButton("Cancel", null).show();
+    }
+
+    private void showImprovements(JSONObject result, String[] base, String[] shown) {
+        String state = result.optString("state"), note = "";
+        JSONArray diagnostics = result.optJSONArray("diagnostics");
+        if (diagnostics != null && diagnostics.length() > 0) note = diagnostics.optJSONObject(diagnostics.length() - 1).optString("message");
+        if ("error".equals(state)) { showError(result.optString("error", "Improve failed. Nothing changed.")); return; }
+        JSONArray list = result.optJSONArray("proposals");
+        List<JSONObject> better = new ArrayList<>();
+        for (int i = 0; list != null && i < list.length(); i++) if (list.optJSONObject(i).optBoolean("better")) better.add(list.optJSONObject(i));
+        if (better.isEmpty()) {
+            new AlertDialog.Builder(this).setTitle("No better fill found").setMessage((note.isEmpty() ? "No better fill was found within the allowance." : note) + "\n\nNothing changed.").setPositiveButton("OK", null).show();
+            return;
+        }
+        String kind = advanced() ? "quality" : "score";
+        JSONObject initial = result.optJSONObject("initial");
+        String now = initial == null ? "" : "On screen now: " + PolicyText.summaryLine(initial.optJSONObject("summary"), kind);
+        String[] items = new String[better.size()];
+        for (int i = 0; i < items.length; i++) {
+            JSONObject p = better.get(i); int changed = p.optJSONArray("changes") == null ? 0 : p.optJSONArray("changes").length();
+            items[i] = (i + 1) + ". " + changed + (changed == 1 ? " answer changes · " : " answers change · ") + PolicyText.summaryLine(p.optJSONObject("summary"), kind);
+        }
+        final String header = now;
+        new AlertDialog.Builder(this).setTitle("Better fills (checked)").setItems(items, (d, w) -> previewFill("Improvement " + (w + 1), better.get(w), base, shown, () -> showImprovements(result, base, shown)))
+            .setNeutralButton("How these are ranked", (d, w) -> new AlertDialog.Builder(this).setTitle("Ranking").setMessage(header + "\n\n" + result.optString("ranking")).setPositiveButton("Back", (x, y) -> showImprovements(result, base, shown)).show())
+            .setNegativeButton("Close", null).show();
+    }
+
+    /** Preview a checked fill against the one on screen; apply only on request, with Undo. */
+    private void previewFill(String title, JSONObject candidate, String[] base, String[] shown, Runnable back) {
+        JSONArray solution = candidate.optJSONArray("solution");
+        JSONObject validation = candidate.optJSONObject("validation");
+        if (solution == null || validation == null || !validation.optBoolean("valid")) { toast("That fill did not pass the check, so it is not offered."); return; }
+        String[] cells = new String[solution.length()]; for (int i = 0; i < cells.length; i++) cells[i] = solution.optString(i);
+        Puzzle preview = puzzle.copy(); preview.selected = -1;
+        try { preview.setWitness(cells); } catch (Exception error) { toast("That fill no longer matches the grid."); return; }
+        java.util.HashSet<Integer> changed = new java.util.HashSet<>();
+        for (int i = 0; i < cells.length && i < shown.length; i++) if (!cells[i].equals(shown[i])) changed.add(i);
+        List<String> lines = PolicyText.changes(candidate.optJSONArray("changes"));
+        int clued = 0;
+        JSONArray changes = candidate.optJSONArray("changes");
+        for (int i = 0; changes != null && i < changes.length(); i++) {
+            JSONObject c = changes.optJSONObject(i);
+            for (Puzzle.Entry e : puzzle.entries()) if (e.number == c.optInt("number") && (e.across ? 0 : 1) == c.optInt("direction")) {
+                Puzzle.Clue clue = puzzle.clue(e); if (clue != null && !clue.text.trim().isEmpty()) clued++;
+            }
+        }
+        LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(16), dp(4), dp(16), 0);
+        body.addView(text(PolicyText.requirements(candidate.optJSONObject("policy")) + "\n" + PolicyText.coverage(candidate.optJSONObject("policy")), 13, INK));
+        body.addView(text(android.text.TextUtils.join("\n", lines), 14, INK));
+        if (clued > 0) body.addView(text(clued + (clued == 1 ? " changed answer has a clue you wrote. It stays saved and is marked for review." : " changed answers have clues you wrote. They stay saved and are marked for review."), 12, Color.rgb(145,91,22)));
+        body.addView(text("Red squares change. Your typed letters never change here. Gray letters are suggestions you can still edit.", 12, Color.rgb(84,96,98)));
+        GridView view = new GridView(this, (cell, repeat) -> { });
+        view.bind(preview); view.showTrouble(changed);
+        body.addView(view, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(300)));
+        ScrollView scroll = new ScrollView(this); scroll.addView(body);
+        new AlertDialog.Builder(this).setTitle(title).setView(scroll)
+            .setNegativeButton("Back", (d, w) -> back.run())
+            .setPositiveButton("Use this fill", (d, w) -> {
+                if (!java.util.Arrays.equals(puzzle.cells(), base) || puzzle.warmSolution == null || !puzzle.acceptsWitness(cells)) {
+                    new AlertDialog.Builder(this).setTitle("This fill is out of date").setMessage("The grid changed after this fill was found. Nothing was changed.").setPositiveButton("OK", null).show();
+                    return;
+                }
+                remember();
+                puzzle.setWitness(cells); puzzle.modified = System.currentTimeMillis();
+                handler.removeCallbacks(saveLater); handler.postDelayed(saveLater, 220);
+                settleNext = true; requestFill(30000);
+                toast("Fill applied. Undo puts the previous fill back.");
+            }).show();
+    }
 
     /** One short phrase about the personal requirements, or nothing when they are off. */
     private String policyLine(JSONObject policy, boolean qualifies) {
@@ -465,7 +629,7 @@ public final class MainActivity extends Activity {
         LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(8), dp(2), dp(8), dp(8));
         menuGroup(body, dialog, "Puzzles", new String[] { "Saved puzzles", "New 15 × 15 puzzle", "New 21 × 21 puzzle", "Layout gallery", "Rename / save", "Puzzle history / checkpoints" });
         menuGroup(body, dialog, "Construction", new String[] { "Rebus / circle this square", "Symmetry: " + (puzzle.symmetry ? "on" : "off"), "Clear this entry", "Keep entire suggested fill", "Theme workshop / word placement" });
-        menuGroup(body, dialog, "Fill & repair", new String[] { "Repair workshop", "Search longer", "New fill", "Word ratings", "Protected answers" });
+        menuGroup(body, dialog, "Fill & repair", new String[] { "Improve fill", "Improve around this square", "Alternative fills", "Repair workshop", "Search longer", "New fill", "Word ratings", "Protected answers" });
         menuGroup(body, dialog, "Review & submission", new String[] { "Submission suite / PDF / PUZ" });
         menuGroup(body, dialog, "Import & export", new String[] { "Export project", "Export IPUZ", "Import project / IPUZ / PUZ" });
         menuGroup(body, dialog, "Settings & help", new String[] { "Settings", "How to use", "About / credits" });
@@ -499,6 +663,9 @@ public final class MainActivity extends Activity {
             case "Keep entire suggested fill": keepEntireFill(); break;
             case "Theme workshop / word placement": showThemes(); break;
             case "Repair workshop": repairWorkshop(); break;
+            case "Improve fill": improveFill(null, "the whole grid"); break;
+            case "Improve around this square": improveAround(); break;
+            case "Alternative fills": alternativeFills(); break;
             case "Search longer": requestFill(120000); break;
             case "New fill": puzzle.suggestion = null; requestFill(30000, true); break;
             case "Word ratings": wordRatings(); break;
@@ -953,7 +1120,8 @@ public final class MainActivity extends Activity {
         String[] items = new String[proposals.size()];
         for (int i = 0; i < items.length; i++) {
             RepairPlan.Proposal p = proposals.get(i);
-            items[i] = (i + 1) + ". " + p.summary() + "\n" + android.text.TextUtils.join("\n", p.changes) + "\nKeeps " + p.baseProtected.size() + " protected squares · complete fill checked";
+            items[i] = (i + 1) + ". " + p.summary() + "\n" + android.text.TextUtils.join("\n", p.changes) + "\nKeeps " + p.baseProtected.size() + " protected squares · complete fill checked"
+                + (p.requirements.isEmpty() ? "" : "\n" + p.requirements);
         }
         final String ranking = result.optString("ranking") + (note.isEmpty() ? "" : "\n\n" + note);
         new AlertDialog.Builder(this).setTitle("Choose a repair to preview").setItems(items, (d, w) -> previewRepair(proposals, w, result, base, baseProtected))
@@ -967,7 +1135,7 @@ public final class MainActivity extends Activity {
         try { p.apply(preview); preview.setWitness(p.solution); }
         catch (Exception error) { toast("This repair no longer matches the grid. Search again."); return; }
         LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(16), dp(4), dp(16), 0);
-        body.addView(text(p.summary() + "\n" + android.text.TextUtils.join("\n", p.changes), 14, INK));
+        body.addView(text(p.summary() + "\n" + android.text.TextUtils.join("\n", p.changes) + (p.requirements.isEmpty() ? "" : "\n" + p.requirements), 14, INK));
         body.addView(text("Red squares change. Blue squares are protected and stay exactly as they are. Gray letters are the checked fill, which you can still change later.", 12, Color.rgb(84,96,98)));
         GridView view = new GridView(this, (cell, repeat) -> { });
         view.bind(preview); view.showTrouble(new HashSet<>(p.changedCells)); view.showProtected(new HashSet<>(p.baseProtected));

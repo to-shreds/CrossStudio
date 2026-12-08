@@ -159,7 +159,10 @@ const WitnessFinder = (()=>{
         this.candidateVisits++;yield;
         if(hooks&&hooks.skip&&hooks.skip(a,this.db[a].words[i][0]))continue;
         const next=ds.slice();next[a]=1n<<BigInt(i);
-        const solved=yield* this.search(next,[a]);if(solved)return solved;
+        const token=hooks&&hooks.choose?hooks.choose(a,this.db[a].words[i][0]):null;
+        const solved=yield* this.search(next,[a]);
+        if(hooks&&hooks.unchoose)hooks.unchoose(token);
+        if(solved)return solved;
       }
       return null;
     }

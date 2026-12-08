@@ -89,6 +89,8 @@ public final class RepairPlan {
         public final List<String> changes = new ArrayList<>();
         public final int letters, answers;
         public final double quality;
+        /** Whether the proposal's fill meets the personal requirements, in words; empty when they are off. */
+        public final String requirements;
 
         public Proposal(String[] baseCells, TreeSet<Integer> baseProtected, JSONObject json) throws Exception {
             this.baseCells = baseCells.clone(); this.baseProtected.addAll(baseProtected);
@@ -105,6 +107,7 @@ public final class RepairPlan {
             JSONObject d = json.getJSONObject("disruption"); letters = d.getInt("letters"); answers = d.getInt("answers");
             JSONObject v = json.optJSONObject("validation");
             quality = v == null ? 0 : v.optDouble("averageQuality", v.optDouble("averageWordScore", 0));
+            requirements = PolicyText.requirements(json.optJSONObject("policy"));
             check();
         }
 

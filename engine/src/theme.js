@@ -33,6 +33,10 @@ class ThemePlanner {
       return {answer,tokens,revealer:obj.revealer===true,index};
     });
     if(new Set(this.words.map(w=>w.answer)).size!==this.words.length)throw Error('Theme answers must be distinct.');
+    // Optional disclosure only: each placement says whether its fill meets the personal
+    // requirements. The ranking below does not change.
+    this.policy=args.policy?normalizePolicy(args.policy):null;
+    if(this.policy&&this.policy.duplication!=='off'&&!qualityModel)throw Error('Repeated-word checks need the word-quality inputs, which have not been loaded.');
     if(this.words.filter(w=>w.revealer).length>1)throw Error('Identify only one revealer.');
     ensureProfile(args.minScore===undefined?50:Number(args.minScore),args.banned||[],args.familiarOnly===true,args.advanced===true,args.ratings||null);
     if(!Array.isArray(args.layouts)||!args.layouts.length||args.layouts.length>160)throw Error('Choose at least one layout, up to 160 at a time.');
@@ -127,7 +131,8 @@ class ThemePlanner {
     const score=Math.round(100-assignment.layout.metrics.threeLetterWords*.25+(this.words.length>1?paired/this.words.length*10:0));
     this.results.push({layoutId:assignment.layout.id,name:assignment.layout.name,width:assignment.layout.width,height:assignment.layout.height,
       manualCells:assignment.cells.slice(),solution:snap.solution.slice(),placements:assignment.placements,
-      validation:snap.validation,metrics:assignment.layout.metrics,score,verified:true});
+      validation:snap.validation,metrics:assignment.layout.metrics,score,verified:true,
+      ...(this.policy?{policy:evaluatePolicy(snap.solution,{cells:assignment.cells,slots:slotsFor(assignment.layout.width,assignment.layout.height,assignment.cells),policy:this.policy})}:{})});
     this.results.sort((a,b)=>b.score-a.score||a.layoutId.localeCompare(b.layoutId));
   }
   step(args={}) {
