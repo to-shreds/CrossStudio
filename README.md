@@ -1,5 +1,7 @@
 # Crossword Studio 0.3.0
 
+The signed Android update is available privately. On the phone with CrossStudio installed, open the APK and choose **Update**. [Download 0.3.0](https://github.com/to-shreds/CrossStudio/releases/download/v0.3.0/Crossword-Studio-0.3.0.apk) · [Release files and checksums](https://github.com/to-shreds/CrossStudio/releases/tag/v0.3.0)
+
 A native Android construction app for American newspaper 15 × 15 and 21 × 21 crosswords. Your entered letters stay fixed. Gray suggestions appear only after an actual complete fill passes independent checks. Edits trigger a new completion search, and time limits are never presented as proof that a grid is impossible.
 
 Version 0.3.0 adds per-puzzle history with reversible restore and a submission desk based on the November 25, 2026 NYT guidelines supplied by the constructor. Filling, construction, clue editing, saving and exports work offline. Historical clue lookups and optional managed AI use the internet when requested. The app uses native Java controls and an embedded V8 worker.

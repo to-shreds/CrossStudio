@@ -1,0 +1,65 @@
+{
+  "checkedUtc": "2026-12-08T02:59:40.310039+00:00",
+  "verifiedFrom": "Private stable release assets downloaded into a second cloud machine",
+  "release": "https://github.com/to-shreds/CrossStudio/releases/tag/v0.3.0",
+  "sourceCommit": "fbbb95c6c512dd43b4f99a8f02166a6ad6ff004f",
+  "releaseRun": 47973932699,
+  "hostAndAndroidRun": 47970762343,
+  "additionalTestRun": 47970935474,
+  "assets": {
+    "Crossword-Studio-0.3.0.apk": "4c3049cd7b641b4449cb9217666be9691347c5c8f813c4a00a93c04dcde13206",
+    "Crossword-Studio-0.3.0-source.zip": "69e5f965b9bad3c1879faf0c7b4095b0b155965b4451d8c54fe9301f5535c172",
+    "Verification-evidence.tar.gz": "6db7a895af106a0894ac49d639baa3ea612988cebb09c0c0b6e18028cdcfc630",
+    "Crossword-Studio-0.3.0-build.json": "43e1a003480c69d76dac797bb3384939d988f55d5facd7d7c297b30be12de98b",
+    "Verification.json": "e30d9adb5019820c1003a0651b04ccaefa029847aca3ae713c3526660448031f",
+    "Release-notes.md": "74eaa9aa933d044efaba54039d8a462e6f14a499e0e2623ab58f166a59577ec1"
+  },
+  "bytes": 54085632,
+  "stableCertificate": "00f0f8a7bf6de5ba574c63bfa6d728ded0c9e4dcb0fab5cb3a2869f79222ac90",
+  "productionUpgrade": true,
+  "sourceEntries": 306,
+  "emulatorAuthoringChecks": 12,
+  "emulatorNavigation": {
+    "0.2.0": {
+      "keys": 24,
+      "elapsedMs": 15454,
+      "frames": 25,
+      "p50Ms": 8,
+      "p90Ms": 11,
+      "p95Ms": 14,
+      "p99Ms": 38,
+      "totalPssKiB": 155509
+    },
+    "0.3.0": {
+      "keys": 24,
+      "elapsedMs": 15531,
+      "frames": 25,
+      "p50Ms": 8,
+      "p90Ms": 11,
+      "p95Ms": 12,
+      "p99Ms": 24,
+      "totalPssKiB": 154183
+    }
+  },
+  "witness": {
+    "label": "installed Android ordinary fill",
+    "size": 15,
+    "entryCount": 78,
+    "allEligible": true,
+    "distinct": true,
+    "preservedManual": true,
+    "tokenWidthsValid": true,
+    "eligibleEntries": 64831
+  },
+  "verifiedPerHostTrial": [
+    17,
+    17,
+    17,
+    17,
+    17
+  ],
+  "pdfs": 10,
+  "pages": 71,
+  "publicationRun": 47975119256,
+  "additionalTestRunOutcome": "Host regressions, repeated benchmarks, PDFs and Android authoring passed. Android System UI became unresponsive before the old app opened in the second emulator. Signed install-over passed separately in run 47973932699."
+}

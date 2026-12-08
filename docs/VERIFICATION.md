@@ -2,6 +2,12 @@
 
 The 0.3.0 source uses the recovered native Java application and the same Javet/V8 solver and vocabulary. A compatible phone APK requires the original certificate and a passing install-over test on the exact signed build. ProjectStatus records the current signing and delivery state. [Release status](https://github.com/to-shreds/ProjectStatus/blob/main/projects/crossword-studio/STATUS.md)
 
+## Stable release readback
+
+The stable APK, SHA-256 `4c3049cd7b641b4449cb9217666be9691347c5c8f813c4a00a93c04dcde13206`, installed over an original-key 0.2.0 build on Android 11. The saved title and fixed letter survived. A second cloud machine downloaded all seven private release files, checked the six listed SHA-256 digests, re-opened the manifest of 306 source files and independently inspected the APK signature, alignment, both architectures and frozen offline inputs. It checked the ten native PDF digests and reran physical-cell validation against the Android witness and each of the five release benchmark outputs. [Stable release](https://github.com/to-shreds/CrossStudio/releases/tag/v0.3.0) · [Publication and readback](https://github.com/to-shreds/CrossStudio/actions/runs/47975119256) · [Exact signed install-over](https://github.com/to-shreds/CrossStudio/actions/runs/47973932699) · [Host, native authoring and PDF checks](https://github.com/to-shreds/CrossStudio/actions/runs/47970762343) · [Independent readback](../tests/evidence/0.3.0/stable-readback.json)
+
+The hosted Android suite measured the same 24 left/right key presses on the same saved 15 × 15 puzzle in each version. CPU acceleration used KVM and graphics used SwiftShader. Frame counts were 25 and 25 for 0.2.0 and 0.3.0. The corresponding median frame times were 8 and 8 ms, and the p95 values were 14 and 12 ms. These are emulator observations on this navigation task. [Android report](../tests/evidence/0.3.0/android/release-authoring.json)
+
 ## Fresh checks on December 8, 2026
 
 | Area | Observation |
