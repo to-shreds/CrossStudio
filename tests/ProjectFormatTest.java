@@ -10,14 +10,14 @@ public final class ProjectFormatTest {
     private static void check(boolean condition, String message) { assertions++; if (!condition) throw new AssertionError(message); }
     public static void main(String[] args) throws Exception {
         for (int size : new int[] {15, 21}) {
-            Puzzle p = new Puzzle(size); p.title = "A constructor’s puzzle"; p.manual[0] = 'S'; p.minScore = 40; p.banned.add("ESNE");
+            Puzzle p = new Puzzle(size); p.title = "A constructor’s puzzle"; p.manual[0] = 'S'; p.minScore = 40; p.rejected.add("ESNE");
             String[] cached = new String[size * size]; Arrays.fill(cached, "A"); cached[0] = "S";
             // A serialization-only fixture; vocabulary validity is separately tested by the engine.
             p.setWitness(cached);
             Puzzle restored = ProjectStore.decode(new JSONObject(ProjectStore.encode(p).toString()));
             check(restored.size == size && restored.manualCount() == 1, "Gray suggestions must not become fixed on restore");
             check(restored.suggestion == null && restored.warmSolution != null, "Unverified restored cache stays invisible");
-            check(restored.banned.contains("ESNE") && restored.minScore == 40, "Word preferences preserved");
+            check(restored.rejected.contains("ESNE") && restored.minScore == 40, "Word preferences preserved");
             check(restored.familiarOnly, "Familiarity preference preserved independently of score");
             check(restored.title.equals(p.title), "Unicode title preserved");
             Puzzle imported = ProjectStore.importFile(ProjectStore.ipuz(p));

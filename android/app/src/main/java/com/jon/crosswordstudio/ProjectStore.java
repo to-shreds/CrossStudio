@@ -69,7 +69,10 @@ public final class ProjectStore {
         JSONObject data = new JSONObject().put("format", "crossword-studio").put("version", 2).put("id", p.id)
             .put("title", p.title).put("size", p.size).put("cells", new JSONArray(p.cells()))
             .put("selected", p.selected).put("across", p.across).put("symmetry", p.symmetry)
-            .put("minScore", p.minScore).put("banned", new JSONArray(p.banned)).put("modified", p.modified).put("familiarOnly", p.familiarOnly);
+            .put("minScore", p.minScore).put("modified", p.modified).put("familiarOnly", p.familiarOnly);
+        // 0.4.0 stores only this puzzle's own rejections; the global ratings are not copied into projects.
+        if (!p.rejected.isEmpty()) data.put("rejected", new JSONArray(p.rejected));
+        if (!"default".equals(p.fillMode)) data.put("fillMode", p.fillMode);
         data.put("targetDay",p.targetDay).put("difficulty",p.difficulty).put("fileSurname",p.fileSurname);
         data.put("author", p.author).put("email", p.email).put("phone", p.phone).put("address", p.address)
             .put("copyright", p.copyright).put("notes", p.notes).put("themeDescription", p.themeDescription).put("publicationProfile", p.publicationProfile)
@@ -109,10 +112,11 @@ public final class ProjectStore {
         }
         JSONArray themes = data.optJSONArray("themeWords"); if (themes != null) for (int i = 0; i < themes.length(); i++) { JSONObject w = themes.getJSONObject(i); p.themeWords.add(new Puzzle.ThemeWord(w.optString("answer"), w.optBoolean("revealer"))); }
         JSONObject original = data.optJSONObject("importedIpuz"); if (original != null) { original = new JSONObject(original.toString()); original.remove("org.crosswordstudio.project"); p.importedIpuz = original.toString(); }
-        JSONArray banned = data.optJSONArray("banned"); if (banned != null) {
-            if (banned.length() > 20000) throw new IllegalArgumentException("This project has too many exclusions.");
-            for (int i = 0; i < banned.length(); i++) { String word = Puzzle.normalizeWord(banned.getString(i)); if (!word.isEmpty() && word.length() <= 21) p.banned.add(word); }
-        }
+        words(data.optJSONArray("rejected"), p.rejected);
+        // Before 0.4.0 every project carried a copy of the global ban list. It is kept aside so
+        // an import can honor it for that puzzle without changing anyone's global ratings.
+        words(data.optJSONArray("banned"), p.legacyBans);
+        p.fillMode = Puzzle.fillMode(data.optString("fillMode", "default"));
         JSONArray cached = data.optJSONArray("cachedSolution"); if (cached != null && cached.length() == p.manual.length) {
             String[] witness = new String[cached.length()]; boolean valid = true;
             for (int i = 0; i < witness.length; i++) { witness[i] = cached.optString(i, ""); if (!witness[i].matches("[A-Z]{1,12}|[.#]")) valid = false; }
@@ -129,6 +133,11 @@ public final class ProjectStore {
             if (!data.has("notes")) p.notes = source.notes;
         }
         return p;
+    }
+    private static void words(JSONArray list, java.util.Set<String> target) throws Exception {
+        if (list == null) return;
+        if (list.length() > 20000) throw new IllegalArgumentException("This project has too many exclusions.");
+        for (int i = 0; i < list.length(); i++) { String word = Puzzle.normalizeWord(list.getString(i)); if (!word.isEmpty() && word.length() <= 21) target.add(word); }
     }
     private static String limited(String text, int length) { return text.length() <= length ? text : text.substring(0, length); }
 
@@ -183,7 +192,7 @@ public final class ProjectStore {
             p.revealerPosition = embedded.revealerPosition; p.themesAcrossOnly = embedded.themesAcrossOnly;
             p.themeSymmetry = embedded.themeSymmetry; p.aiAssisted = embedded.aiAssisted; p.themeless = embedded.themeless;
             p.symmetry = embedded.symmetry; p.minScore = embedded.minScore; p.familiarOnly = embedded.familiarOnly;
-            p.banned.addAll(embedded.banned);
+            p.rejected.addAll(embedded.rejected); p.legacyBans.addAll(embedded.legacyBans); p.fillMode = embedded.fillMode;
             for (Puzzle.ThemeWord word : embedded.themeWords) p.themeWords.add(new Puzzle.ThemeWord(word.answer, word.revealer));
             visibleMetadata(data, p, embedded);
             for (Map.Entry<String,Puzzle.Clue> c : p.clues.entrySet()) {

@@ -16,3 +16,5 @@ done
 CROSSWORD_BENCHMARK_DIR="$PWD/build/checks" node engine/phase2-benchmark.mjs
 CROSSWORD_BENCHMARK_DIR="$PWD/build/checks" node engine/tools/standard-benchmark.mjs
 CROSSWORD_BENCHMARK_DIR="$PWD/build/checks" node engine/tools/verify-phase2.mjs
+# Standard fill must reproduce the frozen 0.3.0 traces exactly (deterministic virtual clock).
+python3 tooling/fill_baseline.py traces tests/evidence/0.4.0/baseline/standard-0.3.0-summary.json --out build/checks/standard-traces.json

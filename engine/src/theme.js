@@ -34,7 +34,7 @@ class ThemePlanner {
     });
     if(new Set(this.words.map(w=>w.answer)).size!==this.words.length)throw Error('Theme answers must be distinct.');
     if(this.words.filter(w=>w.revealer).length>1)throw Error('Identify only one revealer.');
-    ensureProfile(args.minScore===undefined?50:Number(args.minScore),args.banned||[],args.familiarOnly===true);
+    ensureProfile(args.minScore===undefined?50:Number(args.minScore),args.banned||[],args.familiarOnly===true,args.advanced===true,args.ratings||null);
     if(!Array.isArray(args.layouts)||!args.layouts.length||args.layouts.length>160)throw Error('Choose at least one layout, up to 160 at a time.');
     this.layouts=args.layouts.map((source,index)=>{
       const width=Number(source.width||source.size),height=Number(source.height||source.size||width);
@@ -143,7 +143,7 @@ class ThemePlanner {
         const layout=assignment.layout;
         const snap=start({revision:this.revision,width:layout.width,height:layout.height,cells:assignment.cells,warmSolution:layout.warm,
           minScore:this.args.minScore===undefined?50:this.args.minScore,banned:this.args.banned||[],familiarOnly:this.args.familiarOnly===true,
-          seed:(Number(this.args.seed)||1)+this.attempts,reroll:false},true);
+          ...(this.args.advanced===true?{advanced:true}:{}),...(this.args.ratings?{ratings:this.args.ratings}:{}),seed:(Number(this.args.seed)||1)+this.attempts,reroll:false},true);
         if(snap.solution){this.addResult(assignment,snap);runner=null;this.active=null;}
         else if(!snap.searching){this.failedAttempts++;this.active=null;}
       }else{

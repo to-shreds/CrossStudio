@@ -21,7 +21,7 @@ public final class HistoryTest {
         p.themeWords.add(new Puzzle.ThemeWord("[STAR]T",true));
         p.notes="Constructor notes";p.themeDescription="Winter";p.publicationProfile="nyt";
         p.revealerPosition="center";p.themesAcrossOnly=false;p.themeSymmetry=true;p.aiAssisted=true;p.themeless=true;
-        p.familiarOnly=false;p.minScore=40;p.banned.add("ESNE");p.symmetry=false;p.selected=1;p.across=false;
+        p.familiarOnly=false;p.minScore=40;p.rejected.add("ESNE");p.symmetry=false;p.selected=1;p.across=false;
         Puzzle.Clue clue=new Puzzle.Clue("Author draft","OLD");clue.source="Reference";
         p.clues.put("retained-geometry",clue);p.importedIpuz="{\"custom\":true}";
         return p;

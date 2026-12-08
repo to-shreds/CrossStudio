@@ -48,6 +48,7 @@ public final class MainActivity extends Activity {
     private String saveError = "";
     private long historyDue;
     private EngineController engine;
+    private WordRatings ratings = new WordRatings(null, null, null);
     private long revision;
     private GridView grid;
     private TextView heading, statusTitle, statusDetail, entryLabel;
@@ -82,7 +83,8 @@ public final class MainActivity extends Activity {
             puzzle = store.current();
             if (puzzle == null) puzzle = createPuzzle(15, 0);
             initializeDefaultBans();
-            applyGlobalBans(puzzle);
+            ratings = loadRatings();
+            opened(puzzle);
         } catch (Exception error) {
             puzzle = new Puzzle(15);
             showErrorLater("The saved puzzle could not be opened. It has not been overwritten. You can open another saved puzzle from the menu.");
@@ -205,7 +207,7 @@ public final class MainActivity extends Activity {
     private void restoreHistory(boolean forward) {
         ArrayDeque<Puzzle> source = forward ? redo : undo, target = forward ? undo : redo;
         if (source.isEmpty()) return;
-        target.addLast(puzzle.copy()); Puzzle previous = source.removeLast(); previous.preserveAuthoringFrom(puzzle); puzzle = previous; applyGlobalBans(puzzle); changed();
+        target.addLast(puzzle.copy()); Puzzle previous = source.removeLast(); previous.preserveAuthoringFrom(puzzle); puzzle = previous; opened(puzzle); changed();
     }
 
     private void changed() {
@@ -229,8 +231,10 @@ public final class MainActivity extends Activity {
             refreshSelection(); return;
         }
         statusTitle.setText(puzzle.suggestion == null ? "Searching for a complete fill…" : "Complete fill available · checking alternatives"); statusTitle.setTextColor(TEAL);
-        statusDetail.setText((puzzle.familiarOnly ? "Familiar fill" : puzzle.minScore == 50 ? "Clean list" : "Broader list") + " · Your entries stay fixed · Gray letters can change");
-        revision = engine.submit(puzzle, budget, reroll); refreshSelection();
+        statusDetail.setText((puzzle.familiarOnly ? "Familiar fill" : puzzle.minScore == 50 ? "Clean list" : "Broader list") + (advanced() ? " · Advanced" : "") + " · Your entries stay fixed · Gray letters can change");
+        try { revision = engine.submit(puzzle, ratings.engineOptions(puzzle, advanced()), budget, reroll); }
+        catch (Exception error) { showError("The fill settings could not be prepared. " + error.getMessage()); }
+        refreshSelection();
     }
 
     private void receive(long rev, JSONObject result) {
@@ -265,9 +269,8 @@ public final class MainActivity extends Activity {
         boolean paused = result.optBoolean("paused", false), searching = result.optBoolean("searching", false);
         if (puzzle.suggestion != null && !state.equals("error")) {
             statusTitle.setText(searching ? "Complete fill found · checking alternatives" : "Complete fill ready"); statusTitle.setTextColor(TEAL);
-            JSONObject validation = result.optJSONObject("validation");
-            int exceptions = validation == null ? 0 : validation.optInt("manualExceptions", 0);
-            statusDetail.setText(exceptions > 0 ? "Suggested fill checked. " + exceptions + " of your fixed answers are outside this wordlist." : "Every suggested word has been checked. Keep any word you like, or edit a square.");
+            // Answers the constructor typed are never flagged, whatever the wordlist says about them.
+            statusDetail.setText("Every suggested word has been checked. Keep any word you like, or edit a square.");
         } else if (state.equals("impossible")) {
             statusTitle.setText("No completion with these entries"); statusTitle.setTextColor(Color.rgb(164,65,47));
             statusDetail.setText(diagnostic.isEmpty() ? "Your fixed letters conflict with the selected wordlist. Try Undo or change an entry." : diagnostic);
@@ -280,7 +283,7 @@ public final class MainActivity extends Activity {
             statusTitle.setText("Fill search unavailable"); statusTitle.setTextColor(Color.rgb(164,65,47)); statusDetail.setText(result.optString("message", result.optString("error", "Please reopen the app. Your saved entries are preserved.")));
         } else {
             statusTitle.setText("Searching for a complete fill…"); statusTitle.setTextColor(TEAL);
-            statusDetail.setText("Testing actual completions using the " + (puzzle.familiarOnly ? "familiar" : puzzle.minScore == 50 ? "clean" : "broader") + " list. You can keep editing.");
+            statusDetail.setText("Testing actual completions using the " + (puzzle.familiarOnly ? "familiar" : puzzle.minScore == 50 ? "clean" : "broader") + " list" + (advanced() ? " with Advanced fill" : "") + ". You can keep editing.");
         }
         refreshSelection();
     }
@@ -310,13 +313,14 @@ public final class MainActivity extends Activity {
             List<String> labels = new ArrayList<>();
             for (int i = 0; i < choices.length(); i++) {
                 JSONObject item = choices.optJSONObject(i); if (item == null) continue;
-                labels.add(item.optString("word") + (item.optBoolean("verified") ? "   ✓ complete fill checked" : ""));
+                String rating = item.optString("rating", "");
+                labels.add(item.optString("word") + (rating.equals("preferred") ? "  · Preferred" : rating.equals("discouraged") ? "  · Discouraged" : "") + (item.optBoolean("verified") ? "   ✓ complete fill checked" : ""));
             }
             if (labels.isEmpty()) {
                 new AlertDialog.Builder(this).setTitle(entry.label()).setMessage("No eligible words match " + puzzle.pattern(entry) + ". Clear a crossing letter, change an earlier entry, or adjust your wordlist.").setPositiveButton("OK", null).show(); return;
             }
             LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(16), dp(4), dp(16), 0);
-            TextView explanation = text("Only a ✓ means a complete grid has been found using that word. Other words match the letters and will trigger a fresh fill when selected.", 13, INK); body.addView(explanation);
+            TextView explanation = text("Only a ✓ means a complete grid has been found using that word. Other words match the letters and will trigger a fresh fill when selected. Long-press a word to leave it out of this puzzle or to rate it.", 13, INK); body.addView(explanation);
             android.widget.ListView list = new android.widget.ListView(this);
             list.setAdapter(new android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, labels));
             body.addView(list, new LinearLayout.LayoutParams(-1, dp(350)));
@@ -330,43 +334,46 @@ public final class MainActivity extends Activity {
             });
             list.setOnItemLongClickListener((parent, view, position, id) -> {
                 JSONObject item = choices.optJSONObject(position); if (item == null) return true;
-                String word = item.optString("word"); dialog.dismiss(); banWord(word); return true;
+                String word = item.optString("word"); dialog.dismiss(); wordActions(word); return true;
             });
             dialog.show();
         });
     }
 
     private void showMenu() {
-        final String[] items = { "New 15 × 15 puzzle", "New 21 × 21 puzzle", "Rename / save", "Wordlist settings", "Banned words", "Clear this entry", "Keep entire suggested fill", "Search longer", "Symmetry: " + (puzzle.symmetry ? "on" : "off"), "Export project", "Export IPUZ", "Import project / IPUZ / PUZ", "How to use / credits", "Layout gallery", "Theme workshop / word placement", "Submission suite / PDF / PUZ", "Rebus / circle this square", "Puzzle history / checkpoints" };
+        final String[] items = { "New 15 × 15 puzzle", "New 21 × 21 puzzle", "Rename / save", "Wordlist settings", "Fill method: " + (advanced() ? "Advanced" : "Standard"), "Word ratings", "Clear this entry", "Keep entire suggested fill", "Search longer", "Symmetry: " + (puzzle.symmetry ? "on" : "off"), "Export project", "Export IPUZ", "Import project / IPUZ / PUZ", "How to use", "About / credits", "Layout gallery", "Theme workshop / word placement", "Submission suite / PDF / PUZ", "Rebus / circle this square", "Puzzle history / checkpoints" };
         new AlertDialog.Builder(this).setTitle("Your construction desk").setItems(items, (dialog, which) -> {
-            switch (which) {
-                case 0: newPuzzleMenu(15); break;
-                case 1: newPuzzleMenu(21); break;
-                case 2: rename(); break;
-                case 3: settings(); break;
-                case 4: bannedWords(); break;
-                case 5:
+            String item = items[which];
+            if (item.startsWith("Fill method")) { fillMethod(); return; }
+            if (item.startsWith("Symmetry")) { puzzle.symmetry = !puzzle.symmetry; saveNow(false); toast(puzzle.symmetry ? "Blocks now have rotational symmetry." : "Block symmetry is off."); return; }
+            switch (item) {
+                case "New 15 × 15 puzzle": newPuzzleMenu(15); break;
+                case "New 21 × 21 puzzle": newPuzzleMenu(21); break;
+                case "Rename / save": rename(); break;
+                case "Wordlist settings": settings(); break;
+                case "Word ratings": wordRatings(); break;
+                case "Clear this entry":
                     Puzzle.Entry entry = puzzle.selectedEntry(); if (entry == null) return;
                     if (!beforeChange("Before clearing entry")) return;
                     remember(); for (int cell : entry.cells) puzzle.setManualToken(cell, " "); changed(); break;
-                case 6:
+                case "Keep entire suggested fill":
                     if (puzzle.suggestion == null) { toast("Wait for a complete fill first."); return; }
                     new AlertDialog.Builder(this).setTitle("Keep the entire fill?").setMessage("All suggested letters will become your fixed entries. You can undo this.").setNegativeButton("Cancel", null).setPositiveButton("Keep fill", (d,w) -> {
                         if (!beforeChange("Before fixing entire fill")) return;
                         remember(); for (int i = 0; i < puzzle.manual.length; i++) if (!puzzle.blocks[i]) puzzle.setManualToken(i, puzzle.displayedToken(i)); changed();
                     }).show(); break;
-                case 7: requestFill(120000); break;
-                case 8: puzzle.symmetry = !puzzle.symmetry; saveNow(false); toast(puzzle.symmetry ? "Blocks now have rotational symmetry." : "Block symmetry is off."); break;
-                case 9: export(false); break;
-                case 10: export(true); break;
-                case 11:
+                case "Search longer": requestFill(120000); break;
+                case "Export project": export(false); break;
+                case "Export IPUZ": export(true); break;
+                case "Import project / IPUZ / PUZ":
                     Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT); intent.addCategory(Intent.CATEGORY_OPENABLE); intent.setType("*/*"); startActivityForResult(intent, 71); break;
-                case 12: help(); break;
-                case 13: showLayouts(puzzle.size); break;
-                case 14: showThemes(); break;
-                case 15: showSubmission(); break;
-                case 17: openHistory(); break;
-                case 16: rebusDialog(); break;
+                case "How to use": help(); break;
+                case "About / credits": credits(); break;
+                case "Layout gallery": showLayouts(puzzle.size); break;
+                case "Theme workshop / word placement": showThemes(); break;
+                case "Submission suite / PDF / PUZ": showSubmission(); break;
+                case "Rebus / circle this square": rebusDialog(); break;
+                case "Puzzle history / checkpoints": openHistory(); break;
             }
         }).show();
     }
@@ -418,7 +425,7 @@ public final class MainActivity extends Activity {
     private void openNewPuzzle(Puzzle next) {
         if (!saveNow(false)) return;
         next.minScore = puzzle.minScore; next.familiarOnly = puzzle.familiarOnly;
-        applyGlobalBans(next); puzzle = next; themeTargetSize = next.size; themeScope = 0; undo.clear(); redo.clear();
+        opened(next); puzzle = next; themeTargetSize = next.size; themeScope = 0; undo.clear(); redo.clear();
         saveNow(false); buildUi(); changed();
     }
 
@@ -430,6 +437,10 @@ public final class MainActivity extends Activity {
             public void back() { showGrid(); }
             public void cancel() { if (engine != null) engine.pause(); }
             public void search(JSONObject request, EngineController.ThemeListener listener) {
+                try {
+                    JSONObject options = ratings.engineOptions(puzzle, advanced());
+                    java.util.Iterator<String> keys = options.keys(); while (keys.hasNext()) { String key = keys.next(); request.put(key, options.get(key)); }
+                } catch (Exception error) { showError("The fill settings could not be prepared. " + error.getMessage()); return; }
                 engine.submitTheme(request, (rev, result) -> { if (!destroyed && !background && screen.equals("themes")) listener.update(rev, result); });
             }
             public void apply(JSONObject plan) { applyThemePlan(plan); }
@@ -455,7 +466,7 @@ public final class MainActivity extends Activity {
                 next.minScore = puzzle.minScore; next.familiarOnly = puzzle.familiarOnly;
                 next.revealerPosition = puzzle.revealerPosition; next.themesAcrossOnly = puzzle.themesAcrossOnly; next.themeSymmetry = puzzle.themeSymmetry;
                 for (Puzzle.ThemeWord word : puzzle.themeWords) next.themeWords.add(new Puzzle.ThemeWord(word.answer, word.revealer));
-                next.banned.addAll(puzzle.banned);
+                next.rejected.addAll(puzzle.rejected); next.fillMode = puzzle.fillMode;
             }
             JSONArray manual = plan.getJSONArray("manualCells"), solution = plan.getJSONArray("solution");
             if (manual.length() != size * size || solution.length() != manual.length()) throw new IllegalArgumentException("Incomplete plan data.");
@@ -559,7 +570,7 @@ public final class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Saved puzzles").setItems(labels.toArray(new String[0]), (d, which) -> {
             if (which < 2) { newPuzzleMenu(which == 0 ? 15 : 21); return; }
             if (which == 2) { openHistory(); return; }
-            puzzle = saved.get(which - 3); applyGlobalBans(puzzle); undo.clear(); redo.clear(); grid.resetZoom(); changed();
+            puzzle = saved.get(which - 3); opened(puzzle); undo.clear(); redo.clear(); grid.resetZoom(); changed();
         }).show();
     }
 
@@ -574,33 +585,109 @@ public final class MainActivity extends Activity {
         String[] choices = { "Familiar fill · default", "Clean source list · more unusual entries", "Broader source list · includes weaker fill" };
         new AlertDialog.Builder(this).setTitle("Automatic fill vocabulary").setSingleChoiceItems(choices, puzzle.familiarOnly ? 0 : puzzle.minScore == 50 ? 1 : 2, (d,w) -> {
             remember(); puzzle.minScore = w == 2 ? 40 : 50; puzzle.familiarOnly = w == 0; puzzle.suggestion = null; d.dismiss(); changed();
-        }).setNeutralButton("What this means", (d,w) -> new AlertDialog.Builder(this).setTitle("Wordlist quality").setMessage("Familiar fill uses clean source entries plus a conservative check for familiar words and phrases. It excludes much of the obscure vocabulary that still passes the source’s clean rating. It may also omit a good unusual answer.\n\nClean uses source ratings of at least 50. Broader allows 40 and above. Ratings and frequency checks are editorial aids, not guarantees of familiarity.\n\nThe app never lowers your choice automatically. Ban words you do not want. Your bans apply to future automatic fills across your puzzles. Fully entered manual words are allowed even if they are outside the list.").setPositiveButton("OK",null).show()).setNegativeButton("Done", null).show();
+        }).setNeutralButton("What this means", (d,w) -> new AlertDialog.Builder(this).setTitle("Wordlist quality").setMessage("Familiar fill uses clean source entries plus a conservative check for familiar words and phrases. It excludes much of the obscure vocabulary that still passes the source’s clean rating. It may also omit a good unusual answer.\n\nClean uses source ratings of at least 50. Broader allows 40 and above. Ratings and frequency checks are editorial aids, not guarantees of familiarity.\n\nThe app never lowers your choice automatically. Use Word ratings to exclude or discourage answers you do not want; ratings apply to automatic fill in every puzzle. Answers you type are always yours to keep and are never flagged.").setPositiveButton("OK",null).show()).setNegativeButton("Done", null).show();
     }
 
-    private void bannedWords() {
-        List<String> banned = new ArrayList<>(puzzle.banned); java.util.Collections.sort(banned);
-        List<String> options = new ArrayList<>(); options.add("＋ Add a banned word");
-        for (String word : banned) options.add(word + " · tap to allow again");
-        new AlertDialog.Builder(this).setTitle("Banned from automatic fill").setItems(options.toArray(new String[0]), (d,w) -> {
+    private boolean advanced() { return puzzle.advanced(getSharedPreferences("studio", 0).getBoolean("advancedFill", false)); }
+
+    private void fillMethod() {
+        boolean app = getSharedPreferences("studio", 0).getBoolean("advancedFill", false);
+        LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(20), dp(4), dp(20), 0);
+        body.addView(text("Standard fill is the default and searches exactly as before. Advanced fill also scores answers with free, openly licensed word-quality data and tries the best-scored answers first. It may take longer and it never relaxes your wordlist.", 13, INK));
+        TextView appLabel = text("For all puzzles", 14, TEAL); appLabel.setTypeface(null, Typeface.BOLD); appLabel.setPadding(0, dp(10), 0, 0); body.addView(appLabel);
+        android.widget.RadioGroup appGroup = new android.widget.RadioGroup(this);
+        android.widget.RadioButton appStandard = new android.widget.RadioButton(this), appAdvanced = new android.widget.RadioButton(this);
+        appStandard.setText("Standard fill"); appAdvanced.setText("Advanced fill"); appStandard.setId(View.generateViewId()); appAdvanced.setId(View.generateViewId());
+        appGroup.addView(appStandard); appGroup.addView(appAdvanced); appGroup.check(app ? appAdvanced.getId() : appStandard.getId()); body.addView(appGroup);
+        TextView puzzleLabel = text("This puzzle", 14, TEAL); puzzleLabel.setTypeface(null, Typeface.BOLD); puzzleLabel.setPadding(0, dp(10), 0, 0); body.addView(puzzleLabel);
+        android.widget.RadioGroup puzzleGroup = new android.widget.RadioGroup(this);
+        String[] modes = { "default", "standard", "advanced" }, names = { "Follow the setting for all puzzles", "Always Standard here", "Always Advanced here" };
+        android.widget.RadioButton[] choices = new android.widget.RadioButton[3];
+        for (int i = 0; i < 3; i++) { choices[i] = new android.widget.RadioButton(this); choices[i].setText(names[i]); choices[i].setId(View.generateViewId()); puzzleGroup.addView(choices[i]); if (modes[i].equals(puzzle.fillMode)) puzzleGroup.check(choices[i].getId()); }
+        body.addView(puzzleGroup);
+        ScrollView scroll = new ScrollView(this); scroll.addView(body);
+        new AlertDialog.Builder(this).setTitle("Fill method").setView(scroll).setNegativeButton("Cancel", null).setPositiveButton("Apply", (d, w) -> {
+            boolean nextApp = appGroup.getCheckedRadioButtonId() == appAdvanced.getId();
+            String nextMode = puzzle.fillMode;
+            for (int i = 0; i < 3; i++) if (puzzleGroup.getCheckedRadioButtonId() == choices[i].getId()) nextMode = modes[i];
+            boolean before = advanced();
+            if (nextApp != app && !getSharedPreferences("studio", 0).edit().putBoolean("advancedFill", nextApp).commit()) { showError("The fill setting could not be saved."); return; }
+            if (!nextMode.equals(puzzle.fillMode)) { remember(); puzzle.fillMode = nextMode; puzzle.modified = System.currentTimeMillis(); saveNow(false); }
+            if (advanced() != before) { puzzle.suggestion = null; changed(); toast(advanced() ? "Advanced fill is on for this puzzle." : "Standard fill is on for this puzzle."); }
+        }).show();
+    }
+
+    private void wordRatings() {
+        List<String> rated = new ArrayList<>();
+        for (String word : ratings.preferred()) rated.add(word);
+        for (String word : ratings.discouraged()) rated.add(word);
+        for (String word : ratings.excluded()) rated.add(word);
+        List<String> options = new ArrayList<>(); options.add("＋ Rate a word or phrase");
+        options.add("This puzzle only: " + puzzle.rejected.size() + (puzzle.rejected.size() == 1 ? " word left out" : " words left out"));
+        for (String word : rated) options.add(word + " · " + WordRatings.label(ratings.rating(word)));
+        new AlertDialog.Builder(this).setTitle("Word ratings for automatic fill").setItems(options.toArray(new String[0]), (d,w) -> {
             if (w == 0) {
                 EditText input = new EditText(this); input.setSingleLine(true); input.setHint("Word or phrase");
-                new AlertDialog.Builder(this).setTitle("Ban a word").setView(input).setNegativeButton("Cancel", null).setPositiveButton("Ban", (x,y) -> banWord(input.getText().toString())).show();
-            } else {
-                puzzle.banned.remove(banned.get(w - 1)); saveGlobalBans(); puzzle.suggestion = null; changed();
-            }
+                new AlertDialog.Builder(this).setTitle("Rate a word").setView(input).setNegativeButton("Cancel", null).setPositiveButton("Next", (x,y) -> chooseRating(input.getText().toString())).show();
+            } else if (w == 1) puzzleRejections();
+            else chooseRating(rated.get(w - 2));
+        }).setNeutralButton("About ratings", (d,w) -> new AlertDialog.Builder(this).setTitle("Word ratings").setMessage("One list applies to automatic fill in every puzzle.\n\nPreferred answers are tried first. Discouraged answers are used only when the grid cannot be completed without them. Excluded answers are never filled automatically. Neutral removes a rating.\n\nLeaving a word out of one puzzle affects only that puzzle and never changes these ratings. Answers you type are always kept, whatever their rating.").setPositiveButton("OK", null).show()).setNegativeButton("Done", null).show();
+    }
+
+    private void chooseRating(String text) {
+        String word = Puzzle.normalizeWord(text == null ? "" : text);
+        if (!WordRatings.valid(word)) { toast("Enter a word or phrase with 3 to 21 letters."); return; }
+        WordRatings.Rating[] values = { WordRatings.Rating.PREFERRED, WordRatings.Rating.NEUTRAL, WordRatings.Rating.DISCOURAGED, WordRatings.Rating.EXCLUDED };
+        String[] names = { "Preferred · try first", "Neutral · no rating", "Discouraged · only when needed", "Excluded · never fill automatically" };
+        int current = Arrays.asList(values).indexOf(ratings.rating(word));
+        new AlertDialog.Builder(this).setTitle(word + " in every puzzle").setSingleChoiceItems(names, current, (d,w) -> {
+            d.dismiss();
+            if (values[w] == ratings.rating(word)) return;
+            ratings.set(word, values[w]);
+            if (!saveRatings()) return;
+            puzzle.suggestion = null; changed();
+            toast(word + " is " + WordRatings.label(values[w]).toLowerCase(java.util.Locale.ROOT) + " for automatic fill.");
+        }).setNegativeButton("Cancel", null).show();
+    }
+
+    private void wordActions(String text) {
+        String word = Puzzle.normalizeWord(text);
+        if (!WordRatings.valid(word)) return;
+        String[] actions = { "Leave out of this puzzle", "Rate for every puzzle…" };
+        new AlertDialog.Builder(this).setTitle(word).setItems(actions, (d,w) -> {
+            if (w == 0) {
+                remember(); puzzle.rejected.add(word); puzzle.suggestion = null; changed();
+                toast(word + " is left out of this puzzle only. Your word ratings are unchanged.");
+            } else chooseRating(word);
+        }).setNegativeButton("Cancel", null).show();
+    }
+
+    private void puzzleRejections() {
+        List<String> words = new ArrayList<>(puzzle.rejected); java.util.Collections.sort(words);
+        if (words.isEmpty()) { new AlertDialog.Builder(this).setTitle("This puzzle only").setMessage("No words are left out of this puzzle. Long-press a word in Words to leave it out here without rating it.").setPositiveButton("OK", null).show(); return; }
+        List<String> options = new ArrayList<>(); for (String word : words) options.add(word + " · tap to allow here again");
+        new AlertDialog.Builder(this).setTitle("Left out of this puzzle").setItems(options.toArray(new String[0]), (d,w) -> {
+            remember(); puzzle.rejected.remove(words.get(w)); puzzle.suggestion = null; changed();
         }).setNegativeButton("Done", null).show();
     }
 
-    private void banWord(String text) {
-        String word = Puzzle.normalizeWord(text);
-        if (word.length() < 3 || word.length() > 21) { toast("Enter a word or phrase with 3 to 21 letters."); return; }
-        puzzle.banned.add(word); saveGlobalBans(); puzzle.suggestion = null; changed(); toast(word + " is excluded from automatic fill.");
+    /** Opening, restoring or creating a puzzle never touches the global ratings. */
+    private void opened(Puzzle p) {
+        p.legacyBans.clear();
+        p.suggestion = null;
     }
 
-    private void applyGlobalBans(Puzzle p) {
-        Set<String> bans = getSharedPreferences("studio", 0).getStringSet("banned", new HashSet<String>());
-        p.banned.clear(); if (bans != null) p.banned.addAll(bans);
-        p.suggestion = null;
+    private WordRatings loadRatings() {
+        android.content.SharedPreferences prefs = getSharedPreferences("studio", 0);
+        // "banned" is the 0.3.0 global ban list; it is the Excluded rating unchanged.
+        return new WordRatings(prefs.getStringSet("preferredWords", new HashSet<String>()), prefs.getStringSet("discouragedWords", new HashSet<String>()), prefs.getStringSet("banned", new HashSet<String>()));
+    }
+
+    private boolean saveRatings() {
+        boolean saved = getSharedPreferences("studio",0).edit().putStringSet("preferredWords", ratings.preferred())
+            .putStringSet("discouragedWords", ratings.discouraged()).putStringSet("banned", ratings.excluded()).commit();
+        if (!saved) showError("Your word ratings could not be saved.");
+        return saved;
     }
 
     private void initializeDefaultBans() throws Exception {
@@ -614,8 +701,6 @@ public final class MainActivity extends Activity {
         }
         getSharedPreferences("studio",0).edit().putStringSet("banned", bans).putBoolean("defaultBansAdded", true).apply();
     }
-
-    private void saveGlobalBans() { getSharedPreferences("studio",0).edit().putStringSet("banned", new LinkedHashSet<>(puzzle.banned)).apply(); }
 
     private boolean saveNow(boolean announce) {
         handler.removeCallbacks(saveLater);
@@ -670,13 +755,13 @@ public final class MainActivity extends Activity {
             }
             public void restore(PuzzleHistory.Item item) throws Exception {
                 Puzzle next = history.prepareRestore(puzzle,item,historyLimit());
-                // Exclusions are global in 0.2. Retain current bans and any saved in this checkpoint.
-                Set<String> savedBans = new LinkedHashSet<>(next.banned);
-                applyGlobalBans(next); next.banned.addAll(savedBans);
+                // Ratings are global and are never changed by a checkpoint. A pre-0.4.0
+                // checkpoint's ban list was a copy of them, so only this puzzle's own rejections return.
+                opened(next);
                 next.modified = System.currentTimeMillis();
                 store.save(next);
                 engine.pause(); revision = -1; handler.removeCallbacks(saveLater);
-                puzzle = next; scheduledPuzzle = ""; saveGlobalBans(); undo.clear(); redo.clear();
+                puzzle = next; scheduledPuzzle = ""; undo.clear(); redo.clear();
                 buildUi(); requestFill(30000); scheduleHistory();
                 toast("Checkpoint restored. Your previous puzzle is in history.");
             }
@@ -705,16 +790,55 @@ public final class MainActivity extends Activity {
                 try (InputStream input = getContentResolver().openInputStream(uri)) { if (input == null) throw new IllegalArgumentException("The file could not be opened."); byte[] raw = ProjectStore.readBytes(input, ProjectStore.FILE_LIMIT); if (raw.length >= 14 && "ACROSS&DOWN".equals(new String(raw, 2, 11, StandardCharsets.US_ASCII))) imported = SubmissionBridge.toPuzzle(PuzFormat.decode(raw)); else imported = ProjectStore.importFile(new JSONObject(new String(raw, StandardCharsets.UTF_8).replace("\ufeff", ""))); }
                 if (!saveNow(false)) return;
                 imported.id = UUID.randomUUID().toString();
-                Set<String> carriedBans = new HashSet<>(imported.banned); applyGlobalBans(imported); imported.banned.addAll(carriedBans);
-                puzzle = imported; saveGlobalBans(); undo.clear(); redo.clear(); grid.resetZoom(); changed();
+                // A project's old ban list is honored for that puzzle only; it never changes the global ratings.
+                for (String word : imported.legacyBans) if (ratings.rating(word) != WordRatings.Rating.EXCLUDED && WordRatings.valid(word)) imported.rejected.add(word);
+                opened(imported);
+                puzzle = imported; undo.clear(); redo.clear(); grid.resetZoom(); changed();
             }
         } catch (Exception error) { showError(error.getMessage() == null ? "The file operation could not be completed." : error.getMessage()); }
     }
 
     private void help() {
-        String text = "The keyboard opens by default. Select a square and type. Hide keys gives the full grid more room. Dark letters are yours and remain fixed. Gray letters belong to a verified complete fill and can change whenever you edit. Tap the same square twice to switch direction.\n\nKeep word fixes the selected suggestion. Words opens pattern matches; a check mark means that word occurs in an actual verified completion. Long-press a word in that list to ban it. New fill searches for another complete arrangement.\n\nUse ■ / □ to change blocks. Rotational symmetry starts on. Zoom magnifies the grid around your selection; drag to move and pinch to adjust. Both 15 × 15 and 21 × 21 puzzles are available from Menu or Puzzles.\n\nChanges save automatically. Puzzle history in Menu lets you preview, pin and restore checkpoints. Undo and redo preserve your edits during this session. Project export preserves fixed letters and preferences. IPUZ can export the answer grid. Clues opens a separate autosaving workshop. If an answer changes, its old clue is kept for review. Use Menu for layouts, themes, rebus squares, and the submission suite. Publisher checks guide PUZ, text, and PDF exports.\n\nA search that has not found a completion is reported honestly. The app never quietly switches to weaker vocabulary. Search longer gives a difficult grid more time.\n\nThis is the 0.3.0 construction app. Automatic minimum-change repair and personal word rankings are still planned. Phone performance must be tested on your device.\n\nCREDITS\nExact constraint search for complete fills, with Crosshare bitmap lookup and background optimization, copyright the respective contributors, AGPL-3.0. Wordlist: Spread the Word(list), Brooke Husic and Enrique Henestroza Anguiano, CC BY-NC-SA 4.0, July 2026 snapshot, with separately identified original long phrases. The Familiar profile applies a separately licensed wordfreq token model, CC BY-SA 4.0, and original phrase rules. The wider source lists may contain unfamiliar words even in their clean tier. Runtime: Javet and V8. Full notices are bundled in the APK and source package.\n\nFilling works offline. Clue-history requests and optional managed AI use the internet only when requested. AI generates theme proposals; the exact solver checks their placement and fill.";
+        String text = "The keyboard opens by default. Select a square and type. Hide keys gives the full grid more room. Dark letters are yours and remain fixed. Gray letters belong to a verified complete fill and can change whenever you edit. Tap the same square twice to switch direction.\n\nKeep word fixes the selected suggestion. Words opens pattern matches; a check mark means that word occurs in an actual verified completion. Long-press a word in that list to leave it out of this puzzle or to give it a rating for every puzzle. New fill searches for another complete arrangement.\n\nFill method chooses Standard or Advanced fill for all puzzles, with an optional choice for this puzzle. Standard is the default. Advanced also scores answers with free, openly licensed word-quality data and tries the best-scored answers first.\n\nWord ratings apply to automatic fill in every puzzle. Preferred answers are tried first, Discouraged answers are used only when the grid needs them, and Excluded answers are never filled automatically. Anything you type yourself is kept and never flagged.\n\nUse ■ / □ to change blocks. Rotational symmetry starts on. Zoom magnifies the grid around your selection; drag to move and pinch to adjust. Both 15 × 15 and 21 × 21 puzzles are available from Menu or Puzzles.\n\nChanges save automatically. Puzzle history in Menu lets you preview, pin and restore checkpoints. Undo and redo preserve your edits during this session. Project export preserves fixed letters and preferences. IPUZ can export the answer grid. Clues opens a separate autosaving workshop. If an answer changes, its old clue is kept for review. Use Menu for layouts, themes, rebus squares, and the submission suite. Publisher checks guide PUZ, text, and PDF exports.\n\nA search that has not found a completion is reported honestly. The app never quietly switches to weaker vocabulary. Search longer gives a difficult grid more time.\n\nThis is the " + versionName() + " construction app. Automatic minimum-change repair is still planned. Phone performance must be tested on your device.\n\nFilling works offline. Clue-history requests and optional managed AI use the internet only when requested. AI generates theme proposals; the exact solver checks their placement and fill. Credits and licenses are in About / credits.";
         ScrollView scroll = new ScrollView(this); TextView body = text(text, 14, INK); body.setPadding(dp(20),dp(8),dp(20),dp(12)); scroll.addView(body);
-        new AlertDialog.Builder(this).setTitle("Crossword Studio").setView(scroll).setPositiveButton("Done", null).show();
+        new AlertDialog.Builder(this).setTitle("How to use Crossword Studio").setView(scroll).setPositiveButton("Done", null).show();
+    }
+
+    private String versionName() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (Exception error) { return "installed"; }
+    }
+
+    /** Every attribution the bundled code, data and runtime require, plus the full notices. */
+    private void credits() {
+        String text = "CROSSWORD STUDIO " + versionName() + "\nApplication code and modifications: GNU Affero General Public License 3.0. The source package includes the complete source and build instructions.\n\n"
+            + "FILL ENGINE\nExact constraint search for complete fills, with Crosshare bitmap lookup and background optimization. Crosshare code copyright its contributors, GNU AGPL 3.0.\n\n"
+            + "WORDLIST\nSpread the Word(list) by Brooke Husic and Enrique Henestroza Anguiano, used under CC BY-NC-SA 4.0, July 2026 snapshot. Its authors do not endorse Crossword Studio. The original long-phrase supplement and starter exclusions are dedicated to CC0 1.0.\n\n"
+            + "FAMILIAR FILL\nA token model derived from wordfreq 3.1.1 by Robyn Speer, CC BY-SA 4.0, with original exceptions dedicated to CC0 1.0. wordfreq credits SUBTLEX word-frequency data by Marc Brysbaert and colleagues, Google Books Ngrams, the University of Leeds Internet Corpus, Wikipedia, ParaCrawl and OPUS OpenSubtitles 2018 (opensubtitles.org). The wordfreq software is Apache 2.0.\n\n"
+            + "ADVANCED FILL\nWord-quality frequencies derived from wordfreq 3.1.1 by Robyn Speer, CC BY-SA 4.0, with the same source credits. Phrase word breaks from WordNet 3.0: WordNet 3.0 Copyright 2006 by Princeton University. All rights reserved. Used under the WordNet 3.0 license, which disclaims all warranties. Score corrections restate selected Spread the Word(list) entries with a corrected score, CC BY-NC-SA 4.0; the selection itself is dedicated to CC0 1.0. These sources are combined only in memory on your device.\n\n"
+            + "RUNTIME\nJavet, Apache 2.0. V8, copyright the V8 project authors, BSD 3-Clause.\n\n"
+            + "Scores and frequencies are editorial aids, not guarantees of familiarity. Full Notices shows every bundled license and notice.";
+        ScrollView scroll = new ScrollView(this); TextView body = text(text, 14, INK); body.setPadding(dp(20),dp(8),dp(20),dp(12)); scroll.addView(body);
+        new AlertDialog.Builder(this).setTitle("About / credits").setView(scroll).setNeutralButton("Full notices", (d,w) -> notices()).setPositiveButton("Done", null).show();
+    }
+
+    private void notices() {
+        List<String> files = new ArrayList<>();
+        try {
+            for (String folder : new String[] { "licenses", "licenses/runtime" }) {
+                String[] names = getAssets().list(folder);
+                if (names != null) for (String name : names) if (name.contains(".")) files.add(folder + "/" + name);
+            }
+        } catch (Exception error) { showError("The bundled notices could not be listed."); return; }
+        java.util.Collections.sort(files);
+        String[] labels = new String[files.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = files.get(i).substring(files.get(i).lastIndexOf('/') + 1);
+        new AlertDialog.Builder(this).setTitle("Bundled notices").setItems(labels, (d,w) -> {
+            try (InputStream input = getAssets().open(files.get(w))) {
+                ScrollView scroll = new ScrollView(this); TextView body = text(ProjectStore.read(input, 2000000), 12, INK); body.setTextIsSelectable(true); body.setPadding(dp(16),dp(8),dp(16),dp(12)); scroll.addView(body);
+                new AlertDialog.Builder(this).setTitle(labels[w]).setView(scroll).setPositiveButton("Done", null).show();
+            } catch (Exception error) { showError("That notice could not be opened."); }
+        }).setNegativeButton("Close", null).show();
     }
 
     @Override public boolean onKeyDown(int code, KeyEvent event) {

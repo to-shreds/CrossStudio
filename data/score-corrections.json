@@ -1,0 +1,1513 @@
+{
+  "version": 1,
+  "entries": 214,
+  "bySourceScore": {
+    "0": 3,
+    "10": 3,
+    "20": 44,
+    "30": 164
+  },
+  "sha256": "35db840c7606aeb935890cd40bb437d41be4035ae9269302352f2d3e22df8c9b",
+  "license": "CC-BY-NC-SA-4.0 (restated source entries); selection CC0-1.0",
+  "rule": "Source score under 40; WordNet 3.0 multiword lemma; every word wordfreq Zipf >= 4.0 (short function words >= 3.0); reviewed by hand to exclude vulgar, violent, slur, real-person, brand and generic two-noun entries.",
+  "corrections": [
+    {
+      "entry": "PIECEOFCAKE",
+      "sourceScore": 0,
+      "wordnetLemma": "piece of cake",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "ATHLETESFOOT",
+      "sourceScore": 0,
+      "wordnetLemma": "athletes foot",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "TUNNELVISION",
+      "sourceScore": 0,
+      "wordnetLemma": "tunnel vision",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "CHRISTMASCAROL",
+      "sourceScore": 10,
+      "wordnetLemma": "christmas carol",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "MEETINGOFMINDS",
+      "sourceScore": 10,
+      "wordnetLemma": "meeting of minds",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "TURNOFEVENTS",
+      "sourceScore": 10,
+      "wordnetLemma": "turn of events",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "ABSOLUTEPITCH",
+      "sourceScore": 20,
+      "wordnetLemma": "absolute pitch",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "ACTIVEVOICE",
+      "sourceScore": 20,
+      "wordnetLemma": "active voice",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "AHEADOFTHEGAME",
+      "sourceScore": 20,
+      "wordnetLemma": "ahead of the game",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "ARTICLEOFFAITH",
+      "sourceScore": 20,
+      "wordnetLemma": "article of faith",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "BALLETDANCER",
+      "sourceScore": 20,
+      "wordnetLemma": "ballet dancer",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "CASHONDELIVERY",
+      "sourceScore": 20,
+      "wordnetLemma": "cash on delivery",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "CHICKENSALAD",
+      "sourceScore": 20,
+      "wordnetLemma": "chicken salad",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "CIVILENGINEER",
+      "sourceScore": 20,
+      "wordnetLemma": "civil engineer",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "CLOSEQUARTERS",
+      "sourceScore": 20,
+      "wordnetLemma": "close quarters",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "CUTTINGBOARD",
+      "sourceScore": 20,
+      "wordnetLemma": "cutting board",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FILINGCABINET",
+      "sourceScore": 20,
+      "wordnetLemma": "filing cabinet",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FLYINGCARPET",
+      "sourceScore": 20,
+      "wordnetLemma": "flying carpet",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FOSTERFAMILY",
+      "sourceScore": 20,
+      "wordnetLemma": "foster family",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FRENCHBREAD",
+      "sourceScore": 20,
+      "wordnetLemma": "french bread",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FUNERALHOME",
+      "sourceScore": 20,
+      "wordnetLemma": "funeral home",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FUTUREPERFECT",
+      "sourceScore": 20,
+      "wordnetLemma": "future perfect",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "GETDRESSED",
+      "sourceScore": 20,
+      "wordnetLemma": "get dressed",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "GREYMATTER",
+      "sourceScore": 20,
+      "wordnetLemma": "grey matter",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "HOTWATERBOTTLE",
+      "sourceScore": 20,
+      "wordnetLemma": "hot water bottle",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "INGOODSPIRITS",
+      "sourceScore": 20,
+      "wordnetLemma": "in good spirits",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "INTERESTRATE",
+      "sourceScore": 20,
+      "wordnetLemma": "interest rate",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "JOBINTERVIEW",
+      "sourceScore": 20,
+      "wordnetLemma": "job interview",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "LITTLEFINGER",
+      "sourceScore": 20,
+      "wordnetLemma": "little finger",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "MAKEUPONESMIND",
+      "sourceScore": 20,
+      "wordnetLemma": "make up ones mind",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "MENTALPICTURE",
+      "sourceScore": 20,
+      "wordnetLemma": "mental picture",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "MIDDLESCHOOL",
+      "sourceScore": 20,
+      "wordnetLemma": "middle school",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "PARKINGBRAKE",
+      "sourceScore": 20,
+      "wordnetLemma": "parking brake",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "PASSIVEVOICE",
+      "sourceScore": 20,
+      "wordnetLemma": "passive voice",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "PLANOFATTACK",
+      "sourceScore": 20,
+      "wordnetLemma": "plan of attack",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "POPUPBOOK",
+      "sourceScore": 20,
+      "wordnetLemma": "pop up book",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "PUBLICDEFENDER",
+      "sourceScore": 20,
+      "wordnetLemma": "public defender",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "RAILWAYSTATION",
+      "sourceScore": 20,
+      "wordnetLemma": "railway station",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SPACEPROGRAM",
+      "sourceScore": 20,
+      "wordnetLemma": "space program",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SPORTINGGOODS",
+      "sourceScore": 20,
+      "wordnetLemma": "sporting goods",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "STARTINGPOINT",
+      "sourceScore": 20,
+      "wordnetLemma": "starting point",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "STUDENTUNION",
+      "sourceScore": 20,
+      "wordnetLemma": "student union",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "TAKETOTHEWOODS",
+      "sourceScore": 20,
+      "wordnetLemma": "take to the woods",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "TELEPHONEBOOTH",
+      "sourceScore": 20,
+      "wordnetLemma": "telephone booth",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "TRAFFICISLAND",
+      "sourceScore": 20,
+      "wordnetLemma": "traffic island",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "TRAVELAGENCY",
+      "sourceScore": 20,
+      "wordnetLemma": "travel agency",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WEDDINGPRESENT",
+      "sourceScore": 20,
+      "wordnetLemma": "wedding present",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WELLROUNDED",
+      "sourceScore": 20,
+      "wordnetLemma": "well rounded",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WIDEOFTHEMARK",
+      "sourceScore": 20,
+      "wordnetLemma": "wide of the mark",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WINNINGSTREAK",
+      "sourceScore": 20,
+      "wordnetLemma": "winning streak",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "ASFARASPOSSIBLE",
+      "sourceScore": 30,
+      "wordnetLemma": "as far as possible",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "ATARMSLENGTH",
+      "sourceScore": 30,
+      "wordnetLemma": "at arms length",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "ATCLOSERANGE",
+      "sourceScore": 30,
+      "wordnetLemma": "at close range",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "ATTHESAMETIME",
+      "sourceScore": 30,
+      "wordnetLemma": "at the same time",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "BALANCEDDIET",
+      "sourceScore": 30,
+      "wordnetLemma": "balanced diet",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "BEATARETREAT",
+      "sourceScore": 30,
+      "wordnetLemma": "beat a retreat",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "BEYONDMEASURE",
+      "sourceScore": 30,
+      "wordnetLemma": "beyond measure",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "BILLOFGOODS",
+      "sourceScore": 30,
+      "wordnetLemma": "bill of goods",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "BILLOFHEALTH",
+      "sourceScore": 30,
+      "wordnetLemma": "bill of health",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "BIRTHDAYCARD",
+      "sourceScore": 30,
+      "wordnetLemma": "birthday card",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "BLACKHUMOR",
+      "sourceScore": 30,
+      "wordnetLemma": "black humor",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "BYALLODDS",
+      "sourceScore": 30,
+      "wordnetLemma": "by all odds",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "BYFITSANDSTARTS",
+      "sourceScore": 30,
+      "wordnetLemma": "by fits and starts",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "CALLTHETUNE",
+      "sourceScore": 30,
+      "wordnetLemma": "call the tune",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "CASHANDCARRY",
+      "sourceScore": 30,
+      "wordnetLemma": "cash and carry",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "CASHINONESCHIPS",
+      "sourceScore": 30,
+      "wordnetLemma": "cash in ones chips",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "CASTLEINTHEAIR",
+      "sourceScore": 30,
+      "wordnetLemma": "castle in the air",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "CATCHONESBREATH",
+      "sourceScore": 30,
+      "wordnetLemma": "catch ones breath",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "CHURCHMOUSE",
+      "sourceScore": 30,
+      "wordnetLemma": "church mouse",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "CLEARINGHOUSE",
+      "sourceScore": 30,
+      "wordnetLemma": "clearing house",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "COMETOLIFE",
+      "sourceScore": 30,
+      "wordnetLemma": "come to life",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "COMMONGOOD",
+      "sourceScore": 30,
+      "wordnetLemma": "common good",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "CONFERENCECALL",
+      "sourceScore": 30,
+      "wordnetLemma": "conference call",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "CONTROLPANEL",
+      "sourceScore": 30,
+      "wordnetLemma": "control panel",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "CONTROLTOWER",
+      "sourceScore": 30,
+      "wordnetLemma": "control tower",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "COSTOFLIVING",
+      "sourceScore": 30,
+      "wordnetLemma": "cost of living",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "CROSSSECTION",
+      "sourceScore": 30,
+      "wordnetLemma": "cross section",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "DAUGHTERINLAW",
+      "sourceScore": 30,
+      "wordnetLemma": "daughter in law",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "DEADLANGUAGE",
+      "sourceScore": 30,
+      "wordnetLemma": "dead language",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "DEADWEIGHT",
+      "sourceScore": 30,
+      "wordnetLemma": "dead weight",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "DIRTYTRICKS",
+      "sourceScore": 30,
+      "wordnetLemma": "dirty tricks",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "DISPLAYCASE",
+      "sourceScore": 30,
+      "wordnetLemma": "display case",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "EDITORINCHIEF",
+      "sourceScore": 30,
+      "wordnetLemma": "editor in chief",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "EVERYINCH",
+      "sourceScore": 30,
+      "wordnetLemma": "every inch",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FAMILYBUSINESS",
+      "sourceScore": 30,
+      "wordnetLemma": "family business",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FAMILYROOM",
+      "sourceScore": 30,
+      "wordnetLemma": "family room",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FANCYDRESS",
+      "sourceScore": 30,
+      "wordnetLemma": "fancy dress",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FIELDGUIDE",
+      "sourceScore": 30,
+      "wordnetLemma": "field guide",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FIGHTERPILOT",
+      "sourceScore": 30,
+      "wordnetLemma": "fighter pilot",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FLOWERGARDEN",
+      "sourceScore": 30,
+      "wordnetLemma": "flower garden",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FORGOODMEASURE",
+      "sourceScore": 30,
+      "wordnetLemma": "for good measure",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FORTHATMATTER",
+      "sourceScore": 30,
+      "wordnetLemma": "for that matter",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FOURWHEELDRIVE",
+      "sourceScore": 30,
+      "wordnetLemma": "four wheel drive",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FREEOFCHARGE",
+      "sourceScore": 30,
+      "wordnetLemma": "free of charge",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FRENCHDOOR",
+      "sourceScore": 30,
+      "wordnetLemma": "french door",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FULLLENGTH",
+      "sourceScore": 30,
+      "wordnetLemma": "full length",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "FUNERALDIRECTOR",
+      "sourceScore": 30,
+      "wordnetLemma": "funeral director",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "GETTHEBETTEROF",
+      "sourceScore": 30,
+      "wordnetLemma": "get the better of",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "GIVETHANKS",
+      "sourceScore": 30,
+      "wordnetLemma": "give thanks",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "GOODTURN",
+      "sourceScore": 30,
+      "wordnetLemma": "good turn",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "GOODWORD",
+      "sourceScore": 30,
+      "wordnetLemma": "good word",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "GREATNEPHEW",
+      "sourceScore": 30,
+      "wordnetLemma": "great nephew",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "GREYAREA",
+      "sourceScore": 30,
+      "wordnetLemma": "grey area",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "HALFDOZEN",
+      "sourceScore": 30,
+      "wordnetLemma": "half dozen",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "HALFPRICE",
+      "sourceScore": 30,
+      "wordnetLemma": "half price",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "HANDBRAKE",
+      "sourceScore": 30,
+      "wordnetLemma": "hand brake",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "HARDOFHEARING",
+      "sourceScore": 30,
+      "wordnetLemma": "hard of hearing",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "HEARINGLOSS",
+      "sourceScore": 30,
+      "wordnetLemma": "hearing loss",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "HIDINGPLACE",
+      "sourceScore": 30,
+      "wordnetLemma": "hiding place",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "HIGHMINDED",
+      "sourceScore": 30,
+      "wordnetLemma": "high minded",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "HIGHPRESSURE",
+      "sourceScore": 30,
+      "wordnetLemma": "high pressure",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "HOUSETOHOUSE",
+      "sourceScore": 30,
+      "wordnetLemma": "house to house",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "INDUECOURSE",
+      "sourceScore": 30,
+      "wordnetLemma": "in due course",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "INQUESTION",
+      "sourceScore": 30,
+      "wordnetLemma": "in question",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "INTHEBARGAIN",
+      "sourceScore": 30,
+      "wordnetLemma": "in the bargain",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "INTHESAMEBREATH",
+      "sourceScore": 30,
+      "wordnetLemma": "in the same breath",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "JUSTTHETICKET",
+      "sourceScore": 30,
+      "wordnetLemma": "just the ticket",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "KEEPANEYEON",
+      "sourceScore": 30,
+      "wordnetLemma": "keep an eye on",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "LIFEANDDEATH",
+      "sourceScore": 30,
+      "wordnetLemma": "life and death",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "LIFEFORM",
+      "sourceScore": 30,
+      "wordnetLemma": "life form",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "LIGHTTOUCH",
+      "sourceScore": 30,
+      "wordnetLemma": "light touch",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "LINEOFBUSINESS",
+      "sourceScore": 30,
+      "wordnetLemma": "line of business",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "LINEONESPOCKETS",
+      "sourceScore": 30,
+      "wordnetLemma": "line ones pockets",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "LOOKDOWNON",
+      "sourceScore": 30,
+      "wordnetLemma": "look down on",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "LOSESIGHTOF",
+      "sourceScore": 30,
+      "wordnetLemma": "lose sight of",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "MASSPRODUCTION",
+      "sourceScore": 30,
+      "wordnetLemma": "mass production",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "MEDICALSCHOOL",
+      "sourceScore": 30,
+      "wordnetLemma": "medical school",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "MEMORYLOSS",
+      "sourceScore": 30,
+      "wordnetLemma": "memory loss",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "MINDBLOWING",
+      "sourceScore": 30,
+      "wordnetLemma": "mind blowing",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "MOUNTAINPEAK",
+      "sourceScore": 30,
+      "wordnetLemma": "mountain peak",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "MOVINGPICTURE",
+      "sourceScore": 30,
+      "wordnetLemma": "moving picture",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "NAMEDROPPING",
+      "sourceScore": 30,
+      "wordnetLemma": "name dropping",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "NARROWMINDED",
+      "sourceScore": 30,
+      "wordnetLemma": "narrow minded",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "NATIVESPEAKER",
+      "sourceScore": 30,
+      "wordnetLemma": "native speaker",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "NATURALHISTORY",
+      "sourceScore": 30,
+      "wordnetLemma": "natural history",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "NEWSCONFERENCE",
+      "sourceScore": 30,
+      "wordnetLemma": "news conference",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "NOTBYALONGSIGHT",
+      "sourceScore": 30,
+      "wordnetLemma": "not by a long sight",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "NUCLEARFAMILY",
+      "sourceScore": 30,
+      "wordnetLemma": "nuclear family",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "OPENDOORPOLICY",
+      "sourceScore": 30,
+      "wordnetLemma": "open door policy",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "OUTOFWORK",
+      "sourceScore": 30,
+      "wordnetLemma": "out of work",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "PAINTAPICTURE",
+      "sourceScore": 30,
+      "wordnetLemma": "paint a picture",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "PARTOFSPEECH",
+      "sourceScore": 30,
+      "wordnetLemma": "part of speech",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "PEACETREATY",
+      "sourceScore": 30,
+      "wordnetLemma": "peace treaty",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "PEPPERANDSALT",
+      "sourceScore": 30,
+      "wordnetLemma": "pepper and salt",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "PERSONTOPERSON",
+      "sourceScore": 30,
+      "wordnetLemma": "person to person",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "PHASEOFTHEMOON",
+      "sourceScore": 30,
+      "wordnetLemma": "phase of the moon",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "PICKAPART",
+      "sourceScore": 30,
+      "wordnetLemma": "pick apart",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "PLACEOFWORSHIP",
+      "sourceScore": 30,
+      "wordnetLemma": "place of worship",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "PLACESETTING",
+      "sourceScore": 30,
+      "wordnetLemma": "place setting",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "PLASTICSURGEON",
+      "sourceScore": 30,
+      "wordnetLemma": "plastic surgeon",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "PRIMARYCOLOR",
+      "sourceScore": 30,
+      "wordnetLemma": "primary color",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "PRIMARYSCHOOL",
+      "sourceScore": 30,
+      "wordnetLemma": "primary school",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "PULLAFASTONEON",
+      "sourceScore": 30,
+      "wordnetLemma": "pull a fast one on",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "PUTFORWARD",
+      "sourceScore": 30,
+      "wordnetLemma": "put forward",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "QUARTERHOUR",
+      "sourceScore": 30,
+      "wordnetLemma": "quarter hour",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "QUARTERMILE",
+      "sourceScore": 30,
+      "wordnetLemma": "quarter mile",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "REIGNOFTERROR",
+      "sourceScore": 30,
+      "wordnetLemma": "reign of terror",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "RHYTHMANDBLUES",
+      "sourceScore": 30,
+      "wordnetLemma": "rhythm and blues",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "RIGHTHANDED",
+      "sourceScore": 30,
+      "wordnetLemma": "right handed",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "RUNNINGSTART",
+      "sourceScore": 30,
+      "wordnetLemma": "running start",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SAFETYCATCH",
+      "sourceScore": 30,
+      "wordnetLemma": "safety catch",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SAVINGSACCOUNT",
+      "sourceScore": 30,
+      "wordnetLemma": "savings account",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SECONDBANANA",
+      "sourceScore": 30,
+      "wordnetLemma": "second banana",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SECONDCOUSIN",
+      "sourceScore": 30,
+      "wordnetLemma": "second cousin",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SECONDHALF",
+      "sourceScore": 30,
+      "wordnetLemma": "second half",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SELFCONSCIOUS",
+      "sourceScore": 30,
+      "wordnetLemma": "self conscious",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SELFDOUBT",
+      "sourceScore": 30,
+      "wordnetLemma": "self doubt",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SERVICESTATION",
+      "sourceScore": 30,
+      "wordnetLemma": "service station",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SHAKEHANDS",
+      "sourceScore": 30,
+      "wordnetLemma": "shake hands",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SHORTHANDED",
+      "sourceScore": 30,
+      "wordnetLemma": "short handed",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SILLYSEASON",
+      "sourceScore": 30,
+      "wordnetLemma": "silly season",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SILVERDOLLAR",
+      "sourceScore": 30,
+      "wordnetLemma": "silver dollar",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SINGLEHANDED",
+      "sourceScore": 30,
+      "wordnetLemma": "single handed",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SLIPOFPAPER",
+      "sourceScore": 30,
+      "wordnetLemma": "slip of paper",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SMALLFORTUNE",
+      "sourceScore": 30,
+      "wordnetLemma": "small fortune",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SOONENOUGH",
+      "sourceScore": 30,
+      "wordnetLemma": "soon enough",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "SPRINGTRAINING",
+      "sourceScore": 30,
+      "wordnetLemma": "spring training",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "STAMPCOLLECTING",
+      "sourceScore": 30,
+      "wordnetLemma": "stamp collecting",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "STANDGUARD",
+      "sourceScore": 30,
+      "wordnetLemma": "stand guard",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "STARTINGGATE",
+      "sourceScore": 30,
+      "wordnetLemma": "starting gate",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "STARTINGLINE",
+      "sourceScore": 30,
+      "wordnetLemma": "starting line",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "STREETCORNER",
+      "sourceScore": 30,
+      "wordnetLemma": "street corner",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "STRIKEHOME",
+      "sourceScore": 30,
+      "wordnetLemma": "strike home",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "TAKETHESTAND",
+      "sourceScore": 30,
+      "wordnetLemma": "take the stand",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "TENDOLLARBILL",
+      "sourceScore": 30,
+      "wordnetLemma": "ten dollar bill",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "THELIKESOF",
+      "sourceScore": 30,
+      "wordnetLemma": "the likes of",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "TICKETOFFICE",
+      "sourceScore": 30,
+      "wordnetLemma": "ticket office",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "TIMEANDAHALF",
+      "sourceScore": 30,
+      "wordnetLemma": "time and a half",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "TONEOFVOICE",
+      "sourceScore": 30,
+      "wordnetLemma": "tone of voice",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "TOUGHGUY",
+      "sourceScore": 30,
+      "wordnetLemma": "tough guy",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "TOWNHOUSE",
+      "sourceScore": 30,
+      "wordnetLemma": "town house",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "TRAFFICCIRCLE",
+      "sourceScore": 30,
+      "wordnetLemma": "traffic circle",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "TRAFFICSIGNAL",
+      "sourceScore": 30,
+      "wordnetLemma": "traffic signal",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "TROUBLEMAKER",
+      "sourceScore": 30,
+      "wordnetLemma": "trouble maker",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WALKINGSTICK",
+      "sourceScore": 30,
+      "wordnetLemma": "walking stick",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WALKOFLIFE",
+      "sourceScore": 30,
+      "wordnetLemma": "walk of life",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WARDOFF",
+      "sourceScore": 30,
+      "wordnetLemma": "ward off",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WARMTHEBENCH",
+      "sourceScore": 30,
+      "wordnetLemma": "warm the bench",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WAROFNERVES",
+      "sourceScore": 30,
+      "wordnetLemma": "war of nerves",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WATERSUPPLY",
+      "sourceScore": 30,
+      "wordnetLemma": "water supply",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WEATHERBEATEN",
+      "sourceScore": 30,
+      "wordnetLemma": "weather beaten",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WEDDINGMARCH",
+      "sourceScore": 30,
+      "wordnetLemma": "wedding march",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WEEKENDWARRIOR",
+      "sourceScore": 30,
+      "wordnetLemma": "weekend warrior",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WEIGHANCHOR",
+      "sourceScore": 30,
+      "wordnetLemma": "weigh anchor",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WELLCHOSEN",
+      "sourceScore": 30,
+      "wordnetLemma": "well chosen",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WELLTHOUGHTOF",
+      "sourceScore": 30,
+      "wordnetLemma": "well thought of",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WINDOWSEAT",
+      "sourceScore": 30,
+      "wordnetLemma": "window seat",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WORDOFADVICE",
+      "sourceScore": 30,
+      "wordnetLemma": "word of advice",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WORDPROCESSING",
+      "sourceScore": 30,
+      "wordnetLemma": "word processing",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WORKCLOTHES",
+      "sourceScore": 30,
+      "wordnetLemma": "work clothes",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WORKDAY",
+      "sourceScore": 30,
+      "wordnetLemma": "work day",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WORKEDUP",
+      "sourceScore": 30,
+      "wordnetLemma": "worked up",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "WRAPPEDUP",
+      "sourceScore": 30,
+      "wordnetLemma": "wrapped up",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    },
+    {
+      "entry": "YOUNGLADY",
+      "sourceScore": 30,
+      "wordnetLemma": "young lady",
+      "allWordsCommon": true,
+      "advancedScore": 50
+    }
+  ]
+}

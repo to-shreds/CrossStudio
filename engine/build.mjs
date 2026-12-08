@@ -83,6 +83,7 @@ for(const [name,source] of Object.entries(modules)){
   fs.writeFileSync(path.join(out,name+'.js'),js);
 }
 bundle+=fs.readFileSync(path.join(here,'../scripts/data/familiarity.js'),'utf8');
+bundle+=fs.readFileSync(path.join(here,'../scripts/data/quality.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/witness.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/theme.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/adapter.js'),'utf8');

@@ -12,6 +12,18 @@ Use `familiarOnly:true` with `minScore:50` on both dictionary loading and every 
 
 A `familiarText` newline allowlist input exists for isolated tests and takes precedence over token inputs. Production packaging must retain the separate source dictionary, token model, and editorial exceptions instead of distributing their combined intersection. Familiarity is an approximate word-and-phrase preference policy, not a guarantee that every answer will be familiar to every person.
 
+## Advanced fill and personal ratings
+
+Both are optional. A `start` or `themeStart` without `advanced:true` and without Preferred or Discouraged ratings takes exactly the 0.3.0 code path: the same profile key, index, candidate order and random sequence, so Standard results are unchanged.
+
+`{"op":"loadQuality","qualityTokens":"...","phraseLemmas":"...","scoreCorrections":"...","familiarTokens":"...","familiarExceptions":"..."}` loads the word-quality inputs described in `data/QUALITY_NOTICE.md`. Load it only when Advanced is first used; Standard never needs it. The familiarity texts are optional and decide which corrected entries may join the Familiar profile; the gate built from them is released afterward. The result reports `corrections`, `familiarCorrections` and `qualityModelCounts`. `loadDictionary` also accepts the three quality texts together, for tools.
+
+`advanced:true` on `start` scores every eligible answer from 0 to 100 (frequency, WordNet phrase breaks and source rating), orders each slot's shuffled candidates by that score before the usual crossing-flexibility ranking, and gives the background optimizer quality bands instead of source-score bands. It also admits the enumerated score corrections, which are absent from the Standard wordlist. Advanced without loaded quality inputs is an error, never a silent fallback.
+
+`ratings:{"preferred":[...],"discouraged":[...]}` applies personal ratings to automatic answers. Excluded words belong in `banned`. Preferred answers are tried first and get the best optimizer band. Discouraged answers are tried last and get the worst band, and a previous fill that uses one is kept only as a repair hint, so the answer is replaced whenever a fill without it can be found. A word that is banned is never also preferred or discouraged. Ratings never apply to answers the constructor typed.
+
+With Advanced or ratings active, `validation` adds `preferredAnswers` and `discouragedAnswers`, and with Advanced also `averageQuality` and `minQuality`; all four describe automatic answers only. Snapshots add `advanced:true` when it is on. `candidates` adds `rating` (`preferred` or `discouraged`) and, with Advanced, `quality`, and sorts Preferred first and Discouraged last, then by quality.
+
 ## Search
 
 `{"op":"start","revision":1,"width":15,"height":15,"cells":[...],"minScore":50,"banned":["ESNE"],"seed":1}` starts a search from the manual grid. Cells are uppercase tokens, a space for empty, and a period for a block. An ordinary token contains one A–Z letter; a rebus token contains 2–12 A–Z letters. Every supplied token is fixed. Automatic suggestions must never be passed back as manual cells unless the constructor explicitly accepts them.

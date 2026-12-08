@@ -18,7 +18,7 @@ public final class Phase2RoundTripTest {
         p.themeDescription = "An original synthetic test mechanism."; p.publicationProfile = "wsj";
         p.fileSurname = "de Winter"; p.targetDay = "Thursday"; p.difficulty = "Hard";
         p.revealerPosition = "middle"; p.themesAcrossOnly = false; p.themeSymmetry = false; p.aiAssisted = true; p.themeless = false;
-        p.symmetry = false; p.selected = size + 2; p.across = false; p.familiarOnly = false; p.minScore = 40; p.banned.add("ZZZ");
+        p.symmetry = false; p.selected = size + 2; p.across = false; p.familiarOnly = false; p.minScore = 40; p.rejected.add("ZZZ");
         for (int i = 0; i < p.manual.length; i++) if (!provisional || i < 3) p.setManualToken(i, "A");
         p.setManualToken(0, "HEART"); p.circles[0] = true; p.circles[p.manual.length - 1] = true;
         if (provisional) { String[] witness = new String[p.manual.length]; Arrays.fill(witness, "A"); witness[0] = "HEART"; p.setWitness(witness); }
@@ -35,7 +35,7 @@ public final class Phase2RoundTripTest {
         check(expected.fileSurname.equals(actual.fileSurname) && expected.targetDay.equals(actual.targetDay) && expected.difficulty.equals(actual.difficulty), kind + ": surname, day and difficulty preserved");
         check(expected.themeDescription.equals(actual.themeDescription) && expected.publicationProfile.equals(actual.publicationProfile) && expected.aiAssisted == actual.aiAssisted && expected.themeless == actual.themeless, kind + ": theme and submission profile preserved");
         check(expected.revealerPosition.equals(actual.revealerPosition) && expected.themesAcrossOnly == actual.themesAcrossOnly && expected.themeSymmetry == actual.themeSymmetry, kind + ": placement preferences preserved");
-        check(expected.selected == actual.selected && expected.across == actual.across && expected.symmetry == actual.symmetry && expected.familiarOnly == actual.familiarOnly && expected.minScore == actual.minScore && expected.banned.equals(actual.banned), kind + ": construction preferences preserved");
+        check(expected.selected == actual.selected && expected.across == actual.across && expected.symmetry == actual.symmetry && expected.familiarOnly == actual.familiarOnly && expected.minScore == actual.minScore && expected.rejected.equals(actual.rejected), kind + ": construction preferences preserved");
         check(expected.themeWords.size() == actual.themeWords.size(), kind + ": theme entry count preserved");
         for (int i = 0; i < Math.min(expected.themeWords.size(), actual.themeWords.size()); i++) check(expected.themeWords.get(i).answer.equals(actual.themeWords.get(i).answer) && expected.themeWords.get(i).revealer == actual.themeWords.get(i).revealer, kind + ": theme answer and revealer preserved");
         check(expected.clues.size() == actual.clues.size(), kind + ": active and retained clue counts preserved");
