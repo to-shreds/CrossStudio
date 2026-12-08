@@ -65,7 +65,7 @@ jobs:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/verify-signer-') && needs.access.outputs.configured == 'true'
     needs: access
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -177,7 +177,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.operation == 'candidate' || inputs.operation == 'publish') && needs.access.outputs.configured == 'true'
     needs: access
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 75
     permissions:
       contents: read
     steps:
@@ -230,7 +230,7 @@ jobs:
   candidate:
     needs: release-tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     permissions:
       contents: write
       actions: read

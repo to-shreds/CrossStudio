@@ -707,10 +707,10 @@ def one_point_zero_screens():
     menu("Puzzle quality");find("Puzzle quality");find("Your requirements",scroll=True)
     shot("quality");key("KEYCODE_BACK");find("Puzzles")
     passed("Puzzle quality opened offline and listed the fill requirements for the current puzzle")
-    click("Clues");click("All clues",scroll=True);find("Show clues")
+    click("Clues");click("All clues",scroll=True);find("Search answers and clues")
     box=next(n for n in ui() if n.get("class")=="android.widget.EditText" and n.get("text","").startswith("Clue for"))
-    tap(box);adb("shell","input","text","Inline%sclue");key("KEYCODE_BACK")
-    shot("all-clues");key("KEYCODE_BACK");find("Puzzles");time.sleep(1.2)
+    tap(box);adb("shell","input","text","Inline%sclue");time.sleep(.6)
+    shot("all-clues");click("‹ Grid");find("Puzzles");time.sleep(1.2)
     after=[p for p in puzzle_files().values() if "OnePointZero" in str(p.get("title",""))][0]
     assert any(c.get("text")=="Inline clue" for c in after.get("clues",{}).values()),after.get("clues")
     passed("All clues: a clue typed inline was autosaved to the same project clues the individual workshop uses")
@@ -719,7 +719,7 @@ def one_point_zero_screens():
     passed("Submission preview showed read-only solver and editor views")
     construction=[p for p in puzzle_files().values() if "OnePointZero" in str(p.get("title",""))][0]
     menu("Test solve");find("TEST SOLVE · your construction is not changed")
-    key("KEYCODE_Q");key("KEYCODE_X");click("Check");click("Reveal");click("This square");shot("test-solve")
+    key("KEYCODE_Q");key("KEYCODE_X");click("Check");click("This square");click("Reveal");click("This square");shot("test-solve")
     click("‹ Construction");find("Puzzles");time.sleep(1.2)
     unchanged=[p for p in puzzle_files().values() if "OnePointZero" in str(p.get("title",""))][0]
     for field in ("cells","clues","circles","themeWords"):
