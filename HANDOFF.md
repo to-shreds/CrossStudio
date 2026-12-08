@@ -1,8 +1,10 @@
 # Crossword Studio handoff
 
-## 0.4.1 checkpoint · December 8, 2026
+## Shipped version 0.4.1
 
-0.4.1 adds the repair workshop on branch `development/0.4.1`, versionCode 5. Release notes are docs/RELEASE-0.4.1.md and results are in docs/VERIFICATION.md.
+The stable APK is available from the private CrossStudio repository. Download it on the Android phone, open it, tap **Update**, then **Open**. Its SHA-256 is `c2f3317992f96ef9528551cd3c904dd8816beb2972fa7af11f27b3696fdaecdd`, versionCode 5, signed by the original certificate. It is built from dc9a6b2, the merge of [to-shreds/CrossStudio#5](https://github.com/to-shreds/CrossStudio/pull/5), and was published by [release run 48009021215](https://github.com/to-shreds/CrossStudio/actions/runs/48009021215), which installed the exact signed APK over the published 0.4.0 APK. In that run's emulator check, a 15 × 15 repair was listed 2.7 s after Find repairs and its applied fill passed the independent witness check. [Download 0.4.1](https://github.com/to-shreds/CrossStudio/releases/download/v0.4.1/Crossword-Studio-0.4.1.apk) · [Release files](https://github.com/to-shreds/CrossStudio/releases/tag/v0.4.1)
+
+0.4.1 adds the repair workshop. Release notes are docs/RELEASE-0.4.1.md and results are in docs/VERIFICATION.md.
 
 - Engine: `engine/src/repair.js` (`RepairPlanner`), reached through `repairStart`, `repairStep`, `repairSnapshot` and `repairCancel` (engine/API.md). It reuses the ordinary search in isolation for each attempt: the unchanged grid first unless `skipAsIs`, every single-answer change ranked by candidate domains and crossing dependencies, one retry with a fresh seed for a single change its allowance did not settle, then pairs from the ten best-ranked answers only when no single change works. Allowance per attempt is 2.5 s up to 15 × 15 and 6 s on larger grids; the total budget comes from the app (10, 20 or 40 s). Each proposal is rebuilt and checked by `verify()` before it is offered. Ranking: fewest changed letters, then answers, then Advanced quality or source score.
 - App: `RepairPlan.java` holds protection, the request and the app's own second check of each proposal (`Proposal`), staleness, apply and undo. `Puzzle.entryLocks` (key `Entry.key()`, true or false) overrides the defaults per answer; a 0.4.0 project has none and is protected by the defaults (typed and theme answers). A square is protected while any answer through it is protected; rebus squares are never changed. Settings live in SharedPreferences `studio` (`repairProtectTyped`, `repairProtectThemes`, `repairAutoOffer`, `repairBudget` in seconds, `repairMaxChanges`).
@@ -169,7 +171,7 @@ The software Android emulator verified install-over-0.1 preservation of a saved 
 
 ## Next actions
 
-0.4.0 (optional Advanced fill and word ratings) is shipped (tag `v0.4.0`). Jon decided the word-quality data must be free and openly licensed, and that there is no blinded study: he compares Standard and Advanced himself. 0.4.1, the repair workshop, is described in the checkpoint at the top of this file and ships as versionCode 5 installed over 0.4.0. The next roadmap item is 0.4.2, fill optimization. Still unmeasured: performance on Jon's physical phone and an owner-authenticated AI request.
+0.4.0 (optional Advanced fill and word ratings) is shipped (tag `v0.4.0`). Jon decided the word-quality data must be free and openly licensed, and that there is no blinded study: he compares Standard and Advanced himself. 0.4.1, the repair workshop, is shipped (tag `v0.4.1`, versionCode 5) and described at the top of this file. A future release builds its QA upgrade from the v0.4.1 release commit dc9a6b2 and pins the published 0.4.1 APK in `.github/workflows/release.yml`. The next roadmap item is 0.4.2, fill optimization. Still unmeasured: performance on Jon's physical phone and an owner-authenticated AI request.
 
 Build with `./build.sh` using the pinned dependencies. Compatible signed builds run only in the CrossStudio release workflow, which reads the `CROSSSTUDIO_SIGNING_ZIP_B64` Actions secret. Test and restore instructions are in `tooling/README.md` and docs/VERIFICATION.md. Keep 0.1 and earlier release artifacts intact when adding a new release.
 
