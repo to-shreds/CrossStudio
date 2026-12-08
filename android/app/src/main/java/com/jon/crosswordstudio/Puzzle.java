@@ -48,6 +48,16 @@ public final class Puzzle {
     /** Per-answer repair locks keyed by Entry.key(): true protects, false lets repair change the
      * answer's typed letters. An answer without a lock follows the app-wide protection defaults. */
     public final Map<String, Boolean> entryLocks = new java.util.TreeMap<>();
+    /** 1.0 per-puzzle overrides: "default" follows the setting for all puzzles. */
+    public String pangramMode = "default", duplicationMode = "default", intensityMode = "default";
+    /** Repetition families the constructor deliberately allows in this puzzle (for example a theme's shared word). */
+    public final Set<String> allowedRepeats = new java.util.TreeSet<>();
+    /** Personal requirements knowingly waived for this puzzle's kept fill ("pangram", "duplication"). */
+    public final Set<String> waivers = new java.util.TreeSet<>();
+    /** Answers the constructor kept from automatic fill (Keep word / Keep entire fill); provenance for vocabulary tracking. */
+    public final Set<String> acceptedWords = new java.util.TreeSet<>();
+    /** Transient, never saved: answers vocabulary tracking marks as overused in other saved puzzles. */
+    public final Set<String> overused = new java.util.TreeSet<>();
 
     public Puzzle(int size) {
         if (size != 15 && size != 21) throw new IllegalArgumentException("Choose a 15 × 15 or 21 × 21 grid.");
@@ -71,6 +81,8 @@ public final class Puzzle {
         p.symmetry = symmetry; p.minScore = minScore; p.modified = modified;
         p.familiarOnly = familiarOnly; p.importedIpuz = importedIpuz;
         p.rejected.addAll(rejected); p.fillMode = fillMode; p.entryLocks.putAll(entryLocks);
+        p.pangramMode = pangramMode; p.duplicationMode = duplicationMode; p.intensityMode = intensityMode;
+        p.allowedRepeats.addAll(allowedRepeats); p.waivers.addAll(waivers); p.acceptedWords.addAll(acceptedWords); p.overused.addAll(overused);
         p.author = author; p.email = email; p.phone = phone; p.address = address; p.copyright = copyright;
         p.notes = notes; p.themeDescription = themeDescription; p.publicationProfile = publicationProfile;
         for (Map.Entry<String,Clue> c : clues.entrySet()) p.clues.put(c.getKey(), c.getValue().copy());

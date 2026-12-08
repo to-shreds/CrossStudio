@@ -90,7 +90,8 @@ def wait_for_checked_fill(seconds):
         texts = [n.get("text","") for n in ui()]
         if any(t.startswith(("Fill search unavailable","Fill could not be verified")) for t in texts):
             raise AssertionError("Fill failed: "+str(texts)[:1500])
-        if any(t.startswith("Complete fill") for t in texts) and any(t.startswith("Every suggested word has been checked.") for t in texts):
+        # A checked fill that misses a personal requirement (pangram, repeats) is still a checked fill.
+        if any(t.startswith(("Complete fill","Checked fill")) for t in texts) and any(t.startswith("Every suggested word has been checked.") for t in texts):
             return
         time.sleep(1)
     raise TimeoutError("No checked fill within "+str(seconds)+" s")
@@ -124,8 +125,54 @@ def ratings_migrated():
     key("KEYCODE_BACK")
 
 
+def no_dialog():
+    nodes = ui()
+    ids = {n.get("resource-id","") for n in nodes}
+    assert not ids & {"android:id/alertTitle","android:id/button1","android:id/message"}, [n.get("text") for n in nodes if n.get("text")][:40]
+    assert any(n.get("text") == "Hide keys" for n in nodes), "the typing keys closed"
+    return nodes
+
+
+def repair_state(nodes):
+    return next((n.get("content-desc","") for n in nodes if n.get("text","").startswith("Repair")), "")
+
+
+def stuck_typing():
+    """With the old auto-offer setting on, rapid typing through a stuck grid never opens anything."""
+    case = json.loads((ROOT/"fixtures/scenarios/repair-15.json").read_text())
+    project = {"format":"crossword-studio","version":2,"id":"stuck-typing","title":"Stuck typing","size":15,"cells":case["cells"],
+               "selected":case["wrongCell"],"across":True,"symmetry":True,"minScore":50,"modified":2,"familiarOnly":True}
+    adb("shell","am","force-stop",pkg)
+    adb("shell",f"run-as {pkg} sh -c 'cat > files/puzzles/stuck-typing.json'",data=json.dumps(project).encode())
+    launch(); menu("Settings")
+    box = find("Highlight Repair when fill is stuck", scroll=True)
+    if box.get("checked") != "true": tap(box)
+    click("‹ Grid")
+    click("Puzzles"); click("Stuck typing",prefix=True)
+    find("No completion with these entries")
+    nodes = no_dialog()
+    assert "No completion exists" in repair_state(nodes), repair_state(nodes)
+    assert any(n.get("text") == "Repair !" for n in nodes)
+    letters = "QZXJQZXJQZ"
+    started = time.monotonic()
+    adb("shell"," ; ".join("input keyevent KEYCODE_"+c for c in letters))
+    typed_ms = round((time.monotonic()-started)*1000)
+    for _ in range(6):
+        no_dialog(); time.sleep(1)
+    nodes = no_dialog()
+    texts = [n.get("text","") for n in nodes]
+    assert not any(t.startswith(("Automatic fill is stuck","Looking for repairs","Repair workshop")) for t in texts), texts[:30]
+    key("KEYCODE_HOME"); time.sleep(.8)
+    saved = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/stuck-typing.json"))
+    assert sum(1 for a,b in zip(case["cells"],saved["cells"]) if a!=b) >= 3, "rapid typing was not saved"
+    evidence["stuckTyping"] = {"keys":len(letters),"inputMs":typed_ms,"repairState":repair_state(nodes)}
+    launch(); time.sleep(1); shot("stuck")
+    passed("With the repair highlight on, ten rapid letters typed into a stuck grid opened no dialog, kept the typing keys and focus, started no repair search and were all autosaved; the Repair button showed the stuck state")
+
+
 def repair_workshop():
     """Seed a stuck 15 x 15 puzzle, find a repair, preview and apply it, check its fill, then undo."""
+    stuck_typing()
     case = json.loads((ROOT/"fixtures/scenarios/repair-15.json").read_text())
     project = {"format":"crossword-studio","version":2,"id":"repair-desk","title":"Repair desk","size":15,"cells":case["cells"],
                "selected":case["wrongCell"],"across":False,"symmetry":True,"minScore":50,"modified":1,"familiarOnly":True}
@@ -133,7 +180,7 @@ def repair_workshop():
     adb("shell",f"run-as {pkg} sh -c 'cat > files/puzzles/repair-desk.json'",data=json.dumps(project).encode())
     launch(); click("Puzzles"); click("Repair desk",prefix=True)
     find("No completion with these entries")
-    menu("Repair workshop")
+    click("Repair !")
     find_containing("Protected: 1 answer")
     click("Find repairs")
     started = time.monotonic()
@@ -157,7 +204,7 @@ def repair_workshop():
     undone = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/repair-desk.json"))
     assert undone["cells"] == case["cells"], "Undo did not restore the letters from before the repair"
     passed("Undo restored every letter from before the repair")
-    # The project above carries no entryLocks, exactly as 0.4.0 saves every project, so its protection came from the defaults.
+    # The project above carries no entryLocks, exactly as 0.4.x saves every project, so its protection came from the defaults.
     menu("Repair workshop")
     click("Protected answers")
     # The list holds every answer with a typed letter, in grid order, so scroll to the protected one.
@@ -179,7 +226,24 @@ def repair_workshop():
     menu("Repair workshop")
     find_containing("Protected: 0 answers")
     key("KEYCODE_BACK")
-    passed("A project saved without entry locks, as 0.4.0 saves it, protected its typed answer by default; unprotecting it saved one explicit lock that survived a restart")
+    passed("A project saved without entry locks, as 0.4.x saves it, protected its typed answer by default; unprotecting it saved one explicit lock that survived a restart")
+
+
+def settings_migrated():
+    """After install-over with no stored fill choice, Advanced is the default; the puzzle's own Standard choice stays."""
+    launch(); shot("main")
+    click("Menu"); find("Fill & repair"); shot("menu")
+    click("Settings",scroll=True)
+    find("Advanced · recommended"); shot("settings")
+    find("Always Standard here")
+    find("Require · keep searching until all 26 letters appear", scroll=True)
+    click("‹ Grid")
+    passed("Settings after the upgrade: Advanced and the pangram and repeat requirements are the defaults for all puzzles, and this puzzle's explicit Always Standard choice was kept")
+
+
+def shot(name):
+    """Keep a screenshot of a new screen for visual review (also printed to the CI log)."""
+    (OUT/("screen-"+name+".png")).write_bytes(adb("exec-out","screencap","-p"))
 
 
 def key(code): adb("shell","input","keyevent",code)
@@ -396,18 +460,19 @@ def edit_and_exchange(file, project_id):
     evidence["deviceWitness"] = json.loads(checked)
     passed("After rapid offline edits Android kept the new manual cells separate and displayed a completion accepted by the independent witness checker")
     launch()
-    menu("Fill method: Standard")
-    click("Always Advanced here")
-    click("Apply")
+    menu("Settings")
+    click("Always Standard here")
+    click("Follow all puzzles (Advanced)")
+    click("‹ Grid")
     wait_for_checked_fill(150)
     key("KEYCODE_HOME")
     time.sleep(.8)
     advanced = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+active))
-    assert advanced["fillMode"] == "advanced" and advanced["cells"] == loaded["cells"]
+    assert "fillMode" not in advanced and advanced["cells"] == loaded["cells"], advanced.get("fillMode")
     witness.write_text(json.dumps({"size":15,"cells":advanced["cells"],"solution":advanced["cachedSolution"]}))
     checked = subprocess.check_output(["node","engine/tools/verify-phase2.mjs","--device-witness",witness,"--advanced"],cwd=ROOT)
     evidence["advancedDeviceWitness"] = json.loads(checked)
-    passed("Advanced fill for this puzzle loaded its word-quality data offline and showed a completion accepted by the independent witness checker")
+    passed("Switching this puzzle from Always Standard to follow the 1.0 default used Advanced fill offline and showed a completion accepted by the independent witness checker")
     launch()
     prefs_before = adb("exec-out","run-as",pkg,"cat","shared_prefs/studio.xml")
     click("Words")
@@ -468,8 +533,8 @@ def main():
     find("Hide keys");key("KEYCODE_HOME");time.sleep(1)
     file,seed=saved_project()
     assert "G" in seed["cells"]
-    assert "banned" not in seed and "entryLocks" not in seed, "0.4.0 projects keep ratings globally and carry no entry locks"
-    passed("0.4.0 QA build saved a letter through the native keyboard")
+    assert "banned" not in seed and "entryLocks" not in seed, "0.4.1 projects keep ratings globally and carry no entry locks"
+    passed("0.4.1 QA build saved a letter through the native keyboard")
     # Seed old-format private data after a real edit, including fields difficult to type via ADB.
     adb("shell","am","force-stop",pkg)
     open_cells=[i for i,v in enumerate(seed["cells"]) if v!="."]
@@ -480,16 +545,19 @@ def main():
                 symmetry=False,publicationProfile="nyt",rejected=["OREO"],fillMode="standard")
     seed["cells"][open_cells[1]]="STAR"
     adb("shell",f"run-as {pkg} sh -c 'cat > files/puzzles/{file}'",data=json.dumps(seed).encode())
-    launch();measure_navigation("0.4.0");key("KEYCODE_HOME")
+    launch();measure_navigation("0.4.1");key("KEYCODE_HOME")
     install(args.current);launch();find("Upgrade witness",prefix=True)
-    measure_navigation("0.4.1")
+    measure_navigation("1.0")
     key("KEYCODE_HOME");time.sleep(.8)
     _,after=saved_project()
     for field in ("id","title","cells","clues","circles","themeWords","email","author","address","notes","symmetry","themeDescription","publicationProfile","rejected","fillMode"):
         assert after[field]==seed[field],field
-    assert "entryLocks" not in after, "opening a 0.4.0 project must not invent entry locks; its protection comes from the defaults"
+    assert "entryLocks" not in after, "opening a 0.4.1 project must not invent entry locks; its protection comes from the defaults"
+    for field in ("pangramMode","duplicationMode","intensityMode","allowedRepeats","waivers"):
+        assert field not in after, "opening a 0.4.1 project must not write 1.0 overrides: "+field
     launch();ratings_migrated();key("KEYCODE_HOME")
-    passed("Install-over 0.4.0 retained fixed rebus, circles, draft clues, theme, author, per-puzzle fill method and left-out words, added no entry locks, and kept global Excluded ratings")
+    passed("Install-over 0.4.1 retained fixed rebus, circles, draft clues, theme, author, per-puzzle fill method and left-out words, added no entry locks or 1.0 overrides, and kept global Excluded ratings")
+    settings_migrated()
     adb("shell","svc","wifi","disable");adb("shell","svc","data","disable")
     launch();find("Hide keys")
     key("KEYCODE_TAB");key("KEYCODE_DPAD_RIGHT");click("Clues");find("Clue workshop");key("KEYCODE_BACK")

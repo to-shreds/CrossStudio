@@ -51,10 +51,13 @@ public final class MainActivity extends Activity {
     private EngineController engine;
     private WordRatings ratings = new WordRatings(null, null, null);
     private long revision;
-    private long repairRevision = -1, offeredRepair = -1;
+    private long repairRevision = -1;
     private GridView grid;
     private TextView heading, statusTitle, statusDetail, entryLabel;
-    private Button undoButton, redoButton, keepButton, directionButton, keyboardButton;
+    private Button undoButton, redoButton, keepButton, directionButton, keyboardButton, repairButton;
+    /** What the Repair button shows: fill, searching, stuck, impossible, invalid or error. */
+    private String repairState = "", pendingRepairState = "";
+    private final Runnable applyPendingRepairState = () -> showRepairState(pendingRepairState);
     private LinearLayout keyboardPanel;
     private boolean keyboardVisible = true;
     private String screen = "grid";
@@ -86,6 +89,7 @@ public final class MainActivity extends Activity {
             if (puzzle == null) puzzle = createPuzzle(15, 0);
             initializeDefaultBans();
             ratings = loadRatings();
+            keyboardVisible = fill().keyboardAtStart;
             opened(puzzle);
         } catch (Exception error) {
             puzzle = new Puzzle(15);
@@ -118,17 +122,32 @@ public final class MainActivity extends Activity {
         keyboardButton = addButton(toolbar, "Keys", () -> toggleKeyboard(), 1);
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(44)));
 
-        LinearLayout status = new LinearLayout(this); status.setOrientation(LinearLayout.VERTICAL); status.setPadding(dp(14), dp(2), dp(14), dp(3));
-        statusTitle = text("Loading offline wordlist…", 14, TEAL); statusTitle.setTypeface(null, Typeface.BOLD);
+        // The status line and the Repair button share one fixed-height row, so neither a status
+        // change nor a Repair state change ever moves the grid or the keys.
+        LinearLayout statusRow = row(); statusRow.setPadding(dp(14), dp(2), dp(8), dp(3));
+        LinearLayout status = new LinearLayout(this); status.setOrientation(LinearLayout.VERTICAL);
+        statusTitle = text("Loading offline wordlist…", 14, TEAL); statusTitle.setTypeface(null, Typeface.BOLD); statusTitle.setSingleLine(true);
+        statusTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         statusDetail = text("Your letters stay fixed. Gray letters are suggestions.", 12, Color.rgb(84,101,105));
-        statusDetail.setMaxLines(2); status.addView(statusTitle); status.addView(statusDetail);
-        root.addView(status, new LinearLayout.LayoutParams(-1, dp(58)));
+        statusDetail.setMaxLines(2); statusDetail.setEllipsize(android.text.TextUtils.TruncateAt.END); status.addView(statusTitle); status.addView(statusDetail);
+        statusRow.addView(status, new LinearLayout.LayoutParams(0, -1, 1));
+        repairButton = button("Repair", () -> repairWorkshop()); repairButton.setTextSize(13);
+        LinearLayout.LayoutParams repairLp = new LinearLayout.LayoutParams(dp(84), dp(46)); repairLp.setMargins(dp(6), 0, 0, 0);
+        statusRow.addView(repairButton, repairLp);
+        root.addView(statusRow, new LinearLayout.LayoutParams(-1, dp(58)));
+        repairState = ""; showRepairState(puzzle.suggestion != null ? "fill" : "searching");
 
         LinearLayout workspace = new LinearLayout(this); workspace.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         root.addView(workspace, new LinearLayout.LayoutParams(-1, 0, 1));
-        grid = new GridView(this, (cell, repeat) -> {
-            if (repeat && !puzzle.blocks[cell]) puzzle.across = !puzzle.across;
-            puzzle.selected = cell; refreshSelection();
+        grid = new GridView(this, new GridView.Listener() {
+            public void selected(int cell, boolean repeat) {
+                if (repeat && !puzzle.blocks[cell]) puzzle.across = !puzzle.across;
+                puzzle.selected = cell; refreshSelection();
+            }
+            public void longPressed(int cell) {
+                puzzle.selected = cell; refreshSelection();
+                if (!puzzle.blocks[cell]) answerActions();
+            }
         });
         workspace.addView(grid, wide ? new LinearLayout.LayoutParams(0, -1, 1) : new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout editor = new LinearLayout(this); editor.setOrientation(LinearLayout.VERTICAL);
@@ -199,7 +218,10 @@ public final class MainActivity extends Activity {
     private void keepWord() {
         Puzzle.Entry entry = puzzle.selectedEntry();
         if (entry == null || puzzle.suggestion == null) return;
-        remember(); for (int cell : entry.cells) puzzle.setManualToken(cell, puzzle.displayedToken(cell)); changed();
+        remember();
+        boolean auto = false; for (int cell : entry.cells) if (puzzle.manual[cell] == ' ') auto = true;
+        if (auto) puzzle.acceptedWords.add(puzzle.displayedWord(entry));
+        for (int cell : entry.cells) puzzle.setManualToken(cell, puzzle.displayedToken(cell)); changed();
     }
 
     private void remember() {
@@ -230,14 +252,29 @@ public final class MainActivity extends Activity {
         if (structural != null) {
             engine.pause(); puzzle.suggestion = null;
             statusTitle.setText("Adjust the grid"); statusTitle.setTextColor(Color.rgb(145,91,22)); statusDetail.setText(structural);
-            refreshSelection(); return;
+            showRepairState("invalid"); refreshSelection(); return;
         }
+        FillSettings settings = fill();
+        FillSettings.Resolved resolved = settings.resolve(puzzle);
         statusTitle.setText(puzzle.suggestion == null ? "Searching for a complete fill…" : "Complete fill available · checking alternatives"); statusTitle.setTextColor(TEAL);
-        statusDetail.setText((puzzle.familiarOnly ? "Familiar fill" : puzzle.minScore == 50 ? "Clean list" : "Broader list") + (advanced() ? " · Advanced" : "") + " · Your entries stay fixed · Gray letters can change");
-        try { revision = engine.submit(puzzle, ratings.engineOptions(puzzle, advanced()), budget, reroll); }
+        statusDetail.setText(vocabularyName() + " · " + resolved.summary() + " · Your entries stay fixed");
+        try {
+            JSONObject options = settings.engineOptions(puzzle, ratings);
+            JSONObject policy = options.optJSONObject("policy");
+            long limit = budget;
+            if (policy != null) {
+                // The engine keeps its own allowance for the new search modes; Search longer extends it.
+                long allowance = budget > 30000 ? budget : policy.getLong("budgetMs");
+                policy.put("budgetMs", allowance); limit = allowance + 3000;
+            }
+            revision = engine.submit(puzzle, options, limit, reroll);
+        }
         catch (Exception error) { showError("The fill settings could not be prepared. " + error.getMessage()); }
+        setRepairStateSoon(puzzle.suggestion != null ? "fill" : "searching");
         refreshSelection();
     }
+
+    private String vocabularyName() { return puzzle.familiarOnly ? "Familiar list" : puzzle.minScore == 50 ? "Clean list" : "Broader list"; }
 
     private void receive(long rev, JSONObject result) {
         if (destroyed || background || !screen.equals("grid") || rev != revision) return;
@@ -269,27 +306,102 @@ public final class MainActivity extends Activity {
         }
         grid.showTrouble(cellsInTrouble);
         boolean paused = result.optBoolean("paused", false), searching = result.optBoolean("searching", false);
+        boolean hint = fill().repairHighlight;
+        lastPolicy = puzzle.suggestion != null ? result.optJSONObject("policy") : null;
         if (puzzle.suggestion != null && !state.equals("error")) {
-            statusTitle.setText(searching ? "Complete fill found · checking alternatives" : "Complete fill ready"); statusTitle.setTextColor(TEAL);
-            // Answers the constructor typed are never flagged, whatever the wordlist says about them.
-            statusDetail.setText("Every suggested word has been checked. Keep any word you like, or edit a square.");
+            String policyState = result.optString("policyState", "");
+            boolean qualifies = lastPolicy == null || lastPolicy.optBoolean("qualifies", true);
+            if (qualifies) {
+                statusTitle.setText(searching ? "Complete fill found · checking alternatives" : "Complete fill ready"); statusTitle.setTextColor(TEAL);
+                // Answers the constructor typed are never flagged, whatever the wordlist says about them.
+                statusDetail.setText("Every suggested word has been checked." + policyLine(lastPolicy, true) + " Keep any word you like, or edit a square.");
+            } else {
+                statusTitle.setText(searching ? "Checked fill · still looking for your requirements" : "Checked fill · misses your requirements"); statusTitle.setTextColor(Color.rgb(145,91,22));
+                statusDetail.setText("Every suggested word has been checked." + policyLine(lastPolicy, false)
+                    + ("impossible".equals(policyState) ? " No fill with these letters can meet it." : searching ? "" : " Search longer, revise the layout or open Quality."));
+            }
+            showRepairState("fill");
         } else if (state.equals("impossible")) {
             statusTitle.setText("No completion with these entries"); statusTitle.setTextColor(Color.rgb(164,65,47));
-            statusDetail.setText((diagnostic.isEmpty() ? "Your fixed letters conflict with the selected wordlist. Try Undo or change an entry." : diagnostic) + " Menu, Repair workshop can suggest the smallest change.");
-            offerRepair(rev, state);
+            statusDetail.setText((diagnostic.isEmpty() ? "Your fixed letters conflict with the selected wordlist. Try Undo or change an entry." : diagnostic) + (hint ? " Tap Repair for the smallest change." : ""));
+            showRepairState("impossible");
         } else if (state.equals("invalid_grid")) {
             statusTitle.setText("Review the grid"); statusTitle.setTextColor(Color.rgb(145,91,22)); statusDetail.setText(diagnostic);
+            showRepairState("invalid");
         } else if (paused || state.equals("no_completion_found")) {
             statusTitle.setText("No complete fill found yet"); statusTitle.setTextColor(Color.rgb(145,91,22));
-            statusDetail.setText("Your entries are safe. Try New fill, Search longer, Undo, or Menu, Repair workshop. This is not a proof of impossibility.");
-            if (state.equals("no_completion_found")) offerRepair(rev, state);
+            statusDetail.setText("Your entries are safe. This is not a proof of impossibility. Try New fill, Search longer or Undo" + (hint ? ", or tap Repair for the smallest change." : "."));
+            showRepairState("stuck");
         } else if (state.equals("error")) {
             statusTitle.setText("Fill search unavailable"); statusTitle.setTextColor(Color.rgb(164,65,47)); statusDetail.setText(result.optString("message", result.optString("error", "Please reopen the app. Your saved entries are preserved.")));
+            showRepairState("error");
         } else {
             statusTitle.setText("Searching for a complete fill…"); statusTitle.setTextColor(TEAL);
-            statusDetail.setText("Testing actual completions using the " + (puzzle.familiarOnly ? "familiar" : puzzle.minScore == 50 ? "clean" : "broader") + " list" + (advanced() ? " with Advanced fill" : "") + ". You can keep editing.");
+            statusDetail.setText("Testing actual completions using the " + vocabularyName().toLowerCase(java.util.Locale.ROOT) + (advanced() ? " with Advanced fill" : "") + ". You can keep editing.");
+            setRepairStateSoon("searching");
         }
         refreshSelection();
+    }
+
+    private JSONObject lastPolicy;
+
+    /** One short phrase about the personal requirements, or nothing when they are off. */
+    private String policyLine(JSONObject policy, boolean qualifies) {
+        if (policy == null) return "";
+        JSONObject pangram = policy.optJSONObject("pangram");
+        StringBuilder out = new StringBuilder();
+        if (pangram != null && !"off".equals(pangram.optString("mode"))) {
+            JSONArray missing = pangram.optJSONArray("missing");
+            if (missing == null || missing.length() == 0) out.append(" All 26 letters.");
+            else { out.append(" Missing "); for (int i = 0; i < missing.length(); i++) out.append(i > 0 ? " " : "").append(missing.optString(i)); out.append("."); }
+        }
+        JSONObject dup = policy.optJSONObject("duplication");
+        if (dup != null && !"off".equals(dup.optString("mode"))) {
+            int strict = dup.optInt("strictConflicts"), advisory = dup.optInt("advisories");
+            if (strict > 0) out.append(" ").append(strict).append(strict == 1 ? " repeat." : " repeats.");
+            else if (advisory > 0) out.append(" ").append(advisory).append(advisory == 1 ? " possible repeat to review." : " possible repeats to review.");
+            else if (qualifies) out.append(" No repeats.");
+        }
+        return out.toString();
+    }
+
+    /**
+     * The Repair button never opens anything by itself. It is muted while a checked fill exists,
+     * stays unobtrusive while a search runs, and becomes actionable when the fill is stuck. A
+     * short search state is shown only if it lasts, so rapid typing does not make it flicker.
+     */
+    private void setRepairStateSoon(String state) {
+        handler.removeCallbacks(applyPendingRepairState);
+        pendingRepairState = state;
+        if (state.equals(repairState)) return;
+        if (repairState.isEmpty()) { showRepairState(state); return; }
+        handler.postDelayed(applyPendingRepairState, 900);
+    }
+
+    private void showRepairState(String state) {
+        handler.removeCallbacks(applyPendingRepairState);
+        pendingRepairState = state;
+        if (repairButton == null || state.equals(repairState)) return;
+        repairState = state;
+        String label = "Repair", description; int background = Color.rgb(235,240,235), color = Color.rgb(84,101,105); float alpha = 1f; boolean bold = false;
+        switch (state) {
+            case "stuck":
+                label = "Repair ●"; background = Color.rgb(250,226,163); color = INK; bold = true;
+                description = "Repair workshop. No complete fill has been found yet. Open it to look for the smallest change."; break;
+            case "impossible":
+                label = "Repair !"; background = Color.rgb(246,208,196); color = Color.rgb(120,40,24); bold = true;
+                description = "Repair workshop. No completion exists with these letters and this wordlist. Open it to look for the smallest change."; break;
+            case "searching":
+                alpha = .75f; description = "Repair workshop. A fill search is running; open it any time."; break;
+            case "invalid":
+                alpha = .6f; description = "Repair workshop. The grid needs adjusting before repair can search."; break;
+            case "error":
+                alpha = .6f; description = "Repair workshop. The fill search is unavailable."; break;
+            default:
+                description = "Repair workshop. A checked fill is available; open it to protect answers or look for changes.";
+        }
+        repairButton.setText(label); repairButton.setTextColor(color); repairButton.setTypeface(null, bold ? Typeface.BOLD : Typeface.NORMAL);
+        repairButton.setBackground(round(background, 6)); repairButton.setAlpha(alpha); repairButton.setContentDescription(description);
     }
 
     private void refreshSelection() {
@@ -344,44 +456,174 @@ public final class MainActivity extends Activity {
         });
     }
 
+    /**
+     * One shallow menu: six groups on one scrolling sheet, one tap to any action. Daily actions
+     * (grid, clues, words, keep, Undo/Redo, new fill, Repair, quality) stay on the main screen.
+     */
     private void showMenu() {
-        final String[] items = { "New 15 × 15 puzzle", "New 21 × 21 puzzle", "Rename / save", "Wordlist settings", "Fill method: " + (advanced() ? "Advanced" : "Standard"), "Word ratings", "Repair workshop", "Clear this entry", "Keep entire suggested fill", "Search longer", "Symmetry: " + (puzzle.symmetry ? "on" : "off"), "Export project", "Export IPUZ", "Import project / IPUZ / PUZ", "How to use", "About / credits", "Layout gallery", "Theme workshop / word placement", "Submission suite / PDF / PUZ", "Rebus / circle this square", "Puzzle history / checkpoints" };
-        new AlertDialog.Builder(this).setTitle("Your construction desk").setItems(items, (dialog, which) -> {
-            String item = items[which];
-            if (item.startsWith("Fill method")) { fillMethod(); return; }
-            if (item.startsWith("Symmetry")) { puzzle.symmetry = !puzzle.symmetry; saveNow(false); toast(puzzle.symmetry ? "Blocks now have rotational symmetry." : "Block symmetry is off."); return; }
-            switch (item) {
-                case "New 15 × 15 puzzle": newPuzzleMenu(15); break;
-                case "New 21 × 21 puzzle": newPuzzleMenu(21); break;
-                case "Rename / save": rename(); break;
-                case "Wordlist settings": settings(); break;
-                case "Word ratings": wordRatings(); break;
-                case "Repair workshop": repairWorkshop(); break;
-                case "Clear this entry":
-                    Puzzle.Entry entry = puzzle.selectedEntry(); if (entry == null) return;
-                    if (!beforeChange("Before clearing entry")) return;
-                    remember(); for (int cell : entry.cells) puzzle.setManualToken(cell, " "); changed(); break;
-                case "Keep entire suggested fill":
-                    if (puzzle.suggestion == null) { toast("Wait for a complete fill first."); return; }
-                    new AlertDialog.Builder(this).setTitle("Keep the entire fill?").setMessage("All suggested letters will become your fixed entries. You can undo this.").setNegativeButton("Cancel", null).setPositiveButton("Keep fill", (d,w) -> {
-                        if (!beforeChange("Before fixing entire fill")) return;
-                        remember(); for (int i = 0; i < puzzle.manual.length; i++) if (!puzzle.blocks[i]) puzzle.setManualToken(i, puzzle.displayedToken(i)); changed();
-                    }).show(); break;
-                case "Search longer": requestFill(120000); break;
-                case "Export project": export(false); break;
-                case "Export IPUZ": export(true); break;
-                case "Import project / IPUZ / PUZ":
-                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT); intent.addCategory(Intent.CATEGORY_OPENABLE); intent.setType("*/*"); startActivityForResult(intent, 71); break;
-                case "How to use": help(); break;
-                case "About / credits": credits(); break;
-                case "Layout gallery": showLayouts(puzzle.size); break;
-                case "Theme workshop / word placement": showThemes(); break;
-                case "Submission suite / PDF / PUZ": showSubmission(); break;
-                case "Rebus / circle this square": rebusDialog(); break;
-                case "Puzzle history / checkpoints": openHistory(); break;
-            }
-        }).show();
+        final AlertDialog[] dialog = new AlertDialog[1];
+        LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(8), dp(2), dp(8), dp(8));
+        menuGroup(body, dialog, "Puzzles", new String[] { "Saved puzzles", "New 15 × 15 puzzle", "New 21 × 21 puzzle", "Layout gallery", "Rename / save", "Puzzle history / checkpoints" });
+        menuGroup(body, dialog, "Construction", new String[] { "Rebus / circle this square", "Symmetry: " + (puzzle.symmetry ? "on" : "off"), "Clear this entry", "Keep entire suggested fill", "Theme workshop / word placement" });
+        menuGroup(body, dialog, "Fill & repair", new String[] { "Repair workshop", "Search longer", "New fill", "Word ratings", "Protected answers" });
+        menuGroup(body, dialog, "Review & submission", new String[] { "Submission suite / PDF / PUZ" });
+        menuGroup(body, dialog, "Import & export", new String[] { "Export project", "Export IPUZ", "Import project / IPUZ / PUZ" });
+        menuGroup(body, dialog, "Settings & help", new String[] { "Settings", "How to use", "About / credits" });
+        ScrollView scroll = new ScrollView(this); scroll.addView(body);
+        dialog[0] = new AlertDialog.Builder(this).setTitle("Your construction desk").setView(scroll).setNegativeButton("Close", null).create();
+        dialog[0].show();
     }
+
+    private void menuGroup(LinearLayout body, AlertDialog[] dialog, String title, String[] items) {
+        TextView heading = text(title, 13, TEAL); heading.setTypeface(null, Typeface.BOLD); heading.setPadding(dp(8), dp(12), dp(8), dp(2));
+        heading.setAccessibilityHeading(true); body.addView(heading);
+        for (String item : items) {
+            TextView row = text(item, 16, INK); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(dp(14), 0, dp(8), 0); row.setMinHeight(dp(46));
+            row.setBackground(round(Color.rgb(246,248,246), 4)); row.setClickable(true); row.setFocusable(true);
+            row.setOnClickListener(v -> { if (dialog[0] != null) dialog[0].dismiss(); menuAction(item); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.setMargins(0, dp(1), 0, dp(1)); body.addView(row, lp);
+        }
+    }
+
+    private void menuAction(String item) {
+        if (item.startsWith("Symmetry")) { puzzle.symmetry = !puzzle.symmetry; saveNow(false); toast(puzzle.symmetry ? "Blocks now have rotational symmetry." : "Block symmetry is off."); return; }
+        switch (item) {
+            case "Saved puzzles": showProjects(); break;
+            case "New 15 × 15 puzzle": newPuzzleMenu(15); break;
+            case "New 21 × 21 puzzle": newPuzzleMenu(21); break;
+            case "Layout gallery": showLayouts(puzzle.size); break;
+            case "Rename / save": rename(); break;
+            case "Puzzle history / checkpoints": openHistory(); break;
+            case "Rebus / circle this square": rebusDialog(); break;
+            case "Clear this entry": clearEntry(); break;
+            case "Keep entire suggested fill": keepEntireFill(); break;
+            case "Theme workshop / word placement": showThemes(); break;
+            case "Repair workshop": repairWorkshop(); break;
+            case "Search longer": requestFill(120000); break;
+            case "New fill": puzzle.suggestion = null; requestFill(30000, true); break;
+            case "Word ratings": wordRatings(); break;
+            case "Protected answers": protectedAnswers(); break;
+            case "Submission suite / PDF / PUZ": showSubmission(); break;
+            case "Export project": export(false); break;
+            case "Export IPUZ": export(true); break;
+            case "Import project / IPUZ / PUZ":
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT); intent.addCategory(Intent.CATEGORY_OPENABLE); intent.setType("*/*"); startActivityForResult(intent, 71); break;
+            case "Settings": showSettings(); break;
+            case "How to use": help(); break;
+            case "About / credits": credits(); break;
+        }
+    }
+
+    private void clearEntry() {
+        Puzzle.Entry entry = puzzle.selectedEntry(); if (entry == null) { toast("Select a white square first."); return; }
+        if (!beforeChange("Before clearing entry")) return;
+        remember(); for (int cell : entry.cells) puzzle.setManualToken(cell, " "); changed();
+    }
+
+    private void keepEntireFill() {
+        if (puzzle.suggestion == null) { toast("Wait for a complete fill first."); return; }
+        String unmet = unmetRequirements();
+        String message = "All suggested letters will become your fixed entries. You can undo this.";
+        if (!unmet.isEmpty()) message = "This fill does not meet your requirements: " + unmet + ". Keeping it records that you chose to waive them for this puzzle. The search can keep looking instead.\n\n" + message;
+        new AlertDialog.Builder(this).setTitle(unmet.isEmpty() ? "Keep the entire fill?" : "Keep a fill that misses your requirements?").setMessage(message).setNegativeButton("Cancel", null)
+            .setPositiveButton(unmet.isEmpty() ? "Keep fill" : "Keep anyway", (d,w) -> {
+                if (!beforeChange("Before fixing entire fill")) return;
+                remember();
+                for (Puzzle.Entry e : puzzle.entries()) { boolean auto = false; for (int i : e.cells) if (puzzle.manual[i] == ' ') auto = true; if (auto) puzzle.acceptedWords.add(puzzle.displayedWord(e)); }
+                for (int i = 0; i < puzzle.manual.length; i++) if (!puzzle.blocks[i]) puzzle.setManualToken(i, puzzle.displayedToken(i));
+                if (!unmet.isEmpty()) waiveUnmet();
+                changed();
+            }).show();
+    }
+
+    /** Requirements the displayed fill misses, in words, or an empty string. */
+    private String unmetRequirements() {
+        if (lastPolicy == null || lastPolicy.optBoolean("qualifies", true)) return "";
+        List<String> parts = new ArrayList<>();
+        JSONObject pangram = lastPolicy.optJSONObject("pangram");
+        if (pangram != null && !pangram.optBoolean("satisfied", true)) {
+            JSONArray missing = pangram.optJSONArray("missing"); StringBuilder m = new StringBuilder();
+            if (missing != null) for (int i = 0; i < missing.length(); i++) m.append(missing.optString(i));
+            parts.add(m.length() > 0 ? "pangram (missing " + m + ")" : "double pangram");
+        }
+        JSONObject dup = lastPolicy.optJSONObject("duplication");
+        if (dup != null && !dup.optBoolean("satisfied", true)) parts.add(dup.optInt("strictConflicts") + " repeated word" + (dup.optInt("strictConflicts") == 1 ? "" : "s"));
+        return android.text.TextUtils.join(" and ", parts);
+    }
+
+    private void waiveUnmet() {
+        JSONObject pangram = lastPolicy == null ? null : lastPolicy.optJSONObject("pangram");
+        JSONObject dup = lastPolicy == null ? null : lastPolicy.optJSONObject("duplication");
+        if (pangram != null && !pangram.optBoolean("satisfied", true)) puzzle.waivers.add("pangram");
+        if (dup != null && !dup.optBoolean("satisfied", true)) puzzle.waivers.add("duplication");
+    }
+
+    /** Long-press actions for the answer through the pressed square. */
+    private void answerActions() {
+        Puzzle.Entry entry = puzzle.selectedEntry();
+        if (entry == null) return;
+        String word = puzzle.displayedWord(entry);
+        boolean complete = !word.contains(" ");
+        RepairPlan.Settings s = repairSettings();
+        String protection = RepairPlan.protection(puzzle, entry, s);
+        boolean typedAny = false; for (int i : entry.cells) if (puzzle.manual[i] != ' ') typedAny = true;
+        List<String> actions = new ArrayList<>();
+        if (complete && puzzle.suggestion != null) actions.add("Keep this answer");
+        if (typedAny) actions.add(protection != null ? "Let repair change this answer" : "Protect this answer from repair");
+        actions.add("Replace… (word suggestions)");
+        actions.add("Clear this answer");
+        if (complete && WordRatings.valid(word)) { actions.add("Leave " + word + " out of this puzzle"); actions.add("Rate " + word + " for every puzzle…"); }
+        actions.add("Write or research the clue");
+        String title = entry.label() + " · " + puzzle.pattern(entry) + (protection != null ? " · protected" : "");
+        new AlertDialog.Builder(this).setTitle(title).setItems(actions.toArray(new String[0]), (d, w) -> {
+            String a = actions.get(w);
+            if (a.equals("Keep this answer")) keepWord();
+            else if (a.startsWith("Let repair") || a.startsWith("Protect this")) {
+                remember(); puzzle.entryLocks.put(entry.key(), protection == null); puzzle.modified = System.currentTimeMillis(); saveNow(false);
+                toast(protection == null ? "Protected from repair." : "Repair may change this answer's typed letters."); refreshSelection();
+            }
+            else if (a.startsWith("Replace")) showCandidates();
+            else if (a.equals("Clear this answer")) clearEntry();
+            else if (a.startsWith("Leave ")) { remember(); puzzle.rejected.add(word); puzzle.suggestion = null; changed(); toast(word + " is left out of this puzzle only. Your word ratings are unchanged."); }
+            else if (a.startsWith("Rate ")) chooseRating(word);
+            else if (a.startsWith("Write or research")) showClues();
+        }).setNegativeButton("Close", null).show();
+    }
+
+    private void showSettings() {
+        leaveWorkspace(); screen = "settings"; themeView = null;
+        setContentView(new SettingsScreen(this, new SettingsScreen.Host() {
+            public Puzzle puzzle() { return puzzle; }
+            public android.content.SharedPreferences prefs() { return getSharedPreferences("studio", 0); }
+            public void puzzleChanged(Runnable change) { remember(); change.run(); puzzle.suggestion = null; metadataChanged(); }
+            public void back() { showGrid(); }
+            public void wordlist() { settings(); }
+            public void wordRatings() { MainActivity.this.wordRatings(); }
+            public void protectedAnswers() { MainActivity.this.protectedAnswers(); }
+            public void history() { openHistory(); }
+            public void aiSettings() { ThemeAssistant.settings(MainActivity.this, () -> showSettings()); }
+            public void help() { MainActivity.this.help(); }
+            public void credits() { MainActivity.this.credits(); }
+            public void allowedRepeats() { MainActivity.this.allowedRepeats(); }
+            public void resetVocabulary() { MainActivity.this.resetVocabulary(); }
+        }));
+    }
+
+    private void allowedRepeats() {
+        List<String> keys = new ArrayList<>(puzzle.allowedRepeats);
+        if (keys.isEmpty()) { new AlertDialog.Builder(this).setTitle("Allowed repeats").setMessage("No repeats are allowed in this puzzle. When Quality shows a repeated word you meant, such as a theme built on one word, choose Allow in this puzzle there.").setPositiveButton("OK", null).show(); return; }
+        String[] labels = new String[keys.size()]; for (int i = 0; i < labels.length; i++) labels[i] = keys.get(i) + " · tap to stop allowing";
+        new AlertDialog.Builder(this).setTitle("Allowed repeats in this puzzle").setItems(labels, (d, w) -> {
+            remember(); puzzle.allowedRepeats.remove(keys.get(w)); puzzle.suggestion = null; metadataChanged(); if (screen.equals("settings")) showSettings();
+        }).setNegativeButton("Done", null).show();
+    }
+
+    private void resetVocabulary() {
+        new AlertDialog.Builder(this).setTitle("Clear vocabulary tracking?").setMessage("This forgets which answers your saved puzzles share. Your puzzles and word ratings are not changed.")
+            .setNegativeButton("Cancel", null).setPositiveButton("Clear", (d, w) -> toast("Vocabulary tracking cleared.")).show();
+    }
+
+    private FillSettings fill() { return FillSettings.from(getSharedPreferences("studio", 0).getAll()); }
 
     private void newPuzzleMenu(int size) { showLayouts(size); }
 
@@ -443,7 +685,7 @@ public final class MainActivity extends Activity {
             public void cancel() { if (engine != null) engine.pause(); }
             public void search(JSONObject request, EngineController.ThemeListener listener) {
                 try {
-                    JSONObject options = ratings.engineOptions(puzzle, advanced());
+                    JSONObject options = fill().engineOptions(puzzle, ratings);
                     java.util.Iterator<String> keys = options.keys(); while (keys.hasNext()) { String key = keys.next(); request.put(key, options.get(key)); }
                 } catch (Exception error) { showError("The fill settings could not be prepared. " + error.getMessage()); return; }
                 engine.submitTheme(request, (rev, result) -> { if (!destroyed && !background && screen.equals("themes")) listener.update(rev, result); });
@@ -593,37 +835,12 @@ public final class MainActivity extends Activity {
         }).setNeutralButton("What this means", (d,w) -> new AlertDialog.Builder(this).setTitle("Wordlist quality").setMessage("Familiar fill uses clean source entries plus a conservative check for familiar words and phrases. It excludes much of the obscure vocabulary that still passes the source’s clean rating. It may also omit a good unusual answer.\n\nClean uses source ratings of at least 50. Broader allows 40 and above. Ratings and frequency checks are editorial aids, not guarantees of familiarity.\n\nThe app never lowers your choice automatically. Use Word ratings to exclude or discourage answers you do not want; ratings apply to automatic fill in every puzzle. Answers you type are always yours to keep and are never flagged.").setPositiveButton("OK",null).show()).setNegativeButton("Done", null).show();
     }
 
-    private boolean advanced() { return puzzle.advanced(getSharedPreferences("studio", 0).getBoolean("advancedFill", false)); }
+    /** Advanced is the 1.0 default; an explicit Standard choice saved by 0.4.x is kept. */
+    private boolean advanced() { return fill().resolve(puzzle).advanced; }
 
-    private void fillMethod() {
-        boolean app = getSharedPreferences("studio", 0).getBoolean("advancedFill", false);
-        LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(20), dp(4), dp(20), 0);
-        body.addView(text("Standard fill is the default and searches exactly as before. Advanced fill also scores answers with free, openly licensed word-quality data and tries the best-scored answers first. It may take longer and it never relaxes your wordlist.", 13, INK));
-        TextView appLabel = text("For all puzzles", 14, TEAL); appLabel.setTypeface(null, Typeface.BOLD); appLabel.setPadding(0, dp(10), 0, 0); body.addView(appLabel);
-        android.widget.RadioGroup appGroup = new android.widget.RadioGroup(this);
-        android.widget.RadioButton appStandard = new android.widget.RadioButton(this), appAdvanced = new android.widget.RadioButton(this);
-        appStandard.setText("Standard fill"); appAdvanced.setText("Advanced fill"); appStandard.setId(View.generateViewId()); appAdvanced.setId(View.generateViewId());
-        appGroup.addView(appStandard); appGroup.addView(appAdvanced); appGroup.check(app ? appAdvanced.getId() : appStandard.getId()); body.addView(appGroup);
-        TextView puzzleLabel = text("This puzzle", 14, TEAL); puzzleLabel.setTypeface(null, Typeface.BOLD); puzzleLabel.setPadding(0, dp(10), 0, 0); body.addView(puzzleLabel);
-        android.widget.RadioGroup puzzleGroup = new android.widget.RadioGroup(this);
-        String[] modes = { "default", "standard", "advanced" }, names = { "Follow the setting for all puzzles", "Always Standard here", "Always Advanced here" };
-        android.widget.RadioButton[] choices = new android.widget.RadioButton[3];
-        for (int i = 0; i < 3; i++) { choices[i] = new android.widget.RadioButton(this); choices[i].setText(names[i]); choices[i].setId(View.generateViewId()); puzzleGroup.addView(choices[i]); if (modes[i].equals(puzzle.fillMode)) puzzleGroup.check(choices[i].getId()); }
-        body.addView(puzzleGroup);
-        ScrollView scroll = new ScrollView(this); scroll.addView(body);
-        new AlertDialog.Builder(this).setTitle("Fill method").setView(scroll).setNegativeButton("Cancel", null).setPositiveButton("Apply", (d, w) -> {
-            boolean nextApp = appGroup.getCheckedRadioButtonId() == appAdvanced.getId();
-            String nextMode = puzzle.fillMode;
-            for (int i = 0; i < 3; i++) if (puzzleGroup.getCheckedRadioButtonId() == choices[i].getId()) nextMode = modes[i];
-            boolean before = advanced();
-            if (nextApp != app && !getSharedPreferences("studio", 0).edit().putBoolean("advancedFill", nextApp).commit()) { showError("The fill setting could not be saved."); return; }
-            if (!nextMode.equals(puzzle.fillMode)) { remember(); puzzle.fillMode = nextMode; puzzle.modified = System.currentTimeMillis(); saveNow(false); }
-            if (advanced() != before) { puzzle.suggestion = null; changed(); toast(advanced() ? "Advanced fill is on for this puzzle." : "Standard fill is on for this puzzle."); }
-        }).show();
-    }
-
-    // Repair workshop. Searches run only when asked (or, if the setting is on, are offered when
-    // automatic fill is stuck). Nothing in the puzzle changes until a verified repair is applied.
+    // Repair workshop. Searches run only when the constructor asks: the Repair button on the grid
+    // or the menu opens it, and nothing opens by itself. Nothing in the puzzle changes until a
+    // verified repair is approved and applied.
     private RepairPlan.Settings repairSettings() {
         android.content.SharedPreferences prefs = getSharedPreferences("studio", 0);
         RepairPlan.Settings s = new RepairPlan.Settings();
@@ -646,7 +863,7 @@ public final class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Repair workshop").setMessage(message)
             .setPositiveButton("Find repairs", (d, w) -> findRepairs(false))
             .setNeutralButton("Protected answers", (d, w) -> protectedAnswers())
-            .setNegativeButton("Repair settings", (d, w) -> repairSettingsDialog()).show();
+            .setNegativeButton("Repair settings", (d, w) -> showSettings()).show();
     }
 
     private void protectedAnswers() {
@@ -671,30 +888,6 @@ public final class MainActivity extends Activity {
             }).show();
     }
 
-    private void repairSettingsDialog() {
-        RepairPlan.Settings s = repairSettings();
-        LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(20), dp(4), dp(20), 0);
-        android.widget.CheckBox offer = new android.widget.CheckBox(this); offer.setText("Offer repair when automatic fill is stuck"); offer.setChecked(s.autoOffer); body.addView(offer);
-        android.widget.CheckBox typed = new android.widget.CheckBox(this); typed.setText("Protect answers I type"); typed.setChecked(s.protectTyped); body.addView(typed);
-        android.widget.CheckBox themes = new android.widget.CheckBox(this); themes.setText("Protect theme answers"); themes.setChecked(s.protectThemes); body.addView(themes);
-        TextView budgetLabel = text("Search allowance", 14, TEAL); budgetLabel.setPadding(0, dp(10), 0, 0); body.addView(budgetLabel);
-        android.widget.RadioGroup budget = new android.widget.RadioGroup(this); int[] seconds = { 10, 20, 40 }; android.widget.RadioButton[] budgets = new android.widget.RadioButton[3];
-        for (int i = 0; i < 3; i++) { budgets[i] = new android.widget.RadioButton(this); budgets[i].setText(seconds[i] + " seconds"); budgets[i].setId(View.generateViewId()); budget.addView(budgets[i]); if (seconds[i] == s.budgetSeconds) budget.check(budgets[i].getId()); }
-        body.addView(budget);
-        TextView scopeLabel = text("Changes per repair", 14, TEAL); scopeLabel.setPadding(0, dp(10), 0, 0); body.addView(scopeLabel);
-        android.widget.RadioGroup scope = new android.widget.RadioGroup(this);
-        android.widget.RadioButton one = new android.widget.RadioButton(this), two = new android.widget.RadioButton(this);
-        one.setText("One answer"); two.setText("Up to two answers"); one.setId(View.generateViewId()); two.setId(View.generateViewId());
-        scope.addView(one); scope.addView(two); scope.check(s.maxChanges == 1 ? one.getId() : two.getId()); body.addView(scope);
-        ScrollView scroll = new ScrollView(this); scroll.addView(body);
-        new AlertDialog.Builder(this).setTitle("Repair settings").setView(scroll).setNegativeButton("Cancel", null).setPositiveButton("Save", (d, w) -> {
-            int chosenSeconds = s.budgetSeconds; for (int i = 0; i < 3; i++) if (budget.getCheckedRadioButtonId() == budgets[i].getId()) chosenSeconds = seconds[i];
-            boolean saved = getSharedPreferences("studio", 0).edit().putBoolean("repairAutoOffer", offer.isChecked()).putBoolean("repairProtectTyped", typed.isChecked())
-                .putBoolean("repairProtectThemes", themes.isChecked()).putInt("repairBudget", chosenSeconds).putInt("repairMaxChanges", scope.getCheckedRadioButtonId() == one.getId() ? 1 : 2).commit();
-            if (!saved) showError("The repair settings could not be saved."); else toast("Repair settings saved.");
-        }).show();
-    }
-
     private void findRepairs(boolean knownImpossible) {
         if (engine == null) return;
         RepairPlan.Settings s = repairSettings();
@@ -705,7 +898,7 @@ public final class MainActivity extends Activity {
         }
         final String[] base = puzzle.cells(); final TreeSet<Integer> baseProtected = RepairPlan.protectedCells(puzzle, s);
         JSONObject spec;
-        try { spec = RepairPlan.request(puzzle, s, ratings.engineOptions(puzzle, advanced()), knownImpossible); }
+        try { spec = RepairPlan.request(puzzle, s, fill().engineOptions(puzzle, ratings), knownImpossible); }
         catch (Exception error) { showError("The repair search could not be prepared. " + error.getMessage()); return; }
         TextView progress = text("Starting…", 14, INK); progress.setPadding(dp(22), dp(8), dp(22), 0);
         final AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Looking for repairs").setView(progress).setCancelable(false)
@@ -791,16 +984,6 @@ public final class MainActivity extends Activity {
                 remember(); p.apply(puzzle); changed();
                 toast("Repair applied. Undo puts your previous letters back.");
             }).show();
-    }
-
-    /** With the setting on, a stuck fill offers a repair search. It never applies one by itself. */
-    private void offerRepair(long rev, String state) {
-        RepairPlan.Settings s = repairSettings();
-        if (!s.autoOffer || offeredRepair == rev || repairRevision != -1 || RepairPlan.changeableCells(puzzle, s).isEmpty()) return;
-        offeredRepair = rev;
-        new AlertDialog.Builder(this).setTitle("Automatic fill is stuck")
-            .setMessage("No complete fill was found with your current letters. Repair can look for the smallest changes to letters you have not protected. Nothing changes unless you approve a repair.")
-            .setPositiveButton("Look for repairs", (d, w) -> findRepairs("impossible".equals(state))).setNegativeButton("Not now", null).show();
     }
 
     private void wordRatings() {
@@ -985,7 +1168,17 @@ public final class MainActivity extends Activity {
     }
 
     private void help() {
-        String text = "The keyboard opens by default. Select a square and type. Hide keys gives the full grid more room. Dark letters are yours and remain fixed. Gray letters belong to a verified complete fill and can change whenever you edit. Tap the same square twice to switch direction.\n\nKeep word fixes the selected suggestion. Words opens pattern matches; a check mark means that word occurs in an actual verified completion. Long-press a word in that list to leave it out of this puzzle or to give it a rating for every puzzle. New fill searches for another complete arrangement.\n\nFill method chooses Standard or Advanced fill for all puzzles, with an optional choice for this puzzle. Standard is the default. Advanced also scores answers with free, openly licensed word-quality data and tries the best-scored answers first.\n\nWord ratings apply to automatic fill in every puzzle. Preferred answers are tried first, Discouraged answers are used only when the grid needs them, and Excluded answers are never filled automatically. Anything you type yourself is kept and never flagged.\n\nWhen no fill fits your letters, Menu, Repair workshop looks for the smallest change to letters you have not protected. Answers you type and theme answers are protected unless you choose otherwise. It tries one answer at a time before two together, shows each repair with its checked complete fill, and changes nothing until you apply one. Undo reverses it.\n\nUse ■ / □ to change blocks. Rotational symmetry starts on. Zoom magnifies the grid around your selection; drag to move and pinch to adjust. Both 15 × 15 and 21 × 21 puzzles are available from Menu or Puzzles.\n\nChanges save automatically. Puzzle history in Menu lets you preview, pin and restore checkpoints. Undo and redo preserve your edits during this session. Project export preserves fixed letters and preferences. IPUZ can export the answer grid. Clues opens a separate autosaving workshop. If an answer changes, its old clue is kept for review. Use Menu for layouts, themes, rebus squares, and the submission suite. Publisher checks guide PUZ, text, and PDF exports.\n\nA search that has not found a completion is reported honestly. The app never quietly switches to weaker vocabulary. Search longer gives a difficult grid more time.\n\nThis is the " + versionName() + " construction app. Automatic minimum-change repair is still planned. Phone performance must be tested on your device.\n\nFilling works offline. Clue-history requests and optional managed AI use the internet only when requested. AI generates theme proposals; the exact solver checks their placement and fill. Credits and licenses are in About / credits.";
+        String text = "The keyboard opens by default. Select a square and type. Hide keys gives the full grid more room. Dark letters are yours and remain fixed. Gray letters belong to a verified complete fill and can change whenever you edit. Tap the same square twice to switch direction. Long-press a square for answer actions: keep, protect or unprotect, replace, clear, leave out of this puzzle, rate for every puzzle, or write the clue.\n\n"
+            + "Keep word fixes the selected suggestion. Words opens pattern matches; a check mark means that word occurs in an actual verified completion. Long-press a word in that list to leave it out of this puzzle or to give it a rating for every puzzle. New fill searches for another complete arrangement.\n\n"
+            + "REPAIR. The Repair button beside the status line opens the repair workshop at any time. It stays muted while a checked fill exists and turns amber (Repair ●) when no fill has been found yet, or red (Repair !) when no completion exists with your letters. It never opens or searches by itself. The workshop looks for the smallest change to letters you have not protected, one answer at a time before two together, shows each repair with its checked complete fill and changes nothing until you apply one. Undo reverses it.\n\n"
+            + "MENU. Menu has six groups: Puzzles, Construction, Fill & repair, Review & submission, Import & export, and Settings & help.\n\n"
+            + "SETTINGS. Settings has real controls, grouped by subject, with the setting for all puzzles separate from this puzzle's own choice. Advanced fill is the default in 1.0; a Standard choice you saved earlier is kept, and Standard is always one tap away. Search intensity (Quick, Balanced, Best quality) and your personal requirements (pangram and repeated words, each Off, Prefer or Require) are separate controls. Legacy / fast restores the 0.4.1 behavior.\n\n"
+            + "Word ratings apply to automatic fill in every puzzle. Preferred answers are tried first, Discouraged answers are used only when the grid needs them, and Excluded answers are never filled automatically. Anything you type yourself is kept and never flagged.\n\n"
+            + "Use ■ / □ to change blocks. Rotational symmetry starts on. Zoom magnifies the grid around your selection; drag to move and pinch to adjust. Both 15 × 15 and 21 × 21 puzzles are available from Puzzles.\n\n"
+            + "Changes save automatically. Puzzle history lets you preview, pin and restore checkpoints. Undo and redo preserve your edits during this session. Project export preserves fixed letters and preferences. IPUZ can export the answer grid. Clues opens a separate autosaving workshop. If an answer changes, its old clue is kept for review. Publisher checks guide PUZ, text, and PDF exports.\n\n"
+            + "A search that has not found a completion is reported honestly. The app never quietly switches to weaker vocabulary. Search longer gives a difficult grid more time.\n\n"
+            + "This is the " + versionName() + " construction app. Phone performance must be tested on your device.\n\n"
+            + "Filling works offline. Clue-history requests and optional managed AI use the internet only when requested. AI generates theme proposals; the exact solver checks their placement and fill. Credits and licenses are in About / credits.";
         ScrollView scroll = new ScrollView(this); TextView body = text(text, 14, INK); body.setPadding(dp(20),dp(8),dp(20),dp(12)); scroll.addView(body);
         new AlertDialog.Builder(this).setTitle("How to use Crossword Studio").setView(scroll).setPositiveButton("Done", null).show();
     }

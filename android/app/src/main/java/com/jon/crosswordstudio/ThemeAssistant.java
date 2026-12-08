@@ -245,7 +245,7 @@ public final class ThemeAssistant {
     }
 
     private static boolean hasToken(Context context) { return preferences(context).contains("encrypted_token") && preferences(context).contains("token_iv"); }
-    private static String connectionLabel(Context context) { if (!hasToken(context)) return "AI is not connected. Add your existing managed gateway connection."; return preferences(context).getBoolean("last_request_ok", false) ? "Connected on the last request through your managed gateway." : "Gateway configured. It will be verified on the next request."; }
+    static String connectionLabel(Context context) { if (!hasToken(context)) return "AI is not connected. Add your existing managed gateway connection."; return preferences(context).getBoolean("last_request_ok", false) ? "Connected on the last request through your managed gateway." : "Gateway configured. It will be verified on the next request."; }
     private static SharedPreferences preferences(Context context) { return context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE); }
     private static SecretKey key() throws Exception {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore"); store.load(null); if (store.containsAlias(KEY_ALIAS)) return ((KeyStore.SecretKeyEntry)store.getEntry(KEY_ALIAS, null)).getSecretKey();

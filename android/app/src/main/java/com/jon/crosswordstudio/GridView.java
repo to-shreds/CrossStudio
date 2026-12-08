@@ -14,18 +14,30 @@ import java.util.Set;
 
 /** Native canvas with fit-to-screen, pinch zoom, drag, and touch selection. */
 public final class GridView extends View {
-    public interface Listener { void selected(int cell, boolean repeat); }
+    public interface Listener {
+        void selected(int cell, boolean repeat);
+        /** A long press on a square selects it and asks for the answer actions. */
+        default void longPressed(int cell) { }
+    }
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Listener listener;
     private final ScaleGestureDetector scaleGesture;
     private Puzzle puzzle;
     private float zoom = 1, offsetX, offsetY, cell, originX, originY;
     private float downX, downY, previousX, previousY;
-    private boolean dragged;
+    private boolean dragged, longPressDone;
+    private final Runnable longPress;
     private Set<Integer> trouble = new HashSet<>(), protectedSquares = new HashSet<>();
 
     public GridView(Context context, Listener listener) {
         super(context); this.listener = listener;
+        longPress = () -> {
+            if (dragged || puzzle == null || cell <= 0) return;
+            int x = (int) Math.floor((downX - originX) / cell), y = (int) Math.floor((downY - originY) / cell);
+            if (x < 0 || x >= puzzle.size || y < 0 || y >= puzzle.size) return;
+            longPressDone = true; performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            listener.longPressed(y * puzzle.size + x);
+        };
         setLayerType(View.LAYER_TYPE_HARDWARE, null);
         setContentDescription("Crossword grid. Tap a square to select it. Tap again to switch Across and Down. Pinch to zoom.");
         setFocusable(true);
@@ -126,15 +138,18 @@ public final class GridView extends View {
         scaleGesture.onTouchEvent(event);
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                downX = previousX = event.getX(); downY = previousY = event.getY(); dragged = false; return true;
+                downX = previousX = event.getX(); downY = previousY = event.getY(); dragged = false; longPressDone = false;
+                removeCallbacks(longPress); postDelayed(longPress, android.view.ViewConfiguration.getLongPressTimeout()); return true;
             case MotionEvent.ACTION_MOVE:
                 if (Math.hypot(event.getX() - downX, event.getY() - downY) > 10 * getResources().getDisplayMetrics().density) dragged = true;
+                if (dragged || event.getPointerCount() > 1) removeCallbacks(longPress);
                 if (zoom > 1.01 && event.getPointerCount() == 1 && !scaleGesture.isInProgress()) {
                     offsetX += event.getX() - previousX; offsetY += event.getY() - previousY; clampOffsets(); invalidate();
                 }
                 previousX = event.getX(); previousY = event.getY(); return true;
             case MotionEvent.ACTION_UP:
-                if (!dragged && puzzle != null && cell > 0) {
+                removeCallbacks(longPress);
+                if (!dragged && !longPressDone && puzzle != null && cell > 0) {
                     int x = (int) Math.floor((event.getX() - originX) / cell), y = (int) Math.floor((event.getY() - originY) / cell);
                     if (x >= 0 && x < puzzle.size && y >= 0 && y < puzzle.size) {
                         int index = y * puzzle.size + x;
@@ -143,6 +158,8 @@ public final class GridView extends View {
                     }
                 }
                 return true;
+            case MotionEvent.ACTION_CANCEL: case MotionEvent.ACTION_POINTER_DOWN:
+                removeCallbacks(longPress); return true;
             default: return true;
         }
     }

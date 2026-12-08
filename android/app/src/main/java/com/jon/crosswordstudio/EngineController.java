@@ -191,7 +191,10 @@ public final class EngineController {
             if (!result.isNull("solution") && result.optJSONArray("solution") != null && firstFillAt == 0) firstFillAt = now;
             int nextSerial = result.optInt("resultSerial", 0);
             boolean searching = result.optBoolean("searching", false);
-            boolean budgetUsed = now - beganAt >= request.limitMs || firstFillAt > 0 && now - firstFillAt >= 10000;
+            // The 0.4.1 path keeps optimizing for 10 s after the first fill. The 1.0 search modes
+            // carry their own allowance inside the engine, so only the overall limit applies.
+            boolean legacy = !request.options.has("policy");
+            boolean budgetUsed = now - beganAt >= request.limitMs || legacy && firstFillAt > 0 && now - firstFillAt >= 10000;
             if (budgetUsed && searching) { result.put("paused", true); result.put("searching", false); }
             if (nextSerial != serial || !searching || budgetUsed || result.optInt("steps") % 16 == 0) {
                 serial = nextSerial; emit(request.revision, result);

@@ -73,6 +73,13 @@ public final class ProjectStore {
         // 0.4.0 stores only this puzzle's own rejections; the global ratings are not copied into projects.
         if (!p.rejected.isEmpty()) data.put("rejected", new JSONArray(p.rejected));
         if (!"default".equals(p.fillMode)) data.put("fillMode", p.fillMode);
+        // 1.0 fields are written only when set, so a project that uses none reads exactly as in 0.4.1.
+        if (!"default".equals(p.pangramMode)) data.put("pangramMode", p.pangramMode);
+        if (!"default".equals(p.duplicationMode)) data.put("duplicationMode", p.duplicationMode);
+        if (!"default".equals(p.intensityMode)) data.put("intensityMode", p.intensityMode);
+        if (!p.allowedRepeats.isEmpty()) data.put("allowedRepeats", new JSONArray(p.allowedRepeats));
+        if (!p.waivers.isEmpty()) data.put("waivers", new JSONArray(p.waivers));
+        if (!p.acceptedWords.isEmpty()) data.put("acceptedWords", new JSONArray(p.acceptedWords));
         if (!p.entryLocks.isEmpty()) { JSONObject locks = new JSONObject(); for (java.util.Map.Entry<String,Boolean> e : p.entryLocks.entrySet()) locks.put(e.getKey(), e.getValue().booleanValue()); data.put("entryLocks", locks); }
         data.put("targetDay",p.targetDay).put("difficulty",p.difficulty).put("fileSurname",p.fileSurname);
         data.put("author", p.author).put("email", p.email).put("phone", p.phone).put("address", p.address)
@@ -118,6 +125,12 @@ public final class ProjectStore {
         // an import can honor it for that puzzle without changing anyone's global ratings.
         words(data.optJSONArray("banned"), p.legacyBans);
         p.fillMode = Puzzle.fillMode(data.optString("fillMode", "default"));
+        p.pangramMode = FillSettings.override(data.optString("pangramMode", "default"), false);
+        p.duplicationMode = FillSettings.override(data.optString("duplicationMode", "default"), false);
+        p.intensityMode = FillSettings.override(data.optString("intensityMode", "default"), true);
+        repeats(data.optJSONArray("allowedRepeats"), p.allowedRepeats);
+        JSONArray waived = data.optJSONArray("waivers"); if (waived != null) for (int i = 0; i < waived.length(); i++) { String w = waived.optString(i); if (w.equals("pangram") || w.equals("duplication")) p.waivers.add(w); }
+        words(data.optJSONArray("acceptedWords"), p.acceptedWords);
         locks(data.optJSONObject("entryLocks"), p);
         JSONArray cached = data.optJSONArray("cachedSolution"); if (cached != null && cached.length() == p.manual.length) {
             String[] witness = new String[cached.length()]; boolean valid = true;
@@ -147,6 +160,11 @@ public final class ProjectStore {
         if (list == null) return;
         if (list.length() > 20000) throw new IllegalArgumentException("This project has too many exclusions.");
         for (int i = 0; i < list.length(); i++) { String word = Puzzle.normalizeWord(list.getString(i)); if (!word.isEmpty() && word.length() <= 21) target.add(word); }
+    }
+    /** Allowed repetition families are normalized words, at most 200 per puzzle. */
+    private static void repeats(JSONArray list, java.util.Set<String> target) {
+        if (list == null) return;
+        for (int i = 0; i < list.length() && target.size() < 200; i++) { String key = Puzzle.normalizeWord(list.optString(i)); if (key.length() >= 2 && key.length() <= 21) target.add(key); }
     }
     private static String limited(String text, int length) { return text.length() <= length ? text : text.substring(0, length); }
 

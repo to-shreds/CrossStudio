@@ -114,6 +114,17 @@ jobs:
           df -h .
       - name: Exercise native upgrades, history, offline screens and PDF layout
         run: .build-tools/qa-python/bin/python tooling/check_android.py
+      - name: Print reduced screenshots for review
+        if: always()
+        run: |
+          .build-tools/qa-python/bin/python - <<'PY' || true
+          import base64, glob, io
+          from PIL import Image
+          for path in sorted(glob.glob('build/device-checks/screen-*.png')) + sorted(glob.glob('build/device-checks/last-failure.png')):
+              image = Image.open(path).convert('RGB'); image.thumbnail((540, 960))
+              data = io.BytesIO(); image.save(data, 'JPEG', quality=70)
+              print('SCREENSHOT-BEGIN ' + path.rsplit('/', 1)[-1]); print(base64.b64encode(data.getvalue()).decode()); print('SCREENSHOT-END')
+          PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
