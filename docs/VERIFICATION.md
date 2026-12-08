@@ -6,8 +6,6 @@ The 0.3.0 source uses the recovered native Java application and the same Javet/V
 
 The stable APK, SHA-256 `4c3049cd7b641b4449cb9217666be9691347c5c8f813c4a00a93c04dcde13206`, installed over an original-key 0.2.0 build on Android 11. The saved title and fixed letter survived. A second cloud machine downloaded all seven private release files, checked the six listed SHA-256 digests, re-opened the manifest of 306 source files and independently inspected the APK signature, alignment, both architectures and frozen offline inputs. It checked the ten native PDF digests and reran physical-cell validation against the Android witness and each of the five release benchmark outputs. [Stable release](https://github.com/to-shreds/CrossStudio/releases/tag/v0.3.0) · [Publication and readback](https://github.com/to-shreds/CrossStudio/actions/runs/47975119256) · [Exact signed install-over](https://github.com/to-shreds/CrossStudio/actions/runs/47973932699) · [Host, native authoring and PDF checks](https://github.com/to-shreds/CrossStudio/actions/runs/47970762343) · [Independent readback](../tests/evidence/0.3.0/stable-readback.json)
 
-The hosted Android suite measured the same 24 left/right key presses on the same saved 15 × 15 puzzle in each version. CPU acceleration used KVM and graphics used SwiftShader. Frame counts were 25 and 25 for 0.2.0 and 0.3.0. The corresponding median frame times were 8 and 8 ms, and the p95 values were 14 and 12 ms. These are emulator observations on this navigation task. [Android report](../tests/evidence/0.3.0/android/release-authoring.json)
-
 ## Fresh checks on December 8, 2026
 
 | Area | Observation |
@@ -56,6 +54,8 @@ Six counterbalanced pairs of fresh processes ran the same four cases against the
 For reproduction, check out both commits given in the results. Run their own engine/build.mjs and tooling/prepare_assets.py, use the 0.3.0 engine/tools/standard-benchmark.mjs driver in each tree and alternate the order of the two releases across six pairs. For every case, pass its saved solution and the corresponding cold or edited fixture cells to the 0.3.0 engine/tools/verify-phase2.mjs --device-witness checker. The results include per-case timings, CPU, peak memory and the digest of each accepted witness. [Paired measurements](../tests/evidence/0.3.0/standard-version-comparison.json)
 
 ## Reproduction and delivery
+
+The automated release workflow was exercised again from main. The first runner passed host regressions, five benchmark trials, Android authoring and PDFs and uploaded its evidence. A fresh runner retrieved it, signed with the original certificate, completed the install-over, published a private candidate and re-downloaded every file to verify its checksum. The stable download continues to point to the already verified v0.3.0 APK. [End-to-end workflow](https://github.com/to-shreds/CrossStudio/actions/runs/47975179999) · [Recorded run and asset identities](../tests/evidence/0.3.0/cloud/release-workflow.json)
 
 Run the following in a fresh Linux checkout with Java 21, Python 3 and Node 24.22.3. The host script installs the pinned project dependencies. The Android workflow installs Poppler and its pinned Python PDF readers and uses an Android 11 emulator.
 

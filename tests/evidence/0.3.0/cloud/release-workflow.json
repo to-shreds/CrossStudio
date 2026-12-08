@@ -1,0 +1,13 @@
+{
+  "workflow": 47975179999,
+  "commit": "73d2ae82d24f79d344ae3bdb532e134aba8ad020",
+  "operation": "candidate",
+  "conclusion": "success",
+  "acceptanceJob": 147170783276,
+  "freshSignedUpgradeJob": 147176216863,
+  "testArtifact": "sha256:958207cebd21e2244457d2b8641ab7eebd64f3e82777c9318c576245a3343084",
+  "verifiedDownload": "https://github.com/to-shreds/CrossStudio/releases/tag/candidate-0.3.0-47975179999-1",
+  "candidateApkSha256": "f607f46e8f7dbdd883e956746688d7356555a8f8d64158421e49b3ffababadd3",
+  "stable": "https://github.com/to-shreds/CrossStudio/releases/tag/v0.3.0",
+  "stableApkSha256": "4c3049cd7b641b4449cb9217666be9691347c5c8f813c4a00a93c04dcde13206"
+}

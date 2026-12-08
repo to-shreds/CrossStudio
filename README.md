@@ -6,7 +6,7 @@ A native Android construction app for American newspaper 15 × 15 and 21 × 21 c
 
 Version 0.3.0 adds per-puzzle history with reversible restore and a submission desk based on the November 25, 2026 NYT guidelines supplied by the constructor. Filling, construction, clue editing, saving and exports work offline. Historical clue lookups and optional managed AI use the internet when requested. The app uses native Java controls and an embedded V8 worker.
 
-The quick guide covers everyday construction. The release notes describe the changes, and the verification report records tested behavior and outstanding release checks. [Quick guide](docs/QUICK-START.md) · [0.3.0 release notes](docs/RELEASE-0.3.0.md) · [Verification](docs/VERIFICATION.md)
+The quick guide covers everyday construction. The release notes describe the changes, and the verification report records the installation results, benchmarks and known limits. [Quick guide](docs/QUICK-START.md) · [0.3.0 release notes](docs/RELEASE-0.3.0.md) · [Verification](docs/VERIFICATION.md)
 
 ## Construction and authoring
 
