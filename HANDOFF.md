@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## Signed 0.3.0 upgrade checkpoint
+
+Run 47968960713 installed the recovered original-key 0.2.0 build, saved a project and fixed cell, and updated it with the exact two-ABI signed 0.3.0 APK. Its signed bytes are 54,085,632 bytes, SHA-256 2f4db1910188f6423abba8c2fef348382ba8830742098872231a816e0fc73dc9. An independent cloud download, apksigner, zipalign and asset inspection matched the runner. The release workflow can preserve and re-download that exact APK, source and signed-upgrade evidence as a private test build before final acceptance. ProjectStatus controls distribution readiness.
+
 ## Original certificate and independent import acceptance
 
 GitHub run 47968960713 successfully restored the owner's backup and verified the original certificate. Native file exchange now separately tests the actual import menu and app handler with an Android MediaStore content URI, checks every relevant saved field, and exercises a genuine system-picker selection afterward. The returned-URI test uses an Android ActivityMonitor only for the selection response. The separate picker test uses Android's focused file row and a shell keyboard confirmation. A pass on one does not certify the other. The signed upgrade and full native acceptance jobs control release readiness.

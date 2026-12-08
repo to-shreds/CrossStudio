@@ -8,7 +8,7 @@ on:
         required: true
         options: [check, candidate]
   push:
-    tags: ['check-release-*', 'verify-signer-*']
+    tags: ['check-release-*', 'verify-signer-*', 'hold-upgrade-*']
 permissions:
   contents: read
 jobs:
@@ -110,6 +110,52 @@ jobs:
             build/device-checks/qa-failure-log.txt
           if-no-files-found: warn
           retention-days: 7
+  preserve-tested-apk:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/hold-upgrade-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Preserve exact signed bytes from a successful production upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run_id=${GITHUB_REF_NAME#hold-upgrade-}
+          [[ "$run_id" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" > "$RUNNER_TEMP/run.json"
+          rev=$(jq -er 'select(.conclusion=="success" and .event=="push" and (.head_branch|startswith("verify-signer-")) and (.path|startswith(".github/workflows/release.yml"))) | .head_sha' "$RUNNER_TEMP/run.json")
+          stage="$RUNNER_TEMP/production-check"
+          gh run download "$run_id" -n "production-upgrade-$rev" -D "$stage"
+          test "$(jq -r .passed "$stage/build/device-checks/signed-upgrade.json")" = true
+          report="$stage/build/device-checks/release-identity.json"
+          version=$(jq -er 'select(.certificateChecked==true and .package=="com.jon.crosswordstudio" and .certificateSha256=="00f0f8a7bf6de5ba574c63bfa6d728ded0c9e4dcb0fab5cb3a2869f79222ac90") | .version' "$report")
+          digest=$(jq -er .sha256 "$report")
+          test "$digest" = "$(jq -r .apkSha256 "$stage/build/device-checks/signed-upgrade.json")"
+          git worktree add --detach "$RUNNER_TEMP/checked-source" "$rev"
+          python3 "$RUNNER_TEMP/checked-source/tooling/package_source.py"
+          cd "$stage/dist"
+          apk="Crossword-Studio-$version.apk"
+          echo "$digest  $apk" | sha256sum -c -
+          cp "$RUNNER_TEMP/checked-source/dist/"*-source.zip .
+          cp "$RUNNER_TEMP/checked-source/docs/RELEASE-$version.md" Release-notes.md
+          cp "$report" Verification.json
+          cp "$stage/build/device-checks/signed-upgrade.json" Signed-upgrade.json
+          sha256sum *.apk *.zip *.json *.md > SHA256SUMS
+          tag="tested-$version-$run_id"
+          if ! gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$rev" --prerelease --latest=false --title "CrossStudio $version signed test build" --notes "Original-signer Android install-over passed. ProjectStatus records full release acceptance. Source, signed APK and upgrade evidence are preserved here." *.apk *.zip *.json *.md SHA256SUMS
+          fi
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/downloaded"
+          cd "$RUNNER_TEMP/downloaded"
+          cmp SHA256SUMS "$stage/dist/SHA256SUMS"
+          sha256sum -c SHA256SUMS
   candidate:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'candidate' && needs.access.outputs.configured == 'true'
     needs: access
