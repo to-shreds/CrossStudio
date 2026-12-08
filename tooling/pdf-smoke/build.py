@@ -26,7 +26,7 @@ shutil.copytree(SOURCE / 'java', STAGING / 'java')
 shutil.copy2(SOURCE / 'AndroidManifest.xml', STAGING / 'AndroidManifest.xml')
 production = ROOT / 'android/app/src/main/java/com/jon/crosswordstudio'
 target = STAGING / 'java/com/jon/crosswordstudio'
-names = ('SubmissionData.java', 'PuzFormat.java', 'SubmissionProfiles.java', 'NytSubmission.java', 'SubmissionPdf.java')
+names = ('SubmissionData.java', 'PuzFormat.java', 'SubmissionProfiles.java', 'PublisherRules.java', 'NytSubmission.java', 'SubmissionPdf.java')
 for name in names:
     shutil.copy2(production / name, target / name)
 assets = STAGING / 'assets'

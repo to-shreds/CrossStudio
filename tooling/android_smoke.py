@@ -601,19 +601,80 @@ def main():
     key("KEYCODE_HOME");time.sleep(.8)
     assert saved_project()[1]["cells"]==edited["cells"]
     passed("Offline named and pinned checkpoint preview, rollback, restart, and reversal through the Android UI")
-    launch();menu("Layout gallery");click("21 × 21");find("26 layouts",prefix=True)
-    click("Max words");adb("shell","input","text","140");key("KEYCODE_BACK");click("Apply filters")
-    counts=[n.get("text","") for n in ui()];assert any(re.match(r"\d+ layouts",s) and not s.startswith("26 layouts") for s in counts)
+    launch();menu("Layout gallery");click("21 × 21");find_containing("layouts · 21 × 21")
     key("KEYCODE_BACK");menu("Theme workshop / word placement");find("AI theme workshop",scroll=True);key("KEYCODE_BACK")
     menu("Rebus / circle this square");key("KEYCODE_BACK");menu("Submission suite / PDF / PUZ");find("Submission desk");find("Target day",scroll=True)
     key("KEYCODE_BACK");find("Puzzles")
     (OUT/"phone.png").write_bytes(adb("exec-out","screencap","-p"))
-    passed("Gallery size and word-count filtering, default keyboard, clue workshop, theme/AI entry point, rebus dialog and NYT desk open offline")
+    passed("Gallery, default keyboard, clue workshop, theme/AI entry point, rebus dialog and NYT desk open offline")
     install(ROOT/".build-tools/pdf-smoke.apk")
     edit_and_exchange(file,seed["id"])
     launch()
     (OUT/"qa-gfxinfo.txt").write_bytes(adb("shell","dumpsys","gfxinfo",pkg))
     (OUT/"qa-memory.txt").write_bytes(adb("shell","dumpsys","meminfo",pkg))
+    one_point_zero_screens()
+
+
+def layout_count():
+    node=find_containing(" layouts · ")
+    return int(re.match(r"(\d+) layouts",node.get("text")).group(1))
+
+
+def puzzle_files():
+    names=adb("shell","run-as",pkg,"ls","files/puzzles").decode().split()
+    return {n:json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+n)) for n in names if re.fullmatch(r"[a-zA-Z0-9-]+\.json",n)}
+
+
+def one_point_zero_screens():
+    """The 1.0 screens through Android controls, offline: gallery filters, a starter layout, quality,
+    all clues, preview, test solve, improve and the new-layout theme option."""
+    launch();menu("Layout gallery");click("21 × 21")
+    total21=layout_count();assert total21>=100,total21
+    click("Filters and sort");click("Max words");adb("shell","input","text","136");key("KEYCODE_BACK");click("Show layouts")
+    narrowed=layout_count();assert 0<narrowed<total21,(narrowed,total21)
+    shot("gallery-filtered")
+    click("Filters and sort");click("Reset filters",scroll=True);click("Show layouts",scroll=True)
+    assert layout_count()==total21
+    click("15 × 15");total15=layout_count();assert total15>=150,total15
+    click("Filters and sort");click("Only layouts with a checked starter fill",scroll=True);click("Show layouts",scroll=True)
+    starters=layout_count();assert 0<starters<total15,(starters,total15)
+    passed("Layout gallery: "+str(total15)+" daily and "+str(total21)+" Sunday layouts; word-count filter, reset and checked-starter filter narrowed and restored the list")
+    click("Use this layout",prefix=True)
+    wait_for_checked_fill(150)
+    menu("Rename / save")
+    field=next(n for n in ui() if n.get("class")=="android.widget.EditText");tap(field)
+    adb("shell","input","keyevent","KEYCODE_MOVE_END");adb("shell","input","text","OnePointZero");click("Save")
+    time.sleep(1)
+    project=[p for p in puzzle_files().values() if "OnePointZero" in str(p.get("title",""))]
+    assert len(project)==1,[p.get("title") for p in puzzle_files().values()]
+    before=project[0]
+    passed("A checked-starter gallery layout opened as a new puzzle and showed a checked fill")
+    menu("Puzzle quality");find("Puzzle quality");find("Your requirements",scroll=True)
+    shot("quality");key("KEYCODE_BACK");find("Puzzles")
+    passed("Puzzle quality opened offline and listed the fill requirements for the current puzzle")
+    click("Clues");click("All clues",scroll=True);find("Show clues")
+    box=next(n for n in ui() if n.get("class")=="android.widget.EditText" and n.get("text","").startswith("Clue for"))
+    tap(box);adb("shell","input","text","Inline%sclue");key("KEYCODE_BACK")
+    shot("all-clues");key("KEYCODE_BACK");find("Puzzles");time.sleep(1.2)
+    after=[p for p in puzzle_files().values() if "OnePointZero" in str(p.get("title",""))][0]
+    assert any(c.get("text")=="Inline clue" for c in after.get("clues",{}).values()),after.get("clues")
+    passed("All clues: a clue typed inline was autosaved to the same project clues the individual workshop uses")
+    menu("Submission preview");find("Solver view: no answers are shown. Read only.")
+    shot("preview-solver");click("Editor view");find("Editor view: answers shown. Read only.");key("KEYCODE_BACK");find("Puzzles")
+    passed("Submission preview showed read-only solver and editor views")
+    construction=[p for p in puzzle_files().values() if "OnePointZero" in str(p.get("title",""))][0]
+    menu("Test solve");find("TEST SOLVE · your construction is not changed")
+    key("KEYCODE_Q");key("KEYCODE_X");click("Check");click("Reveal");click("This square");shot("test-solve")
+    click("‹ Construction");find("Puzzles");time.sleep(1.2)
+    unchanged=[p for p in puzzle_files().values() if "OnePointZero" in str(p.get("title",""))][0]
+    for field in ("cells","clues","circles","themeWords"):
+        assert unchanged.get(field)==construction.get(field),field
+    passed("Test solve typed, checked and revealed letters without changing the construction's letters or clues")
+    menu("Improve fill");find("Improving the whole grid");click("Stop");find("Puzzles")
+    passed("Improve fill started from the checked fill and stopped on request")
+    menu("Theme workshop / word placement");click("Preset layouts · new puzzle",scroll=True)
+    click("New layouts built around my theme · new puzzle");find("Search time",scroll=True);shot("theme-new-layouts");key("KEYCODE_BACK")
+    passed("The theme workshop offers new layouts built around the theme with a search-time choice")
 
 
 try:

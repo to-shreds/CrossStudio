@@ -87,6 +87,7 @@ bundle+=fs.readFileSync(path.join(here,'../scripts/data/quality.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/witness.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/policy.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/improve.js'),'utf8');
+bundle+=fs.readFileSync(path.join(here,'src/generate.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/theme.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/repair.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/adapter.js'),'utf8');

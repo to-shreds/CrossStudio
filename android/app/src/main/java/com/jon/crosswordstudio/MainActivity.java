@@ -937,6 +937,7 @@ public final class MainActivity extends Activity {
                 engine.submitTheme(request, (rev, result) -> { if (!destroyed && !background && screen.equals("themes")) listener.update(rev, result); });
             }
             public void apply(JSONObject plan) { applyThemePlan(plan); }
+            public void openLayout(int size, boolean[] blocks, String[] tokens) { openGeneratedLayout(size, blocks, tokens); }
         });
         if (themeTargetSize != 0) themeView.restoreOptions(themeTargetSize, themeScope);
         setContentView(themeView);
@@ -950,17 +951,7 @@ public final class MainActivity extends Activity {
             if ((size != 15 && size != 21) || plan.getInt("height") != size) throw new IllegalArgumentException("Unsupported plan size.");
             boolean current = plan.optString("layoutId").equals("current");
             if (current && size != puzzle.size) throw new IllegalArgumentException("The current grid changed. Search again.");
-            Puzzle next = current ? puzzle.copy() : new Puzzle(size);
-            if (!current) {
-                next.title = puzzle.themeDescription.trim().isEmpty() ? plan.optString("name", "Theme puzzle") : puzzle.themeDescription.split("\n", 2)[0];
-                next.author = puzzle.author; next.email = puzzle.email; next.phone = puzzle.phone; next.address = puzzle.address;
-                next.copyright = puzzle.copyright; next.themeDescription = puzzle.themeDescription;
-                next.publicationProfile = puzzle.publicationProfile; next.aiAssisted = puzzle.aiAssisted;
-                next.minScore = puzzle.minScore; next.familiarOnly = puzzle.familiarOnly;
-                next.revealerPosition = puzzle.revealerPosition; next.themesAcrossOnly = puzzle.themesAcrossOnly; next.themeSymmetry = puzzle.themeSymmetry;
-                for (Puzzle.ThemeWord word : puzzle.themeWords) next.themeWords.add(new Puzzle.ThemeWord(word.answer, word.revealer));
-                next.rejected.addAll(puzzle.rejected); next.fillMode = puzzle.fillMode;
-            }
+            Puzzle next = current ? puzzle.copy() : themedPuzzle(size, plan.optString("name", "Theme puzzle"));
             JSONArray manual = plan.getJSONArray("manualCells"), solution = plan.getJSONArray("solution");
             if (manual.length() != size * size || solution.length() != manual.length()) throw new IllegalArgumentException("Incomplete plan data.");
             String[] witness = new String[manual.length()];
@@ -980,6 +971,39 @@ public final class MainActivity extends Activity {
             if (current) remember(); else { undo.clear(); redo.clear(); }
             next.selectFirstOpen(); puzzle = next; metadataChanged(); saveNow(false); buildUi(); requestFill(30000);
         } catch (Exception error) { showError(error.getMessage() == null ? "The checked plan could not be applied." : error.getMessage()); }
+    }
+
+    /** A new puzzle that carries the current theme, contact details and fill settings, but no grid. */
+    private Puzzle themedPuzzle(int size, String name) {
+        Puzzle next = new Puzzle(size);
+        next.title = puzzle.themeDescription.trim().isEmpty() ? name : puzzle.themeDescription.split("\n", 2)[0];
+        next.author = puzzle.author; next.email = puzzle.email; next.phone = puzzle.phone; next.address = puzzle.address;
+        next.copyright = puzzle.copyright; next.themeDescription = puzzle.themeDescription;
+        next.publicationProfile = puzzle.publicationProfile; next.aiAssisted = puzzle.aiAssisted;
+        next.minScore = puzzle.minScore; next.familiarOnly = puzzle.familiarOnly;
+        next.revealerPosition = puzzle.revealerPosition; next.themesAcrossOnly = puzzle.themesAcrossOnly; next.themeSymmetry = puzzle.themeSymmetry;
+        for (Puzzle.ThemeWord word : puzzle.themeWords) next.themeWords.add(new Puzzle.ThemeWord(word.answer, word.revealer));
+        next.rejected.addAll(puzzle.rejected); next.fillMode = puzzle.fillMode;
+        return next;
+    }
+
+    /** Opens a generated layout as a new puzzle: its black squares plus the theme answers typed in place. */
+    private void openGeneratedLayout(int size, boolean[] blocks, String[] tokens) {
+        try {
+            if ((size != 15 && size != 21) || blocks.length != size * size || tokens.length != blocks.length) throw new IllegalArgumentException("Unsupported layout.");
+            Puzzle next = themedPuzzle(size, "Theme puzzle");
+            for (int i = 0; i < blocks.length; i++) {
+                if (blocks[i] && tokens[i] != null) throw new IllegalArgumentException("A theme square is black in this layout.");
+                if (tokens[i] != null && !tokens[i].matches("[A-Z]{1,12}")) throw new IllegalArgumentException("Invalid theme square.");
+                next.blocks[i] = blocks[i];
+            }
+            String problem = next.structuralIssue();
+            if (problem != null) throw new IllegalArgumentException(problem);
+            for (int i = 0; i < tokens.length; i++) if (tokens[i] != null) next.setManualToken(i, tokens[i]);
+            if (!saveNow(false)) return;
+            undo.clear(); redo.clear();
+            next.selectFirstOpen(); puzzle = next; metadataChanged(); saveNow(false); buildUi(); requestFill(30000);
+        } catch (Exception error) { showError(error.getMessage() == null ? "The layout could not be opened." : error.getMessage()); }
     }
 
     /** The displayed complete fill (typed and suggested letters), or null while any square is open. */
@@ -1474,6 +1498,12 @@ public final class MainActivity extends Activity {
             + "REPAIR. The Repair button beside the status line opens the repair workshop at any time. It stays muted while a checked fill exists and turns amber (Repair ●) when no fill has been found yet, or red (Repair !) when no completion exists with your letters. It never opens or searches by itself. The workshop looks for the smallest change to letters you have not protected, one answer at a time before two together, shows each repair with its checked complete fill and changes nothing until you apply one. Undo reverses it.\n\n"
             + "MENU. Menu has six groups: Puzzles, Construction, Fill & repair, Review & submission, Import & export, and Settings & help.\n\n"
             + "SETTINGS. Settings has real controls, grouped by subject, with the setting for all puzzles separate from this puzzle's own choice. Advanced fill is the default in 1.0; a Standard choice you saved earlier is kept, and Standard is always one tap away. Search intensity (Quick, Balanced, Best quality) and your personal requirements (pangram and repeated words, each Off, Prefer or Require) are separate controls. Legacy / fast restores the 0.4.1 behavior.\n\n"
+            + "IMPROVE. Fill & repair also offers Improve fill (look for a better complete fill while keeping your letters), Improve around this square (only the nearby answers) and Alternative fills (compare other checked fills before choosing). The current fill stays until you accept another, and the best fill found so far never gets worse.\n\n"
+            + "LAYOUTS. Puzzles > Layout gallery lists about 300 original layouts. Filters and sort narrow them by size, publisher, themed or themeless, target day, word and block counts, long-answer room and favorites. Publisher limits come from the same rules the submission desk uses; counts that need an editor's exception are hidden unless you include them.\n\n"
+            + "THEMES. Construction > Theme workshop / word placement places your theme answers in preset layouts, in the current grid, or in new layouts built around them (both sizes, revealer in the middle or bottom right, Across or either direction, [STAR] for a rebus square). New layouts are tested with the real fill engine; only checked fills are offered, provisional ones say which requirement they miss, and a new layout opens as a new puzzle only when you choose it.\n\n"
+            + "REVIEW. Review & submission has Puzzle quality (requirements, fill advisories, clue checks and publisher rules, each labeled as a fact, requirement or heuristic), Submission preview (solver and editor views) and Test solve. Test solve uses a separate copy: your letters, clues and history are never changed, and its progress is kept apart.\n\n"
+            + "CLUES. Clues opens one answer at a time or All clues, a compact list where every clue can be edited in place, filtered and searched. Both views edit the same saved clues.\n\n"
+            + "VOCABULARY. Optional tracking (Settings) counts how many of your saved puzzles use each automatically filled answer, so overused fill can be discouraged gently. It stays on this device, can be cleared at any time, and any puzzle can be left out.\n\n"
             + "Word ratings apply to automatic fill in every puzzle. Preferred answers are tried first, Discouraged answers are used only when the grid needs them, and Excluded answers are never filled automatically. Anything you type yourself is kept and never flagged.\n\n"
             + "Use ■ / □ to change blocks. Rotational symmetry starts on. Zoom magnifies the grid around your selection; drag to move and pinch to adjust. Both 15 × 15 and 21 × 21 puzzles are available from Puzzles.\n\n"
             + "Changes save automatically. Puzzle history lets you preview, pin and restore checkpoints. Undo and redo preserve your edits during this session. Project export preserves fixed letters and preferences. IPUZ can export the answer grid. Clues opens a separate autosaving workshop. If an answer changes, its old clue is kept for review. Publisher checks guide PUZ, text, and PDF exports.\n\n"
