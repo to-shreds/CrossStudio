@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## Android file exchange test
+
+The real file picker wrote the project, and the exported grid matched the expected manual cells. The harness had written a frequently changing accessibility XML file into shared storage, which appeared in the Android picker during import. It now stores UI traces in shell-private temporary storage, watches the actual file choice and requires a separate imported puzzle with matching content. Device failure screenshots and a restricted activity log are retained for diagnosis. See the job result for end-to-end import acceptance.
+
 ## Production input and device witness checks
 
 The 0.3.0 production package passed independent ID, increasing version, ARM64/x86_64 library, 16 KiB ZIP alignment, license and frozen input checks. Strict release mode rejected the unsigned file. A device-witness check now extracts the installed app's manual cells and cached completion after offline keyboard edits and sends the synthetic result to the separate host verifier. Its independent checker passed a known complete grid and rejected a changed fixed cell. The Android job must still run that interaction. Both workflows pin maintained GitHub Actions by verified commit. See tooling/README.md for one-time original signing backup setup.

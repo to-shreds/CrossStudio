@@ -37,9 +37,9 @@ def passed(label):
 
 def ui():
     for _ in range(3):
-        result = adb("shell", "uiautomator", "dump", "/sdcard/crossstudio-view.xml").decode()
+        result = adb("shell", "uiautomator", "dump", "/data/local/tmp/crossstudio-view.xml").decode()
         if "dumped" in result.lower():
-            tree = adb("exec-out","cat","/sdcard/crossstudio-view.xml")
+            tree = adb("exec-out","cat","/data/local/tmp/crossstudio-view.xml")
             (OUT / "last-screen.xml").write_bytes(tree)
             return list(ET.fromstring(tree).iter("node"))
     raise RuntimeError("Could not read Android accessibility hierarchy")
@@ -102,6 +102,32 @@ def download_folder():
         tap(drawer)
         click("Downloads")
 
+def select_download(filename):
+    # DocumentsUI initially shows Recent and can change rows when a storage root loads.
+    # Wait for an actual application return before assuming a tap selected the file.
+    for attempt in range(12):
+        nodes = ui()
+        if any(n.get("package") == pkg and n.get("text") == "Puzzles" for n in nodes):
+            if attempt:
+                return
+            time.sleep(.6)
+            continue
+        if not any(n.get("package","").endswith("documentsui") for n in nodes):
+            time.sleep(.6)
+            continue
+        confirm = next((n for n in nodes if n.get("text","").casefold() == "open"
+                        and n.get("class") == "android.widget.Button"), None)
+        if confirm is not None:
+            tap(confirm)
+        else:
+            item = next((n for n in nodes if n.get("text") == filename and n.get("resource-id") == "android:id/title"), None)
+            if item is None:
+                download_folder()
+            else:
+                tap(item)
+        time.sleep(.8)
+    raise AssertionError("Android file picker did not return after selecting " + filename)
+
 
 def edit_and_exchange(file, project_id):
     versions = "files/history/" + project_id
@@ -148,8 +174,7 @@ def edit_and_exchange(file, project_id):
     document = json.loads(adb("exec-out","cat","/sdcard/Download/"+exported))
     assert document["cells"] == edited["cells"]
     menu("Import project / IPUZ / PUZ")
-    download_folder()
-    click(exported, scroll=True)
+    select_download(exported)
     find("Puzzles")
     key("KEYCODE_HOME")
     time.sleep(.8)
@@ -198,10 +223,10 @@ def edit_and_exchange(file, project_id):
               "title":"ReferenceExchange","dimensions":{"width":15,"height":15},
               "puzzle":grid,"solution":answers}
     adb("shell","cat > /sdcard/Download/SourceFixture.ipuz",data=json.dumps(sample).encode())
+    adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file:///sdcard/Download/SourceFixture.ipuz")
     launch()
     menu("Import project / IPUZ / PUZ")
-    download_folder()
-    click("SourceFixture.ipuz",scroll=True)
+    select_download("SourceFixture.ipuz")
     find("ReferenceExchange",prefix=True)
     menu("Export IPUZ")
     download_folder()
@@ -308,5 +333,9 @@ def main():
 try:
     main()
     evidence["passed"]=True
+except Exception:
+    (OUT/"last-failure.png").write_bytes(adb("exec-out","screencap","-p"))
+    (OUT/"qa-failure-log.txt").write_bytes(adb("logcat","-d","-t","350","ActivityTaskManager:I","DocumentsUI:D","CrosswordStudio:W","AndroidRuntime:E","*:S"))
+    raise
 finally:
     report.write_text(json.dumps(evidence,indent=2)+"\n")
