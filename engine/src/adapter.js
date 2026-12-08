@@ -285,7 +285,7 @@ function beginPolicy(){
   const best={solution:current.solution.slice(),report:evaluatePolicy(current.solution,current),validation:current.validation};
   current.report=best.report;current.pool.offer(best.solution,best.report,best.validation);
   if(current.settle||current.planning){runner=null;current.state='complete';current.phase=current.planning?'verified_theme':'settled';return;}
-  current.phase='policy';current.state='filled';
+  current.phase='policy';current.state='filled';current.firstWitnessMs=Date.now()-current.started;
   current.onBetter=b=>{current.solution=b.solution.slice();current.validation=b.validation;current.report=b.report;current.improvements++;current.resultSerial=++resultSerial;};
   runner=new PolicyRunner(current,best);
   syncPolicy();
@@ -293,7 +293,7 @@ function beginPolicy(){
 }
 
 function syncPolicy(){
-  if(runner&&runner.kind==='policy'){current.proof=runner.proof;current.policyDiagnostics=runner.diagnostics;current.policyReason=runner.reason;}
+  if(runner&&runner.kind==='policy'){current.proof=runner.proof;current.policyDiagnostics=runner.diagnostics;current.policyReason=runner.reason;current.policyStats=runner.stats;}
 }
 
 function beginOptimization(){
@@ -387,7 +387,7 @@ function snapshot(extra) {
 function policySnapshot() {
   const searching=!!runner&&!runner.completed&&current.state!=='cancelled';
   return {policy:current.report,policyState:current.solution?policyState(current.report,searching,current.proof):searching?'searching':'not_found',
-    policyDiagnostics:current.policyDiagnostics,policyReason:current.policyReason,alternativesCount:current.pool.items.length,
+    policyDiagnostics:current.policyDiagnostics,policyReason:current.policyReason,policyStats:current.policyStats||null,alternativesCount:current.pool.items.length,
     intensity:current.policy.intensity,budgetMs:current.policy.budgetMs};
 }
 
@@ -471,6 +471,15 @@ function dispatch(args) {
     case 'snapshot':return snapshot();
     case 'candidates':return candidates(args);
     case 'alternatives':return alternatives(args);
+    case 'wordFamilies':{
+      // Repeated-word check for a list of answers (for fixtures and the Quality screen).
+      if(!qualityModel)throw Error('Repeated-word checks need the word-quality inputs, which have not been loaded.');
+      const words=(args.words||[]).map(w=>String(w).toUpperCase().replace(/[^A-Z]/g,''));
+      if(words.some(w=>w.length<3||w.length>252))throw Error('Each answer needs at least three letters.');
+      const authored=words.map((_,i)=>Array.isArray(args.authored)&&args.authored[i]===true);
+      return {ok:true,keys:words.map(w=>{const f=familyKeys(w);return {word:w,strict:Array.from(f.strict).sort(),advisory:Array.from(f.advisory).sort()};}),
+        pairs:repeatPairs(words,authored,new Set(normalizeWords(args.allowedRepeats))).map(v=>({key:v.key,kind:v.kind,answers:[words[v.a],words[v.b]],indexes:[v.a,v.b]}))};
+    }
     case 'policyReport':{
       // A policy report for any complete fill of the current grid (for the Quality screen).
       if(!current)throw Error('No current grid.');

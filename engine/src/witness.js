@@ -38,6 +38,7 @@ const WitnessFinder = (()=>{
   return class WitnessFinder {
     static data(n){return data(n);}
     static mask(d,p,c){return mask(d,p,c);}
+    static active(domain){return active(domain);}
     constructor(cells,slots,warm,random,onResult,ordering=null,hooks=null) {
       this.cells=cells;this.slots=slots;this.random=random;this.onResult=onResult;this.ordering=ordering;this.hooks=hooks;
       this.kind='witness';this.completed=false;this.candidateVisits=0;this.nodes=0;

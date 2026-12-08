@@ -158,7 +158,7 @@ def stuck_typing():
     launch(); menu("Settings")
     box = find("Highlight Repair when fill is stuck", scroll=True)
     if box.get("checked") != "true": tap(box)
-    click("‹ Grid")
+    key("KEYCODE_BACK")
     click("Puzzles"); click("Stuck typing",prefix=True)
     find("No completion with these entries")
     nodes = no_dialog()
@@ -243,12 +243,12 @@ def repair_workshop():
 def settings_migrated():
     """After install-over with no stored fill choice, Advanced is the default; the puzzle's own Standard choice stays."""
     launch(); shot("main")
-    click("Menu"); find("Fill & repair"); shot("menu")
+    click("Menu"); shot("menu"); find("Fill & repair", scroll=True); shot("menu-more")
     click("Settings",scroll=True)
     find("Advanced · recommended"); shot("settings")
     find("Always Standard here")
-    find("Require · keep searching until all 26 letters appear", scroll=True)
-    click("‹ Grid")
+    find("Require · keep searching until all 26 letters appear", scroll=True); shot("settings-requirements")
+    key("KEYCODE_BACK"); find("Menu")
     passed("Settings after the upgrade: Advanced and the pangram and repeat requirements are the defaults for all puzzles, and this puzzle's explicit Always Standard choice was kept")
 
 
@@ -474,7 +474,7 @@ def edit_and_exchange(file, project_id):
     menu("Settings")
     click("Always Standard here")
     click("Follow all puzzles (Advanced)")
-    click("‹ Grid")
+    key("KEYCODE_BACK")
     wait_for_checked_fill(150)
     key("KEYCODE_HOME")
     time.sleep(.8)

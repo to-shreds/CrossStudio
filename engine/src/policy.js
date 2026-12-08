@@ -17,10 +17,12 @@ const POLICY_DEFAULT_MS={quick:20000,balanced:30000,best:60000};
 // Neighborhood sizes and per-attempt allowances by search intensity. Quick stops at the first fill
 // that meets the requirements; Balanced and Best keep improving until the allowance ends or the
 // search stops finding improvements (so it never spins without purpose).
+// Windows are square areas of the grid (5 x 5, 7 x 7, 9 x 9) reworked as a unit, the way a
+// constructor reworks a corner; answers that leave the window keep their letters outside it.
 const POLICY_LIMITS={
-  quick:{taskMs:250,maxRadius:1,stall:40},
-  balanced:{taskMs:400,maxRadius:1,stall:90},
-  best:{taskMs:800,maxRadius:2,stall:220}
+  quick:{taskMs:250,maxRadius:1,windows:[5,7],stall:40},
+  balanced:{taskMs:400,maxRadius:1,windows:[5,7],stall:90},
+  best:{taskMs:800,maxRadius:2,windows:[5,7,9],stall:220}
 };
 const familyCache=new Map(),flagCache=new Map(),runCache=new Map();
 
@@ -162,36 +164,9 @@ function evaluatePolicy(solution,ctx) {
     ...(p.doublePangram?{doublePangram:true,doubleMissing}:{})};
   const answer=a=>({number:slots[a].number,direction:slots[a].direction,word:words[a],authored:authored[a],cells:slots[a].cells.slice()});
   const strict=[],advisory=[],intentional=[],allowedPairs=[];
-  if(p.duplication!=='off'){
-    const byKey=new Map(),seen=new Map();
-    words.forEach((w,a)=>{
-      const f=familyKeys(w);
-      for(const k of f.strict){if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push([a,true]);}
-      for(const k of f.advisory){if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push([a,false]);}
-    });
-    const record=(a,b,key,strong)=>{
-      const id=Math.min(a,b)+':'+Math.max(a,b);
-      const allowed=p.allowed.has(key)||p.allowed.has(words[a])||p.allowed.has(words[b]);
-      const kind=allowed?'allowed':authored[a]&&authored[b]?'intentional':strong?'strict':'advisory';
-      const rank={strict:3,intentional:2,allowed:1,advisory:0}[kind];
-      const old=seen.get(id);
-      if(old&&old.rank>=rank)return;
-      seen.set(id,{a,b,key,kind,rank});
-    };
-    for(const [key,list] of byKey)if(list.length>1)for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++)
-      if(list[i][0]!==list[j][0])record(list[i][0],list[j][0],key,list[i][1]&&list[j][1]);
-    // Long answers that are nearly the same are worth a look even without a shared word.
-    const long=words.map((w,a)=>[w,a]).filter(([w])=>w.length>=8);
-    for(let i=0;i<long.length;i++)for(let j=i+1;j<long.length;j++){
-      const [wa,a]=long[i],[wb,b]=long[j];
-      if(seen.has(Math.min(a,b)+':'+Math.max(a,b)))continue;
-      const run=commonRun(wa,wb);
-      if(run.length>=6&&run.length>=0.6*Math.min(wa.length,wb.length))record(a,b,run.text,false);
-    }
-    for(const v of seen.values()){
-      const item={key:v.key,kind:v.kind,answers:[answer(v.a),answer(v.b)]};
-      ({strict,advisory,intentional,allowed:allowedPairs})[v.kind].push(item);
-    }
+  if(p.duplication!=='off')for(const v of repeatPairs(words,authored,p.allowed)){
+    const item={key:v.key,kind:v.kind,answers:[answer(v.a),answer(v.b)]};
+    ({strict,advisory,intentional,allowed:allowedPairs})[v.kind].push(item);
   }
   const duplication={mode:p.duplication,strictConflicts:strict.length,advisories:advisory.length,strict,advisory,intentional,allowed:allowedPairs,
     satisfied:strict.length===0};
@@ -223,6 +198,37 @@ function evaluatePolicy(solution,ctx) {
     averageValue:count?Math.round(total/count*10)/10:null,valueKind:advanced?'quality':'source score',
     weakAnswers:weak,obscureCrossings,automaticAnswers:count,
     rankMissing:p.pangram==='off'?0:missing.length,rankStrict:p.duplication==='off'?0:strict.length};
+}
+
+// Pairs of answers that share a family key. A pair is 'allowed' when the constructor allowed the
+// shared word or either answer, 'intentional' when both were typed, 'strict' when both keys are
+// clear, and 'advisory' otherwise. Long answers that are nearly the same are advisory.
+function repeatPairs(words,authored,allowed) {
+  const byKey=new Map(),seen=new Map();
+  words.forEach((w,a)=>{
+    const f=familyKeys(w);
+    for(const k of f.strict){if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push([a,true]);}
+    for(const k of f.advisory){if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push([a,false]);}
+  });
+  const record=(a,b,key,strong)=>{
+    const id=Math.min(a,b)+':'+Math.max(a,b);
+    const ok=allowed.has(key)||allowed.has(words[a])||allowed.has(words[b]);
+    const kind=ok?'allowed':authored[a]&&authored[b]?'intentional':strong?'strict':'advisory';
+    const rank={strict:3,intentional:2,allowed:1,advisory:0}[kind];
+    const old=seen.get(id);
+    if(old&&old.rank>=rank)return;
+    seen.set(id,{a,b,key,kind,rank});
+  };
+  for(const [key,list] of byKey)if(list.length>1)for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++)
+    if(list[i][0]!==list[j][0])record(list[i][0],list[j][0],key,list[i][1]&&list[j][1]);
+  const long=words.map((w,a)=>[w,a]).filter(([w])=>w.length>=8);
+  for(let i=0;i<long.length;i++)for(let j=i+1;j<long.length;j++){
+    const [wa,a]=long[i],[wb,b]=long[j];
+    if(seen.has(Math.min(a,b)+':'+Math.max(a,b)))continue;
+    const run=commonRun(wa,wb);
+    if(run.length>=6&&run.length>=0.6*Math.min(wa.length,wb.length))record(a,b,run.text,false);
+  }
+  return Array.from(seen.values()).sort((x,y)=>x.a-y.a||x.b-y.b);
 }
 
 // True when report a ranks above report b: requirements met first, then fewer missing letters,
@@ -290,12 +296,13 @@ class PolicyRunner {
     this.best=best;this.task=null;this.tasks=0;this.stall=0;this.improvements=0;this.reason=null;
     this.deadline=ctx.deadline;this.proof=null;this.impossibleLetters=new Set();this.global=null;this.globalSlices=0;
     this.region=ctx.region||null;this.pool=ctx.pool||null;this.diagnostics=[];this.discarded=0;
+    this.stats={letter:[0,0,0],rare:[0,0,0],restart:[0,0,0],restartCold:[0,0,0],repeat:[0,0,0],improve:[0,0,0],global:[0,0,0]};
     const slots=ctx.slots,byCell=new Map();
     slots.forEach(s=>s.cells.forEach(i=>{if(!byCell.has(i))byCell.set(i,[]);byCell.get(i).push(s.index);}));
     this.crossers=slots.map(s=>Array.from(new Set(s.cells.flatMap(i=>byCell.get(i)))).filter(b=>b!==s.index));
     this.releasable=i=>ctx.cells[i]===' '&&(!this.region||this.region.has(i));
     this.changeable=slots.map(s=>s.cells.some(this.releasable));
-    this.hostTries=new Map();this.radiusTries=new Map();
+    this.hostTries=new Map();this.radiusTries=new Map();this.restarts=0;
     // The fixed part of every attempt: typed letters, plus suggested letters outside the region.
     this.base=ctx.cells.map((c,i)=>c===' '&&this.region&&!this.region.has(i)?best.solution[i]:c);
     if(!this.changeable.some(Boolean)){this.finish('nothing_to_change');return;}
@@ -317,7 +324,7 @@ class PolicyRunner {
       if(finder.fixed[a]){for(const ch of finder.wordOf(ds,a))possible|=1<<(ch.charCodeAt(0)-65);continue;}
       for(let c=0;c<26;c++)if(!(possible&(1<<c))&&(ds[a]&finder.containsMask(a,c)))possible|=1<<c;
     }
-    this.hosts=new Array(26);
+    this.hosts=new Array(26);this.ac={finder,ds};
     for(let c=0;c<26;c++){
       if(!(possible&(1<<c))){this.impossibleLetters.add(LETTERS[c]);continue;}
       this.hosts[c]=[];
@@ -343,17 +350,37 @@ class PolicyRunner {
     const n=this.radiusTries.get(key)||0;this.radiusTries.set(key,n+1);
     return Math.min(this.limits.maxRadius,n%(this.limits.maxRadius+1));
   }
-  makeTask(kind,seeds,radius,hooks={}) {
-    const cells=this.neighborhood(seeds,radius);
+  window(center,size) {
+    const w=this.ctx.width,h=this.ctx.height,r=Math.floor(size/2),cx=center%w,cy=Math.floor(center/w),cells=new Set();
+    for(let y=Math.max(0,cy-r);y<=Math.min(h-1,cy+r);y++)for(let x=Math.max(0,cx-r);x<=Math.min(w-1,cx+r);x++){const i=y*w+x;if(this.releasable(i))cells.add(i);}
+    return cells;
+  }
+  // Attempt k on one target: the target answer and the crossings it needs (k = 0), then windows of
+  // growing size around it, then (Best only) slot neighborhoods of radius 2.
+  areaFor(target,k,narrow) {
+    const sizes=this.limits.windows,slot=this.ctx.slots[target];
+    if(k===0&&narrow)return narrow;
+    const level=narrow?k-1:k;
+    if(level<sizes.length){
+      const mid=slot.cells[Math.floor(slot.cells.length/2)];
+      return this.window(mid,sizes[level]);
+    }
+    return this.neighborhood([target],Math.min(2,this.limits.maxRadius));
+  }
+  attempts(key) {
+    const n=this.radiusTries.get(key)||0;this.radiusTries.set(key,n+1);return n;
+  }
+  makeTask(kind,seeds,radius,hooks={},area=null,warm=null) {
+    const cells=area||this.neighborhood(seeds,radius);
     if(!cells.size)return null;
     const template=this.best.solution.map((c,i)=>cells.has(i)?' ':this.base[i]===' '?c:this.base[i]);
     const runner=this;
-    const finder=new WitnessFinder(template,this.ctx.slots,null,seededRandom(this.tasks*2654435761+Number(this.ctx.seed||1)),
+    const finder=new WitnessFinder(template,this.ctx.slots,warm,seededRandom(this.tasks*2654435761+Number(this.ctx.seed||1)),
       solution=>runner.adopt(solution),ordering,{
         domainMasks:hooks.domainMasks||null,skip:hooks.skip||null,
         accept:(ds,f)=>runner.consider(f.solutionOf(ds),cells)
       });
-    return {kind,finder,cells,spent:0,offers:0,improvements:this.improvements,limit:this.limits.taskMs*(radius>1?2:1)};
+    return {kind,finder,cells,spent:0,offers:0,improvements:this.improvements,limit:this.limits.taskMs*(cells.size>40?2:1)};
   }
   // Called for every complete fill an attempt finds. Ranking only; the fill is checked in adopt().
   consider(solution,cells) {
@@ -418,17 +445,23 @@ class PolicyRunner {
     const unmet=!r.qualifies&&(p.pangram==='require'||p.duplication==='require');
     // Every fourth attempt continues the exhaustive search while a requirement is unmet. It is
     // skipped for a selected region, where running out would prove nothing about the whole grid.
-    if(unmet&&!this.proof&&!this.region&&this.tasks%4===0){
+    if(unmet&&!this.proof&&!this.region&&this.tasks%15===0){
       if(!this.global)this.global=this.makeGlobal();
-      if(!this.global.finder.completed){this.global.spent=0;return this.global;}
+      if(!this.global.finder.completed){this.global.spent=0;this.global.improvements=this.improvements;return this.global;}
     }
-    if(missing.length&&this.hosts)return this.letterTask(this.pick(missing),false);
+    if(missing.length&&this.hosts){
+      // Window reworks are cheap (they usually settle in milliseconds); a fresh restricted fill
+      // costs about as much as the first fill, so it runs only now and then.
+      if(!this.region&&this.tasks%10===5)return this.restartTask(missing);
+      return this.letterTask(this.pick(missing),false);
+    }
     if(r.duplication.strict.length&&this.random()<0.85){
       const conflict=this.pick(r.duplication.strict);
       const auto=conflict.answers.filter(x=>!x.authored).map(x=>this.ctx.slots.findIndex(s=>s.number===x.number&&s.direction===x.direction)).filter(a=>a>=0&&this.changeable[a]);
       if(auto.length){
         const host=this.pick(auto),key=conflict.key;
-        return this.makeTask('repeat',[host],this.radiusFor('d'+host),{skip:(a,word)=>a===host&&(familyKeys(word).strict.has(key)||familyKeys(word).advisory.has(key))});
+        const area=this.areaFor(host,this.attempts('d'+host)%(this.limits.windows.length+1),this.neighborhood([host],1));
+        return this.makeTask('repeat',[host],0,{skip:(a,word)=>a===host&&(familyKeys(word).strict.has(key)||familyKeys(word).advisory.has(key))},area);
       }
     }
     if(p.pangram!=='off'&&this.hosts&&this.random()<0.35){
@@ -438,17 +471,46 @@ class PolicyRunner {
     }
     return this.improveTask();
   }
+  // Words of a slot's length that contain letter c.
+  letterMask(a,c) {
+    const slot=this.ctx.slots[a],d=WitnessFinder.data(slot.expandedLength||slot.cells.length);
+    let m=0n;for(let p=0;p<d.length;p++)m|=WitnessFinder.mask(d,p,c);
+    return m;
+  }
+  // Rework a square window around a short answer that can hold the letter, with that answer
+  // restricted to words containing it. Answers that leave the window keep their outside letters.
   letterTask(letter,extra) {
     const c=letter.charCodeAt(0)-65,hosts=this.hosts[c]||[];
     if(!hosts.length)return this.improveTask();
-    // Prefer hosts tried least, so the search moves around the grid instead of retrying one spot.
-    let host=hosts[0],fewest=Infinity;
-    for(const a of hosts){const n=(this.hostTries.get(c*1000+a)||0)+this.random();if(n<fewest){fewest=n;host=a;}}
+    const sizes=this.limits.windows,size=sizes[this.attempts('L'+letter)%sizes.length],sol=this.best.solution;
+    const fits=hosts.filter(a=>{const slot=this.ctx.slots[a];return slot.cells.length<=size&&!slot.cells.map(i=>sol[i]).join('').includes(letter);});
+    const pool=fits.length?fits:hosts;
+    let host=pool[0],bestScore=Infinity;
+    for(const a of pool){const score=(this.hostTries.get(c*1000+a)||0)+2*this.random();if(score<bestScore){bestScore=score;host=a;}}
     this.hostTries.set(c*1000+host,(this.hostTries.get(c*1000+host)||0)+1);
-    const finder=WitnessFinder;
-    const d=finder.data(this.ctx.slots[host].expandedLength||this.ctx.slots[host].cells.length);
-    let m=0n;for(let p=0;p<d.length;p++)m|=finder.mask(d,p,c);
-    return this.makeTask(extra?'rare':'letter',[host],this.radiusFor('l'+host),{domainMasks:new Map([[host,m]])});
+    const slot=this.ctx.slots[host];
+    const area=this.window(slot.cells[Math.floor(slot.cells.length/2)],size);
+    for(const i of slot.cells)if(this.releasable(i))area.add(i);
+    return this.makeTask(extra?'rare':'letter',[host],0,{domainMasks:new Map([[host,this.letterMask(host,c)]])},area);
+  }
+  // A fresh fill of every open square with one short answer per missing letter restricted to words
+  // containing it, spread over the grid. Used when several letters are missing at once.
+  restartTask(letters) {
+    const sol=this.best.solution,used=new Set(),masks=new Map();
+    const order=letters.slice().sort((x,y)=>(this.hosts[x.charCodeAt(0)-65]||[]).length-(this.hosts[y.charCodeAt(0)-65]||[]).length);
+    for(const letter of order){
+      const c=letter.charCodeAt(0)-65;
+      const options=(this.hosts[c]||[]).filter(a=>!used.has(a)&&this.ctx.slots[a].cells.length<=6&&!this.crossers[a].some(b=>used.has(b)));
+      if(!options.length)continue;
+      const a=this.pick(options);used.add(a);masks.set(a,this.letterMask(a,c));
+    }
+    if(!masks.size)return this.improveTask();
+    const area=new Set();for(let i=0;i<sol.length;i++)if(this.releasable(i))area.add(i);
+    // Alternate restarts begin from the current fill's words, so the rest of the grid changes little.
+    const warm=this.restarts++%2===0?sol:null;
+    const task=this.makeTask(warm?'restart':'restartCold',Array.from(masks.keys()),0,{domainMasks:masks},area,warm);
+    if(task)task.limit=Math.max(1500,Math.min(8000,2*(this.ctx.firstWitnessMs||1500)));
+    return task;
   }
   improveTask() {
     const words=this.ctx.slots.map(s=>s.cells.map(i=>this.best.solution[i]).join(''));
@@ -459,7 +521,8 @@ class PolicyRunner {
     // Mostly the weakest answers, sometimes any answer, so a stuck spot does not hold the search.
     const pool=this.random()<0.7?candidates.slice(0,Math.max(3,Math.ceil(candidates.length/5))):candidates;
     const host=this.pick(pool)[0];
-    return this.makeTask('improve',[host],Math.max(1,this.radiusFor('i'+host)));
+    const area=this.areaFor(host,this.attempts('i'+host)%(this.limits.windows.length+1),this.neighborhood([host],1));
+    return this.makeTask('improve',[host],0,{},area);
   }
   step(budgetMs=20) {
     if(this.completed)return;
@@ -473,7 +536,9 @@ class PolicyRunner {
       if(Date.now()>=this.deadline){this.finish('budget');break;}
       if(this.policy.intensity==='quick'&&this.best.report.qualifies){this.finish('qualified');break;}
       if(this.proof&&!this.best.report.qualifies&&this.policy.intensity==='quick'){this.finish('proven');break;}
-      if(this.stall>=this.limits.stall){this.finish('converged');break;}
+      // Stop early only when improvements dry up after the requirements are met; while they are
+      // unmet the search uses its whole allowance.
+      if(this.stall>=this.limits.stall&&this.best.report.qualifies){this.finish('converged');break;}
       if(!this.task){
         this.task=this.nextTask();
         if(!this.task){this.stall++;continue;}
@@ -483,6 +548,7 @@ class PolicyRunner {
       task.spent+=Date.now()-began;this.candidateVisits+=task.finder.candidateVisits-before;
       if(!task.finder.completed&&task.spent<task.limit)continue;
       this.task=null;
+      const stat=this.stats[task.kind];if(stat){stat[0]++;if(this.improvements>task.improvements)stat[1]++;stat[2]+=task.spent;}
       if(task.persistent){
         // The exhaustive search ended without a fill that meets the requirements: none exists.
         if(task.finder.completed&&!task.found&&!this.best.report.qualifies&&!this.proof){
