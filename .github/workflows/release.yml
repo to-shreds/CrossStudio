@@ -8,7 +8,7 @@ on:
         required: true
         options: [check, candidate]
   push:
-    tags: ['check-release-*']
+    tags: ['check-release-*', 'verify-signer-*']
 permissions:
   contents: read
 jobs:
@@ -31,7 +31,7 @@ jobs:
             if [ "${{ inputs.operation }}" = candidate ]; then exit 1; fi
           fi
   recovery-archive:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/check-release-')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -61,6 +61,55 @@ jobs:
           gh release download "$tag" -R "$GITHUB_REPOSITORY" -p "$asset" -D "$RUNNER_TEMP/readback"
           cd "$RUNNER_TEMP/readback"
           sha256sum -c "$target/dist/SHA256SUMS"
+  signed-upgrade:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/verify-signer-') && needs.access.outputs.configured == 'true'
+    needs: access
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.3'
+      - run: echo "CROSSWORD_SIGNING_DIR=$RUNNER_TEMP/crossstudio-release-identity" >> "$GITHUB_ENV"
+      - name: Match the original public certificate
+        env:
+          CROSSSTUDIO_SIGNING_ZIP_B64: ${{ secrets.CROSSSTUDIO_SIGNING_ZIP_B64 }}
+        run: python3 tooling/restore_release_identity.py
+      - name: Sign and verify the production APK and install over original-key 0.2.0
+        run: |
+          set -euo pipefail
+          ./build.sh
+          mkdir -p build/device-checks
+          apk=dist/Crossword-Studio-0.3.0.apk
+          python3 tooling/verify_apk.py "$apk" > build/device-checks/release-identity.json
+          sudo rm -rf "${ANDROID_HOME:?}/ndk"
+          sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+          python3 tooling/check_android.py --signed "$apk"
+      - name: Remove private signing files
+        if: always()
+        run: rm -f "$RUNNER_TEMP/crossstudio-release-identity/crossword-studio.p12" "$RUNNER_TEMP/crossstudio-release-identity/password.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: production-upgrade-${{ github.sha }}
+          path: |
+            dist/*.apk
+            dist/*-build.json
+            build/device-checks/release-identity.json
+            build/device-checks/signed-upgrade.json
+            build/device-checks/last-screen.xml
+            build/device-checks/last-failure.png
+            build/device-checks/qa-failure-log.txt
+          if-no-files-found: warn
+          retention-days: 7
   candidate:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'candidate' && needs.access.outputs.configured == 'true'
     needs: access

@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## Original signer and signed installation
+
+The owner configured the private release backup. Hosted check 47959601874, attempt 2, confirmed the secret is present without exposing its contents. An explicitly tagged verify-signer run verifies the historical certificate, signs the production package, checks its inputs and installs over an original-key build of the recovered 0.2.0 source. Its private test artifact is held pending the full release workflow and documented acceptance results.
+
 ## Native document selection
 
 The test package now includes a small Android Instrumentation driver. It selects the exact synthetic filename through the system document row's accessibility action and observes the return to CrossStudio. Keyboard confirmation in this separate system window uses the Android UiAutomation test API. The normal app requests the system picker, reads the returned URI and creates its own saved project. This driver is separate from the production APK. The independent file-content assertions and release signing requirements continue to apply.
