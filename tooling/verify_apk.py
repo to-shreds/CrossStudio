@@ -1,4 +1,4 @@
-"""Independently check packaged inputs, Android identity and signer on the exact release file."""
+"""Independently inspect an Android package and verify the original signer on release files."""
 import argparse
 import hashlib
 import json
@@ -9,37 +9,58 @@ from xml.etree import ElementTree as ET
 
 from build_apk import ROOT, CACHE, RELEASE_CERT, RELEASE_PACKAGE
 
-def verify(apk):
-    bt=CACHE/"build-tools/android-16"
-    info=subprocess.check_output([bt/"aapt2","dump","badging",apk],text=True)
-    signer=subprocess.check_output(["java","-jar",bt/"lib/apksigner.jar","verify","--print-certs",apk],text=True)
-    subprocess.run([bt/"zipalign","-c","-P","16","4",apk],check=True)
-    manifest=ET.parse(ROOT/"android/app/src/main/AndroidManifest.xml").getroot()
-    ns="{http://schemas.android.com/apk/res/android}"
-    code=int(manifest.get(ns+"versionCode")); version=manifest.get(ns+"versionName")
-    if (code<=2 or f"name='{RELEASE_PACKAGE}' versionCode='{code}' versionName='{version}'" not in info.splitlines()[0]
-            or "Signer #1 certificate SHA-256 digest: "+RELEASE_CERT not in signer.splitlines()):
-        raise ValueError("Release application ID, version or certificate mismatch")
-    recorded=json.loads((ROOT/"tooling/apk-validation.json").read_text())
-    with zipfile.ZipFile(apk) as archive:
-        names=archive.namelist()
-        if len(names)!=len(set(names)) or archive.testzip() is not None: raise ValueError("Damaged APK")
-        assets=ROOT/"android/app/src/main/assets"
-        for file in assets.rglob("*"):
-            if file.is_file() and archive.read("assets/"+file.relative_to(assets).as_posix())!=file.read_bytes():
-                raise ValueError("Packaged asset mismatch: "+file.name)
-        for name in recorded["nativeLibraries"]+recorded["licenseAssets"]:
-            if name not in names: raise ValueError("Missing runtime or notice: "+name)
-        if set(n for n in names if n.endswith(".so"))!=set(recorded["nativeLibraries"]):
-            raise ValueError("Unexpected native ABI set")
-        if version=="0.3.0":
-            for name,ref in recorded["packagedInputsVerified"].items():
-                if hashlib.sha256(archive.read(name)).hexdigest()!=ref["sha256"]:
-                    raise ValueError("0.3.0 Standard input differs from recovered baseline: "+name)
-    return {"package":RELEASE_PACKAGE,"versionCode":code,"version":version,"certificateSha256":RELEASE_CERT,
-            "sha256":hashlib.sha256(apk.read_bytes()).hexdigest(),"bytes":apk.stat().st_size,
-            "abis":["arm64-v8a","x86_64"],"zipAlignmentKiB":16,"offlineAssetsChecked":True}
+BUILD_TOOLS = CACHE / 'build-tools/android-16'
 
-if __name__=="__main__":
-    parser=argparse.ArgumentParser();parser.add_argument("apk",type=Path)
-    print(json.dumps(verify(parser.parse_args().apk),indent=2))
+
+def inspect_package(apk):
+    info = subprocess.check_output([BUILD_TOOLS / 'aapt2', 'dump', 'badging', apk], text=True)
+    subprocess.run([BUILD_TOOLS / 'zipalign', '-c', '-P', '16', '4', apk], check=True)
+    manifest = ET.parse(ROOT / 'android/app/src/main/AndroidManifest.xml').getroot()
+    ns = '{http://schemas.android.com/apk/res/android}'
+    code = int(manifest.get(ns + 'versionCode'))
+    version = manifest.get(ns + 'versionName')
+    expected = f"name='{RELEASE_PACKAGE}' versionCode='{code}' versionName='{version}'"
+    if code <= 2 or expected not in info.splitlines()[0]:
+        raise ValueError('Production package ID or increasing version does not match')
+    recorded = json.loads((ROOT / 'tooling/apk-validation.json').read_text())
+    assets = ROOT / 'android/app/src/main/assets'
+    with zipfile.ZipFile(apk) as archive:
+        names = archive.namelist()
+        if len(names) != len(set(names)) or archive.testzip() is not None:
+            raise ValueError('Damaged APK')
+        for source in assets.rglob('*'):
+            if source.is_file() and archive.read('assets/' + source.relative_to(assets).as_posix()) != source.read_bytes():
+                raise ValueError('Packaged asset differs from build input: ' + source.name)
+        for name in recorded['nativeLibraries'] + recorded['licenseAssets']:
+            if name not in names:
+                raise ValueError('Missing runtime or notice: ' + name)
+        if {name for name in names if name.endswith('.so')} != set(recorded['nativeLibraries']):
+            raise ValueError('Unexpected native ABI set')
+        frozen = {}
+        if version == '0.3.0':
+            for name, reference in recorded['packagedInputsVerified'].items():
+                frozen[name] = hashlib.sha256(archive.read(name)).hexdigest()
+                if frozen[name] != reference['sha256']:
+                    raise ValueError('Standard input differs from recovered baseline: ' + name)
+    return {'package': RELEASE_PACKAGE, 'versionCode': code, 'version': version,
+            'sha256': hashlib.sha256(apk.read_bytes()).hexdigest(), 'bytes': apk.stat().st_size,
+            'abis': ['arm64-v8a', 'x86_64'], 'zipAlignmentKiB': 16, 'offlineAssetsChecked': True,
+            'frozenInputs': frozen, 'certificateChecked': False}
+
+
+def verify(apk):
+    signer = subprocess.check_output(['java', '-jar', BUILD_TOOLS / 'lib/apksigner.jar',
+                                      'verify', '--print-certs', apk], text=True)
+    if 'Signer #1 certificate SHA-256 digest: ' + RELEASE_CERT not in signer.splitlines():
+        raise ValueError('APK is signed by a different certificate')
+    report = inspect_package(apk)
+    report.update(certificateChecked=True, certificateSha256=RELEASE_CERT)
+    return report
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('apk', type=Path)
+    parser.add_argument('--inspect-inputs', action='store_true', help='Check production packaging before the private signer is available')
+    args = parser.parse_args()
+    print(json.dumps(inspect_package(args.apk) if args.inspect_inputs else verify(args.apk), indent=2))

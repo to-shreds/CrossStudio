@@ -212,6 +212,22 @@ def edit_and_exchange(file, project_id):
     exported = json.loads(adb("exec-out","cat","/sdcard/Download/"+filename))
     assert exported["solution"] == answers
     passed("A separate standard IPUZ traveled through Android import and export with every solution cell intact")
+    find("Every suggested word has been checked.",prefix=True)
+    started = time.monotonic()
+    adb("shell","input","keyevent","KEYCODE_DPAD_RIGHT","KEYCODE_DPAD_RIGHT","KEYCODE_DEL","KEYCODE_DEL","KEYCODE_DEL")
+    find("Every suggested word has been checked.",prefix=True)
+    evidence["offlineEditToObservedFillMs"] = round((time.monotonic()-started)*1000)
+    key("KEYCODE_HOME")
+    time.sleep(.8)
+    active = exported["org.crosswordstudio.project"]["id"] + ".json"
+    loaded = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+active))
+    assert " " in loaded["cells"] and all(
+        token == " " or token == original for token, original in zip(loaded["cells"], fixture["solution"]))
+    witness = OUT/"device-witness.json"
+    witness.write_text(json.dumps({"size":15,"cells":loaded["cells"],"solution":loaded["cachedSolution"]}))
+    checked = subprocess.check_output(["node","engine/tools/verify-phase2.mjs","--device-witness",witness],cwd=ROOT)
+    evidence["deviceWitness"] = json.loads(checked)
+    passed("After rapid offline edits Android kept the new manual cells separate and displayed a completion accepted by the independent witness checker")
 
 
 def main():

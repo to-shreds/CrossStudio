@@ -7,6 +7,7 @@ The 0.3.0 source uses the recovered native Java application and the same Javet/V
 | Area | Observation |
 | --- | --- |
 | Recovered inputs | All 261 original source files reproduced the recorded 2,592,258-byte ZIP. The bundle, dictionary, familiarity assets, exclusions and catalog matched their recorded hashes. An Actions runner independently re-downloaded the private source release and verified its SHA-256. |
+| Production packaging | Independent APK inspection found versionCode 3, both ARM64 and x86_64 libraries, 16 KiB ZIP alignment, license notices and seven exact frozen inputs. The strict release verifier rejected the unsigned APK. |
 | Host regressions | 21 engine tests, 40 puzzle-model checks, 32 project/IPUZ checks, 446 state and migration checks, 40 Undo/Redo checks, 44 clue/AI contract checks and 89 history checks passed. Host submission checks covered 75 assertions and 10 independent PUZ import assertions. |
 | Android upgrade | Android 11 API 30 x86_64 installed the recovered 0.2.0 test package, saved a fixed letter and upgraded it in place to 0.3.0. A seeded rebus, circle, retained clue, theme, contact and puzzle settings survived. The test package uses its own ID and signing certificate. |
 | Offline phone controls | Native keyboard/navigation, clue workshop, gallery size and word-count filters, theme workshop and submission desk opened. A pinned named checkpoint restored the prior puzzle after an edit and restart. Restoring its pre-restore copy recovered the intervening edit. |

@@ -20,7 +20,11 @@ Run python3 tooling/verify_recovery.py in a full clone to reproduce the frozen 0
 
 ### One-time release backup setup
 
-Use the existing private signing ZIP linked by ID in HANDOFF.md. Download tooling/prepare-release.html from this private repository and open the downloaded HTML file on your device. Choose the original ZIP and select **Copy GitHub secret value**. This local page has no network access. In CrossStudio on GitHub open **Settings → Secrets and variables → Actions → New repository secret**, enter **CROSSSTUDIO_SIGNING_ZIP_B64** as the name and paste the copied value into **Secret**. Select **Add secret**. GitHub lists the name after saving. Close the helper and clear the clipboard. Only trusted release jobs use the backup. A run checks the original public certificate before signing. Neither file belongs in Git or a chat attachment.
+1. Download the original private signing backup ZIP to your device and leave it zipped. [Original backup](https://chatgpt.com/library?file_id=libfile_fde3_f-12b725cba2208191ae6928c6b43be87e_99f1f14d4cf0819198ac44cebfa740fa&account_id=personal)
+2. On the helper's GitHub file page, select **Download raw file** and open the downloaded HTML file on your device. Select **Choose file**, choose the ZIP, then select **Copy GitHub secret value**. The helper runs offline. [Offline helper](https://github.com/to-shreds/CrossStudio/blob/main/tooling/prepare-release.html)
+3. In the new GitHub Actions secret form, enter `CROSSSTUDIO_SIGNING_ZIP_B64` in **Name** and paste the copied value into **Secret**. Select **Add secret**. Confirm the name appears in the repository secrets list, close the helper and clear the clipboard. Keep the ZIP and copied value private. [New CrossStudio secret](https://github.com/to-shreds/CrossStudio/settings/secrets/actions/new)
+
+For engineering continuation, run **CrossStudio release → Run workflow** on **main** with **check** to verify presence. Choose **candidate** to exercise the original certificate, exact APK inspection and native signed upgrade. The output is a private Releases download with a verified checksum. The separate **CrossStudio checks** workflow can preserve source and test evidence before signing. [Release workflow](https://github.com/to-shreds/CrossStudio/actions/workflows/release.yml)
 
 ## Host runtime smoke
 

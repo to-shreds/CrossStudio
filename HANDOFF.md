@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## Production input and device witness checks
+
+The 0.3.0 production package passed independent ID, increasing version, ARM64/x86_64 library, 16 KiB ZIP alignment, license and frozen input checks. Strict release mode rejected the unsigned file. A device-witness check now extracts the installed app's manual cells and cached completion after offline keyboard edits and sends the synthetic result to the separate host verifier. Its independent checker passed a known complete grid and rejected a changed fixed cell. The Android job must still run that interaction. Both workflows pin maintained GitHub Actions by verified commit. See tooling/README.md for one-time original signing backup setup.
+
 ## Draft clue and document picker checkpoint
 
 Hosted run 47961787468 confirmed that disabling history preserves autosave for an actual typed clue, rebus and circle. Its next export correctly stopped because the edited answer had an unreviewed clue. The device suite now explicitly checks that warning, round-trips the working draft with project export, and exercises IPUZ exchange with a separate complete fixture. The distributable 0.3.0 source now also contains RECOVERY.md and the historical source manifest. It verifies that file as part of the new archive payload.

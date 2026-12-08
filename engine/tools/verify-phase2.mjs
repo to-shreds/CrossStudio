@@ -37,6 +37,12 @@ function verify(label,n,manual,solution){
  for(const e of answers)assert.ok(eligible.has(e.word),label+' ineligible answer '+e.word);
  return {label,size:n,entryCount:answers.length,allEligible:true,distinct:true,preservedManual:true,tokenWidthsValid:true};
 }
+if (process.argv[2] === '--device-witness') {
+ const sample = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+ const checked = verify('installed Android ordinary fill', sample.size, sample.cells, sample.solution);
+ console.log(JSON.stringify({...checked, eligibleEntries:eligible.size}));
+ process.exit(0);
+}
 const checks=[],catalog=json('fixtures/layout-catalog.json').templates;
 for(const t of catalog)if(t.fillVerified){
  const manual=t.rows.flatMap(row=>row.split('').map(c=>c==='#'?'.':' '));
