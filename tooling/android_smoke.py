@@ -107,8 +107,41 @@ def select_download(filename):
     find(filename, scroll=True)
     driver = "com.jon.crosswordstudio.pdfsmoke/.DocumentPicker"
     result = adb("shell","am","instrument","-w","-r","-e","filename",filename,driver).decode()
-    if "INSTRUMENTATION_CODE: -1" not in result or "selection=" + filename not in result:
-        raise AssertionError("Native document selection failed: " + result)
+    if "INSTRUMENTATION_CODE: -1" not in result or "focused=" + filename not in result:
+        raise AssertionError("Native document focus failed: " + result)
+    for enter in ("KEYCODE_ENTER","KEYCODE_DPAD_CENTER"):
+        key(enter)
+        time.sleep(1)
+        if any(n.get("package") == pkg and n.get("text") == "Puzzles" for n in ui()):
+            return
+    raise AssertionError("The system did not open its focused document: " + filename)
+
+
+def import_from_provider(data):
+    adb("shell","run-as",pkg,"rm","-f","files/qa-import-ready")
+    adb("shell",f"run-as {pkg} sh -c 'cat > files/qa-exchange-input'",data=json.dumps(data).encode())
+    runner = "com.jon.crosswordstudio.pdfsmoke/.ImportResult"
+    proc = subprocess.Popen([ADB,"-s","emulator-5554","shell","am","instrument","-w","-r",runner],
+                            stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    try:
+        deadline = time.monotonic()+35
+        while time.monotonic()<deadline and proc.poll() is None:
+            if subprocess.run([ADB,"-s","emulator-5554","shell","run-as",pkg,"test","-f","files/qa-import-ready"],
+                              capture_output=True).returncode==0:
+                break
+            time.sleep(.25)
+        if proc.poll() is None:
+            find("Puzzles")
+            menu("Import project / IPUZ / PUZ")
+        output = proc.communicate(timeout=72)[0].decode()
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+    match = re.search(r"projectId=([a-zA-Z0-9-]+)",output)
+    if "INSTRUMENTATION_CODE: -1" not in output or not match:
+        raise AssertionError("Real content URI import failed: " + output)
+    return match.group(1)+".json"
 
 
 def edit_and_exchange(file, project_id):
@@ -152,21 +185,15 @@ def edit_and_exchange(file, project_id):
     click("Save")
     find("Puzzles")
     files = adb("shell","ls","/sdcard/Download").decode().splitlines()
-    exported = next(f.strip() for f in files if f.startswith("Upgrade-witness.crossword.json"))
-    document = json.loads(adb("exec-out","cat","/sdcard/Download/"+exported))
+    project_download = next(f.strip() for f in files if f.startswith("Upgrade-witness.crossword.json"))
+    document = json.loads(adb("exec-out","cat","/sdcard/Download/"+project_download))
     assert document["cells"] == edited["cells"]
-    menu("Import project / IPUZ / PUZ")
-    select_download(exported)
-    find("Puzzles")
-    key("KEYCODE_HOME")
-    time.sleep(.8)
-    paths = adb("shell","run-as",pkg,"ls","files/puzzles").decode().splitlines()
-    copy_file = next(n for n in paths if n.endswith(".json") and n != file)
+    copy_file = import_from_provider(document)
     imported = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+copy_file))
     assert imported["id"] != project_id
     for field in ("cells","circles","clues","themeWords","email","notes"):
         assert imported[field] == edited[field], field
-    passed("Android system file picker exported and imported a complete construction project into a separate puzzle with retained authoring")
+    passed("Android exported the complete draft and its import menu read a real MediaStore content URI into a separate puzzle with retained authoring")
     # Model the interrupted-write states used by Android's older and newer AtomicFile.
     adb("shell","am","force-stop",pkg)
     path = "files/puzzles/" + file
@@ -206,9 +233,8 @@ def edit_and_exchange(file, project_id):
               "puzzle":grid,"solution":answers}
     adb("shell","cat > /sdcard/Download/SourceFixture.ipuz",data=json.dumps(sample).encode())
     adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file:///sdcard/Download/SourceFixture.ipuz")
+    import_from_provider(sample)
     launch()
-    menu("Import project / IPUZ / PUZ")
-    select_download("SourceFixture.ipuz")
     find("ReferenceExchange",prefix=True)
     menu("Export IPUZ")
     download_folder()
@@ -235,6 +261,18 @@ def edit_and_exchange(file, project_id):
     checked = subprocess.check_output(["node","engine/tools/verify-phase2.mjs","--device-witness",witness],cwd=ROOT)
     evidence["deviceWitness"] = json.loads(checked)
     passed("After rapid offline edits Android kept the new manual cells separate and displayed a completion accepted by the independent witness checker")
+    launch()
+    menu("Import project / IPUZ / PUZ")
+    select_download(project_download)
+    find("Upgrade witness",prefix=True)
+    key("KEYCODE_HOME")
+    time.sleep(.8)
+    copies = adb("shell","run-as",pkg,"ls","files/puzzles").decode().splitlines()
+    ids = {file,copy_file,active}
+    new_file = next(n for n in copies if n.endswith(".json") and n not in ids)
+    chosen = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+new_file))
+    assert chosen["cells"] == edited["cells"] and chosen["clues"] == edited["clues"]
+    passed("Selecting the exported draft in the real Android system file picker reopened all its cells and clues")
 
 
 def main():

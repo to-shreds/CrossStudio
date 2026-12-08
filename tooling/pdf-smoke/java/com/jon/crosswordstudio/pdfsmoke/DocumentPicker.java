@@ -6,7 +6,6 @@ import android.app.Instrumentation;
 import android.app.UiAutomation;
 import android.os.Bundle;
 import android.os.SystemClock;
-import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 /** Select a named synthetic document in the real Android system picker, in a separate QA process. */
@@ -37,31 +36,20 @@ public final class DocumentPicker extends Instrumentation {
             AccessibilityServiceInfo info = automation.getServiceInfo();
             info.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
             automation.setServiceInfo(info);
-            boolean activated = false;
-            long deadline = SystemClock.elapsedRealtime() + 16000;
+            long deadline = SystemClock.elapsedRealtime() + 12000;
             while (SystemClock.elapsedRealtime() < deadline) {
                 AccessibilityNodeInfo root = automation.getRootInActiveWindow();
-                String activePackage = root == null ? "" : String.valueOf(root.getPackageName());
-                if (activated && activePackage.equals("com.jon.crosswordstudio.qa")) {
-                    result.putString("selection", filename);
-                    finish(Activity.RESULT_OK, result);
-                    return;
-                }
-                if (root != null && activePackage.endsWith("documentsui")) {
+                if (root != null && String.valueOf(root.getPackageName()).endsWith("documentsui")) {
                     AccessibilityNodeInfo document = row(root);
-                    if (document != null) {
-                        boolean clicked = !activated && document.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-                        if (clicked) activated = true;
-                        else if (document.performAction(AccessibilityNodeInfo.ACTION_FOCUS)) {
-                            KeyEvent down = new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER);
-                            KeyEvent up = KeyEvent.changeAction(down, KeyEvent.ACTION_UP);
-                            activated = automation.injectInputEvent(down,true) && automation.injectInputEvent(up,true);
-                        }
+                    if (document != null && (document.isFocused() || document.performAction(AccessibilityNodeInfo.ACTION_FOCUS))) {
+                        result.putString("focused", filename);
+                        finish(Activity.RESULT_OK, result);
+                        return;
                     }
                 }
-                SystemClock.sleep(400);
+                SystemClock.sleep(250);
             }
-            result.putString("error", "Picker did not return to the test app. Row activated: " + activated);
+            result.putString("error", "The system picker did not expose a focusable row for " + filename);
         } catch (Exception error) {
             result.putString("error", error.toString());
         }

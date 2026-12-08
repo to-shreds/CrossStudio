@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## Original certificate and independent import acceptance
+
+GitHub run 47968960713 successfully restored the owner's backup and verified the original certificate. Native file exchange now separately tests the actual import menu and app handler with an Android MediaStore content URI, checks every relevant saved field, and exercises a genuine system-picker selection afterward. The returned-URI test uses an Android ActivityMonitor only for the selection response. The separate picker test uses Android's focused file row and a shell keyboard confirmation. A pass on one does not certify the other. The signed upgrade and full native acceptance jobs control release readiness.
+
 ## Original signer and signed installation
 
 The owner configured the private release backup. Hosted check 47959601874, attempt 2, confirmed the secret is present without exposing its contents. An explicitly tagged verify-signer run verifies the historical certificate, signs the production package, checks its inputs and installs over an original-key build of the recovered 0.2.0 source. Its private test artifact is held pending the full release workflow and documented acceptance results.

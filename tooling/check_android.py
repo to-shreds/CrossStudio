@@ -78,9 +78,9 @@ with (OUT/"emulator.log").open("wb") as log:
             steps=["--intermediate",previous] if args.previous else []
             run(sys.executable,"tooling/android_smoke.py",initial,current,*steps,"--production")
         else:
-            run(sys.executable,"tooling/android_smoke.py",previous,current)
             run(sys.executable,"tests/submission/emulator_smoke.py")
             run(sys.executable,"tests/submission/verify_pdfs.py")
+            run(sys.executable,"tooling/android_smoke.py",previous,current)
     finally:
         if process is not None:
             process.terminate()
