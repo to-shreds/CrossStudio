@@ -20,7 +20,9 @@ Run python3 tooling/verify_recovery.py in a full clone to reproduce the frozen 0
 
 ### One-time release backup setup
 
-1. Download the original private signing backup ZIP to your device and leave it zipped. [Original backup](https://chatgpt.com/library?file_id=libfile_fde3_f-12b725cba2208191ae6928c6b43be87e_99f1f14d4cf0819198ac44cebfa740fa&account_id=personal)
+The secret was configured in December 2026 and the 0.3.0 release signed with it. Repeat these steps only to replace it.
+
+1. Copy your private original signing backup ZIP to your device and leave it zipped. It was previously kept in the ChatGPT File Library, which is no longer used.
 2. On the helper's GitHub file page, select **Download raw file** and open the downloaded HTML file on your device. Select **Choose file**, choose the ZIP, then select **Copy GitHub secret value**. The helper runs offline. [Offline helper](https://github.com/to-shreds/CrossStudio/blob/main/tooling/prepare-release.html)
 3. In the new GitHub Actions secret form, enter `CROSSSTUDIO_SIGNING_ZIP_B64` in **Name** and paste the copied value into **Secret**. Select **Add secret**. Confirm the name appears in the repository secrets list, close the helper and clear the clipboard. Keep the ZIP and copied value private. [New CrossStudio secret](https://github.com/to-shreds/CrossStudio/settings/secrets/actions/new)
 
