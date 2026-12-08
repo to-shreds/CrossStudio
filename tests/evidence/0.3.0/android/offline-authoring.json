@@ -1,0 +1,32 @@
+{
+  "package": "com.jon.crosswordstudio.qa",
+  "checks": [
+    "Recovered 0.2.0 QA build saved a letter through the native keyboard",
+    "Install-over 0.2.0 retained fixed rebus, circles, draft clues, theme, author and puzzle settings",
+    "Offline named and pinned checkpoint preview, rollback, restart, and reversal through the Android UI",
+    "Gallery size and word-count filtering, default keyboard, clue workshop, theme/AI entry point, rebus dialog and NYT desk open offline",
+    "History off keeps ordinary autosave for a typed clue, edited rebus and circle; last save is visible",
+    "IPUZ export requires review of an authored clue after its answer changes",
+    "Android exported the complete draft and its import menu read a real MediaStore content URI into a separate puzzle with retained authoring",
+    "A different puzzle with only its AtomicFile backup reappeared after restart with its authored state",
+    "Ordinary save failure was reported, kept the prior file intact and saved the pending edit on retry",
+    "A separate standard IPUZ traveled through Android import and export with every solution cell intact",
+    "After rapid offline edits Android kept the new manual cells separate and displayed a completion accepted by the independent witness checker",
+    "Selecting the exported draft in the real Android system file picker reopened all its cells and clues"
+  ],
+  "apkSha256": "0cd4291ca7e3c433370854c3e1b5a5e99cfeb900b18adbdb6935de562b421e03",
+  "api": "30",
+  "previousApkSha256": "24f68fcdc37f584f8fa05093043365a261f89b598273f91db3edd446746a06e9",
+  "offlineEditToObservedFillMs": 2147,
+  "deviceWitness": {
+    "label": "installed Android ordinary fill",
+    "size": 15,
+    "entryCount": 78,
+    "allEligible": true,
+    "distinct": true,
+    "preservedManual": true,
+    "tokenWidthsValid": true,
+    "eligibleEntries": 64831
+  },
+  "passed": true
+}

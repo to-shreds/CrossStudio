@@ -94,6 +94,25 @@ def saved_project():
 def open_history():
     click("Puzzles"); click("History of this puzzle");find("Puzzle history")
 
+def measure_navigation(version):
+    # Use the same saved puzzle and physical key pattern on both installed versions.
+    adb("shell","dumpsys","gfxinfo",pkg,"reset")
+    started = time.monotonic()
+    adb("shell","for n in 1 2 3 4 5 6 7 8 9 10 11 12; do input keyevent KEYCODE_DPAD_RIGHT; sleep .12; input keyevent KEYCODE_DPAD_LEFT; sleep .12; done")
+    elapsed = time.monotonic() - started
+    raw = adb("shell","dumpsys","gfxinfo",pkg)
+    (OUT/("qa-navigation-"+version+".txt")).write_bytes(raw)
+    frames = re.search(rb"Total frames rendered:\s*(\d+)",raw)
+    memory = adb("shell","dumpsys","meminfo",pkg)
+    (OUT/("qa-navigation-memory-"+version+".txt")).write_bytes(memory)
+    result = {"keys":24,"elapsedMs":round(elapsed*1000),
+              "frames":int(frames.group(1)) if frames else None}
+    for percentile, latency in re.findall(rb"(\d+)\w{2} percentile:\s*(\d+)ms",raw):
+        result["p"+percentile.decode()+"Ms"] = int(latency)
+    pss = re.search(rb"TOTAL PSS:\s*(\d+)",memory)
+    if pss: result["totalPssKiB"] = int(pss.group(1))
+    evidence.setdefault("navigation",{})[version] = result
+
 def download_folder():
     nodes = ui()
     drawer = next((n for n in nodes if n.get("content-desc","").casefold()
@@ -312,7 +331,9 @@ def main():
                 symmetry=False,publicationProfile="nyt")
     seed["cells"][open_cells[1]]="STAR"
     adb("shell",f"run-as {pkg} sh -c 'cat > files/puzzles/{file}'",data=json.dumps(seed).encode())
+    launch();measure_navigation("0.2.0");key("KEYCODE_HOME")
     install(args.current);launch();find("Upgrade witness",prefix=True)
+    measure_navigation("0.3.0")
     key("KEYCODE_HOME");time.sleep(.8)
     _,after=saved_project()
     for field in ("id","title","cells","clues","circles","themeWords","email","author","address","notes","symmetry","themeDescription","publicationProfile"):

@@ -6,7 +6,7 @@ on:
         description: Release operation
         type: choice
         required: true
-        options: [check, candidate]
+        options: [check, candidate, publish]
   push:
     tags: ['check-release-*', 'verify-signer-*', 'hold-upgrade-*']
 permissions:
@@ -28,7 +28,7 @@ jobs:
           else
             echo "Release backup is missing." >> "$GITHUB_STEP_SUMMARY"
             echo "::notice::Release backup is missing."
-            if [ "${{ inputs.operation }}" = candidate ]; then exit 1; fi
+            if [[ "${{ inputs.operation }}" == candidate || "${{ inputs.operation }}" == publish ]]; then exit 1; fi
           fi
   recovery-archive:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/check-release-')
@@ -157,7 +157,7 @@ jobs:
           cmp SHA256SUMS "$stage/dist/SHA256SUMS"
           sha256sum -c SHA256SUMS
   candidate:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'candidate' && needs.access.outputs.configured == 'true'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.operation == 'candidate' || inputs.operation == 'publish') && needs.access.outputs.configured == 'true'
     needs: access
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -221,4 +221,23 @@ jobs:
           gh release download "$tag" --dir "$RUNNER_TEMP/candidate-readback"
           cd "$RUNNER_TEMP/candidate-readback"
           cmp SHA256SUMS "$GITHUB_WORKSPACE/dist/SHA256SUMS"
+          sha256sum -c SHA256SUMS
+      - name: Publish the checked bytes under the permanent version tag
+        if: inputs.operation == 'publish'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/candidate-readback"
+          version=$(jq -er '.version' Verification.json)
+          tag="v$version"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            recorded=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)
+            test "$recorded" = "$GITHUB_SHA"
+          else
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "CrossStudio $version" --notes-file Release-notes.md *.apk *.zip *.tar.gz *.json *.md SHA256SUMS
+          fi
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/stable-readback"
+          cd "$RUNNER_TEMP/stable-readback"
+          cmp SHA256SUMS "$RUNNER_TEMP/candidate-readback/SHA256SUMS"
           sha256sum -c SHA256SUMS

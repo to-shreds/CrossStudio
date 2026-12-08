@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## 0.3.0 release acceptance · December 8, 2026
+
+The full host and Android checks passed in [run 47969259796](https://github.com/to-shreds/CrossStudio/actions/runs/47969259796), including offline rapid edits with an independently checked 78-entry fill, the real Android file picker, interrupted writes, write failure and retry. The private [signed test release](https://github.com/to-shreds/CrossStudio/releases/tag/tested-0.3.0-47968960713) passed both production upgrade and independent download checks. For stable delivery run CrossStudio release on main with publish. The workflow reruns host, Android, repeated benchmarks and the exact signed upgrade, then checks downloads under the permanent version tag. ProjectStatus records the stable APK and its checksum after publication. Previous engineering and historical recovery checkpoints follow.
+
 ## Signed 0.3.0 upgrade checkpoint
 
 Run 47968960713 installed the recovered original-key 0.2.0 build, saved a project and fixed cell, and updated it with the exact two-ABI signed 0.3.0 APK. Its signed bytes are 54,085,632 bytes, SHA-256 2f4db1910188f6423abba8c2fef348382ba8830742098872231a816e0fc73dc9. An independent cloud download, apksigner, zipalign and asset inspection matched the runner. The release workflow can preserve and re-download that exact APK, source and signed-upgrade evidence as a private test build before final acceptance. ProjectStatus controls distribution readiness.

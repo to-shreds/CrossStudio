@@ -1,4 +1,4 @@
-# Crossword Studio 0.3.0 development
+# Crossword Studio 0.3.0
 
 A native Android construction app for American newspaper 15 × 15 and 21 × 21 crosswords. Your entered letters stay fixed. Gray suggestions appear only after an actual complete fill passes independent checks. Edits trigger a new completion search, and time limits are never presented as proof that a grid is impossible.
 
