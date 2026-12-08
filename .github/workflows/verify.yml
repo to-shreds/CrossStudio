@@ -60,7 +60,11 @@ jobs:
           .build-tools/qa-python/bin/pip install PyMuPDF==1.26.6 Pillow==12.0.0
           .build-tools/qa-python/bin/python tests/submission/setup.py
       - name: Enable runner hardware acceleration
-        run: sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+        run: |
+          # This disposable runner has a large NDK installation. The app uses prebuilt V8.
+          sudo rm -rf "${ANDROID_HOME:?}/ndk"
+          sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+          df -h .
       - name: Exercise native upgrades, history, offline screens and PDF layout
         run: .build-tools/qa-python/bin/python tooling/check_android.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

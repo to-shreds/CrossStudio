@@ -18,6 +18,10 @@ Release builds read the existing crossword-studio.p12 and password.txt from the 
 
 Run python3 tooling/verify_recovery.py in a full clone to reproduce the frozen 0.2.0 source ZIP at its original SHA-256. Run bash tooling/check_host.sh for the pinned dependencies, regressions, Javet cancellation, performance cases and independent witness verifier. Test reports are written under build/checks. Runtime downloads are unnecessary on the phone.
 
+### One-time release backup setup
+
+Use the existing private signing ZIP linked by ID in HANDOFF.md. Download tooling/prepare-release.html from this private repository and open the downloaded HTML file on your device. Choose the original ZIP and select **Copy GitHub secret value**. This local page has no network access. In CrossStudio on GitHub open **Settings → Secrets and variables → Actions → New repository secret**, enter **CROSSSTUDIO_SIGNING_ZIP_B64** as the name and paste the copied value into **Secret**. Select **Add secret**. GitHub lists the name after saving. Close the helper and clear the clipboard. Only trusted release jobs use the backup. A run checks the original public certificate before signing. Neither file belongs in Git or a chat attachment.
+
 ## Host runtime smoke
 
 ```sh

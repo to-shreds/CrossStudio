@@ -47,7 +47,7 @@ ALLOWED_TREES = {
     'scripts/data': {'.py', '.js', '.mjs'},
     'tests': {'.java', '.py', '.mjs', '.json', '.jsonl', '.md', '.txt'},
     '.github/workflows': {'.yml', '.yaml'},
-    'tooling': {'.sh', '.py', '.java', '.json', '.md', '.txt', '.xml'},
+    'tooling': {'.html', '.sh', '.py', '.java', '.json', '.md', '.txt', '.xml'},
 }
 EXCLUDED_PARTS = {
     '.git', '.signing', '.build-tools', '.data-tools', 'build', 'dist',

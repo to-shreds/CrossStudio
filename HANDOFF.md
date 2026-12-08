@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## Release delivery checkpoint
+
+CrossStudio release checks the named private Actions secret without exposing its value. A check-release tag also reproduces, uploads and downloads the historical source ZIP to test private Releases. The candidate operation is restricted to main. It runs host and Android checks, verifies the original certificate before signing, inspects both ABIs and the exact offline assets, and exercises an install-over update before preserving the APK, source, evidence and checksums in a private prerelease. The owner setup procedure is in tooling/README.md. Inspect the latest run and ProjectStatus to determine which gates have actually passed. The first hosted emulator run stopped before boot because its disposable runner lacked disk space. The runner now frees its unused NDK before starting the AVD.
+
 ## Native PDF checkpoint
 
 On the local Android 11 API 30 software emulator, production PdfDocument generated 10 stress PDFs covering 71 pages. Fresh independent checks covered every editor clue, page bounds, contact and solution on the same grid page, right-aligned answer text, rebus legends and marked drafts. Visually inspected a numbered circled/rebus grid, its contact block and a double-spaced clue page. Evidence is under tests/evidence/0.3.0/android. The PR now runs Android UI, offline and install-over checks in addition to host tests. Check the Actions jobs for the current commit. The original signing backup is still required for production distribution.

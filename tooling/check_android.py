@@ -50,7 +50,7 @@ if not args.signed:
     run(sys.executable,"tooling/pdf-smoke/build.py")
 else:
     current=args.signed
-    if not args.previous: parser.error("--signed needs --previous")
+
 process=None
 with (OUT/"emulator.log").open("wb") as log:
     try:
@@ -63,7 +63,9 @@ with (OUT/"emulator.log").open("wb") as log:
                 env=env,stdout=log,stderr=subprocess.STDOUT)
             deadline=time.monotonic()+(300 if accelerated else 900)
             while time.monotonic()<deadline:
-                if process.poll() is not None: raise RuntimeError("Emulator exited. See build/device-checks/emulator.log")
+                if process.poll() is not None:
+                    print((OUT/"emulator.log").read_text(errors="replace")[-3500:], flush=True)
+                    raise RuntimeError("Emulator exited before Android finished booting")
                 try:
                     prop=subprocess.run([ADB,"-s","emulator-5554","shell","getprop","sys.boot_completed"],
                         env=env,timeout=10,capture_output=True).stdout
@@ -72,7 +74,9 @@ with (OUT/"emulator.log").open("wb") as log:
                 time.sleep(2)
             else: raise TimeoutError("Android boot timed out")
         if args.signed:
-            run(sys.executable,"tooling/android_smoke.py",args.previous,current,"--intermediate",previous,"--production")
+            initial=args.previous or previous
+            steps=["--intermediate",previous] if args.previous else []
+            run(sys.executable,"tooling/android_smoke.py",initial,current,*steps,"--production")
         else:
             run(sys.executable,"tooling/android_smoke.py",previous,current)
             run(sys.executable,"tests/submission/emulator_smoke.py")
