@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## Draft clue and document picker checkpoint
+
+Hosted run 47961787468 confirmed that disabling history preserves autosave for an actual typed clue, rebus and circle. Its next export correctly stopped because the edited answer had an unreviewed clue. The device suite now explicitly checks that warning, round-trips the working draft with project export, and exercises IPUZ exchange with a separate complete fixture. The distributable 0.3.0 source now also contains RECOVERY.md and the historical source manifest. It verifies that file as part of the new archive payload.
+
 ## Independent benchmark and service checks
 
 Five fresh host trials separately measured ordinary cold and changed answers, cold and warm rebuses and theme placements. Every completed witness passed an independent physical-cell and vocabulary check. Each trial returned 11 new fills and checked six references. Ordinary cold medians were 251 ms on the 15 and 1,688 ms on the 21. All five cold Sunday rebus searches remained unresolved at 20 seconds. The optional gateway, router and manager suites also passed 76 tests, and the 20 deployed manager source identifiers matched. The original production 0.1.0 APK installed and its device bytes matched the recovered checksum. The updated docs/VERIFICATION.md identifies the current and historical evidence. The public signing identity is known. The private release key is still required on the hosted runner.

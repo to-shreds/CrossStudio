@@ -27,7 +27,8 @@ MAX_SOURCE_BYTES = 256 * 1024 * 1024
 # Explicit files and directory/extension rules. Unknown root files, downloads,
 # screenshots, runtime binaries, APKs, and generated JS bundles are not included.
 ALLOWED_FILES = {
-    '.gitignore', 'AGENTS.md', 'LICENSE', 'NOTICE.md', 'README.md', 'HANDOFF.md', 'build.sh',
+    '.gitignore', 'AGENTS.md', 'LICENSE', 'NOTICE.md', 'README.md', 'HANDOFF.md', 'RECOVERY.md', 'build.sh',
+    'recovery/0.2.0/SOURCE-MANIFEST.json',
     'android/build.sh', 'android/app/src/main/AndroidManifest.xml',
     'engine/API.md', 'engine/NOTICE.md', 'engine/build.mjs',
     'engine/benchmark.mjs', 'engine/edit-benchmark.mjs',
@@ -194,7 +195,7 @@ def verify_archive(path):
             raise ValueError('Unexpected archive size')
         if len({i.filename for i in infos}) != len(infos):
             raise ValueError('Duplicate ZIP members')
-        manifests = [i for i in infos if i.filename.endswith('/' + MANIFEST)]
+        manifests = [i for i in infos if len(PurePosixPath(i.filename).parts) == 2 and PurePosixPath(i.filename).name == MANIFEST]
         if len(manifests) != 1:
             raise ValueError('Expected exactly one source manifest')
         manifest = json.loads(archive.read(manifests[0]))

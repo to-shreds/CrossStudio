@@ -136,13 +136,17 @@ def edit_and_exchange(file, project_id):
     passed("History off keeps ordinary autosave for a typed clue, edited rebus and circle; last save is visible")
     launch()
     menu("Export IPUZ")
+    find("Review clues whose answers changed",prefix=True)
+    click("OK")
+    passed("IPUZ export requires review of an authored clue after its answer changes")
+    menu("Export project")
     download_folder()
     click("Save")
     find("Puzzles")
     files = adb("shell","ls","/sdcard/Download").decode().splitlines()
-    exported = next(f.strip() for f in files if f.startswith("Upgrade-witness.ipuz"))
-    ipuz = json.loads(adb("exec-out","cat","/sdcard/Download/"+exported))
-    assert ipuz["org.crosswordstudio.project"]["cells"] == edited["cells"]
+    exported = next(f.strip() for f in files if f.startswith("Upgrade-witness.crossword.json"))
+    document = json.loads(adb("exec-out","cat","/sdcard/Download/"+exported))
+    assert document["cells"] == edited["cells"]
     menu("Import project / IPUZ / PUZ")
     download_folder()
     click(exported, scroll=True)
@@ -155,7 +159,7 @@ def edit_and_exchange(file, project_id):
     assert imported["id"] != project_id
     for field in ("cells","circles","clues","themeWords","email","notes"):
         assert imported[field] == edited[field], field
-    passed("Android system file picker exported and imported IPUZ into a separate puzzle with retained authoring")
+    passed("Android system file picker exported and imported a complete construction project into a separate puzzle with retained authoring")
     # Model the interrupted-write states used by Android's older and newer AtomicFile.
     adb("shell","am","force-stop",pkg)
     path = "files/puzzles/" + file
@@ -186,6 +190,28 @@ def edit_and_exchange(file, project_id):
     recovered = json.loads(adb("exec-out","run-as",pkg,"cat",path))
     assert recovered["cells"][old["selected"]] == letter
     passed("Ordinary save failure was reported, kept the prior file intact and saved the pending edit on retry")
+    fixture = json.loads((ROOT/"fixtures/benchmarks/daily15-reviewed.json").read_text())
+    solution = [fixture["solution"][i:i+15] for i in range(0,225,15)]
+    grid = [["#" if letter == "." else 0 for letter in row] for row in solution]
+    answers = [["#" if letter == "." else letter for letter in row] for row in solution]
+    sample = {"version":"http://ipuz.org/v2","kind":["http://ipuz.org/crossword#1"],
+              "title":"ReferenceExchange","dimensions":{"width":15,"height":15},
+              "puzzle":grid,"solution":answers}
+    adb("shell","cat > /sdcard/Download/SourceFixture.ipuz",data=json.dumps(sample).encode())
+    launch()
+    menu("Import project / IPUZ / PUZ")
+    download_folder()
+    click("SourceFixture.ipuz",scroll=True)
+    find("ReferenceExchange",prefix=True)
+    menu("Export IPUZ")
+    download_folder()
+    click("Save")
+    find("Puzzles")
+    files = adb("shell","ls","/sdcard/Download").decode().splitlines()
+    filename = next(f.strip() for f in files if f.startswith("ReferenceExchange.ipuz"))
+    exported = json.loads(adb("exec-out","cat","/sdcard/Download/"+filename))
+    assert exported["solution"] == answers
+    passed("A separate standard IPUZ traveled through Android import and export with every solution cell intact")
 
 
 def main():
