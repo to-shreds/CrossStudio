@@ -1,6 +1,6 @@
 # Development and release roadmap
 
-**Current release target: 1.0.0.** Jon approved combining the former 0.4.2 and 0.5.0 plans and additional owner-requested usability/editorial features into one release. The controlling specification and phased acceptance criteria are in [PLAN-1.0.md](PLAN-1.0.md). Preserve the checkpoints below as historical and technical context; the formerly separate 0.4.2 and 0.5.0 items are now internal milestones, not public releases. The shipped 0.4.1 remains the stable baseline until 1.0 passes release gates. For 1.0, Advanced fill replaces Standard as the global default; retain Standard as an explicit choice and preserve explicit existing preferences and per-puzzle overrides. The old off-by-default description below applies to the historical 0.4.0 release only.
+**Release 1.0.0.** Jon approved combining the former 0.4.2 and 0.5.0 plans and additional owner-requested usability/editorial features into one release. The controlling specification and phased acceptance criteria are in [PLAN-1.0.md](PLAN-1.0.md); what shipped is in [the 1.0.0 release notes](RELEASE-1.0.0.md) and its measurements and limits in [VERIFICATION.md](VERIFICATION.md). The formerly separate 0.4.2 and 0.5.0 items were internal milestones, not public releases. Advanced fill replaces Standard as the global default; Standard is retained as an explicit choice, and explicit existing preferences and per-puzzle overrides are preserved. The old off-by-default description below applies to the historical 0.4.0 release only.
 
 ## 0.3.0 · construction and release reliability
 
@@ -18,13 +18,21 @@ A reproducible Standard baseline was frozen before solver changes, and every hos
 
 Repair runs on demand, with an optional setting that offers it when ordinary search is stuck; it never applies a change by itself. Typed and theme answers are protected by default through per-answer locks; 0.4.0 puzzles open with those defaults, and a square shared with any protected answer stays protected. Candidate domains and crossing dependencies rank which answer to release; every single-answer change is tried before any pair, each as an isolated exact search under a stated scope and budget. Each preview shows the changed answers, the protected squares and a complete fill that a separate check verified. Proposals rank by fewest changed letters and answers, then quality (Advanced scoring only when Advanced is on). Applying requires approval, refuses a proposal made for an earlier grid or protection, and is undoable. Tests cover locked crossings, limited budgets, cancellation and stale proposals on both grid sizes.
 
-## Former 0.4.2 · fill optimization (internal 1.0 milestone)
+## Former 0.4.2 · fill optimization (shipped in 1.0)
 
 Keep the current feasibility search and Standard behavior. Quick Fill stops at the first verified completion. Balanced and Best Quality publish that witness immediately, then retain the best verified result under an explicit bounded objective. Add local improvement on request with warm starts, bounded neighborhoods, controlled restarts and candidate ordering. Preserve fixed answers and guard clues attached to changed answers. Benchmark rebus-aware optimization, cancellation, time budgets and responsiveness.
 
-## Former 0.5.0 · theme-based grid workshop (internal 1.0 milestone)
+In 1.0: Quick, Balanced and Best quality with app allowances of 20, 30 and 60 seconds, pangram and repeated-word requirements as part of the objective, Improve fill, Improve around this square and Alternative fills (`engine/src/policy.js`, `engine/src/improve.js`). The shown fill is monotonic and every accepted fill is undoable. Legacy / fast keeps the 0.4.1 path, and the 46 frozen Standard traces still reproduce exactly.
+
+## Former 0.5.0 · theme-based grid workshop (shipped in 1.0)
 
 Start with symmetrical variations of known patterns, then generate original patterns around physical theme lengths, rebuses, rotational pairs and revealer position. Prune disconnected, unchecked, short-entry and unsuitable word-count structures early. Assess block distribution, publisher limits and editorial quality separately from geometry. Run the existing deterministic filler and independently verify actual completions before ranking layouts as fillable. Offer an explicitly initiated workshop, progress, cancellation, budgets and truthful unresolved results.
+
+In 1.0: preset searches add the mirror image of every preset; `engine/src/generate.js` builds new symmetric layouts around the theme answers (middle or bottom-right revealer, symmetric pairs, rebus tokens, Across or Down, both sizes), rejects any layout matching a catalog pattern in any rotation or reflection, and fills each with the ordinary engine under the policy before ranking. Measured limit: with the default Familiar wordlist most layouts around real theme letters cannot be filled; success rates by fixture are in VERIFICATION.md.
+
+## Possible next steps after 1.0
+
+Measure fill and generator timing on Jon's phone. Raise the requirement success rate at 21 × 21 and generator success under the Familiar wordlist (more vocabulary-aware layout construction, longer optional searches). Check a first owner-authenticated managed AI request.
 
 ## Measurements and settings across releases
 

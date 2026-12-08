@@ -302,6 +302,7 @@ def measure_navigation(version):
     pss = re.search(rb"TOTAL PSS:\s*(\d+)",memory)
     if pss: result["totalPssKiB"] = int(pss.group(1))
     evidence.setdefault("navigation",{})[version] = result
+    print("NAVIGATION",version,json.dumps(result),flush=True)
 
 def download_folder():
     nodes = ui()
@@ -571,7 +572,7 @@ def main():
         click("Apply")
         click("Clues");click("Write an original clue…",scroll=True);adb("shell","input","text","UpgradeDraft");click("‹ Grid")
         # A per-puzzle fill method and a pinned, named history checkpoint, both set through 0.4.1's own dialogs.
-        click("Menu");click("Fill method",prefix=True,scroll=True);click("Always Standard here");click("Apply")
+        click("Menu");click("Fill method",prefix=True,scroll=True);click("Always Standard here",scroll=True);click("Apply")
         open_history();click("New checkpoint");adb("shell","input","text","UpgradeCheckpoint");click("Pin this checkpoint");click("Save")
         find("★ UpgradeCheckpoint",prefix=True);click("Close")
         before=export_project("UpgradeMarker")
