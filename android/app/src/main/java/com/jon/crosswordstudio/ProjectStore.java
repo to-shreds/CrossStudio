@@ -24,13 +24,23 @@ public final class ProjectStore {
         directory = new File(context.getFilesDir(), "puzzles");
         if (!directory.exists() && !directory.mkdirs()) throw new IllegalStateException("Could not create the puzzle folder.");
     }
+    public long lastSave(Puzzle puzzle) {
+        return new File(directory, puzzle.id + ".json").lastModified();
+    }
     public void save(Puzzle puzzle) throws Exception {
         if (!puzzle.id.matches("[A-Za-z0-9-]{1,80}")) throw new IllegalArgumentException("Invalid puzzle identifier.");
         AtomicFile file = new AtomicFile(new File(directory, puzzle.id + ".json"));
         FileOutputStream output = null;
         try {
-            output = file.startWrite(); output.write(encode(puzzle).toString().getBytes(StandardCharsets.UTF_8)); file.finishWrite(output);
-            context.getSharedPreferences("studio", 0).edit().putString("current", puzzle.id).apply();
+            byte[] bytes = encode(puzzle).toString().getBytes(StandardCharsets.UTF_8);
+            if (bytes.length > FILE_LIMIT) throw new java.io.IOException("Project exceeds the local save limit");
+            output = file.startWrite(); output.write(bytes); output.getFD().sync(); file.finishWrite(output); output = null;
+            try (InputStream saved = file.openRead()) {
+                if (!java.util.Arrays.equals(bytes, readBytes(saved, FILE_LIMIT))) throw new java.io.IOException("Saved project verification failed");
+            }
+            android.content.SharedPreferences prefs = context.getSharedPreferences("studio", 0);
+            if (!puzzle.id.equals(prefs.getString("current", "")) && !prefs.edit().putString("current", puzzle.id).commit())
+                throw new java.io.IOException("Could not save the current puzzle selection");
         } catch (Exception error) { if (output != null) file.failWrite(output); throw error; }
     }
     public Puzzle current() throws Exception {
@@ -75,7 +85,7 @@ public final class ProjectStore {
             else throw new IllegalArgumentException("The saved grid contains an unsupported square.");
         }
         String id = data.optString("id", p.id); if (id.matches("[A-Za-z0-9-]{1,80}")) p.id = id;
-        p.title = limited(data.optString("title", "Untitled"), 100);
+        p.title = data.optString("title", "Untitled");
         p.selected = Math.max(0, Math.min(p.manual.length - 1, data.optInt("selected", 0)));
         p.across = data.optBoolean("across", true); p.symmetry = data.optBoolean("symmetry", true);
         p.minScore = data.optInt("minScore", 50) == 40 ? 40 : 50; p.familiarOnly = data.optBoolean("familiarOnly", p.minScore == 50);

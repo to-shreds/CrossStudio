@@ -80,3 +80,8 @@ The checks cover incomplete fill, missing or outdated clues, duplicate answers, 
 Export project is the fullest editable backup: fixed versus suggested state, clues and retained drafts, sources, metadata, circles, rebuses, theme plans, and preferences. Import project / IPUZ / PUZ opens supported files as a separate project. A PUZ is an interchange file, not a replacement for your complete construction backup. Keep project exports when moving devices.
 
 A direct contradiction or an exhausted exact search can establish no completion under the current settings. A timeout cannot. Search longer gives a difficult case more time; New fill tries alternatives; Undo returns to an earlier entry. Automatic minimum-change repair of fixed words is still pending. If a particular puzzle stalls, export its project so the actual choices and settings can be reproduced.
+
+
+## Local puzzle history
+
+Open **Puzzles → History of this puzzle** for the last successful save time, dated versions, a grid and clue preview, or a named checkpoint. Pin a checkpoint to keep it when ordinary versions expire. Settings offers Off or intervals of 1, 5, 10, 15 and 30 minutes. The default is five minutes and 100 recent checkpoints per puzzle. Turning history off preserves existing checkpoints and ordinary autosave and Undo/Redo. Restore creates a durable “Before restore” copy and requests a fresh complete fill. All history stays on this device.

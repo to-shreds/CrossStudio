@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / '.build-tools'
 OUT = ROOT / 'build/model-regressions'
 OUT.mkdir(parents=True, exist_ok=True)
-tests = ['PuzzleTest', 'ProjectFormatTest', 'Phase2RoundTripTest', 'AuthoringUndoTest', 'ClueAiTest']
+tests = ['PuzzleTest', 'ProjectFormatTest', 'Phase2RoundTripTest', 'AuthoringUndoTest', 'ClueAiTest', 'HistoryTest']
 classpath = os.pathsep.join(map(str, [CACHE / 'json-20240303.jar', CACHE / 'platform/android-36/android.jar', CACHE / 'javet-android/classes.jar']))
 sources = sorted((ROOT / 'android/app/src/main/java/com/jon/crosswordstudio').glob('*.java'))
 sources += [ROOT / 'tests' / (name + '.java') for name in tests]
@@ -27,6 +27,6 @@ for name in tests:
     if result.returncode:
         raise SystemExit(result.returncode)
     results.append({'suite': name, 'status': 'PASS', 'output': result.stdout.strip()})
-evidence = ROOT / 'tests/evidence/model-validation.json'
+evidence = ROOT / 'build/checks/model-validation.json'
 evidence.parent.mkdir(parents=True, exist_ok=True)
 evidence.write_text(json.dumps({'runtime': 'Host JVM with Android API stubs; no UI or native device claim', 'suites': results}, indent=2) + '\n')

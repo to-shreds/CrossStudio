@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## 0.3.0 history checkpoint
+
+The branch now targets versionCode 3 and provides per-project local history through Puzzles → History of this puzzle. See docs/QUICK-START.md. Host history checks exercise all five intervals, disabling, pinned and named versions, repeated restarts, checksums, retention, rollback and authored state on both grid sizes. History uses separate atomically renamed files. The latest pre-restore copy survives retention. The ordinary draft still uses AtomicFile. Cached fill is only a hint after restore or a constraint edit. GitHub Actions independently passed the preceding build milestone (run 47956656231). API 30 software emulation booted locally. Native acceptance and release signing remain separate gates.
+
 ## Cloud build checkpoint
 
 Run bash tooling/check_host.sh in a full Linux checkout. Fresh host regression and production Javet cancellation tests passed on both sizes. The unchanged app built as an aligned unsigned production APK and as a separately identified, signed emulator app. The production build now requires the known certificate. The original app key is still external. The PR workflow retains CI evidence. Next implement history and NYT separately and exercise the Android build and upgrade.
