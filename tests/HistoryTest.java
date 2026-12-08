@@ -16,7 +16,7 @@ public final class HistoryTest {
     }
     private static Puzzle example(int size) {
         Puzzle p=new Puzzle(size);
-        p.title="Winter puzzle";p.author="Example";p.email="a@example.invalid";p.address="1 Example Road";
+        p.targetDay="Thursday";p.difficulty="Hard";p.fileSurname="de Winter";p.title="Winter puzzle";p.author="Example";p.email="a@example.invalid";p.address="1 Example Road";
         p.blocks[4]=true;p.circles[0]=true;p.setManualToken(0,"STAR");p.setManualToken(1,"T");
         p.themeWords.add(new Puzzle.ThemeWord("[STAR]T",true));
         p.notes="Constructor notes";p.themeDescription="Winter";p.publicationProfile="nyt";

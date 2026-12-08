@@ -36,6 +36,9 @@ public final class SubmissionScreen extends LinearLayout {
     private final Spinner publisher;
     private final TextView report, guidance, exportStatus;
     private boolean busy;
+    private final LinearLayout nytOptions;
+    private final Button editorPdf;
+    private final java.util.Map<String,String> editorialFlags=new java.util.HashMap<>();
 
     public SubmissionScreen(Context context, Host host) {
         super(context); this.host=host;setOrientation(VERTICAL);setBackgroundColor(0xfff4f5f1);setFitsSystemWindows(true);
@@ -46,6 +49,17 @@ public final class SubmissionScreen extends LinearLayout {
         publisher.setAdapter(new ArrayAdapter<String>(context,android.R.layout.simple_spinner_dropdown_item,names));publisher.setSelection(SubmissionProfiles.Publisher.from(host.puzzle().publicationProfile).ordinal());body.addView(publisher);
         guidance=text("",13);body.addView(guidance);body.addView(button("Open official submission instructions",()->openInstructions()),new LayoutParams(-1,dp(44)));
         Puzzle p=host.puzzle();
+        try (java.io.InputStream input=context.getAssets().open("default-exclusions.json")) {
+            org.json.JSONArray entries=new org.json.JSONObject(ProjectStore.read(input,100000)).getJSONArray("entries");
+            for(int i=0;i<entries.length();i++) {
+                org.json.JSONObject entry=entries.getJSONObject(i);
+                editorialFlags.put(entry.getString("word"),entry.getString("reason"));
+            }
+        } catch(Exception unavailable) { android.util.Log.w("CrosswordStudio","Local editorial notes unavailable",unavailable); }
+        nytOptions=new LinearLayout(context); nytOptions.setOrientation(VERTICAL); body.addView(nytOptions);
+        choice(nytOptions,"Target day",NytSubmission.DAYS,p.targetDay,v->p.targetDay=v);
+        choice(nytOptions,"Target difficulty",NytSubmission.DIFFICULTIES,p.difficulty,v->p.difficulty=v);
+        field(nytOptions,"PDF surname (optional for a compound name or byline)",p.fileSurname,false,v->p.fileSurname=v);
         field(body,"Title",p.title,false,v->host.puzzle().title=v);
         field(body,"Constructor name",p.author,false,v->host.puzzle().author=v);
         field(body,"Contact email",p.email,false,v->host.puzzle().email=v);
@@ -60,20 +74,33 @@ public final class SubmissionScreen extends LinearLayout {
         exportStatus=text("Exports use a snapshot of the displayed answer grid. Your project and clues remain editable.",12);body.addView(exportStatus);
         body.addView(button("Export PUZ · Unicode",()->exportPuz(false)),new LayoutParams(-1,dp(46)));
         body.addView(button("Export PUZ · legacy compatibility",()->new AlertDialog.Builder(getContext()).setTitle("Legacy PUZ 1.3").setMessage(PuzFormat.LEGACY_NOTE).setNegativeButton("Cancel",null).setPositiveButton("Prepare legacy file",(d,w)->exportPuz(true)).show()),new LayoutParams(-1,dp(46)));
-        body.addView(button("PDF · editor review packet",()->exportPdf(SubmissionPdf.Mode.EDITOR)),new LayoutParams(-1,dp(46)));
+        editorPdf=button("PDF · editor review packet",()->exportPdf(SubmissionPdf.Mode.EDITOR));body.addView(editorPdf,new LayoutParams(-1,dp(46)));
         body.addView(button("PDF · solving copy",()->exportPdf(SubmissionPdf.Mode.SOLVER)),new LayoutParams(-1,dp(46)));
         body.addView(button("PDF · solution",()->exportPdf(SubmissionPdf.Mode.SOLUTION)),new LayoutParams(-1,dp(46)));
         body.addView(button("WSJ tab-delimited submission text",()->exportText()),new LayoutParams(-1,dp(46)));
         body.addView(button("Cover message draft",()->exportCover()),new LayoutParams(-1,dp(46)));
         body.addView(button("Prepare complete submission ZIP",()->exportPackage()),new LayoutParams(-1,dp(48)));
-        body.addView(text("The ZIP contains the crossword file, editor review PDF, cover-message draft, and a checklist. Nothing is sent to a publisher. WSJ and LAT submission formats differ from printable PDF output. NYT instructions require a current manual check.",12));
+        body.addView(text("The ZIP contains the crossword file, editor review PDF, cover-message draft, and a checklist. Nothing is sent to a publisher. WSJ and LAT submission formats differ from printable PDF output. The NYT profile uses the supplied November 25, 2026 instructions.",12));
         publisher.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> v){}public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int at,long id){host.puzzle().publicationProfile=profile().name().toLowerCase(java.util.Locale.ROOT);host.saved();refresh();}});
         refresh();
     }
 
     private SubmissionProfiles.Publisher profile(){return SubmissionProfiles.Publisher.values()[publisher.getSelectedItemPosition()];}
+    private void choice(LinearLayout body,String label,String[] choices,String value,Setter setter) {
+        body.addView(text(label,12));Spinner input=new Spinner(getContext());
+        input.setAdapter(new ArrayAdapter<>(getContext(),android.R.layout.simple_spinner_dropdown_item,choices));
+        input.setSelection(Math.max(0,java.util.Arrays.asList(choices).indexOf(value)));body.addView(input);
+        input.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+            public void onNothingSelected(android.widget.AdapterView<?> v){}
+            public void onItemSelected(android.widget.AdapterView<?> parent,android.view.View v,int at,long id){setter.set(choices[at]);changed();}
+        });
+    }
+    private SubmissionData snapshot(Puzzle puzzle) {
+        SubmissionData d=SubmissionBridge.fromPuzzle(puzzle); d.editorialFlags.putAll(editorialFlags); return d;
+    }
     private void changed(){host.saved();refresh();}
-    private void refresh(){if(report==null)return;SubmissionData data=SubmissionBridge.fromPuzzle(host.puzzle());SubmissionProfiles.Publisher p=profile();guidance.setText(p.guidance);SubmissionProfiles.Report checked=SubmissionProfiles.preflight(data,p);report.setText((checked.ready()?"Technical checks passed. Review the publisher notes before sending.":checked.errors.isEmpty()?"Current publisher instructions still need review.":"Preparation checklist")+"\n\n"+checked.summary());}
+    private void refresh(){if(report==null)return;SubmissionData data=snapshot(host.puzzle());SubmissionProfiles.Publisher p=profile();boolean nyt=p==SubmissionProfiles.Publisher.NYT;nytOptions.setVisibility(nyt?VISIBLE:GONE);
+        editorPdf.setText(nyt?"NYT submission PDF / draft":"PDF · editor review packet");guidance.setText(p.guidance);SubmissionProfiles.Report checked=SubmissionProfiles.preflight(data,p);report.setText((checked.ready()?"Technical checks passed. Review the publisher notes before sending.":checked.errors.isEmpty()?"This grid needs an editorial exception.":"Preparation checklist")+"\n\n"+checked.summary());}
     private void field(LinearLayout body,String title,String value,boolean multiline,Setter setter){
         body.addView(text(title,12));EditText input=new EditText(getContext());input.setTextSize(16);input.setTextColor(0xff132d32);input.setText(value);input.setSingleLine(!multiline);if(multiline){input.setMinLines(2);input.setMaxLines(5);input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);}input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(multiline?8000:500)});body.addView(input,new LayoutParams(-1,-2));
         input.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){setter.set(s.toString());changed();}public void afterTextChanged(Editable e){}});
@@ -90,18 +117,18 @@ public final class SubmissionScreen extends LinearLayout {
     }
     private boolean cluesReviewed(SubmissionData data){if(data.reviewClues.isEmpty())return true;message("Review changed answers","Some clues belong to earlier answers. Open Clues and review them before exporting an answer-and-clue file. The editor PDF can still be saved as a marked draft.");return false;}
     private String stem(SubmissionData data){String s=data.title.trim().replaceAll("[^A-Za-z0-9_-]+","-");return s.isEmpty()?"crossword":s;}
-    private void exportPuz(boolean legacy){SubmissionData data=SubmissionBridge.fromPuzzle(host.puzzle());if(!cluesReviewed(data))return;run(stem(data)+(legacy?"-legacy":"")+".puz","application/x-crossword",()->legacy?PuzFormat.encodeLegacy(data):PuzFormat.encode(data));}
-    private void exportPdf(SubmissionPdf.Mode mode){SubmissionData data=SubmissionBridge.fromPuzzle(host.puzzle());SubmissionProfiles.Publisher p=profile();if(mode!=SubmissionPdf.Mode.EDITOR&&!cluesReviewed(data))return;String suffix=mode==SubmissionPdf.Mode.EDITOR?"-editor-review":mode==SubmissionPdf.Mode.SOLVER?"-puzzle":"-solution";run(stem(data)+suffix+".pdf","application/pdf",()->{ByteArrayOutputStream bytes=new ByteArrayOutputStream();SubmissionPdf.write(data,p,mode,bytes);return bytes.toByteArray();});}
-    private void exportText(){SubmissionData data=SubmissionBridge.fromPuzzle(host.puzzle());if(!cluesReviewed(data))return;run(stem(data)+"-wsj.txt","text/plain",()->SubmissionProfiles.submissionText(data,SubmissionProfiles.Publisher.WSJ).getBytes(StandardCharsets.UTF_8));}
-    private void exportCover(){SubmissionData data=SubmissionBridge.fromPuzzle(host.puzzle());SubmissionProfiles.Publisher p=profile();run(stem(data)+"-cover-draft.txt","text/plain",()->SubmissionProfiles.coverText(data,p).getBytes(StandardCharsets.UTF_8));}
+    private void exportPuz(boolean legacy){SubmissionData data=snapshot(host.puzzle());if(!cluesReviewed(data))return;run(stem(data)+(legacy?"-legacy":"")+".puz","application/x-crossword",()->legacy?PuzFormat.encodeLegacy(data):PuzFormat.encode(data));}
+    private void exportPdf(SubmissionPdf.Mode mode){SubmissionData data=snapshot(host.puzzle());SubmissionProfiles.Publisher p=profile();if(mode!=SubmissionPdf.Mode.EDITOR&&!cluesReviewed(data))return;String suffix=mode==SubmissionPdf.Mode.EDITOR?"-editor-review":mode==SubmissionPdf.Mode.SOLVER?"-puzzle":"-solution";String file=mode==SubmissionPdf.Mode.EDITOR && p==SubmissionProfiles.Publisher.NYT?NytSubmission.fileName(data,!SubmissionProfiles.preflight(data,p).ready()):stem(data)+suffix+".pdf";run(file,"application/pdf",()->{ByteArrayOutputStream bytes=new ByteArrayOutputStream();SubmissionPdf.write(data,p,mode,bytes);return bytes.toByteArray();});}
+    private void exportText(){SubmissionData data=snapshot(host.puzzle());if(!cluesReviewed(data))return;run(stem(data)+"-wsj.txt","text/plain",()->SubmissionProfiles.submissionText(data,SubmissionProfiles.Publisher.WSJ).getBytes(StandardCharsets.UTF_8));}
+    private void exportCover(){SubmissionData data=snapshot(host.puzzle());SubmissionProfiles.Publisher p=profile();run(stem(data)+"-cover-draft.txt","text/plain",()->SubmissionProfiles.coverText(data,p).getBytes(StandardCharsets.UTF_8));}
     private void exportPackage(){
-        Puzzle snapshot=host.puzzle().copy();SubmissionData data=SubmissionBridge.fromPuzzle(snapshot);SubmissionProfiles.Publisher p=profile();SubmissionProfiles.Report check=SubmissionProfiles.preflight(data,p);
+        Puzzle snapshot=host.puzzle().copy();SubmissionData data=snapshot(snapshot);SubmissionProfiles.Publisher p=profile();SubmissionProfiles.Report check=SubmissionProfiles.preflight(data,p);
         if(!check.errors.isEmpty()){message("Finish the preparation checklist",check.summary());return;}
         String name=stem(data);run(name+"-"+p.name().toLowerCase(java.util.Locale.ROOT)+(check.requiresPublisherReview?"-draft":"-submission")+".zip","application/zip",()->{
             ByteArrayOutputStream bytes=new ByteArrayOutputStream();try(ZipOutputStream zip=new ZipOutputStream(bytes,StandardCharsets.UTF_8)){
                 put(zip,name+".puz",PuzFormat.encode(data));
                 try{put(zip,name+"-legacy.puz",PuzFormat.encodeLegacy(data));}catch(IllegalArgumentException incompatible){put(zip,"legacy-compatibility.txt",(PuzFormat.LEGACY_NOTE+"\n\n"+incompatible.getMessage()).getBytes(StandardCharsets.UTF_8));}
-                ByteArrayOutputStream pdf=new ByteArrayOutputStream();SubmissionPdf.write(data,p,SubmissionPdf.Mode.EDITOR,pdf);put(zip,name+"-editor-review.pdf",pdf.toByteArray());
+                ByteArrayOutputStream pdf=new ByteArrayOutputStream();SubmissionPdf.write(data,p,SubmissionPdf.Mode.EDITOR,pdf);put(zip,p==SubmissionProfiles.Publisher.NYT?NytSubmission.fileName(data,!check.ready()):name+"-editor-review.pdf",pdf.toByteArray());
                 put(zip,"cover-message-draft.txt",SubmissionProfiles.coverText(data,p).getBytes(StandardCharsets.UTF_8));
                 String notes=p.label+"\n\n"+p.guidance+"\n\n"+check.summary()+"\n\nOfficial instructions: "+p.sourceUrl+"\n\n"+PuzFormat.LEGACY_NOTE+"\n\nReview these files and the current publisher instructions before sending. No files have been submitted.\n";
                 put(zip,"preparation-checklist.txt",notes.getBytes(StandardCharsets.UTF_8));

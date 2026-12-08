@@ -63,6 +63,7 @@ public final class ProjectStore {
             .put("title", p.title).put("size", p.size).put("cells", new JSONArray(p.cells()))
             .put("selected", p.selected).put("across", p.across).put("symmetry", p.symmetry)
             .put("minScore", p.minScore).put("banned", new JSONArray(p.banned)).put("modified", p.modified).put("familiarOnly", p.familiarOnly);
+        data.put("targetDay",p.targetDay).put("difficulty",p.difficulty).put("fileSurname",p.fileSurname);
         data.put("author", p.author).put("email", p.email).put("phone", p.phone).put("address", p.address)
             .put("copyright", p.copyright).put("notes", p.notes).put("themeDescription", p.themeDescription).put("publicationProfile", p.publicationProfile)
             .put("revealerPosition", p.revealerPosition).put("themesAcrossOnly", p.themesAcrossOnly).put("themeSymmetry", p.themeSymmetry).put("aiAssisted", p.aiAssisted).put("themeless", p.themeless);
@@ -90,6 +91,7 @@ public final class ProjectStore {
         p.across = data.optBoolean("across", true); p.symmetry = data.optBoolean("symmetry", true);
         p.minScore = data.optInt("minScore", 50) == 40 ? 40 : 50; p.familiarOnly = data.optBoolean("familiarOnly", p.minScore == 50);
         p.modified = data.optLong("modified", System.currentTimeMillis());
+        p.targetDay=data.optString("targetDay","Unspecified"); p.difficulty=data.optString("difficulty","Unspecified"); p.fileSurname=data.optString("fileSurname");
         p.author = data.optString("author"); p.email = data.optString("email"); p.phone = data.optString("phone"); p.address = data.optString("address");
         p.copyright = data.optString("copyright"); p.notes = data.optString("notes"); p.themeDescription = data.optString("themeDescription");
         p.publicationProfile = data.optString("publicationProfile", "nyt"); p.revealerPosition = data.optString("revealerPosition", "either");

@@ -17,6 +17,8 @@ public final class SubmissionData {
     public String title = "", author = "", copyright = "", notes = "";
     public String address = "", email = "", phone = "", themeDescription = "";
     public boolean themeless;
+    public String targetDay="Unspecified", difficulty="Unspecified", fileSurname="";
+    public final Map<String,String> editorialFlags=new LinkedHashMap<>();
     public final Map<String,String> clues = new LinkedHashMap<>();
     public final Map<String,String> clueSources = new LinkedHashMap<>();
     public final Set<String> reviewClues = new LinkedHashSet<>();

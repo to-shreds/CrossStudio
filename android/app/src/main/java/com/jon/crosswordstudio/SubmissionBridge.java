@@ -4,6 +4,7 @@ package com.jon.crosswordstudio;
 public final class SubmissionBridge {
     public static SubmissionData fromPuzzle(Puzzle p) {
         SubmissionData d = new SubmissionData(p.size);
+        d.targetDay=p.targetDay; d.difficulty=p.difficulty; d.fileSurname=p.fileSurname;
         d.title = p.title; d.author = p.author; d.copyright = p.copyright; d.notes = p.notes;
         d.address = p.address; d.email = p.email; d.phone = p.phone; d.themeDescription = p.themeDescription; d.themeless = p.themeless;
         for (Puzzle.ThemeWord theme : p.themeWords) { String answer = Puzzle.normalizeWord(theme.answer); if (!answer.isEmpty()) { d.requiredThemeAnswers.add(answer); if (theme.revealer) d.requiredRevealerAnswer = answer; } }

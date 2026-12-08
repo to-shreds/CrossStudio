@@ -85,3 +85,8 @@ A direct contradiction or an exhausted exact search can establish no completion 
 ## Local puzzle history
 
 Open **Puzzles → History of this puzzle** for the last successful save time, dated versions, a grid and clue preview, or a named checkpoint. Pin a checkpoint to keep it when ordinary versions expire. Settings offers Off or intervals of 1, 5, 10, 15 and 30 minutes. The default is five minutes and 100 recent checkpoints per puzzle. Turning history off preserves existing checkpoints and ordinary autosave and Undo/Redo. Restore creates a durable “Before restore” copy and requests a fresh complete fill. All history stays on this device.
+
+
+## NYT submission PDF
+
+Choose New York Times in the submission desk. Set the intended day and difficulty and fill in your name, mailing address, email and working title. Use the optional PDF surname for a compound surname or a collaboration. The checklist flags incomplete grids and clues, missing checks and editorial exceptions. The usual 15 × 15 limits are 78 entries for themed and 72 for themeless. The usual Sunday limit is 140. The 144-entry starter exceeds it. Open the PDF to review the numbered solution, circles and rebus legend, contact information and double-spaced clues with answers at the far right. The default filename uses LastName_PuzzleTitle.pdf. Drafts carry a visible label and a filename suffix.

@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## NYT implementation checkpoint
+
+The submission desk now uses the November 25, 2026 supplied NYT profile, per-puzzle target day and difficulty, an optional filename surname, actual word counts, checked-square and structural defects, editorial exceptions and local advisories. PDF layout and draft labeling have been revised. Original WSJ, LAT, PUZ and general PDF paths remain covered. Fresh host submission tests passed, including 75 exporter assertions, independent puzpy parsing and 10 independent import assertions. Both sizes passed the revised project round trip and rollback tests. Android rendering, installation and the original-key signed update still require their separate acceptance steps.
+
 ## 0.3.0 history checkpoint
 
 The branch now targets versionCode 3 and provides per-project local history through Puzzles → History of this puzzle. See docs/QUICK-START.md. Host history checks exercise all five intervals, disabling, pinned and named versions, repeated restarts, checksums, retention, rollback and authored state on both grid sizes. History uses separate atomically renamed files. The latest pre-restore copy survives retention. The ordinary draft still uses AtomicFile. Cached fill is only a hint after restore or a constraint edit. GitHub Actions independently passed the preceding build milestone (run 47956656231). API 30 software emulation booted locally. Native acceptance and release signing remain separate gates.

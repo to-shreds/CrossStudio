@@ -55,8 +55,21 @@ public final class SubmissionExportTest {
             String first=normal.entries().get(0).key(),old=normal.clues.remove(first);check(SubmissionProfiles.preflight(normal,SubmissionProfiles.Publisher.GENERAL).missingClues==1,"Missing clue counted "+size);normal.clues.put(first,old);
             check(contains(SubmissionProfiles.preflight(rebus,SubmissionProfiles.Publisher.LAT).errors,"one letter per square"),"LAT rejects rebus profile "+size);
             check(contains(SubmissionProfiles.preflight(rebus,SubmissionProfiles.Publisher.WSJ).warnings,"very sparingly"),"WSJ rebus editorial warning "+size);
-            check(SubmissionProfiles.preflight(normal,SubmissionProfiles.Publisher.NYT).requiresPublisherReview,"NYT is never falsely verified "+size);
-            check(!SubmissionProfiles.preflight(normal,SubmissionProfiles.Publisher.NYT).ready(),"NYT review remains visible "+size);
+            SubmissionProfiles.Report nyt=SubmissionProfiles.preflight(normal,SubmissionProfiles.Publisher.NYT);
+            check(nyt.words==normal.entries().size(),"NYT count from actual grid "+size);
+            check(nyt.requiresPublisherReview==(nyt.words>(size==21?140:78)),"NYT standard versus exception "+size);
+            check(nyt.ready()==(size==15),"NYT ordinary daily versus 144-entry Sunday "+size);
+            normal.themeless=true;
+            if(size==15)check(contains(SubmissionProfiles.preflight(normal,SubmissionProfiles.Publisher.NYT).exceptions,"72"),"Themeless daily limit");
+            normal.themeless=false;
+            normal.fileSurname="de la Cruz";check(NytSubmission.fileName(normal,false).startsWith("delaCruz_"),"Explicit surname");
+            check(NytSubmission.fileName(normal,true).endsWith("-draft.pdf"),"Draft filename");
+            String address=normal.address;normal.address="";check(!SubmissionProfiles.preflight(normal,SubmissionProfiles.Publisher.NYT).ready(),"Requires address");normal.address=address;
+            normal.reviewClues.add(first);check(!SubmissionProfiles.preflight(normal,SubmissionProfiles.Publisher.NYT).ready(),"Stale clue blocks NYT readiness");normal.reviewClues.clear();
+            SubmissionData broken=new SubmissionData(size);Arrays.fill(broken.cells,".");broken.cells[0]="A";broken.cells[1]="B";broken.cells[2]="C";
+            SubmissionProfiles.Report structure=SubmissionProfiles.preflight(broken,SubmissionProfiles.Publisher.NYT);
+            check(structure.words==1 && contains(structure.errors,"unchecked") && !structure.exceptions.isEmpty(),"Unchecked and asymmetric structure");
+
             String text=SubmissionProfiles.submissionText(normal,SubmissionProfiles.Publisher.WSJ);check(text.contains("\t1\t"+normal.clues.get("A1")+"\t"+normal.answer(normal.entries().get(0))),"WSJ tab-delimited clue format "+size);check(text.contains("\nAcross\n")&&text.contains("\nDown\n"),"WSJ direction sections "+size);
             rejected(()->SubmissionProfiles.submissionText(rebus,SubmissionProfiles.Publisher.WSJ),"Rebus text refuses silent flattening "+size);
             Files.write(out.resolve("test-"+size+"-wsj.txt"),text.getBytes(StandardCharsets.UTF_8));

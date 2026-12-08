@@ -1,4 +1,4 @@
-# Crossword Studio 0.2.0
+# Crossword Studio 0.3.0 development
 
 A native Android construction app for American newspaper 15 × 15 and 21 × 21 crosswords. Your entered letters stay fixed. Gray suggestions appear only after an actual complete fill passes independent checks. Edits trigger a new completion search, and time limits are never presented as proof that a grid is impossible.
 
@@ -20,7 +20,7 @@ The catalog and its geometry checks are in [layout-catalog.json](fixtures/layout
 
 ## Publication and search limits
 
-The WSJ profile prepares PUZ or its documented tab-delimited text. LAT’s linked guidelines prefer PUZ and explicitly reject PDFs and rebuses. Those publishers’ PDF outputs are review copies. NYT PDF output is a formatting draft because the current official instructions could not be retrieved. No file is sent to a publisher by the app. See [publisher sources](docs/submissions/SOURCES.md).
+The WSJ profile prepares PUZ or its documented tab-delimited text. LAT’s linked guidelines prefer PUZ and explicitly reject PDFs and rebuses. Those publishers’ PDF outputs are review copies. The NYT checklist and submission PDF follow the constructor-supplied November 25, 2026 profile. The usual daily themed, daily themeless and Sunday limits are 78, 72 and 140 entries. No file is sent to a publisher by the app. See [publisher sources](docs/submissions/SOURCES.md).
 
 Historical clue matches help research; absence of a match does not establish originality. Theme placement is a bounded search over the current grid or supplied presets, not a guarantee of the globally best arrangement or a generator of arbitrary new block patterns. Difficult 21 × 21 searches can remain unresolved. Automatic minimum-change repair of your fixed words and personalized editorial rankings remain future work. Performance on Jon’s physical phone still needs measurement.
 

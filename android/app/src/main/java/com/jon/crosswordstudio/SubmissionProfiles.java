@@ -13,7 +13,7 @@ public final class SubmissionProfiles {
 
     public enum Publisher {
         GENERAL("General / print", "", "Printable puzzle, solution, PUZ, and an editor review packet."),
-        NYT("New York Times", "https://www.nytimes.com/article/submit-crossword-puzzles-the-new-york-times.html", "NYT formatting draft. Current official instructions could not be retrieved; check the submission portal before sending."),
+        NYT("New York Times", "https://www.nytimes.com/article/submit-crossword-puzzles-the-new-york-times.html", "NYT submission PDF · constructor-supplied guidelines dated November 25, 2026. Check the portal before sending."),
         WSJ("Wall Street Journal", "https://mikeshenk.com/wsj/WSJCrosswordSpecs.pdf", "Use PUZ or the tab-delimited answer-grid text. PDF is a review copy. Editor specifications checked December 7, 2026."),
         LAT("Los Angeles Times", "https://docs.google.com/document/d/1wGDDHu82YSwtLkIV500CHyr10AmMBDEP/edit", "Use PUZ. The editor expressly asks for no PDFs or Word documents and one letter per square. Editor-linked guidelines checked December 7, 2026 (document dated February 10, 2023).");
         public final String label, sourceUrl, guidance;
@@ -32,7 +32,7 @@ public final class SubmissionProfiles {
     }
 
     public static final class Report {
-        public final List<String> errors=new ArrayList<>(),warnings=new ArrayList<>(),information=new ArrayList<>();
+        public final List<String> errors=new ArrayList<>(),warnings=new ArrayList<>(),exceptions=new ArrayList<>(),information=new ArrayList<>();
         public int words,blocks,themeEntries,themeSquares,missingClues,rebusCells;
         public boolean requiresPublisherReview;
         /** Technical readiness, not a publisher acceptance guarantee. */
@@ -40,7 +40,7 @@ public final class SubmissionProfiles {
         public String summary() {
             StringBuilder s=new StringBuilder();
             s.append(words).append(" words · ").append(blocks).append(" black squares · ").append(themeEntries).append(" theme entries · ").append(themeSquares).append(" theme squares");
-            appendItems(s,"Fix before submitting",errors);appendItems(s,"Review",warnings);appendItems(s,"Publisher notes",information);return s.toString();
+            appendItems(s,"Fix before submitting",errors);appendItems(s,"Editorial exception needed",exceptions);appendItems(s,"Review",warnings);appendItems(s,"Publisher notes",information);return s.toString();
         }
         private static void appendItems(StringBuilder s,String heading,List<String> items) { if(items.isEmpty())return;s.append("\n\n").append(heading);for(String item:items)s.append("\n• ").append(item); }
     }
@@ -71,10 +71,10 @@ public final class SubmissionProfiles {
         if(!shortAnswers.isEmpty())r.errors.add("Answers need at least three squares: "+brief(shortAnswers)+".");
         if(!missing.isEmpty())r.errors.add(missing.size()+" missing clue"+(missing.size()==1?"":"s")+": "+brief(missing)+".");
         if(!reviews.isEmpty())r.errors.add("Review clues whose answers changed: "+brief(reviews)+".");
-        if(!repeats.isEmpty())r.errors.add("Repeated answers: "+brief(repeats)+".");
+        if(!repeats.isEmpty())(publisher==Publisher.NYT?r.warnings:r.errors).add("Repeated answers: "+brief(repeats)+".");
         for(String key:data.themeKeys)if(!validKeys.contains(key))r.errors.add("A marked theme entry no longer exists: "+key+". Update the theme marks.");
         if(!data.revealerKey.isEmpty()&&!validKeys.contains(data.revealerKey))r.errors.add("The marked revealer no longer exists. Choose its current entry.");
-        if(!data.symmetric())r.warnings.add(data.leftRightSymmetric()?"The grid has left-right symmetry rather than rotational symmetry. Explain how the theme needs this layout.":"The grid is not rotationally symmetric. An exception needs a theme-related reason and editorial approval.");
+        if(publisher!=Publisher.NYT&&!data.symmetric())r.warnings.add(data.leftRightSymmetric()?"The grid has left-right symmetry rather than rotational symmetry. Explain how the theme needs this layout.":"The grid is not rotationally symmetric. An exception needs a theme-related reason and editorial approval.");
         if(publisher!=Publisher.GENERAL&&data.author.trim().isEmpty())r.errors.add("Add the constructor’s name.");
         if(publisher!=Publisher.GENERAL&&data.email.trim().isEmpty())r.errors.add("Add a contact email address.");
         if(!data.email.trim().isEmpty()&&(!data.email.contains("@")||data.email.contains(" ")))r.warnings.add("Check the contact email address.");
@@ -112,13 +112,7 @@ public final class SubmissionProfiles {
             r.information.add("Send one puzzle per email and keep no more than three unanswered submissions with the editor. Original, unpublished work is required.");
             r.information.add("For a Sunday theme query, include the title, theme answers, and theme clues. Do not send an uninvited revision of a rejected puzzle.");
         } else if(publisher==Publisher.NYT) {
-            r.requiresPublisherReview=true;
-            r.warnings.add("Current NYT submission instructions could not be verified from the official page. Open the official guidelines and portal before sending; this PDF is a formatting draft.");
-            int customary=data.size==21?140:data.themeless?72:78;
-            if(r.words>customary)r.warnings.add("The grid has more than the customary "+customary+" words for this type. Confirm the current limit and any exceptions with NYT.");
-            if(data.address.trim().isEmpty())r.warnings.add("Add a mailing address if required by the current NYT instructions.");
-            r.information.add("The PDF uses US Letter pages, a numbered filled grid, contact details, and double-spaced clue/answer columns. Current publisher compliance is unverified.");
-            r.information.add("No submission window or AI-use policy is assumed. Check the current official terms and any required declarations.");
+            NytSubmission.check(data,r,entries);
         }
         if(r.rebusCells>0)r.information.add("PUZ stores full rebus values and circles. PDF uses a labeled rebus legend when the cell text cannot fit clearly.");
         if(!data.themeDescription.trim().isEmpty())r.information.add("The theme explanation is included in the editor cover text and editor PDF.");

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Check and render the PDFs emitted by Android’s production PdfDocument code."""
+import os
+from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
@@ -11,7 +13,7 @@ import fitz
 from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'build/submission-pdfs'
-EVIDENCE = ROOT / 'tests/evidence/submission'
+EVIDENCE = Path(os.environ.get('CROSSWORD_PDF_EVIDENCE', ROOT / 'build/pdf-verification'))
 EVIDENCE.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(ROOT / '.build-tools/puz-validation'))
 import puz
@@ -32,7 +34,17 @@ for item in manifest['files']:
     assert 'Printer’s proof:' in whole and 'Example Constructor' in whole, path.name
     if '-editor.' in path.name or '-rebus.' in path.name:
         assert 'constructor@example.invalid' in whole and '(000) 000-0000' in whole and '123 Example Street' in whole, path.name
-        assert 'NO TEXT MAY BE LOST' in whole, path.name
+        if '-nyt-' in path.name:
+            assert 'NO TEXT MAY BE LOST' not in whole and 'Clue research notes' not in whole
+            cover = doc[0].get_text()
+            assert '123 Example Street' in cover and 'constructor@example.invalid' in cover and 'Example Constructor' in cover
+            assert doc[0].get_drawings(), "Expected numbered solution grid on contact page"
+            answer_spans = [span for page in list(doc)[1:] for block in page.get_text('dict')['blocks']
+                            for line in block.get('lines',[]) for span in line.get('spans',[])
+                            if span['bbox'][0] > 400 and span['text'].strip()]
+            assert len(answer_spans) >= 70 and all(abs(span['bbox'][2]-558) <= 1.5 for span in answer_spans)
+        else:
+            assert 'NO TEXT MAY BE LOST' in whole, path.name
         size = 21 if '-21-' in path.name else 15
         reference = puz.read(str(OUT / f'test-{size}-rebus.puz'))
         clue_lines = []
@@ -48,7 +60,7 @@ for item in manifest['files']:
             assert normalize(clue) in actual, (path.name, 'missing or clipped clue', clue[:70])
         if size == 21:
             assert 'Pagination stress marker START.' in actual and 'Pagination stress marker END.' in actual
-        if '-rebus.' in path.name:
+        if '-rebus.' in path.name or '-nyt-' in path.name:
             assert 'ABCDEFGHIJKL' in whole and 'HEART' in whole and 'STAR' in whole, path.name
             assert '[HEART]' in whole and '[ABCDEFGHIJKL]' in whole, path.name
     for page in doc:
@@ -70,10 +82,10 @@ for filename,pages in [('test-15-editor.pdf',[2,4]),('test-21-rebus.pdf',[2,3,4,
 thumbs=[]
 for label,path in covers:
     image=Image.open(path).convert('RGB');image.thumbnail((306,396));tile=Image.new('RGB',(330,435),'#e8e8e8');tile.paste(image,((330-image.width)//2,30));ImageDraw.Draw(tile).text((9,9),label,fill='black');thumbs.append(tile)
-sheet=Image.new('RGB',(330*4,435*2),'white')
+sheet=Image.new('RGB',(330*4,435*((len(thumbs)+3)//4)),'white')
 for i,tile in enumerate(thumbs):sheet.paste(tile,((i%4)*330,(i//4)*435))
 sheet.save(EVIDENCE/'pdf-cover-contact-sheet.png')
-result={'checked':'2026-12-07','runtime':manifest['runtime'],'androidSdk':manifest['sdk'],'smokeApkSha256':build['sha256'],'files':records,'checks':['US Letter page dimensions','reported page counts','contact information retained','every original editor clue retained across wrapping and page breaks','long clue continuation markers retained','rebus legends and bracketed full answers retained','all text spans within page margins'],'sources':{name:hashlib.sha256((ROOT/'android/app/src/main/java/com/jon/crosswordstudio'/name).read_bytes()).hexdigest() for name in ('SubmissionData.java','SubmissionPdf.java','SubmissionProfiles.java')}}
+result={'checked':datetime.now(timezone.utc).isoformat(),'runtime':manifest['runtime'],'androidSdk':manifest['sdk'],'smokeApkSha256':build['sha256'],'files':records,'checks':['US Letter page dimensions','reported page counts','contact information retained','every original editor clue retained across wrapping and page breaks','long clue continuation markers retained','rebus legends and bracketed full answers retained','all text spans within page margins'],'sources':{name:hashlib.sha256((ROOT/'android/app/src/main/java/com/jon/crosswordstudio'/name).read_bytes()).hexdigest() for name in ('SubmissionData.java','SubmissionPdf.java','SubmissionProfiles.java','NytSubmission.java')}}
 (EVIDENCE/'native-pdf-validation.json').write_text(json.dumps(result,indent=2)+'\n')
-print('PASS: 8 native Android PDFs validated and rendered; visual inspection still required.')
+print(f'PASS: {len(records)} native Android PDFs validated and rendered.')
 print(json.dumps(records,indent=2))
