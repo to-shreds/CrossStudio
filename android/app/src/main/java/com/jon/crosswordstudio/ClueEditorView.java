@@ -31,6 +31,8 @@ public final class ClueEditorView extends LinearLayout {
         void onClueChanged();
         void onReturnToGrid();
         void onKeepAnswer(Puzzle.Entry entry);
+        /** Switches to the All clues list; both views edit the same saved clues. */
+        default void onAllClues() { }
     }
 
     private static final int INK = 0xff132d32, PAPER = 0xfff4f5f1, TEAL = 0xff16736b, MUTED = 0xff546569, AMBER = 0xff855b14;
@@ -50,7 +52,9 @@ public final class ClueEditorView extends LinearLayout {
         Button back = button("‹ Grid", () -> host.onReturnToGrid()); back.setTextColor(0xffffffff);
         header.addView(back, new LayoutParams(dp(80), dp(48)));
         TextView title = label("Clue workshop", 20, 0xffffffff); title.setTypeface(null, Typeface.BOLD);
-        header.addView(title, new LayoutParams(0, -2, 1)); addView(header);
+        header.addView(title, new LayoutParams(0, -2, 1));
+        Button allClues = button("All clues", () -> host.onAllClues()); allClues.setTextColor(0xffffffff);
+        header.addView(allClues, new LayoutParams(dp(96), dp(48))); addView(header);
         progress = label("", 13, MUTED); progress.setPadding(dp(16), dp(9), dp(16), dp(5)); addView(progress);
 
         LinearLayout directions = row(); directions.setPadding(dp(8), 0, dp(8), 0);

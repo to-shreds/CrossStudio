@@ -1,0 +1,510 @@
+{
+  "policyBenchmark": {
+    "legacy15": {
+      "scoring": "Standard",
+      "policy": "legacy (no policy)",
+      "runs": 30,
+      "completed": 30,
+      "qualified": 0,
+      "firstFillMs": {
+        "median": 1723,
+        "p95": 14259
+      },
+      "firstQualifiedMs": {
+        "median": null,
+        "p95": null
+      },
+      "totalMs": {
+        "median": 9407,
+        "p95": 24269
+      },
+      "meanCpuMs": 9851.8,
+      "peakRssMb": 750,
+      "allMonotonic": true,
+      "layouts": [
+        "open-15-2",
+        "open-15-4",
+        "open-daily-15-015",
+        "original-15-1",
+        "original-15-2",
+        "original-15-3",
+        "original-15-4",
+        "original-15-5",
+        "original-15-6",
+        "themed-daily-15-009"
+      ],
+      "seeds": [
+        1,
+        2,
+        3
+      ]
+    },
+    "quick15": {
+      "scoring": "Advanced",
+      "policy": {
+        "pangram": "require",
+        "duplication": "require",
+        "intensity": "quick",
+        "budgetMs": 20000,
+        "rareLetters": "JKQVXZ",
+        "rareTarget": 2
+      },
+      "runs": 30,
+      "completed": 30,
+      "qualified": 9,
+      "firstFillMs": {
+        "median": 2150,
+        "p95": 37471
+      },
+      "firstQualifiedMs": {
+        "median": 4255,
+        "p95": 15926
+      },
+      "totalMs": {
+        "median": 20877,
+        "p95": 37472
+      },
+      "meanCpuMs": 18120.2,
+      "peakRssMb": 653,
+      "allMonotonic": true,
+      "layouts": [
+        "open-15-2",
+        "open-15-4",
+        "open-daily-15-015",
+        "original-15-1",
+        "original-15-2",
+        "original-15-3",
+        "original-15-4",
+        "original-15-5",
+        "original-15-6",
+        "themed-daily-15-009"
+      ],
+      "seeds": [
+        1,
+        2,
+        3
+      ]
+    },
+    "balanced15": {
+      "scoring": "Advanced",
+      "policy": {
+        "pangram": "require",
+        "duplication": "require",
+        "intensity": "balanced",
+        "budgetMs": 30000,
+        "rareLetters": "JKQVXZ",
+        "rareTarget": 2
+      },
+      "runs": 30,
+      "completed": 30,
+      "qualified": 10,
+      "firstFillMs": {
+        "median": 2071,
+        "p95": 37390
+      },
+      "firstQualifiedMs": {
+        "median": 4365,
+        "p95": 29841
+      },
+      "totalMs": {
+        "median": 30893,
+        "p95": 37390
+      },
+      "meanCpuMs": 27491.7,
+      "peakRssMb": 675,
+      "allMonotonic": true,
+      "layouts": [
+        "open-15-2",
+        "open-15-4",
+        "open-daily-15-015",
+        "original-15-1",
+        "original-15-2",
+        "original-15-3",
+        "original-15-4",
+        "original-15-5",
+        "original-15-6",
+        "themed-daily-15-009"
+      ],
+      "seeds": [
+        1,
+        2,
+        3
+      ]
+    },
+    "best15": {
+      "scoring": "Advanced",
+      "policy": {
+        "pangram": "require",
+        "duplication": "require",
+        "intensity": "best",
+        "budgetMs": 60000,
+        "rareLetters": "JKQVXZ",
+        "rareTarget": 2
+      },
+      "runs": 20,
+      "completed": 20,
+      "qualified": 8,
+      "firstFillMs": {
+        "median": 1906,
+        "p95": 37550
+      },
+      "firstQualifiedMs": {
+        "median": 8134,
+        "p95": 37252
+      },
+      "totalMs": {
+        "median": 60938,
+        "p95": 61158
+      },
+      "meanCpuMs": 59295.5,
+      "peakRssMb": 657,
+      "allMonotonic": true,
+      "layouts": [
+        "open-15-2",
+        "open-15-4",
+        "open-daily-15-015",
+        "original-15-1",
+        "original-15-2",
+        "original-15-3",
+        "original-15-4",
+        "original-15-5",
+        "original-15-6",
+        "themed-daily-15-009"
+      ],
+      "seeds": [
+        1,
+        2
+      ]
+    },
+    "legacy21": {
+      "scoring": "Standard",
+      "policy": "legacy (no policy)",
+      "runs": 6,
+      "completed": 6,
+      "qualified": 0,
+      "firstFillMs": {
+        "median": 1413,
+        "p95": 2953
+      },
+      "firstQualifiedMs": {
+        "median": null,
+        "p95": null
+      },
+      "totalMs": {
+        "median": 11429,
+        "p95": 12958
+      },
+      "meanCpuMs": 11924.7,
+      "peakRssMb": 617,
+      "allMonotonic": true,
+      "layouts": [
+        "original-21-4",
+        "sunday-manual-practice"
+      ],
+      "seeds": [
+        1,
+        2,
+        3
+      ]
+    },
+    "quick21": {
+      "scoring": "Advanced",
+      "policy": {
+        "pangram": "require",
+        "duplication": "require",
+        "intensity": "quick",
+        "budgetMs": 20000,
+        "rareLetters": "JKQVXZ",
+        "rareTarget": 2
+      },
+      "runs": 6,
+      "completed": 6,
+      "qualified": 0,
+      "firstFillMs": {
+        "median": 2328,
+        "p95": 3622
+      },
+      "firstQualifiedMs": {
+        "median": null,
+        "p95": null
+      },
+      "totalMs": {
+        "median": 21027,
+        "p95": 21301
+      },
+      "meanCpuMs": 21829.5,
+      "peakRssMb": 631,
+      "allMonotonic": true,
+      "layouts": [
+        "original-21-4",
+        "sunday-manual-practice"
+      ],
+      "seeds": [
+        1,
+        2,
+        3
+      ]
+    },
+    "balanced21": {
+      "scoring": "Advanced",
+      "policy": {
+        "pangram": "require",
+        "duplication": "require",
+        "intensity": "balanced",
+        "budgetMs": 30000,
+        "rareLetters": "JKQVXZ",
+        "rareTarget": 2
+      },
+      "runs": 6,
+      "completed": 6,
+      "qualified": 2,
+      "firstFillMs": {
+        "median": 2261,
+        "p95": 3515
+      },
+      "firstQualifiedMs": {
+        "median": 17665,
+        "p95": 17792
+      },
+      "totalMs": {
+        "median": 31085,
+        "p95": 31791
+      },
+      "meanCpuMs": 31090.7,
+      "peakRssMb": 634,
+      "allMonotonic": true,
+      "layouts": [
+        "original-21-4",
+        "sunday-manual-practice"
+      ],
+      "seeds": [
+        1,
+        2,
+        3
+      ]
+    },
+    "best21": {
+      "scoring": "Advanced",
+      "policy": {
+        "pangram": "require",
+        "duplication": "require",
+        "intensity": "best",
+        "budgetMs": 60000,
+        "rareLetters": "JKQVXZ",
+        "rareTarget": 2
+      },
+      "runs": 4,
+      "completed": 4,
+      "qualified": 2,
+      "firstFillMs": {
+        "median": 2001,
+        "p95": 3986
+      },
+      "firstQualifiedMs": {
+        "median": 12082,
+        "p95": 13083
+      },
+      "totalMs": {
+        "median": 61379,
+        "p95": 61530
+      },
+      "meanCpuMs": 61896.8,
+      "peakRssMb": 565,
+      "allMonotonic": true,
+      "layouts": [
+        "original-21-4",
+        "sunday-manual-practice"
+      ],
+      "seeds": [
+        1,
+        2
+      ]
+    },
+    "advnopolicy": {
+      "scoring": "Advanced",
+      "policy": "legacy (no policy)",
+      "runs": 2,
+      "completed": 2,
+      "qualified": 0,
+      "firstFillMs": {
+        "median": 37192,
+        "p95": 58081
+      },
+      "firstQualifiedMs": {
+        "median": null,
+        "p95": null
+      },
+      "totalMs": {
+        "median": 43927,
+        "p95": 68084
+      },
+      "meanCpuMs": 56526,
+      "peakRssMb": 583,
+      "allMonotonic": true,
+      "layouts": [
+        "original-15-1",
+        "original-15-5"
+      ],
+      "seeds": [
+        2
+      ]
+    }
+  },
+  "themeGenerator": {
+    "familiar": {
+      "totals": {
+        "fixtures": 6,
+        "withVerifiedFill": 1,
+        "withQualifiedFill": 0,
+        "layoutsBuilt": 21,
+        "verifiedFills": 2
+      },
+      "fixtures": [
+        {
+          "id": "daily-pairs-middle",
+          "state": "complete",
+          "layoutsBuilt": 3,
+          "tries": 160,
+          "verifiedFills": 2,
+          "qualifiedFills": 0,
+          "elapsedMs": 39146,
+          "longestStepMs": 38,
+          "peakRssMb": 336
+        },
+        {
+          "id": "daily-revealer-bottom-right",
+          "state": "no_placement_found",
+          "layoutsBuilt": 0,
+          "tries": 160,
+          "verifiedFills": 0,
+          "qualifiedFills": 0,
+          "elapsedMs": 40045,
+          "longestStepMs": 44,
+          "peakRssMb": 442
+        },
+        {
+          "id": "daily-four-with-revealer",
+          "state": "no_placement_found",
+          "layoutsBuilt": 6,
+          "tries": 119,
+          "verifiedFills": 0,
+          "qualifiedFills": 0,
+          "elapsedMs": 29394,
+          "longestStepMs": 40,
+          "peakRssMb": 437
+        },
+        {
+          "id": "daily-rebus-down",
+          "state": "no_placement_found",
+          "layoutsBuilt": 6,
+          "tries": 39,
+          "verifiedFills": 0,
+          "qualifiedFills": 0,
+          "elapsedMs": 24999,
+          "longestStepMs": 53,
+          "peakRssMb": 567
+        },
+        {
+          "id": "sunday-pairs",
+          "state": "no_placement_found",
+          "layoutsBuilt": 6,
+          "tries": 43,
+          "verifiedFills": 0,
+          "qualifiedFills": 0,
+          "elapsedMs": 91473,
+          "longestStepMs": 67,
+          "peakRssMb": 502
+        },
+        {
+          "id": "infeasible-unpaired-lengths",
+          "state": "no_placement_found",
+          "layoutsBuilt": 0,
+          "tries": 160,
+          "verifiedFills": 0,
+          "qualifiedFills": 0,
+          "elapsedMs": 957,
+          "longestStepMs": 18,
+          "peakRssMb": 502
+        }
+      ]
+    },
+    "clean": {
+      "totals": {
+        "fixtures": 6,
+        "withVerifiedFill": 4,
+        "withQualifiedFill": 0,
+        "layoutsBuilt": 18,
+        "verifiedFills": 11
+      },
+      "fixtures": [
+        {
+          "id": "daily-pairs-middle",
+          "state": "complete",
+          "layoutsBuilt": 4,
+          "tries": 87,
+          "verifiedFills": 3,
+          "qualifiedFills": 0,
+          "elapsedMs": 38967,
+          "longestStepMs": 70,
+          "peakRssMb": 415
+        },
+        {
+          "id": "daily-revealer-bottom-right",
+          "state": "no_placement_found",
+          "layoutsBuilt": 0,
+          "tries": 160,
+          "verifiedFills": 0,
+          "qualifiedFills": 0,
+          "elapsedMs": 41271,
+          "longestStepMs": 39,
+          "peakRssMb": 429
+        },
+        {
+          "id": "daily-four-with-revealer",
+          "state": "complete",
+          "layoutsBuilt": 4,
+          "tries": 75,
+          "verifiedFills": 3,
+          "qualifiedFills": 0,
+          "elapsedMs": 22740,
+          "longestStepMs": 164,
+          "peakRssMb": 473
+        },
+        {
+          "id": "daily-rebus-down",
+          "state": "complete",
+          "layoutsBuilt": 6,
+          "tries": 90,
+          "verifiedFills": 2,
+          "qualifiedFills": 0,
+          "elapsedMs": 25977,
+          "longestStepMs": 126,
+          "peakRssMb": 527
+        },
+        {
+          "id": "sunday-pairs",
+          "state": "complete",
+          "layoutsBuilt": 4,
+          "tries": 28,
+          "verifiedFills": 3,
+          "qualifiedFills": 0,
+          "elapsedMs": 58363,
+          "longestStepMs": 78,
+          "peakRssMb": 587
+        },
+        {
+          "id": "infeasible-unpaired-lengths",
+          "state": "no_placement_found",
+          "layoutsBuilt": 0,
+          "tries": 160,
+          "verifiedFills": 0,
+          "qualifiedFills": 0,
+          "elapsedMs": 1724,
+          "longestStepMs": 18,
+          "peakRssMb": 572
+        }
+      ]
+    }
+  },
+  "host": "Cloud session host, 4 cores, Node 24.22.3. Policy benchmarks ran three configurations at a time; not a phone."
+}

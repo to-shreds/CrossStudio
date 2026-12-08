@@ -99,6 +99,41 @@ public final class EngineController {
 
     public long submitTheme(JSONObject spec, ThemeListener listener) { return submitPlanner(spec, listener, "theme"); }
 
+    /** Improve fill proposals for the exact grid and fill in the spec. Nothing is applied by the engine. */
+    public long submitImprove(JSONObject spec, ThemeListener listener) { return submitPlanner(spec, listener, "improve"); }
+
+    /**
+     * A read-only question about the current fill search (alternatives or a policy report). It is
+     * answered only while that search's revision is still the newest, so stale answers never arrive.
+     */
+    public void query(long revision, JSONObject command, CandidateListener callback) {
+        worker.post(() -> {
+            if (!ready || closed || revision != runningRevision || revision != versions.get()) return;
+            try {
+                JSONObject result = call(new JSONObject(command.toString()).put("revision", revision));
+                main.post(() -> { if (!closed && revision == versions.get()) callback.result(revision, result); });
+            } catch (Throwable error) { android.util.Log.e("CrosswordStudio", "Engine query failed", error); }
+        });
+    }
+
+    /**
+     * A stateless, read-only review of one complete grid (the Quality screen). It loads the
+     * word-quality inputs if needed and never changes or restarts the fill search.
+     */
+    public void review(JSONObject command, CandidateListener callback) {
+        worker.post(() -> {
+            if (!ready || closed) { main.post(() -> callback.result(-1, null)); return; }
+            try {
+                ensureQuality();
+                JSONObject result = call(new JSONObject(command.toString()).put("op", "qualityReview"));
+                main.post(() -> { if (!closed) callback.result(0, result); });
+            } catch (Throwable error) {
+                android.util.Log.e("CrosswordStudio", "Quality review failed", error);
+                main.post(() -> { if (!closed) callback.result(-1, null); });
+            }
+        });
+    }
+
     /** Repair proposals for the exact grid in the spec. Nothing is applied by the engine. */
     public long submitRepair(JSONObject spec, ThemeListener listener) { return submitPlanner(spec, listener, "repair"); }
 
@@ -113,7 +148,7 @@ public final class EngineController {
         if (!ready || closed || request == null || request.revision != versions.get()) return;
         try {
             runningRevision = request.revision;
-            if (request.spec.optBoolean("advanced")) ensureQuality();
+            if (needsQuality(request.spec)) ensureQuality();
             JSONObject command = new JSONObject(request.spec.toString()).put("op", request.op + "Start").put("revision", request.revision);
             JSONObject result = call(command); emitTheme(request, result);
             if (result.optBoolean("searching")) worker.post(themeStep);
@@ -162,7 +197,7 @@ public final class EngineController {
         runningRevision = request.revision; beganAt = SystemClock.elapsedRealtime(); firstFillAt = 0; serial = -1;
         try {
             Puzzle p = request.puzzle;
-            if (request.options.optBoolean("advanced")) ensureQuality();
+            if (needsQuality(request.options)) ensureQuality();
             JSONObject command = new JSONObject(request.options.toString()).put("op", "start").put("revision", request.revision)
                 .put("width", p.size).put("height", p.size).put("cells", new JSONArray(p.cells()))
                 .put("seed", (int) (System.nanoTime() & 0x7fffffff));
@@ -191,7 +226,10 @@ public final class EngineController {
             if (!result.isNull("solution") && result.optJSONArray("solution") != null && firstFillAt == 0) firstFillAt = now;
             int nextSerial = result.optInt("resultSerial", 0);
             boolean searching = result.optBoolean("searching", false);
-            boolean budgetUsed = now - beganAt >= request.limitMs || firstFillAt > 0 && now - firstFillAt >= 10000;
+            // The 0.4.1 path keeps optimizing for 10 s after the first fill. The 1.0 search modes
+            // carry their own allowance inside the engine, so only the overall limit applies.
+            boolean legacy = !request.options.has("policy");
+            boolean budgetUsed = now - beganAt >= request.limitMs || legacy && firstFillAt > 0 && now - firstFillAt >= 10000;
             if (budgetUsed && searching) { result.put("paused", true); result.put("searching", false); }
             if (nextSerial != serial || !searching || budgetUsed || result.optInt("steps") % 16 == 0) {
                 serial = nextSerial; emit(request.revision, result);
@@ -226,7 +264,13 @@ public final class EngineController {
         });
     }
 
-    /** The word-quality data is read only when Advanced fill is first used. */
+    /** Advanced scoring and repeated-word checks both read the word-quality data. */
+    static boolean needsQuality(JSONObject options) {
+        JSONObject policy = options.optJSONObject("policy");
+        return options.optBoolean("advanced") || policy != null && !"off".equals(policy.optString("duplication", "off"));
+    }
+
+    /** The word-quality data is read only when Advanced fill or repeated-word checks are first used. */
     private void ensureQuality() throws Exception {
         if (qualityLoaded) return;
         JSONObject load = new JSONObject().put("op", "loadQuality");

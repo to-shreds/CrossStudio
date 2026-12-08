@@ -1,0 +1,460 @@
+{
+ "tool": "engine/tools/theme-generator-benchmark.mjs",
+ "node": "v24.22.3",
+ "host": "cloud session host (not a phone)",
+ "engineSha256": "85991fc9166b3c50dfc2827d7284da816f34dfda807c71ff642463ab57fcba20",
+ "profile": {
+  "vocabulary": "familiar",
+  "minScore": 50,
+  "advanced": true,
+  "policy": {
+   "pangram": "require",
+   "duplication": "require",
+   "intensity": "quick",
+   "budgetMs": 15000,
+   "rareLetters": "JKQVXZ",
+   "rareTarget": 2
+  },
+  "seed": 1,
+  "request": "app request for About 3 minutes: 6 layouts, 15 s (15 × 15) or 30 s (21 × 21) per fill attempt"
+ },
+ "totals": {
+  "fixtures": 6,
+  "withVerifiedFill": 1,
+  "withQualifiedFill": 0,
+  "layoutsBuilt": 21,
+  "verifiedFills": 2
+ },
+ "results": [
+  {
+   "id": "daily-pairs-middle",
+   "size": 15,
+   "themes": [
+    "HOTDOGSTAND",
+    "COLDCALLING",
+    "WARMWELCOME"
+   ],
+   "revealerPosition": "either",
+   "direction": "across",
+   "state": "complete",
+   "elapsedMs": 39146,
+   "cpuMs": 39601,
+   "peakRssMb": 336,
+   "longestStepMs": 38,
+   "tries": 160,
+   "layoutsBuilt": 3,
+   "rejected": {
+    "some answers would be shorter than three letters": 61,
+    "too many black squares": 54,
+    "long open runs remain": 15,
+    "a crossing answer would have no word in the list": 12,
+    "word count out of range": 6,
+    "black-square bars longer than three": 7,
+    "the black squares would split the grid": 2
+   },
+   "independent": {
+    "layouts": 3,
+    "fills": 2,
+    "problems": []
+   },
+   "fillAttempts": 3,
+   "verifiedFills": 2,
+   "qualifiedFills": 0,
+   "firstVerifiedMs": 3374,
+   "outcomes": [
+    {
+     "id": "generated-15-1",
+     "words": 74,
+     "blocks": 42,
+     "outcome": "verified fill"
+    },
+    {
+     "id": "generated-15-2",
+     "words": 74,
+     "blocks": 40,
+     "outcome": "verified fill"
+    },
+    {
+     "id": "generated-15-3",
+     "words": 70,
+     "blocks": 34,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    }
+   ],
+   "fills": [
+    {
+     "layoutId": "generated-15-2",
+     "qualifies": false,
+     "missing": "JQVXZ",
+     "clearRepeats": 0,
+     "rows": [
+      "##....#....#...",
+      "#.....#....#...",
+      "...........#...",
+      "...#....#......",
+      ".......#.......",
+      "....#....#.....",
+      "###...#....#...",
+      "##...........##",
+      "...#....#...###",
+      ".....#....#....",
+      ".......#.......",
+      "......#....#...",
+      "...#...........",
+      "...#....#.....#",
+      "...#....#....##"
+     ],
+     "solution": [
+      "##HEEL#RICO#EMO",
+      "#CAINE#IDOL#MIN",
+      "HOTDOGSTAND#ILL",
+      "ARE#CAKE#OPENLY",
+      "HARSHLY#IREPEAT",
+      "ALSO#NEST#RINGO",
+      "###FAA#ALAS#CEO",
+      "##WARMWELCOME##",
+      "SCH#MERE#INA###",
+      "CHAPS#ADHD#LADS",
+      "RATTRAP#SHELDON",
+      "ITSSAD#ABEL#DNA",
+      "PEA#COLDCALLING",
+      "TAP#ERIE#DIANA#",
+      "SUP#SEEN#SETS##"
+     ]
+    },
+    {
+     "layoutId": "generated-15-1",
+     "qualifies": false,
+     "missing": "FJKQVXZ",
+     "clearRepeats": 2,
+     "rows": [
+      "...##.....#....",
+      "...##.....#....",
+      "...#...........",
+      ".....#...#.....",
+      ".......#...#...",
+      "....#.....#....",
+      "##......#...###",
+      "##...........##",
+      "###...#......##",
+      "....#.....#....",
+      "...#...#.......",
+      ".....#...#.....",
+      "...........#...",
+      "....#.....##...",
+      "....#.....##..."
+     ],
+     "solution": [
+      "APS##PEARL#COCA",
+      "NEO##RADIO#IRAN",
+      "NON#HOTDOGSTAND",
+      "ARISE#EST#PENNY",
+      "LINEMAN#ERA#GEE",
+      "SALE#GRADE#REST",
+      "##APPEAR#ACA###",
+      "##WARMWELCOME##",
+      "###SEA#NOTBAD##",
+      "TACT#TRACE#DISS",
+      "RNA#SEE#ADDATIP",
+      "AGREE#PET#UNITE",
+      "COLDCALLING#ORE",
+      "ELON#SAMOA##NED",
+      "DATA#LYONS##SPY"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "daily-revealer-bottom-right",
+   "size": 15,
+   "themes": [
+    "BREADBASKET",
+    "BUTTERKNIFE",
+    "SANDWICHSHOP (revealer)"
+   ],
+   "revealerPosition": "bottomRight",
+   "direction": "across",
+   "state": "no_placement_found",
+   "elapsedMs": 40045,
+   "cpuMs": 40488,
+   "peakRssMb": 442,
+   "longestStepMs": 44,
+   "tries": 160,
+   "layoutsBuilt": 0,
+   "rejected": {
+    "too many black squares": 55,
+    "word count out of range": 34,
+    "a crossing answer would have no word in the list": 60,
+    "some answers would be shorter than three letters": 8,
+    "long open runs remain": 3
+   },
+   "independent": {
+    "layouts": 0,
+    "fills": 0,
+    "problems": []
+   },
+   "fillAttempts": 0,
+   "verifiedFills": 0,
+   "qualifiedFills": 0,
+   "firstVerifiedMs": null,
+   "outcomes": [],
+   "fills": []
+  },
+  {
+   "id": "daily-four-with-revealer",
+   "size": 15,
+   "themes": [
+    "SPRINGROLL",
+    "SUMMERCAMP",
+    "FALLGUY",
+    "WINTERCOAT (revealer)"
+   ],
+   "revealerPosition": "either",
+   "direction": "across",
+   "state": "no_placement_found",
+   "elapsedMs": 29394,
+   "cpuMs": 29886,
+   "peakRssMb": 437,
+   "longestStepMs": 40,
+   "tries": 119,
+   "layoutsBuilt": 6,
+   "rejected": {
+    "a crossing answer would have no word in the list": 44,
+    "some answers would be shorter than three letters": 44,
+    "black-square bars longer than three": 10,
+    "long open runs remain": 9,
+    "word count out of range": 2,
+    "too many black squares": 4
+   },
+   "independent": {
+    "layouts": 6,
+    "fills": 0,
+    "problems": []
+   },
+   "fillAttempts": 6,
+   "verifiedFills": 0,
+   "qualifiedFills": 0,
+   "firstVerifiedMs": null,
+   "outcomes": [
+    {
+     "id": "generated-15-1",
+     "words": 78,
+     "blocks": 42,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    },
+    {
+     "id": "generated-15-2",
+     "words": 74,
+     "blocks": 42,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    },
+    {
+     "id": "generated-15-3",
+     "words": 76,
+     "blocks": 40,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    },
+    {
+     "id": "generated-15-4",
+     "words": 76,
+     "blocks": 42,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    },
+    {
+     "id": "generated-15-5",
+     "words": 76,
+     "blocks": 34,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    },
+    {
+     "id": "generated-15-6",
+     "words": 76,
+     "blocks": 40,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    }
+   ],
+   "fills": []
+  },
+  {
+   "id": "daily-rebus-down",
+   "size": 15,
+   "themes": [
+    "SHOOTINGSTAR",
+    "MOVIESTAR",
+    "ROCKSTARS",
+    "STARSTRUCK (revealer)"
+   ],
+   "revealerPosition": "bottomRight",
+   "direction": "down",
+   "state": "no_placement_found",
+   "elapsedMs": 24999,
+   "cpuMs": 25476,
+   "peakRssMb": 567,
+   "longestStepMs": 53,
+   "tries": 39,
+   "layoutsBuilt": 6,
+   "rejected": {
+    "a crossing answer would have no word in the list": 24,
+    "some answers would be shorter than three letters": 6,
+    "black-square bars longer than three": 1,
+    "long open runs remain": 1,
+    "word count out of range": 1
+   },
+   "independent": {
+    "layouts": 6,
+    "fills": 0,
+    "problems": []
+   },
+   "fillAttempts": 6,
+   "verifiedFills": 0,
+   "qualifiedFills": 0,
+   "firstVerifiedMs": null,
+   "outcomes": [
+    {
+     "id": "generated-15-1",
+     "words": 68,
+     "blocks": 42,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    },
+    {
+     "id": "generated-15-2",
+     "words": 74,
+     "blocks": 42,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    },
+    {
+     "id": "generated-15-3",
+     "words": 68,
+     "blocks": 42,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    },
+    {
+     "id": "generated-15-4",
+     "words": 72,
+     "blocks": 36,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    },
+    {
+     "id": "generated-15-5",
+     "words": 76,
+     "blocks": 42,
+     "outcome": "no fill within the allowance"
+    },
+    {
+     "id": "generated-15-6",
+     "words": 76,
+     "blocks": 38,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    }
+   ],
+   "fills": []
+  },
+  {
+   "id": "sunday-pairs",
+   "size": 21,
+   "themes": [
+    "SURPRISEPARTIES",
+    "BIRTHDAYCANDLES",
+    "PARTYANIMAL",
+    "CELEBRATE (revealer)"
+   ],
+   "revealerPosition": "either",
+   "direction": "across",
+   "state": "no_placement_found",
+   "elapsedMs": 91473,
+   "cpuMs": 92004,
+   "peakRssMb": 502,
+   "longestStepMs": 67,
+   "tries": 43,
+   "layoutsBuilt": 6,
+   "rejected": {
+    "some answers would be shorter than three letters": 13,
+    "too many black squares": 6,
+    "long open runs remain": 1,
+    "black-square bars longer than three": 11,
+    "a crossing answer would have no word in the list": 6
+   },
+   "independent": {
+    "layouts": 6,
+    "fills": 0,
+    "problems": []
+   },
+   "fillAttempts": 6,
+   "verifiedFills": 0,
+   "qualifiedFills": 0,
+   "firstVerifiedMs": null,
+   "outcomes": [
+    {
+     "id": "generated-21-1",
+     "words": 140,
+     "blocks": 70,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    },
+    {
+     "id": "generated-21-2",
+     "words": 140,
+     "blocks": 74,
+     "outcome": "no fill within the allowance"
+    },
+    {
+     "id": "generated-21-3",
+     "words": 136,
+     "blocks": 78,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    },
+    {
+     "id": "generated-21-4",
+     "words": 138,
+     "blocks": 84,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    },
+    {
+     "id": "generated-21-5",
+     "words": 130,
+     "blocks": 84,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    },
+    {
+     "id": "generated-21-6",
+     "words": 140,
+     "blocks": 78,
+     "outcome": "no fill within the allowance"
+    }
+   ],
+   "fills": []
+  },
+  {
+   "id": "infeasible-unpaired-lengths",
+   "size": 15,
+   "themes": [
+    "PEANUTBUTTER",
+    "JELLYBEANS",
+    "SANDWICH",
+    "GRILLEDCHEESES"
+   ],
+   "revealerPosition": "either",
+   "direction": "across",
+   "state": "no_placement_found",
+   "elapsedMs": 957,
+   "cpuMs": 1024,
+   "peakRssMb": 502,
+   "longestStepMs": 18,
+   "tries": 160,
+   "layoutsBuilt": 0,
+   "rejected": {
+    "too many theme answers for separate rows": 160
+   },
+   "independent": {
+    "layouts": 0,
+    "fills": 0,
+    "problems": []
+   },
+   "fillAttempts": 0,
+   "verifiedFills": 0,
+   "qualifiedFills": 0,
+   "firstVerifiedMs": null,
+   "outcomes": [],
+   "fills": []
+  }
+ ]
+}

@@ -30,9 +30,17 @@ const WitnessFinder = (()=>{
     while(domain){let part=Number(domain&MASK30);while(part){const low=part&-part;result.push(offset+31-Math.clz32(low));part^=low;}domain>>=30n;offset+=30;}
     return result;
   }
+  // Index of the single set bit of a one-word domain, without a full binary string.
+  function bitIndex(x) {
+    const s=x.toString(32);
+    return (s.length-1)*5+31-Math.clz32(parseInt(s[0],32));
+  }
   return class WitnessFinder {
-    constructor(cells,slots,warm,random,onResult,ordering=null) {
-      this.cells=cells;this.slots=slots;this.random=random;this.onResult=onResult;this.ordering=ordering;
+    static data(n){return data(n);}
+    static mask(d,p,c){return mask(d,p,c);}
+    static active(domain){return active(domain);}
+    constructor(cells,slots,warm,random,onResult,ordering=null,hooks=null) {
+      this.cells=cells;this.slots=slots;this.random=random;this.onResult=onResult;this.ordering=ordering;this.hooks=hooks;
       this.kind='witness';this.completed=false;this.candidateVisits=0;this.nodes=0;
       this.countCache=new Map();this.fixed=[];this.domains=[];this.crosses=slots.map(()=>[]);
       this.same=new Map();this.db=slots.map(s=>data(s.expandedLength||s.cells.length));this.warmWords=[];
@@ -51,6 +59,8 @@ const WitnessFinder = (()=>{
       for(let a=0;a<slots.length;a++)if(!this.fixed[a])for(const word of fixedWords){const i=this.db[a].byWord.get(word);if(i!==undefined)this.domains[a]&=~(1n<<BigInt(i));}
       // A search that excludes Discouraged answers proves, when exhausted, that the grid needs one.
       if(ordering&&ordering.excludeDiscouraged)for(let a=0;a<slots.length;a++)if(!this.fixed[a])for(const word of ordering.discouraged){const i=this.db[a].byWord.get(word);if(i!==undefined)this.domains[a]&=~(1n<<BigInt(i));}
+      // Editorial policy searches may narrow a slot (for example to answers containing a missing letter).
+      if(hooks&&hooks.domainMasks)for(const [a,m] of hooks.domainMasks)if(!this.fixed[a])this.domains[a]&=m;
       this.generator=fixedConflict?this.empty():this.search(this.domains,slots.map((_,i)=>i).filter(i=>!this.fixed[i]));
     }
     *empty(){return null;}
@@ -105,6 +115,9 @@ const WitnessFinder = (()=>{
     *search(ds,changed) {
       this.nodes++;yield;
       if(!(yield* this.propagate(ds,changed)))return null;
+      // Optional sound pruning and acceptance for policy searches; absent in every legacy search.
+      const hooks=this.hooks;
+      if(hooks&&hooks.prune&&!hooks.prune(ds,this))return null;
       let a=-1,bestCount=Infinity,bestDegree=-1;
       const counts=ds.map((d,i)=>this.fixed[i]?1:this.count(d));
       for(let i=0;i<ds.length;i++){
@@ -112,7 +125,7 @@ const WitnessFinder = (()=>{
         const degree=this.crosses[i].filter(([b])=>counts[b]>1).length;
         if(counts[i]<bestCount||(counts[i]===bestCount&&degree>bestDegree)){a=i;bestCount=counts[i];bestDegree=degree;}
       }
-      if(a<0)return ds;
+      if(a<0)return hooks&&hooks.accept&&!hooks.accept(ds,this)?null:ds;
       const choices=active(ds[a]);
       for(let i=choices.length-1;i>0;i--){const j=Math.floor(this.random()*(i+1));const x=choices[i];choices[i]=choices[j];choices[j]=x;}
       const promise=i=>{
@@ -144,10 +157,36 @@ const WitnessFinder = (()=>{
       }
       for(const i of ordered){
         this.candidateVisits++;yield;
+        if(hooks&&hooks.skip&&hooks.skip(a,this.db[a].words[i][0]))continue;
         const next=ds.slice();next[a]=1n<<BigInt(i);
-        const solved=yield* this.search(next,[a]);if(solved)return solved;
+        const token=hooks&&hooks.choose?hooks.choose(a,this.db[a].words[i][0]):null;
+        const solved=yield* this.search(next,[a]);
+        if(hooks&&hooks.unchoose)hooks.unchoose(token);
+        if(solved)return solved;
       }
       return null;
+    }
+    // The answer in slot a for a search state (fixed slots keep their template word).
+    wordOf(ds,a) {
+      const slot=this.slots[a];
+      if(this.fixed[a])return slot.cells.map(i=>this.cells[i]).join('');
+      return this.db[a].words[bitIndex(ds[a])][0];
+    }
+    solutionOf(ds) {
+      const solution=this.cells.slice();
+      this.slots.forEach((slot,a)=>{
+        if(this.fixed[a])return;
+        const word=this.db[a].words[bitIndex(ds[a])][0];
+        slot.cells.forEach((cell,p)=>{const offset=slot.offsets?slot.offsets[p]:p;const width=slot.widths?slot.widths[p]:1;solution[cell]=word.slice(offset,offset+width);});
+      });
+      return solution;
+    }
+    // Answers of this length that contain letter c anywhere (cached per length and letter).
+    containsMask(a,c) {
+      const d=this.db[a];
+      if(!d.contains)d.contains=new Array(26);
+      if(d.contains[c]===undefined){let m=0n;for(let p=0;p<d.length;p++)m|=mask(d,p,c);d.contains[c]=m;}
+      return d.contains[c];
     }
     step(budgetMs=20) {
       if(this.completed)return;

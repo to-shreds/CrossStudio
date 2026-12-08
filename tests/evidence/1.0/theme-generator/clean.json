@@ -1,0 +1,840 @@
+{
+ "tool": "engine/tools/theme-generator-benchmark.mjs",
+ "node": "v24.22.3",
+ "host": "cloud session host (not a phone)",
+ "engineSha256": "85991fc9166b3c50dfc2827d7284da816f34dfda807c71ff642463ab57fcba20",
+ "profile": {
+  "vocabulary": "clean",
+  "minScore": 50,
+  "advanced": true,
+  "policy": {
+   "pangram": "require",
+   "duplication": "require",
+   "intensity": "quick",
+   "budgetMs": 15000,
+   "rareLetters": "JKQVXZ",
+   "rareTarget": 2
+  },
+  "seed": 1,
+  "request": "app request for About 3 minutes: 6 layouts, 15 s (15 × 15) or 30 s (21 × 21) per fill attempt"
+ },
+ "totals": {
+  "fixtures": 6,
+  "withVerifiedFill": 4,
+  "withQualifiedFill": 0,
+  "layoutsBuilt": 18,
+  "verifiedFills": 11
+ },
+ "results": [
+  {
+   "id": "daily-pairs-middle",
+   "size": 15,
+   "themes": [
+    "HOTDOGSTAND",
+    "COLDCALLING",
+    "WARMWELCOME"
+   ],
+   "revealerPosition": "either",
+   "direction": "across",
+   "state": "complete",
+   "elapsedMs": 38967,
+   "cpuMs": 39465,
+   "peakRssMb": 415,
+   "longestStepMs": 70,
+   "tries": 87,
+   "layoutsBuilt": 4,
+   "rejected": {
+    "too many black squares": 40,
+    "word count out of range": 3,
+    "black-square bars longer than three": 3,
+    "some answers would be shorter than three letters": 29,
+    "long open runs remain": 8
+   },
+   "independent": {
+    "layouts": 4,
+    "fills": 3,
+    "problems": []
+   },
+   "fillAttempts": 4,
+   "verifiedFills": 3,
+   "qualifiedFills": 0,
+   "firstVerifiedMs": 3646,
+   "outcomes": [
+    {
+     "id": "generated-15-1",
+     "words": 74,
+     "blocks": 42,
+     "outcome": "verified fill"
+    },
+    {
+     "id": "generated-15-2",
+     "words": 70,
+     "blocks": 42,
+     "outcome": "no fill within the allowance"
+    },
+    {
+     "id": "generated-15-3",
+     "words": 72,
+     "blocks": 40,
+     "outcome": "verified fill"
+    },
+    {
+     "id": "generated-15-4",
+     "words": 72,
+     "blocks": 42,
+     "outcome": "verified fill"
+    }
+   ],
+   "fills": [
+    {
+     "layoutId": "generated-15-4",
+     "qualifies": false,
+     "missing": "FJKQUXZ",
+     "clearRepeats": 2,
+     "rows": [
+      "...#....#....##",
+      "...#.........##",
+      "...#...........",
+      "....##....#....",
+      ".......##......",
+      "......#....#...",
+      "###......#.....",
+      "##...........##",
+      ".....#......###",
+      "...#....#......",
+      "......##.......",
+      "....#....##....",
+      "...........#...",
+      "##.........#...",
+      "##....#....#..."
+     ],
+     "solution": [
+      "WAS#AILS#DEBT##",
+      "IRA#SWEATOVER##",
+      "DEN#HOTDOGSTAND",
+      "ENID##IDED#ADOS",
+      "NOTOPEN##ASSAIL",
+      "STYLED#SIDE#BRR",
+      "###LEASED#COLES",
+      "##WARMWELCOME##",
+      "IBARS#ASIANA###",
+      "ORG#ISNT#MANILA",
+      "NANANA##SPLINES",
+      "IVAN#LOAM##SSNS",
+      "COLDCALLING#EOE",
+      "##LETMEATEM#CVS",
+      "##SSRI#NETS#TOS"
+     ]
+    },
+    {
+     "layoutId": "generated-15-1",
+     "qualifies": false,
+     "missing": "JQVXZ",
+     "clearRepeats": 1,
+     "rows": [
+      "....#......#...",
+      "....#......#...",
+      "...........#...",
+      ".....##...#....",
+      ".......###.....",
+      "...##...#......",
+      "###.....#.....#",
+      "##...........##",
+      "#.....#.....###",
+      "......#...##...",
+      ".....###.......",
+      "....#...##.....",
+      "...#...........",
+      "...#......#....",
+      "...#......#...."
+     ],
+     "solution": [
+      "APSE#BARCAR#OSS",
+      "GRIN#INALIE#BTW",
+      "HOTDOGSTAND#SEO",
+      "APIAN##ENT#SOLO",
+      "SUNTEAS###CALLS",
+      "TPS##THE#AHYEAH",
+      "###SPOON#CASTS#",
+      "##WARMWELCOME##",
+      "#SINAI#MORSE###",
+      "RUSTIC#YOU##CRO",
+      "OCHOA###KEILLOR",
+      "ACLS#FBI##LIANE",
+      "REI#COLDCALLING",
+      "ESS#TRUEUP#TRIO",
+      "DST#SMEARS#SEEN"
+     ]
+    },
+    {
+     "layoutId": "generated-15-3",
+     "qualifies": false,
+     "missing": "JQXZ",
+     "clearRepeats": 0,
+     "rows": [
+      "...##......#...",
+      "...##......#...",
+      "...#...........",
+      ".....#....#....",
+      ".....#...#.....",
+      ".......#...#...",
+      "#.....#.....###",
+      "##...........##",
+      "###.....#.....#",
+      "...#...#.......",
+      ".....#...#.....",
+      "....#....#.....",
+      "...........#...",
+      "...#......##...",
+      "...#......##..."
+     ],
+     "solution": [
+      "SAT##INAFEW#CDC",
+      "ELO##SONORA#REA",
+      "NEF#HOTDOGSTAND",
+      "EVOKE#ASTO#OMAR",
+      "CELIA#ROB#APPLE",
+      "ALLERGY#ARC#SIS",
+      "#SORTA#BLOCS###",
+      "##WARMWELCOME##",
+      "###NAMED#CRAPS#",
+      "STL#TAT#GODLIER",
+      "THERE#CHA#ILLGO",
+      "ARTE#BEAM#NAOMI",
+      "COLDCALLING#GEL",
+      "KAI#OBLONG##UNE",
+      "STE#PASSGO##ETD"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "daily-revealer-bottom-right",
+   "size": 15,
+   "themes": [
+    "BREADBASKET",
+    "BUTTERKNIFE",
+    "SANDWICHSHOP (revealer)"
+   ],
+   "revealerPosition": "bottomRight",
+   "direction": "across",
+   "state": "no_placement_found",
+   "elapsedMs": 41271,
+   "cpuMs": 41725,
+   "peakRssMb": 429,
+   "longestStepMs": 39,
+   "tries": 160,
+   "layoutsBuilt": 0,
+   "rejected": {
+    "too many black squares": 62,
+    "word count out of range": 44,
+    "a crossing answer would have no word in the list": 33,
+    "some answers would be shorter than three letters": 20,
+    "long open runs remain": 1
+   },
+   "independent": {
+    "layouts": 0,
+    "fills": 0,
+    "problems": []
+   },
+   "fillAttempts": 0,
+   "verifiedFills": 0,
+   "qualifiedFills": 0,
+   "firstVerifiedMs": null,
+   "outcomes": [],
+   "fills": []
+  },
+  {
+   "id": "daily-four-with-revealer",
+   "size": 15,
+   "themes": [
+    "SPRINGROLL",
+    "SUMMERCAMP",
+    "FALLGUY",
+    "WINTERCOAT (revealer)"
+   ],
+   "revealerPosition": "either",
+   "direction": "across",
+   "state": "complete",
+   "elapsedMs": 22740,
+   "cpuMs": 23363,
+   "peakRssMb": 473,
+   "longestStepMs": 164,
+   "tries": 75,
+   "layoutsBuilt": 4,
+   "rejected": {
+    "some answers would be shorter than three letters": 22,
+    "too many black squares": 6,
+    "black-square bars longer than three": 8,
+    "a crossing answer would have no word in the list": 23,
+    "long open runs remain": 11,
+    "the black squares would split the grid": 1
+   },
+   "independent": {
+    "layouts": 4,
+    "fills": 3,
+    "problems": []
+   },
+   "fillAttempts": 4,
+   "verifiedFills": 3,
+   "qualifiedFills": 0,
+   "firstVerifiedMs": 10324,
+   "outcomes": [
+    {
+     "id": "generated-15-1",
+     "words": 72,
+     "blocks": 42,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    },
+    {
+     "id": "generated-15-2",
+     "words": 78,
+     "blocks": 36,
+     "outcome": "verified fill"
+    },
+    {
+     "id": "generated-15-3",
+     "words": 78,
+     "blocks": 42,
+     "outcome": "verified fill"
+    },
+    {
+     "id": "generated-15-4",
+     "words": 74,
+     "blocks": 42,
+     "outcome": "verified fill"
+    }
+   ],
+   "fills": [
+    {
+     "layoutId": "generated-15-4",
+     "qualifies": false,
+     "missing": "BJKQXZ",
+     "clearRepeats": 0,
+     "rows": [
+      "...#.....##....",
+      "...#.....##....",
+      "..........#....",
+      ".....##........",
+      "##.....##......",
+      "##..........###",
+      "....#....#.....",
+      "...#.......#...",
+      ".....#....#....",
+      "###..........##",
+      "......##.....##",
+      "........##.....",
+      "....#..........",
+      "....##.....#...",
+      "....##.....#..."
+     ],
+     "solution": [
+      "VAN#TRASH##FULL",
+      "IMO#APPLE##ONEA",
+      "SPRINGROLL#OHMS",
+      "AMEND##WAITTIME",
+      "##ADEER##SOSPAD",
+      "##SUMMERCAMP###",
+      "CATS#MAUI#MANIS",
+      "USE#FALLGUY#ERA",
+      "THREE#MEAD#AWAY",
+      "###GRASSROOTS##",
+      "GETANF##SNITS##",
+      "NIELSENS##LITRE",
+      "ALAI#WINTERCOAT",
+      "TART##TORII#RMS",
+      "STYE##EWING#YAY"
+     ]
+    },
+    {
+     "layoutId": "generated-15-2",
+     "qualifies": false,
+     "missing": "JQXZ",
+     "clearRepeats": 0,
+     "rows": [
+      "#....#....#....",
+      ".....#....#....",
+      "..........#....",
+      ".......##.....#",
+      "....#..........",
+      ".....#...#.....",
+      "###...#...#....",
+      "...#.......#...",
+      "....#...#...###",
+      ".....#...#.....",
+      "..........#....",
+      "#.....##.......",
+      "....#..........",
+      "....#....#.....",
+      "....#....#....#"
+     ],
+     "solution": [
+      "#HEMI#MATH#TORE",
+      "AIRES#AVIA#OPAL",
+      "SPRINGROLL#PERK",
+      "SPASTIC##LOIRE#",
+      "TINT#SUMMERCAMP",
+      "SEDER#SAO#SATED",
+      "###RAT#COS#LOAF",
+      "BOD#FALLGUY#RTS",
+      "EPEE#TOE#MAS###",
+      "REELS#LAS#SAMIN",
+      "GREATDANES#LANE",
+      "#ALINE##REPASTS",
+      "IMIN#WINTERCOAT",
+      "NATE#AREA#OINKS",
+      "SNES#REFS#BASE#"
+     ]
+    },
+    {
+     "layoutId": "generated-15-3",
+     "qualifies": false,
+     "missing": "BJQVXZ",
+     "clearRepeats": 3,
+     "rows": [
+      "...#......#....",
+      "...#......#....",
+      "..........#....",
+      "....##...#.....",
+      "##..........###",
+      "###....#...#...",
+      "......#....#...",
+      "...#.......#...",
+      "...#....#......",
+      "...#...#....###",
+      "###..........##",
+      ".....#...##....",
+      "....#..........",
+      "....#......#...",
+      "....#......#..."
+     ],
+     "solution": [
+      "THC#DACAPO#CHEF",
+      "OOO#ENAMOR#HALE",
+      "SPRINGROLL#ELSE",
+      "SEEN##NUI#EATAT",
+      "##SUMMERCAMP###",
+      "###IMAY#ISP#SAN",
+      "FANTAN#INST#ONE",
+      "ARE#FALLGUY#RTS",
+      "NEE#ITAL#ASITIS",
+      "SAD#GET#AGES###",
+      "###SHEETMETAL##",
+      "GREAT#NYY##AONE",
+      "HEAL#WINTERCOAT",
+      "EASE#ATEASE#KIT",
+      "EMTS#HERNIA#SRA"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "daily-rebus-down",
+   "size": 15,
+   "themes": [
+    "SHOOTINGSTAR",
+    "MOVIESTAR",
+    "ROCKSTARS",
+    "STARSTRUCK (revealer)"
+   ],
+   "revealerPosition": "bottomRight",
+   "direction": "down",
+   "state": "complete",
+   "elapsedMs": 25977,
+   "cpuMs": 26498,
+   "peakRssMb": 527,
+   "longestStepMs": 126,
+   "tries": 90,
+   "layoutsBuilt": 6,
+   "rejected": {
+    "a crossing answer would have no word in the list": 63,
+    "some answers would be shorter than three letters": 9,
+    "long open runs remain": 3,
+    "word count out of range": 1,
+    "too many black squares": 3,
+    "black-square bars longer than three": 5
+   },
+   "independent": {
+    "layouts": 6,
+    "fills": 2,
+    "problems": []
+   },
+   "fillAttempts": 6,
+   "verifiedFills": 2,
+   "qualifiedFills": 0,
+   "firstVerifiedMs": 7937,
+   "outcomes": [
+    {
+     "id": "generated-15-1",
+     "words": 68,
+     "blocks": 42,
+     "outcome": "verified fill"
+    },
+    {
+     "id": "generated-15-2",
+     "words": 78,
+     "blocks": 42,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    },
+    {
+     "id": "generated-15-3",
+     "words": 72,
+     "blocks": 42,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    },
+    {
+     "id": "generated-15-4",
+     "words": 70,
+     "blocks": 42,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    },
+    {
+     "id": "generated-15-5",
+     "words": 70,
+     "blocks": 40,
+     "outcome": "no fill exists with these theme letters and this wordlist"
+    },
+    {
+     "id": "generated-15-6",
+     "words": 70,
+     "blocks": 42,
+     "outcome": "verified fill"
+    }
+   ],
+   "fills": [
+    {
+     "layoutId": "generated-15-1",
+     "qualifies": false,
+     "missing": "JQXYZ",
+     "clearRepeats": 3,
+     "rows": [
+      "##.....#....###",
+      ".......#.......",
+      ".......#.......",
+      "......#....#...",
+      "......#...#....",
+      "...#....#.....#",
+      ".....#.......##",
+      "###.........###",
+      "##.......#.....",
+      "#.....#....#...",
+      "....#...#......",
+      "...#....#......",
+      ".......#.......",
+      ".......#.......",
+      "###....#.....##"
+     ],
+     "solution": [
+      "##SUEDE#ITOO###",
+      "IRANAIR#SAMPRAS",
+      "CURATES#SKITOWS",
+      "ADAGES#SUET#CAN",
+      "RELINE#HES#SKIS",
+      "USE#ALDO#ASA[STAR]T#",
+      "STEAL#EOLITHS##",
+      "###MINUTEMAN###",
+      "##MOVESIN#RISES",
+      "#BORER#NABS#TAI",
+      "RAVE#DUG#ATREST",
+      "ARI#NFL[STAR]#TRENTA",
+      "PRETEEN#SHUTTER",
+      "TE[STAR]OSSA#RECTORS",
+      "###ESTE#OSKAR##"
+     ]
+    },
+    {
+     "layoutId": "generated-15-6",
+     "qualifies": false,
+     "missing": "JQXZ",
+     "clearRepeats": 8,
+     "rows": [
+      "##.....#.....##",
+      ".......#.......",
+      ".......#.......",
+      "......#....#...",
+      ".....#....##...",
+      "...#.....#.....",
+      "........#...###",
+      "###.........###",
+      "###...#........",
+      ".....#.....#...",
+      "...##....#.....",
+      "...#....#......",
+      ".......#.......",
+      ".......#.......",
+      "##.....#.....##"
+     ],
+     "solution": [
+      "##PAGED#FEMUR##",
+      "STEROID#OMAROSA",
+      "TREMORS#REINCUR",
+      "RAVAGE#STEM#KIT",
+      "AVISO#THAT##[STAR]TS",
+      "TIS#OREOS#SASSY",
+      "ISHIGURO#BTS###",
+      "###PANATELAS###",
+      "###SGT#INERTGAS",
+      "SAMOA#KNOWS#ONA",
+      "ADO##BOGS#THATS",
+      "NOV#SEA[STAR]#BROTHS",
+      "TRIVIAL#GRUYERE",
+      "ONEONTA#MACLEOD",
+      "##[STAR]LESS#ASKED##"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sunday-pairs",
+   "size": 21,
+   "themes": [
+    "SURPRISEPARTIES",
+    "BIRTHDAYCANDLES",
+    "PARTYANIMAL",
+    "CELEBRATE (revealer)"
+   ],
+   "revealerPosition": "either",
+   "direction": "across",
+   "state": "complete",
+   "elapsedMs": 58363,
+   "cpuMs": 58857,
+   "peakRssMb": 587,
+   "longestStepMs": 78,
+   "tries": 28,
+   "layoutsBuilt": 4,
+   "rejected": {
+    "some answers would be shorter than three letters": 9,
+    "black-square bars longer than three": 9,
+    "long open runs remain": 3,
+    "too many black squares": 1,
+    "a crossing answer would have no word in the list": 2
+   },
+   "independent": {
+    "layouts": 4,
+    "fills": 3,
+    "problems": []
+   },
+   "fillAttempts": 4,
+   "verifiedFills": 3,
+   "qualifiedFills": 0,
+   "firstVerifiedMs": 9239,
+   "outcomes": [
+    {
+     "id": "generated-21-1",
+     "words": 138,
+     "blocks": 82,
+     "outcome": "verified fill"
+    },
+    {
+     "id": "generated-21-2",
+     "words": 130,
+     "blocks": 80,
+     "outcome": "no fill within the allowance"
+    },
+    {
+     "id": "generated-21-3",
+     "words": 138,
+     "blocks": 84,
+     "outcome": "verified fill"
+    },
+    {
+     "id": "generated-21-4",
+     "words": 136,
+     "blocks": 80,
+     "outcome": "verified fill"
+    }
+   ],
+   "fills": [
+    {
+     "layoutId": "generated-21-4",
+     "qualifies": false,
+     "missing": "QXZ",
+     "clearRepeats": 2,
+     "rows": [
+      "....#....#....#....##",
+      "....#....#....#.....#",
+      "....#...............#",
+      "......#....#...#.....",
+      "#......##...##.......",
+      "...#...#.....#...#...",
+      ".........##......#...",
+      ".....#....#...#......",
+      "....#.........##....#",
+      "....#...#.....#...###",
+      "....#...........#....",
+      "###...#.....#...#....",
+      "#....##.........#....",
+      "......#...#....#.....",
+      "...#......##.........",
+      "...#...#.....#...#...",
+      ".......##...##......#",
+      ".....#...#....#......",
+      "#...............#....",
+      "#.....#....#....#....",
+      "##....#....#....#...."
+     ],
+     "solution": [
+      "NERF#MEAT#CLOP#MOAT##",
+      "EPEE#EATS#HOWE#INDIA#",
+      "SIAM#SURPRISEPARTIES#",
+      "SCRUBS#ASIN#DER#HOSTS",
+      "#FARRAH##CUT##DIESOUT",
+      "SAD#OLE#HEAVE#ETA#NDA",
+      "TIMEWARPS##ATONAL#EEG",
+      "ALIAS#ROBE#NAP#LEMONS",
+      "YURT#NEWCASTLE##RANT#",
+      "ERAS#ARE#STEIN#PTS###",
+      "DELA#PARTYANIMAL#OKSO",
+      "###LBS#BASIN#ARO#NEWS",
+      "#DIOR##ATTRACTED#JEEP",
+      "SANTOS#SER#SOTO#TAPER",
+      "MDS#COHERE##CELEBRATE",
+      "USE#ONO#SERTA#ALO#STY",
+      "STRAUSS##TOO##RANGER#",
+      "HOTON#EMT#MOES#PEACES",
+      "#BIRTHDAYCANDLES#FRAU",
+      "#ENTRE#IRON#NOSE#FETE",
+      "##GAYS#LASS#APTS#ETSY"
+     ]
+    },
+    {
+     "layoutId": "generated-21-1",
+     "qualifies": false,
+     "missing": "QZ",
+     "clearRepeats": 1,
+     "rows": [
+      "##...#...##....#....#",
+      "#........#.....#....#",
+      ".........#.....#....#",
+      "....#...#.....#......",
+      ".....###........#....",
+      ".......#....#....#...",
+      "...#...............##",
+      "...#....#....##.....#",
+      "..........#...#......",
+      "###....#...#...#.....",
+      "....#...........#....",
+      ".....#...#...#....###",
+      "......#...#..........",
+      "#.....##....#....#...",
+      "##...............#...",
+      "...#....#....#.......",
+      "....#........###.....",
+      "......#.....#...#....",
+      "#....#.....#.........",
+      "#....#.....#........#",
+      "#....#....##...#...##"
+     ],
+     "solution": [
+      "##RYE#SOO##BAGS#MARA#",
+      "#DEERPARK#DERRY#AMAS#",
+      "TOLLGATES#URBAN#SEIS#",
+      "URAL#SEO#MELON#CANNES",
+      "BATES###BEWILDER#SOTO",
+      "EMERITA#ADEN#MAAM#RSS",
+      "TAS#SURPRISEPARTIES##",
+      "OAT#TREE#ATRA##ETCHA#",
+      "PROMENADES#SUR#SCHISM",
+      "###TRIM#SHH#LAC#HINES",
+      "RATS#PARTYANIMAL#DEAN",
+      "AVOID#NOR#REN#REIN###",
+      "JENNIE#TAP#TARTETATIN",
+      "#CIAOS##DAIS#EELS#RNA",
+      "##BIRTHDAYCANDLES#AAS",
+      "ISR#SHEA#SELA#SEAMIST",
+      "FLAB#ENRICHES###DELTA",
+      "SEXIER#KLAUS#FAN#TWAS",
+      "#ETON#SMELT#CELEBRATE",
+      "#TORO#HANES#GLASSEYE#",
+      "#SNES#ONES##ITS#ASS##"
+     ]
+    },
+    {
+     "layoutId": "generated-21-3",
+     "qualifies": false,
+     "missing": "JQZ",
+     "clearRepeats": 1,
+     "rows": [
+      ".....##......#....###",
+      "......#......#....###",
+      "......#...........###",
+      "...#....###......#...",
+      "....#.......#........",
+      ".....#.....#....#....",
+      "...............#.....",
+      "###...#......##....##",
+      "......#...#......#...",
+      ".......###......#....",
+      ".....#.........#.....",
+      "....#......###.......",
+      "...#......#...#......",
+      "##....##......#...###",
+      ".....#...............",
+      "....#....#.....#.....",
+      "........#.......#....",
+      "...#......###....#...",
+      "###...........#......",
+      "###....#......#......",
+      "###....#......##....."
+     ],
+     "solution": [
+      "APHID##AMENRA#SOLD###",
+      "FLOODS#PERIOD#THEE###",
+      "FATCAT#PARTYANIMAL###",
+      "ITS#YEAR###AMIGAS#IRA",
+      "REPO#PRESELL#EMMENTAL",
+      "MAUNA#CHICO#NCAA#ASIA",
+      "SURPRISEPARTIES#SPANS",
+      "###ARC#NORDIC##DEAL##",
+      "DESREE#DND#GAELIC#LAW",
+      "EXPOSES###NEEDED#KARA",
+      "ATILT#CELEBRATE#GALEN",
+      "NONE#SALIVA###SALTINE",
+      "ALS#FAMINE#ACK#RESETS",
+      "##AWAY##ENTIRE#EAU###",
+      "MAYOR#BIRTHDAYCANDLES",
+      "ALAN#TONS#RAMBO#SOOTH",
+      "PORTRAIT#RUNSOUT#NORA",
+      "STN#ARLENE###APES#TAD",
+      "###INTERPRETER#SUREDO",
+      "###STAR#CURLED#TVCREW",
+      "###HORS#SNACKS##SASSY"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "infeasible-unpaired-lengths",
+   "size": 15,
+   "themes": [
+    "PEANUTBUTTER",
+    "JELLYBEANS",
+    "SANDWICH",
+    "GRILLEDCHEESES"
+   ],
+   "revealerPosition": "either",
+   "direction": "across",
+   "state": "no_placement_found",
+   "elapsedMs": 1724,
+   "cpuMs": 1767,
+   "peakRssMb": 572,
+   "longestStepMs": 18,
+   "tries": 160,
+   "layoutsBuilt": 0,
+   "rejected": {
+    "too many theme answers for separate rows": 160
+   },
+   "independent": {
+    "layouts": 0,
+    "fills": 0,
+    "problems": []
+   },
+   "fillAttempts": 0,
+   "verifiedFills": 0,
+   "qualifiedFills": 0,
+   "firstVerifiedMs": null,
+   "outcomes": [],
+   "fills": []
+  }
+ ]
+}

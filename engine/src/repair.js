@@ -27,6 +27,10 @@ class RepairPlanner {
     this.profile={minScore,banned:args.banned||[],familiarOnly:args.familiarOnly===true,
       ...(args.advanced===true?{advanced:true}:{}),...(args.ratings?{ratings:args.ratings}:{})};
     this.advanced=args.advanced===true;
+    // Disclosure only: each proposal says whether its fill meets the personal requirements.
+    // The repair ranking (fewest changes first) does not change.
+    this.policy=args.policy?normalizePolicy(args.policy):null;
+    if(this.policy&&this.policy.duplication!=='off'&&!qualityModel)throw Error('Repeated-word checks need the word-quality inputs, which have not been loaded.');
     ensureProfile(minScore,this.profile.banned,this.profile.familiarOnly,this.advanced,args.ratings||null);
     this.state='searching';this.serial=0;this.proposals=[];this.seen=new Set();this.attempts=0;this.singlesTried=0;this.pairsTried=0;this.retries=0;this.unsettled=[];
     this.provenImpossible=0;this.unresolved=0;this.rejected=0;this.fillableAsIs=null;this.active=null;this.reason=null;this.diagnostics=[];
@@ -119,6 +123,8 @@ class RepairPlanner {
     const proposal={id:'repair-'+(++this.serial),revision:this.revision,changes,changedCells,
       protectedCells:this.protected.slice(),released:Array.from(this.active.released).sort((a,b)=>a-b),solution:solution.slice(),
       disruption:{letters:changedCells.length,answers:changes.length},validation:snap.validation,verification:verdict,verified:true};
+    // Changed squares stay typed letters, so they count as the constructor's own answers.
+    if(this.policy)proposal.policy=evaluatePolicy(solution,{cells:this.cells.map((c,i)=>c===' '||c==='.'?c:solution[i]),slots:this.slots,policy:this.policy});
     this.proposals.push(proposal);
     const quality=p=>this.advanced?(p.validation.averageQuality||0):(p.validation.averageWordScore||0);
     this.proposals.sort((a,b)=>a.disruption.letters-b.disruption.letters||a.disruption.answers-b.disruption.answers||quality(b)-quality(a));

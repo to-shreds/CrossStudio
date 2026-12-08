@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Publisher requirements sourced in docs/submissions/SOURCES.md; checked 2026-12-07. */
+/** Publisher requirements sourced in docs/submissions/SOURCES.md; checked 2026-12-07. Word limits and rebus rules come from PublisherRules, shared with the gallery and generator. */
 public final class SubmissionProfiles {
     private SubmissionProfiles() {}
 
@@ -82,17 +82,17 @@ public final class SubmissionProfiles {
             if(data.title.trim().isEmpty())r.errors.add("WSJ submissions need a title for either size.");
             if(data.address.trim().isEmpty())r.errors.add("WSJ asks for your mailing address.");
             if(data.phone.trim().isEmpty())r.errors.add("WSJ asks for your telephone number.");
-            if(data.size==15&&r.words>78)r.errors.add("WSJ’s 15 × 15 maximum is 78 words.");
-            if(data.size==21&&r.words>144)r.errors.add("WSJ’s 21 × 21 maximum is normally 140 words, with up to 144 in exceptional cases.");
-            else if(data.size==21&&r.words>140)r.warnings.add("WSJ normally limits 21 × 21 puzzles to 140 words; 141–144 need an editorial exception.");
+            PublisherRules.Fit fit=PublisherRules.fit(publisher,data.size,data.themeless,r.words);
+            if(fit==PublisherRules.Fit.OVER)r.errors.add(data.size==21?"WSJ’s 21 × 21 maximum is normally 140 words, with up to 144 in exceptional cases.":"WSJ’s 15 × 15 maximum is 78 words.");
+            else if(fit==PublisherRules.Fit.EXCEPTION)r.warnings.add("WSJ normally limits 21 × 21 puzzles to 140 words; 141–144 need an editorial exception.");
             if(data.themeless)r.warnings.add("The WSJ specifications describe themed daily and weekend puzzles. Check with the editor before preparing a themeless submission.");
             if(r.rebusCells>0)r.warnings.add("WSJ uses rebuses very sparingly. Use PUZ to preserve them; the tab-delimited grid text does not encode rebuses.");
             r.information.add("Accepted regular-crossword formats: Across Lite PUZ or answer-grid text with tab-delimited clues. PDF output is a review copy.");
             r.information.add("Include your name, mailing address, email, and phone in the accompanying message.");
         } else if(publisher==Publisher.LAT) {
-            if(r.rebusCells>0)r.errors.add("LAT’s linked guidelines require one letter per square. This rebus grid is incompatible with that profile.");
-            int max=data.size==21?144:data.themeless?72:78;
-            if(r.words>max)r.errors.add("LAT’s "+(data.size==21?"21 × 21":data.themeless?"themeless 15 × 15":"themed 15 × 15")+" maximum is "+max+" words.");
+            if(r.rebusCells>0&&!PublisherRules.rebusAllowed(publisher))r.errors.add("LAT’s linked guidelines require one letter per square. This rebus grid is incompatible with that profile.");
+            int max=PublisherRules.words(publisher,data.size,data.themeless).usual;
+            if(PublisherRules.fit(publisher,data.size,data.themeless,r.words)!=PublisherRules.Fit.FITS)r.errors.add("LAT’s "+(data.size==21?"21 × 21":data.themeless?"themeless 15 × 15":"themed 15 × 15")+" maximum is "+max+" words.");
             if(data.size==21&&data.title.trim().isEmpty())r.errors.add("Add a Sunday title that hints at the theme.");
             if(data.size==15&&!data.title.trim().isEmpty())r.information.add("LAT daily puzzles do not have titles. The project title can still identify your draft.");
             if(data.size==21&&data.themeless)r.warnings.add("LAT’s Sunday guidelines call for themed puzzles. Check with the editor about a themeless Sunday.");
@@ -106,8 +106,8 @@ public final class SubmissionProfiles {
                     if(r.themeEntries<4)r.warnings.add("LAT prefers four or more daily theme entries; three 15-letter themers may be acceptable.");
                 }
             }
-            if(data.size==15&&!data.themeless&&r.blocks>=43)r.warnings.add("LAT prefers fewer than 43 black squares for daily themed puzzles.");
-            if(data.size==21&&r.blocks>=80)r.warnings.add("LAT prefers well under 80 black squares for Sunday puzzles.");
+            int blocksBelow=PublisherRules.preferredBlocksBelow(publisher,data.size,data.themeless);
+            if(blocksBelow>0&&r.blocks>=blocksBelow)r.warnings.add(data.size==21?"LAT prefers well under 80 black squares for Sunday puzzles.":"LAT prefers fewer than 43 black squares for daily themed puzzles.");
             r.information.add("Send PUZ. LAT expressly asks constructors not to send PDFs or Word documents.");
             r.information.add("Send one puzzle per email and keep no more than three unanswered submissions with the editor. Original, unpublished work is required.");
             r.information.add("For a Sunday theme query, include the title, theme answers, and theme clues. Do not send an uninvited revision of a rejected puzzle.");
