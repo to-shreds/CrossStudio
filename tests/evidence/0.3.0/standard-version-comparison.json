@@ -1,0 +1,566 @@
+{
+  "checkedUtc": "2026-12-08T02:31:50.337538+00:00",
+  "host": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "node": "v24.22.3",
+  "commits": {
+    "0.2.0": "89359af4a8f7152169f77af0280dc031672d2a80",
+    "0.3.0": "fbbb95c6c512dd43b4f99a8f02166a6ad6ff004f"
+  },
+  "inputs": {
+    "engine/dist/crossword-engine.js": "d2836f436177a331d4e074ecf004d3e6210a6c6c9e9853b4507fddb815887866",
+    "data/wordlist.txt": "c313b1f0fdd746c0e4a628f9cc51cf0a293ff961e601380cab9e8a607cf79f22",
+    "data/default-exclusions.txt": "050b47535b14e5dc78b324c0e23e6ad72bd7f7e84dfc9d2b70556d0372708485",
+    "data/familiar-tokens.txt": "4fcbc504004c6ff3e5f95e3cb6c1aa5520d28d2019426b1e0d2468fdf5555a9f",
+    "data/familiar-exceptions.txt": "875295a5747ad29b7e04c710f5eaf254c55b3f53c5913cd10b67ee77be87deef"
+  },
+  "method": "Six paired trials per release. Alternated the first version in each pair. Each child process loaded its own historical or current engine and vocabulary. Used the 0.3.0 ordinary benchmark driver, seed 2, 20-second per-case budget, and source-independent cell/witness verifier on every completion.",
+  "completedAndIndependentlyChecked": 48,
+  "summary": {
+    "15-cold": {
+      "0.2.0": {
+        "medianMs": 219.0,
+        "p95Ms": 346,
+        "completed": 6
+      },
+      "0.3.0": {
+        "medianMs": 245.0,
+        "p95Ms": 288,
+        "completed": 6
+      },
+      "medianChangePercent": 11.9
+    },
+    "15-editFromOrdinary": {
+      "0.2.0": {
+        "medianMs": 12.5,
+        "p95Ms": 18,
+        "completed": 6
+      },
+      "0.3.0": {
+        "medianMs": 13.0,
+        "p95Ms": 15,
+        "completed": 6
+      },
+      "medianChangePercent": 4.0
+    },
+    "21-cold": {
+      "0.2.0": {
+        "medianMs": 1690.5,
+        "p95Ms": 1986,
+        "completed": 6
+      },
+      "0.3.0": {
+        "medianMs": 1720.5,
+        "p95Ms": 1798,
+        "completed": 6
+      },
+      "medianChangePercent": 1.8
+    },
+    "21-editFromOrdinary": {
+      "0.2.0": {
+        "medianMs": 1850.0,
+        "p95Ms": 1943,
+        "completed": 6
+      },
+      "0.3.0": {
+        "medianMs": 1822.5,
+        "p95Ms": 2030,
+        "completed": 6
+      },
+      "medianChangePercent": -1.5
+    }
+  },
+  "records": [
+    {
+      "pair": 1,
+      "order": 1,
+      "version": "0.2.0",
+      "cpuSeconds": 6.676,
+      "maxRssKiB": 254060,
+      "cases": [
+        {
+          "size": 15,
+          "mode": "cold",
+          "elapsedMs": 346,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "c2ad8c6bdba152b685d121338ce09cf30fcb152baaa6793e99c033b119e5490c"
+        },
+        {
+          "size": 15,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 12,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2"
+        },
+        {
+          "size": 21,
+          "mode": "cold",
+          "elapsedMs": 1986,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "8d08b497e8f39b3328ec90c1e45b6c0a685a80bfa16253bf5d2b78ede553efcf"
+        },
+        {
+          "size": 21,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 1859,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "227a4d76637fccc7be74d1b0a132fe377d3fb4a28f8861ce5a4f7aa5092922b5"
+        }
+      ]
+    },
+    {
+      "pair": 1,
+      "order": 2,
+      "version": "0.3.0",
+      "cpuSeconds": 5.797,
+      "maxRssKiB": 251796,
+      "cases": [
+        {
+          "size": 15,
+          "mode": "cold",
+          "elapsedMs": 219,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "c2ad8c6bdba152b685d121338ce09cf30fcb152baaa6793e99c033b119e5490c"
+        },
+        {
+          "size": 15,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 14,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2"
+        },
+        {
+          "size": 21,
+          "mode": "cold",
+          "elapsedMs": 1716,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "8d08b497e8f39b3328ec90c1e45b6c0a685a80bfa16253bf5d2b78ede553efcf"
+        },
+        {
+          "size": 21,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 1843,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "227a4d76637fccc7be74d1b0a132fe377d3fb4a28f8861ce5a4f7aa5092922b5"
+        }
+      ]
+    },
+    {
+      "pair": 2,
+      "order": 1,
+      "version": "0.3.0",
+      "cpuSeconds": 4.588,
+      "maxRssKiB": 248420,
+      "cases": [
+        {
+          "size": 15,
+          "mode": "cold",
+          "elapsedMs": 195,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "c2ad8c6bdba152b685d121338ce09cf30fcb152baaa6793e99c033b119e5490c"
+        },
+        {
+          "size": 15,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 12,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2"
+        },
+        {
+          "size": 21,
+          "mode": "cold",
+          "elapsedMs": 923,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "cde87f6a225565614ee73ead0f263aee240b589c41f6cfde49a7bdcf105258f4"
+        },
+        {
+          "size": 21,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 1789,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "227a4d76637fccc7be74d1b0a132fe377d3fb4a28f8861ce5a4f7aa5092922b5"
+        }
+      ]
+    },
+    {
+      "pair": 2,
+      "order": 2,
+      "version": "0.2.0",
+      "cpuSeconds": 5.558,
+      "maxRssKiB": 253988,
+      "cases": [
+        {
+          "size": 15,
+          "mode": "cold",
+          "elapsedMs": 213,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "c2ad8c6bdba152b685d121338ce09cf30fcb152baaa6793e99c033b119e5490c"
+        },
+        {
+          "size": 15,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 12,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2"
+        },
+        {
+          "size": 21,
+          "mode": "cold",
+          "elapsedMs": 1663,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "8d08b497e8f39b3328ec90c1e45b6c0a685a80bfa16253bf5d2b78ede553efcf"
+        },
+        {
+          "size": 21,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 1841,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "227a4d76637fccc7be74d1b0a132fe377d3fb4a28f8861ce5a4f7aa5092922b5"
+        }
+      ]
+    },
+    {
+      "pair": 3,
+      "order": 1,
+      "version": "0.2.0",
+      "cpuSeconds": 4.743,
+      "maxRssKiB": 250320,
+      "cases": [
+        {
+          "size": 15,
+          "mode": "cold",
+          "elapsedMs": 185,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "c2ad8c6bdba152b685d121338ce09cf30fcb152baaa6793e99c033b119e5490c"
+        },
+        {
+          "size": 15,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 11,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2"
+        },
+        {
+          "size": 21,
+          "mode": "cold",
+          "elapsedMs": 975,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "cde87f6a225565614ee73ead0f263aee240b589c41f6cfde49a7bdcf105258f4"
+        },
+        {
+          "size": 21,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 1812,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "227a4d76637fccc7be74d1b0a132fe377d3fb4a28f8861ce5a4f7aa5092922b5"
+        }
+      ]
+    },
+    {
+      "pair": 3,
+      "order": 2,
+      "version": "0.3.0",
+      "cpuSeconds": 5.916,
+      "maxRssKiB": 255056,
+      "cases": [
+        {
+          "size": 15,
+          "mode": "cold",
+          "elapsedMs": 284,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "c2ad8c6bdba152b685d121338ce09cf30fcb152baaa6793e99c033b119e5490c"
+        },
+        {
+          "size": 15,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 15,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2"
+        },
+        {
+          "size": 21,
+          "mode": "cold",
+          "elapsedMs": 1725,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "8d08b497e8f39b3328ec90c1e45b6c0a685a80bfa16253bf5d2b78ede553efcf"
+        },
+        {
+          "size": 21,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 1802,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "227a4d76637fccc7be74d1b0a132fe377d3fb4a28f8861ce5a4f7aa5092922b5"
+        }
+      ]
+    },
+    {
+      "pair": 4,
+      "order": 1,
+      "version": "0.3.0",
+      "cpuSeconds": 5.618,
+      "maxRssKiB": 255300,
+      "cases": [
+        {
+          "size": 15,
+          "mode": "cold",
+          "elapsedMs": 196,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "c2ad8c6bdba152b685d121338ce09cf30fcb152baaa6793e99c033b119e5490c"
+        },
+        {
+          "size": 15,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 15,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2"
+        },
+        {
+          "size": 21,
+          "mode": "cold",
+          "elapsedMs": 1766,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "8d08b497e8f39b3328ec90c1e45b6c0a685a80bfa16253bf5d2b78ede553efcf"
+        },
+        {
+          "size": 21,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 1799,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "227a4d76637fccc7be74d1b0a132fe377d3fb4a28f8861ce5a4f7aa5092922b5"
+        }
+      ]
+    },
+    {
+      "pair": 4,
+      "order": 2,
+      "version": "0.2.0",
+      "cpuSeconds": 5.812,
+      "maxRssKiB": 253424,
+      "cases": [
+        {
+          "size": 15,
+          "mode": "cold",
+          "elapsedMs": 238,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "c2ad8c6bdba152b685d121338ce09cf30fcb152baaa6793e99c033b119e5490c"
+        },
+        {
+          "size": 15,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 13,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2"
+        },
+        {
+          "size": 21,
+          "mode": "cold",
+          "elapsedMs": 1718,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "8d08b497e8f39b3328ec90c1e45b6c0a685a80bfa16253bf5d2b78ede553efcf"
+        },
+        {
+          "size": 21,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 1820,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "227a4d76637fccc7be74d1b0a132fe377d3fb4a28f8861ce5a4f7aa5092922b5"
+        }
+      ]
+    },
+    {
+      "pair": 5,
+      "order": 1,
+      "version": "0.2.0",
+      "cpuSeconds": 5.762,
+      "maxRssKiB": 252908,
+      "cases": [
+        {
+          "size": 15,
+          "mode": "cold",
+          "elapsedMs": 217,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "c2ad8c6bdba152b685d121338ce09cf30fcb152baaa6793e99c033b119e5490c"
+        },
+        {
+          "size": 15,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 18,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2"
+        },
+        {
+          "size": 21,
+          "mode": "cold",
+          "elapsedMs": 1728,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "8d08b497e8f39b3328ec90c1e45b6c0a685a80bfa16253bf5d2b78ede553efcf"
+        },
+        {
+          "size": 21,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 1943,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "227a4d76637fccc7be74d1b0a132fe377d3fb4a28f8861ce5a4f7aa5092922b5"
+        }
+      ]
+    },
+    {
+      "pair": 5,
+      "order": 2,
+      "version": "0.3.0",
+      "cpuSeconds": 5.973,
+      "maxRssKiB": 255764,
+      "cases": [
+        {
+          "size": 15,
+          "mode": "cold",
+          "elapsedMs": 288,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "c2ad8c6bdba152b685d121338ce09cf30fcb152baaa6793e99c033b119e5490c"
+        },
+        {
+          "size": 15,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 11,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2"
+        },
+        {
+          "size": 21,
+          "mode": "cold",
+          "elapsedMs": 1798,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "8d08b497e8f39b3328ec90c1e45b6c0a685a80bfa16253bf5d2b78ede553efcf"
+        },
+        {
+          "size": 21,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 2030,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "227a4d76637fccc7be74d1b0a132fe377d3fb4a28f8861ce5a4f7aa5092922b5"
+        }
+      ]
+    },
+    {
+      "pair": 6,
+      "order": 1,
+      "version": "0.3.0",
+      "cpuSeconds": 5.004,
+      "maxRssKiB": 248756,
+      "cases": [
+        {
+          "size": 15,
+          "mode": "cold",
+          "elapsedMs": 271,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "c2ad8c6bdba152b685d121338ce09cf30fcb152baaa6793e99c033b119e5490c"
+        },
+        {
+          "size": 15,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 12,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2"
+        },
+        {
+          "size": 21,
+          "mode": "cold",
+          "elapsedMs": 1008,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "cde87f6a225565614ee73ead0f263aee240b589c41f6cfde49a7bdcf105258f4"
+        },
+        {
+          "size": 21,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 1908,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "227a4d76637fccc7be74d1b0a132fe377d3fb4a28f8861ce5a4f7aa5092922b5"
+        }
+      ]
+    },
+    {
+      "pair": 6,
+      "order": 2,
+      "version": "0.2.0",
+      "cpuSeconds": 5.642,
+      "maxRssKiB": 253156,
+      "cases": [
+        {
+          "size": 15,
+          "mode": "cold",
+          "elapsedMs": 221,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "c2ad8c6bdba152b685d121338ce09cf30fcb152baaa6793e99c033b119e5490c"
+        },
+        {
+          "size": 15,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 15,
+          "entryCount": 78,
+          "eligibleEntries": 64831,
+          "solutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2"
+        },
+        {
+          "size": 21,
+          "mode": "cold",
+          "elapsedMs": 1565,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "8d08b497e8f39b3328ec90c1e45b6c0a685a80bfa16253bf5d2b78ede553efcf"
+        },
+        {
+          "size": 21,
+          "mode": "editFromOrdinary",
+          "elapsedMs": 1866,
+          "entryCount": 144,
+          "eligibleEntries": 64831,
+          "solutionSha256": "227a4d76637fccc7be74d1b0a132fe377d3fb4a28f8861ce5a4f7aa5092922b5"
+        }
+      ]
+    }
+  ]
+}

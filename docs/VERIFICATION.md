@@ -36,6 +36,19 @@ Five fresh Linux host trials used the pinned Familiar vocabulary (64,831 eligibl
 
 All other listed cases completed in 5 of 5 runs. Timings include the engine's witness validation. The external checker runs afterward. Peak process RSS ranged from 246.8 to 248.8 MiB in the ordinary suite and 311.4 to 315.3 MiB in the rebus/theme suite. The JSON contains individual measurements, CPU time and dictionary loading. No comparative human editorial assessment or physical-phone timing was performed. [Machine-readable results](../tests/evidence/0.3.0/host-performance.json)
 
+## Standard performance against the recovered release
+
+Six counterbalanced pairs of fresh processes ran the same four cases against the 0.2.0 and 0.3.0 source trees. Both versions completed all 24 cases assigned to them. A separate checker verified all 48 fills. The two archives built the same engine and loaded byte-identical vocabulary inputs. Median peak process memory was 247.4 MiB for the original and 247.5 MiB for 0.3.0. Median process CPU time was 5.70 and 5.71 seconds, respectively, for all four cases. First witnesses can vary when bounded engine slices end at different times.
+
+| First verified fill | 0.2.0 median / p95 | 0.3.0 median / p95 |
+| --- | ---: | ---: |
+| Fresh 15 × 15 | 219 / 346 ms | 245 / 288 ms |
+| Edited 15 × 15 with a previous fill | 12.5 / 18 ms | 13 / 15 ms |
+| Fresh 21 × 21 | 1,690.5 / 1,986 ms | 1,720.5 / 1,798 ms |
+| Edited 21 × 21 with a previous fill | 1,850 / 1,943 ms | 1,822.5 / 2,030 ms |
+
+For reproduction, check out both commits given in the results. Run their own engine/build.mjs and tooling/prepare_assets.py, use the 0.3.0 engine/tools/standard-benchmark.mjs driver in each tree and alternate the order of the two releases across six pairs. For every case, pass its saved solution and the corresponding cold or edited fixture cells to the 0.3.0 engine/tools/verify-phase2.mjs --device-witness checker. The results include per-case timings, CPU, peak memory and the digest of each accepted witness. [Paired measurements](../tests/evidence/0.3.0/standard-version-comparison.json)
+
 ## Reproduction and delivery
 
 Run the following in a fresh Linux checkout with Java 21, Python 3 and Node 24.22.3. The host script installs the pinned project dependencies. The Android workflow installs Poppler and its pinned Python PDF readers and uses an Android 11 emulator.
