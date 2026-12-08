@@ -1,6 +1,10 @@
 # Crossword Studio handoff
 
-## Current continuation checkpoint (December 7, 2026)
+## December 8 cloud development checkpoint
+
+Resume from the remote development/0.3.0 branch. Read AGENTS.md, docs/ROADMAP.md and tests/evidence/0.3.0/baseline/README.md. Both private repositories are accessible. The development branch was pushed and independently resolved. The 261-file source ZIP was reproduced byte for byte, host suites rerun and 13 witnesses independently verified. The original signer was checked on the exact reconstructed 0.1.0 APK. The historical records below retain their original scope. The signing backup is outside this workspace. Complete the cloud build, history, NYT, Android and signed upgrade gates before shipping.
+
+## Historical continuation checkpoint (December 7, 2026)
 
 The original 0.2.0 source was recovered intact and committed to the private application repository at 89359af4a8f7152169f77af0280dc031672d2a80. This supersedes all earlier missing-source, missing-repository, and reconstruction instructions. The original recovery manifest is at `recovery/0.2.0/SOURCE-MANIFEST.json`; see `RECOVERY.md`. A subsequent independent status check confirmed the commit lists 262 files (261 recovered originals plus manifest), and fetched actual Android source, handoff, release notes, and the installed APK hash evidence. GitHub reports push access. No application code was changed or tests rerun during this status check.
 
