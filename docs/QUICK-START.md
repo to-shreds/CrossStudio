@@ -1,10 +1,10 @@
-# Crossword Studio 0.4.0
+# Crossword Studio 0.4.1
 
-This Android update adds an optional Advanced fill and personal word ratings to the 15 × 15 and 21 × 21 construction workbench, alongside the authoring and submission tools. You can continue your saved puzzles and keep working offline; history references and optional AI use a network connection when you request them.
+This Android update adds a repair workshop to the 15 × 15 and 21 × 21 construction workbench, alongside optional Advanced fill, personal word ratings and the authoring and submission tools. You can continue your saved puzzles and keep working offline; history references and optional AI use a network connection when you request them.
 
 ## Install or update
 
-When the signed 0.4.0 APK is available in the private release, download it on your 64-bit Android 10 or newer device. Open the file, allow installation from the browser or file manager if Android asks, and choose **Update**. Open CrossStudio to see your saved projects. Export any project you want to move to another device. Uninstalling removes private local data. [Release status](https://github.com/to-shreds/ProjectStatus/blob/main/projects/crossword-studio/STATUS.md)
+When the signed 0.4.1 APK is available in the private release, download it on your 64-bit Android 10 or newer device. Open the file, allow installation from the browser or file manager if Android asks, and choose **Update**. Open CrossStudio to see your saved projects. Export any project you want to move to another device. Uninstalling removes private local data. [Release status](https://github.com/to-shreds/ProjectStatus/blob/main/projects/crossword-studio/STATUS.md)
 
 The APK includes ARM64 and x86_64 support. The separate source archive is for development and is not needed to use the app.
 
@@ -25,6 +25,10 @@ Standard fill is the default and searches exactly as 0.3.0 did. Menu, Fill metho
 Menu, Word ratings keeps one list that applies to automatic fill in every puzzle. Preferred answers are tried first. Discouraged answers are used only when no fill without them is found. Excluded answers are never filled automatically; your 0.3.0 banned words appear here as Excluded. Ratings never change what you type yourself.
 
 Long-press an answer in Words to rate it, or choose Leave out of this puzzle to keep it out of only the open puzzle. Leaving a word out of one puzzle never becomes a standing rating. Word ratings shows how many words the open puzzle leaves out and lets you put them back.
+
+## Repair a stuck grid
+
+When no complete fill fits your letters, Menu, Repair workshop looks for the smallest change to letters you have not protected. Answers you type in full and theme answers are protected unless you choose otherwise in Protected answers; a square stays protected while any answer through it is protected. Find repairs tries one answer at a time, then two together, within the allowance in Repair settings. Tap a repair to see the changed squares in red and the protected squares in blue with its checked complete fill, then choose Apply repair. Nothing changes until you do, and Undo reverses it. Repair settings can also offer a repair search whenever automatic fill is stuck.
 
 Undo and Redo cover grid edits during the current session while preserving later authoring work. Projects save automatically. Puzzles switches between saved constructions.
 

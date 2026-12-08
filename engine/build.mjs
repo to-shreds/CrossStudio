@@ -86,6 +86,7 @@ bundle+=fs.readFileSync(path.join(here,'../scripts/data/familiarity.js'),'utf8')
 bundle+=fs.readFileSync(path.join(here,'../scripts/data/quality.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/witness.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/theme.js'),'utf8');
+bundle+=fs.readFileSync(path.join(here,'src/repair.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/adapter.js'),'utf8');
 bundle+='\n})(typeof globalThis !== "undefined" ? globalThis : this);\n';
 fs.writeFileSync(path.join(out,baseline?'crosshare-baseline.js':'crossword-engine.js'),bundle);

@@ -83,7 +83,7 @@ jobs:
         env:
           CROSSSTUDIO_SIGNING_ZIP_B64: ${{ secrets.CROSSSTUDIO_SIGNING_ZIP_B64 }}
         run: python3 tooling/restore_release_identity.py
-      - name: Sign and verify the production APK and install over an original-key 0.3.0 build
+      - name: Sign and verify the production APK and install over an original-key 0.4.0 build
         run: |
           set -euo pipefail
           ./build.sh
@@ -263,7 +263,7 @@ jobs:
         env:
           CROSSSTUDIO_SIGNING_ZIP_B64: ${{ secrets.CROSSSTUDIO_SIGNING_ZIP_B64 }}
         run: python3 tooling/restore_release_identity.py
-      - name: Verify the exact signed APK and its install over the published 0.3.0
+      - name: Verify the exact signed APK and its install over the published 0.4.0
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -271,9 +271,9 @@ jobs:
           ./build.sh
           apk=$(find dist -maxdepth 1 -name 'Crossword-Studio-*.apk' -print -quit)
           python3 tooling/verify_apk.py "$apk" > build/device-checks/release-identity.json
-          gh release download v0.3.0 -R "$GITHUB_REPOSITORY" -p 'Crossword-Studio-0.3.0.apk' -D "$RUNNER_TEMP/previous"
-          echo "4c3049cd7b641b4449cb9217666be9691347c5c8f813c4a00a93c04dcde13206  $RUNNER_TEMP/previous/Crossword-Studio-0.3.0.apk" | sha256sum -c -
-          python3 tooling/check_android.py --signed "$apk" --previous "$RUNNER_TEMP/previous/Crossword-Studio-0.3.0.apk"
+          gh release download v0.4.0 -R "$GITHUB_REPOSITORY" -p 'Crossword-Studio-0.4.0.apk' -D "$RUNNER_TEMP/previous"
+          echo "8ac166c97f45ceb16244461892582d7e0706c0d029ed9cbe7049424b2a830383  $RUNNER_TEMP/previous/Crossword-Studio-0.4.0.apk" | sha256sum -c -
+          python3 tooling/check_android.py --signed "$apk" --previous "$RUNNER_TEMP/previous/Crossword-Studio-0.4.0.apk"
           python3 tooling/package_source.py
       - name: Remove private signing files
         if: always()

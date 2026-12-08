@@ -1,15 +1,23 @@
 # Crossword Studio handoff
 
-## 0.4.0 checkpoint · December 8, 2026
+## 0.4.1 checkpoint · December 8, 2026
 
-0.4.0 adds optional Advanced fill and personal word ratings; Standard fill is unchanged and remains the default. Pull request [to-shreds/CrossStudio#4](https://github.com/to-shreds/CrossStudio/pull/4) carries the work from branch `development/0.4.0`. Its full host and Android checks passed in [run 47995165077](https://github.com/to-shreds/CrossStudio/actions/runs/47995165077). Release notes are docs/RELEASE-0.4.0.md; measured results and limits are in docs/VERIFICATION.md.
+0.4.1 adds the repair workshop on branch `development/0.4.1`, versionCode 5. Release notes are docs/RELEASE-0.4.1.md and results are in docs/VERIFICATION.md.
+
+- Engine: `engine/src/repair.js` (`RepairPlanner`), reached through `repairStart`, `repairStep`, `repairSnapshot` and `repairCancel` (engine/API.md). It reuses the ordinary search in isolation for each attempt: the unchanged grid first unless `skipAsIs`, every single-answer change ranked by candidate domains and crossing dependencies, one retry with a fresh seed for a single change its allowance did not settle, then pairs from the ten best-ranked answers only when no single change works. Allowance per attempt is 2.5 s up to 15 × 15 and 6 s on larger grids; the total budget comes from the app (10, 20 or 40 s). Each proposal is rebuilt and checked by `verify()` before it is offered. Ranking: fewest changed letters, then answers, then Advanced quality or source score.
+- App: `RepairPlan.java` holds protection, the request and the app's own second check of each proposal (`Proposal`), staleness, apply and undo. `Puzzle.entryLocks` (key `Entry.key()`, true or false) overrides the defaults per answer; a 0.4.0 project has none and is protected by the defaults (typed and theme answers). A square is protected while any answer through it is protected; rebus squares are never changed. Settings live in SharedPreferences `studio` (`repairProtectTyped`, `repairProtectThemes`, `repairAutoOffer`, `repairBudget` in seconds, `repairMaxChanges`).
+- Tests: `engine/tests/repair.test.mjs`, `tests/RepairTest.java`, `tooling/V8RepairSmoke.java` and the repair path in `tooling/android_smoke.py`, which seeds `fixtures/scenarios/repair-15.json`. `node engine/tools/repair-fixture.mjs` regenerates both fixtures from the reviewed layouts.
+- Upgrades: QA builds the previous version from the v0.4.0 release commit 73227cf (`tooling/check_android.py`). The release candidate installs over the published v0.4.0 APK, pinned by SHA-256 in `.github/workflows/release.yml`.
+
+## Shipped version 0.4.0
+
+The stable APK is available from the private CrossStudio repository. Download it on the Android phone, open it, tap **Update**, then **Open**. Its SHA-256 is `8ac166c97f45ceb16244461892582d7e0706c0d029ed9cbe7049424b2a830383`, versionCode 4, signed by the original certificate. It is built from 73227cf, the merge of [to-shreds/CrossStudio#4](https://github.com/to-shreds/CrossStudio/pull/4), and was published by [release run 48004125692](https://github.com/to-shreds/CrossStudio/actions/runs/48004125692), which installed the exact signed APK over the published 0.3.0 APK. [Download 0.4.0](https://github.com/to-shreds/CrossStudio/releases/download/v0.4.0/Crossword-Studio-0.4.0.apk) · [Release files](https://github.com/to-shreds/CrossStudio/releases/tag/v0.4.0)
+
+0.4.0 adds optional Advanced fill and personal word ratings; Standard fill is unchanged and remains the default. Release notes are docs/RELEASE-0.4.0.md; measured results and limits are in docs/VERIFICATION.md and tests/evidence/0.4.0/.
 
 - Standard identity: `tests/evidence/0.4.0/baseline/` holds the frozen 0.3.0 Standard baseline (46 fixed-seed cases on a counted virtual clock). `bash tooling/check_host.sh` re-runs all 46 traces and fails on any difference. Wall-clock comparisons use `python3 tooling/fill_baseline.py record` and `compare --mode standard` (no more than 20% slower or larger); record both sides with the same tool version, the same Node and the same machine.
 - Advanced data: `data/quality-tokens.txt` (wordfreq, CC BY-SA 4.0), `data/phrase-lemmas.txt` (WordNet 3.0), `data/score-corrections.txt` (214 reviewed Spread the Word(list) entries, CC BY-NC-SA 4.0), all documented in data/QUALITY_NOTICE.md and pinned in tooling/apk-validation.json. The engine loads them only when Advanced is first used (`loadQuality`).
 - Ratings: SharedPreferences `studio` keeps `banned` (Excluded, the unchanged 0.3.0 key), `preferredWords` and `discouragedWords`. Projects keep only their own `rejected` list and `fillMode`; project format version stays 2 and older files still open.
-- Release: the candidate job now downloads the published v0.3.0 APK, checks its SHA-256 and installs the signed 0.4.0 over it. QA upgrades build 0.3.0 from its release commit fbbb95c.
-
-The next release is 0.4.1, the repair workshop, developed on branch `development/0.4.1`.
 
 ## Shipped version 0.3.0
 
@@ -161,7 +169,7 @@ The software Android emulator verified install-over-0.1 preservation of a saved 
 
 ## Next actions
 
-0.4.0 (optional Advanced fill and word ratings) is described in the checkpoint at the top of this file. Jon decided the word-quality data must be free and openly licensed, and that there is no blinded study: he compares Standard and Advanced himself. The next release is 0.4.1, the repair workshop in docs/ROADMAP.md, as its own branch, pull request and signed release (versionCode 5) installed over 0.4.0. Still unmeasured: performance on Jon's physical phone and an owner-authenticated AI request.
+0.4.0 (optional Advanced fill and word ratings) is shipped (tag `v0.4.0`). Jon decided the word-quality data must be free and openly licensed, and that there is no blinded study: he compares Standard and Advanced himself. 0.4.1, the repair workshop, is described in the checkpoint at the top of this file and ships as versionCode 5 installed over 0.4.0. The next roadmap item is 0.4.2, fill optimization. Still unmeasured: performance on Jon's physical phone and an owner-authenticated AI request.
 
 Build with `./build.sh` using the pinned dependencies. Compatible signed builds run only in the CrossStudio release workflow, which reads the `CROSSSTUDIO_SIGNING_ZIP_B64` Actions secret. Test and restore instructions are in `tooling/README.md` and docs/VERIFICATION.md. Keep 0.1 and earlier release artifacts intact when adding a new release.
 

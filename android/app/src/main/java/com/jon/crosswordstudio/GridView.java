@@ -22,7 +22,7 @@ public final class GridView extends View {
     private float zoom = 1, offsetX, offsetY, cell, originX, originY;
     private float downX, downY, previousX, previousY;
     private boolean dragged;
-    private Set<Integer> trouble = new HashSet<>();
+    private Set<Integer> trouble = new HashSet<>(), protectedSquares = new HashSet<>();
 
     public GridView(Context context, Listener listener) {
         super(context); this.listener = listener;
@@ -50,6 +50,8 @@ public final class GridView extends View {
         clampOffsets(); invalidate();
     }
     public void showTrouble(Set<Integer> trouble) { this.trouble = trouble; invalidate(); }
+    /** Repair previews mark protected squares with a tint and a corner mark. */
+    public void showProtected(Set<Integer> squares) { protectedSquares = squares; invalidate(); }
 
     private void clampOffsets() {
         float side = Math.min(getWidth() - 16, getHeight() - 16) * zoom;
@@ -72,6 +74,7 @@ public final class GridView extends View {
             int fill = Color.WHITE;
             if (puzzle.blocks[i]) fill = Color.rgb(25, 43, 47);
             else if (trouble.contains(i)) fill = Color.rgb(255, 229, 224);
+            else if (protectedSquares.contains(i)) fill = Color.rgb(226, 236, 248);
             else if (selected != null && selected.contains(i)) fill = Color.rgb(224, 239, 232);
             if (i == puzzle.selected) fill = puzzle.blocks[i] ? Color.rgb(91, 85, 49) : Color.rgb(242, 211, 132);
             paint.setColor(fill); canvas.drawRect(x, y, x + cell, y + cell, paint);
@@ -96,6 +99,10 @@ public final class GridView extends View {
                         int chunk = (token.length() + 2) / 3;
                         for (int start = 0, row = 0; start < token.length(); start += chunk, row++) canvas.drawText(token.substring(start, Math.min(token.length(), start + chunk)), x + cell / 2, y + cell * (.43f + row * .24f), paint);
                     }
+                }
+                if (protectedSquares.contains(i)) {
+                    paint.setColor(Color.rgb(52, 92, 140)); float m = cell * .22f;
+                    canvas.drawRect(x + cell - m - cell * .05f, y + cell * .05f, x + cell - cell * .05f, y + cell * .05f + m, paint);
                 }
                 if (puzzle.circles[i]) {
                     paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(Math.max(1f, cell * .025f)); paint.setColor(Color.rgb(90,100,99));

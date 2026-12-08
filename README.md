@@ -1,12 +1,12 @@
-# Crossword Studio 0.4.0
+# Crossword Studio 0.4.1
 
-The signed Android update is available privately. On the phone with CrossStudio installed, open the APK and choose **Update**. [Download 0.4.0](https://github.com/to-shreds/CrossStudio/releases/download/v0.4.0/Crossword-Studio-0.4.0.apk) · [Release files and checksums](https://github.com/to-shreds/CrossStudio/releases/tag/v0.4.0)
+The signed Android update is available privately. On the phone with CrossStudio installed, open the APK and choose **Update**. [Download 0.4.1](https://github.com/to-shreds/CrossStudio/releases/download/v0.4.1/Crossword-Studio-0.4.1.apk) · [Release files and checksums](https://github.com/to-shreds/CrossStudio/releases/tag/v0.4.1)
 
 A native Android construction app for American newspaper 15 × 15 and 21 × 21 crosswords. Your entered letters stay fixed. Gray suggestions appear only after an actual complete fill passes independent checks. Edits trigger a new completion search, and time limits are never presented as proof that a grid is impossible.
 
-Version 0.4.0 adds optional Advanced fill, which scores answers with free, openly licensed word-quality data, and one global list of Preferred, Discouraged and Excluded word ratings. Standard fill is unchanged and remains the default. Version 0.3.0 added per-puzzle history and the NYT submission desk. Filling, construction, clue editing, saving and exports work offline. Historical clue lookups and optional managed AI use the internet when requested. The app uses native Java controls and an embedded V8 worker.
+Version 0.4.1 adds a repair workshop that finds the smallest change to unprotected letters when a grid has no complete fill, previews a checked completion and changes nothing until you approve. Version 0.4.0 added optional Advanced fill, which scores answers with free, openly licensed word-quality data, and one global list of Preferred, Discouraged and Excluded word ratings. Standard fill remains the default. Version 0.3.0 added per-puzzle history and the NYT submission desk. Filling, construction, clue editing, saving and exports work offline. Historical clue lookups and optional managed AI use the internet when requested. The app uses native Java controls and an embedded V8 worker.
 
-The quick guide covers everyday construction. The release notes describe the changes, and the verification report records the installation results, benchmarks and known limits. [Quick guide](docs/QUICK-START.md) · [0.4.0 release notes](docs/RELEASE-0.4.0.md) · [Verification](docs/VERIFICATION.md)
+The quick guide covers everyday construction. The release notes describe the changes, and the verification report records the installation results, benchmarks and known limits. [Quick guide](docs/QUICK-START.md) · [0.4.1 release notes](docs/RELEASE-0.4.1.md) · [Verification](docs/VERIFICATION.md)
 
 ## Construction and authoring
 
@@ -18,6 +18,7 @@ The quick guide covers everyday construction. The release notes describe the cha
 - **Rebus cells and circles**, including 2–12 letters in one square and bracket notation in theme answers.
 - **Submission desk** holds contact details, theme notes, publisher checks, Unicode and legacy PUZ, editor/solver/solution PDFs, WSJ text, cover-message drafts, and a complete preparation ZIP.
 - **Fill method**: Standard by default, or Advanced for all puzzles or just one. Advanced tries better-scored answers first and scores run-together phrases on their words.
+- **Repair workshop**: when no complete fill fits, finds the fewest letters to change outside protected answers, trying one answer before two, within a time allowance you set. Typed and theme answers are protected by default. Each repair previews a checked complete fill, applies only on approval and is undoable. An optional setting offers repair whenever automatic fill is stuck.
 - **Word ratings**: Preferred, Neutral, Discouraged and Excluded answers for automatic fill in every puzzle, plus words left out of one puzzle only. Answers you type are never flagged.
 - Familiar, clean-source, and broader vocabulary profiles, checked versus unchecked word suggestions, undo/redo, autosave, multiple projects, and project/IPUZ/PUZ interchange.
 
@@ -27,7 +28,7 @@ The catalog and its geometry checks are in [layout-catalog.json](fixtures/layout
 
 The WSJ profile prepares PUZ or its documented tab-delimited text. LAT’s linked guidelines prefer PUZ and explicitly reject PDFs and rebuses. Those publishers’ PDF outputs are review copies. The NYT checklist and submission PDF follow the constructor-supplied November 25, 2026 profile. The usual daily themed, daily themeless and Sunday limits are 78, 72 and 140 entries. No file is sent to a publisher by the app. See [publisher sources](docs/submissions/SOURCES.md).
 
-Historical clue matches help research; absence of a match does not establish originality. Theme placement is a bounded search over the current grid or supplied presets, not a guarantee of the globally best arrangement or a generator of arbitrary new block patterns. Difficult 21 × 21 searches can remain unresolved. Automatic minimum-change repair is planned for 0.4.1. Performance on Jon’s physical phone still needs measurement.
+Historical clue matches help research; absence of a match does not establish originality. Theme placement is a bounded search over the current grid or supplied presets, not a guarantee of the globally best arrangement or a generator of arbitrary new block patterns. Difficult 21 × 21 searches can remain unresolved. Repair searches one or two answers within its allowance, so a grid that needs larger changes reports that no repair was found in scope rather than claiming none exists. Performance on Jon’s physical phone still needs measurement.
 
 ## Build and verify
 
@@ -37,7 +38,7 @@ The build uses Node.js 24, Python 3, Java 21 with `keytool`, and pinned Android 
 
 ```bash
 ./build.sh
-node --test engine/tests/engine.test.mjs engine/tests/phase2.test.mjs engine/tests/advanced.test.mjs
+node --test engine/tests/engine.test.mjs engine/tests/phase2.test.mjs engine/tests/advanced.test.mjs engine/tests/repair.test.mjs
 python tests/submission/setup.py
 python tests/submission/run.py
 ```
