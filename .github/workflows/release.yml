@@ -87,6 +87,8 @@ jobs:
           bash tooling/check_host.sh
           sudo rm -rf "${ANDROID_HOME:?}/ndk"
           sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends poppler-utils
           python3 -m venv .build-tools/qa-python
           .build-tools/qa-python/bin/pip install PyMuPDF==1.26.6 Pillow==12.0.0
           .build-tools/qa-python/bin/python tooling/check_android.py

@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## Hosted phone and private storage checks
+
+Run 47959604669 completed the Android 11 install-over with a saved keyboard entry, fixed rebus, circles, clues, author and settings. The offline UI tests passed for pinned checkpoint preview, rollback, restart, reversal, gallery filters and the authoring screens. The PDF harness produced its files. The subsequent rendering step needed Poppler on the GitHub runner. Both CI and release setup now install it explicitly. The private recovery release passed its downloaded-source checksum in run 47959601874. That run also reported that the original signing secret was absent. These are new observations on the test build and original source archive.
+
 ## Release delivery checkpoint
 
 CrossStudio release checks the named private Actions secret without exposing its value. A check-release tag also reproduces, uploads and downloads the historical source ZIP to test private Releases. The candidate operation is restricted to main. It runs host and Android checks, verifies the original certificate before signing, inspects both ABIs and the exact offline assets, and exercises an install-over update before preserving the APK, source, evidence and checksums in a private prerelease. The owner setup procedure is in tooling/README.md. Inspect the latest run and ProjectStatus to determine which gates have actually passed. The first hosted emulator run stopped before boot because its disposable runner lacked disk space. The runner now frees its unused NDK before starting the AVD.
