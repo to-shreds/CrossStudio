@@ -1,0 +1,35 @@
+{
+  "runtime": "Host JVM with Android API stubs; no UI or native device claim",
+  "suites": [
+    {
+      "suite": "PuzzleTest",
+      "status": "PASS",
+      "output": "PASS: 40 model regression checks, both 15x15 and 21x21."
+    },
+    {
+      "suite": "ProjectFormatTest",
+      "status": "PASS",
+      "output": "PASS: 32 project and IPUZ regression checks, both 15x15 and 21x21."
+    },
+    {
+      "suite": "Phase2RoundTripTest",
+      "status": "PASS",
+      "output": "PASS: 436 phase-two state and migration checks, 15x15 and 21x21."
+    },
+    {
+      "suite": "AuthoringUndoTest",
+      "status": "PASS",
+      "output": "PASS: 40 authoring-preserving Undo/Redo checks, both grid sizes."
+    },
+    {
+      "suite": "ClueAiTest",
+      "status": "PASS",
+      "output": "PASS: 44 clue and theme AI contract checks."
+    },
+    {
+      "suite": "HistoryTest",
+      "status": "PASS",
+      "output": "PASS: 89 history checks including intervals, retention, rollback, interrupted writes and project isolation."
+    }
+  ]
+}

@@ -14,11 +14,17 @@ application manifest. Runtime licensing is bundled from the upstream AAR.
 
 ## Signing
 
-The first build creates a 3072-bit RSA PKCS12 application signing key under the ignored
-`.signing` directory. Preserve that directory privately for future compatible updates.
-Do not include it in source archives or Git. `CROSSWORD_SIGNING_DIR` can specify a
-restored signing directory. The script verifies the resulting APK signature and ZIP
-alignment, and records its SHA-256 alongside the APK. It does not publish anything.
+Release builds read the existing crossword-studio.p12 and password.txt from the private CROSSWORD_SIGNING_DIR (default .signing). The builder checks the original public certificate before compilation and again on the signed APK. It fails if the original identity is absent. Keep both files private. A clean checkout can run ./build.sh --unsigned for compilation, or ./build.sh --emulator-test for an isolated application with the .qa suffix. Only that explicit test mode uses an ephemeral emulator certificate. Use the regular ./build.sh for an upgrade release.
+
+Run python3 tooling/verify_recovery.py in a full clone to reproduce the frozen 0.2.0 source ZIP at its original SHA-256. Run bash tooling/check_host.sh for the pinned dependencies, regressions, Javet cancellation, performance cases and independent witness verifier. Test reports are written under build/checks. Runtime downloads are unnecessary on the phone.
+
+### One-time release backup setup
+
+1. Download the original private signing backup ZIP to your device and leave it zipped. [Original backup](https://chatgpt.com/library?file_id=libfile_fde3_f-12b725cba2208191ae6928c6b43be87e_99f1f14d4cf0819198ac44cebfa740fa&account_id=personal)
+2. On the helper's GitHub file page, select **Download raw file** and open the downloaded HTML file on your device. Select **Choose file**, choose the ZIP, then select **Copy GitHub secret value**. The helper runs offline. [Offline helper](https://github.com/to-shreds/CrossStudio/blob/main/tooling/prepare-release.html)
+3. In the new GitHub Actions secret form, enter `CROSSSTUDIO_SIGNING_ZIP_B64` in **Name** and paste the copied value into **Secret**. Select **Add secret**. Confirm the name appears in the repository secrets list, close the helper and clear the clipboard. Keep the ZIP and copied value private. [New CrossStudio secret](https://github.com/to-shreds/CrossStudio/settings/secrets/actions/new)
+
+For engineering continuation, run **CrossStudio release → Run workflow** on **main** with **check** to verify presence. Choose **candidate** to run the host, Android and original-key upgrade checks and archive the signed APK privately. Choose **publish** to run the same checks and also publish the verified files under a permanent version tag. The workflow downloads and checks the files from both release URLs. The separate **CrossStudio checks** workflow can preserve source and test evidence before signing. [Release workflow](https://github.com/to-shreds/CrossStudio/actions/workflows/release.yml)
 
 ## Host runtime smoke
 

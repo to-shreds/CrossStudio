@@ -1,10 +1,10 @@
-# Crossword Studio 0.2.0
+# Crossword Studio 0.3.0
 
 This Android update adds the authoring and submission tools to the existing 15 × 15 and 21 × 21 construction workbench. You can continue your saved puzzles and keep working offline; history references and optional AI use a network connection when you request them.
 
 ## Install or update
 
-Open `Crossword-Studio-0.2.0.apk` on a 64-bit Android device running Android 10 or newer. If Android asks, allow the browser or file manager to install this application. Install it over the existing app to preserve local projects. Keep a project export before changing devices; uninstalling the app removes its private local data.
+When the signed 0.3.0 APK is available in the private release, download it on your 64-bit Android 10 or newer device. Open the file, allow installation from the browser or file manager if Android asks, and choose **Update**. Open CrossStudio to see your saved projects. Export any project you want to move to another device. Uninstalling removes private local data. [Release status](https://github.com/to-shreds/ProjectStatus/blob/main/projects/crossword-studio/STATUS.md)
 
 The APK includes ARM64 and x86_64 support. The separate source archive is for development and is not needed to use the app.
 
@@ -73,10 +73,20 @@ The checks cover incomplete fill, missing or outdated clues, duplicate answers, 
 | Cover message draft | Contact information, a subject, and theme material to review |
 | Complete submission ZIP | PUZ, compatible legacy copy, editor PDF, cover draft, checklist, project backup, IPUZ, and WSJ text when applicable |
 
-**Use the publication’s accepted format.** WSJ’s regular-crossword specifications accept PUZ or its documented grid text. LAT’s linked guidelines prefer PUZ, expressly reject PDFs, and require one letter per square. Their PDF buttons create review copies. NYT output remains a formatting draft until you check current official instructions. Open official submission instructions is available on the same screen. The app prepares and saves files; it does not submit them. [Publisher sources and dates](submissions/SOURCES.md) explain the distinctions.
+**Choose the publication’s accepted format.** WSJ accepts PUZ or its documented grid text. LAT prefers PUZ and requires one letter per square. Their PDF buttons create review copies. The NYT profile prepares the specified PDF and labels it as a draft if the puzzle has unresolved submission checks. **Open official submission instructions** takes you to the publisher. You choose when to submit your files. [Publisher sources and dates](submissions/SOURCES.md)
 
 ## Preserve work and handle difficult fills
 
 Export project is the fullest editable backup: fixed versus suggested state, clues and retained drafts, sources, metadata, circles, rebuses, theme plans, and preferences. Import project / IPUZ / PUZ opens supported files as a separate project. A PUZ is an interchange file, not a replacement for your complete construction backup. Keep project exports when moving devices.
 
 A direct contradiction or an exhausted exact search can establish no completion under the current settings. A timeout cannot. Search longer gives a difficult case more time; New fill tries alternatives; Undo returns to an earlier entry. Automatic minimum-change repair of fixed words is still pending. If a particular puzzle stalls, export its project so the actual choices and settings can be reproduced.
+
+
+## Local puzzle history
+
+Open **Puzzles → History of this puzzle** for the last successful save time, dated versions, a grid and clue preview, or a named checkpoint. Pin a checkpoint to keep it when ordinary versions expire. Settings offers Off or intervals of 1, 5, 10, 15 and 30 minutes. The default is five minutes and 100 recent checkpoints per puzzle. Turning history off preserves existing checkpoints and ordinary autosave and Undo/Redo. Restore creates a durable “Before restore” copy and requests a fresh complete fill. All history stays on this device.
+
+
+## NYT submission PDF
+
+Choose New York Times in the submission desk. Set the intended day and difficulty and fill in your name, mailing address, email and working title. Use the optional PDF surname for a compound surname or a collaboration. The checklist flags incomplete grids and clues, missing checks and editorial exceptions. The usual 15 × 15 limits are 78 entries for themed and 72 for themeless. The usual Sunday limit is 140. The 144-entry starter exceeds it. Open the PDF to review the numbered solution, circles and rebus legend, contact information and double-spaced clues with answers at the far right. The default filename uses LastName_PuzzleTitle.pdf. Drafts carry a visible label and a filename suffix.

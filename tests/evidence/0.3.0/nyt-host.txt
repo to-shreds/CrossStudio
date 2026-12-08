@@ -1,0 +1,3 @@
+PASS: 75 exporter and publisher preflight checks
+PASS: puzpy 0.6.0 independently validates 4 15/21 PUZ exports, checksums, Unicode, clue order, rebuses, and circles; wrote 3 reference files
+PASS: 10 independent PUZ import checks

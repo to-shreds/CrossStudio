@@ -26,7 +26,8 @@ public final class MainActivity extends Activity {
                 JSONArray files=new JSONArray();
                 for(int size:new int[]{15,21}) {
                     SubmissionData ordinary=fixture(size,false),rebus=fixture(size,true);
-                    output(ordinary,SubmissionProfiles.Publisher.NYT,SubmissionPdf.Mode.EDITOR,"test-"+size+"-editor.pdf",files);
+                    output(ordinary,SubmissionProfiles.Publisher.GENERAL,SubmissionPdf.Mode.EDITOR,"test-"+size+"-editor.pdf",files);
+                    output(rebus,SubmissionProfiles.Publisher.NYT,SubmissionPdf.Mode.EDITOR,"test-"+size+"-nyt-editor.pdf",files);
                     output(rebus,SubmissionProfiles.Publisher.GENERAL,SubmissionPdf.Mode.EDITOR,"test-"+size+"-rebus.pdf",files);
                     output(ordinary,SubmissionProfiles.Publisher.GENERAL,SubmissionPdf.Mode.SOLVER,"test-"+size+"-solver.pdf",files);
                     output(rebus,SubmissionProfiles.Publisher.GENERAL,SubmissionPdf.Mode.SOLUTION,"test-"+size+"-solution.pdf",files);

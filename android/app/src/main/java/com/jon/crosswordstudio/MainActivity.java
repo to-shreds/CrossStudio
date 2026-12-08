@@ -43,6 +43,10 @@ public final class MainActivity extends Activity {
     private final ArrayDeque<Puzzle> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
     private Puzzle puzzle;
     private ProjectStore store;
+    private PuzzleHistory history;
+    private String scheduledPuzzle = "";
+    private String saveError = "";
+    private long historyDue;
     private EngineController engine;
     private long revision;
     private GridView grid;
@@ -58,6 +62,11 @@ public final class MainActivity extends Activity {
     private JSONArray templates = new JSONArray();
     private boolean destroyed, background;
     private String exportData, exportName;
+    private final Runnable historyTick = () -> {
+        if (background || destroyed) return;
+        try { scheduleHistory(); }
+        catch (Exception error) { reportSaveError("Could not write a history checkpoint. " + error.getMessage()); }
+    };
     private final Runnable saveLater = () -> saveNow(false);
 
     @Override public void onCreate(Bundle state) {
@@ -65,6 +74,7 @@ public final class MainActivity extends Activity {
         getWindow().setStatusBarColor(INK); getWindow().setNavigationBarColor(PAPER);
         try {
             store = new ProjectStore(this);
+            history = new PuzzleHistory(new java.io.File(getFilesDir(), "history"), System::currentTimeMillis);
             try (InputStream input = getAssets().open("templates.json")) {
                 JSONObject data = new JSONObject(ProjectStore.read(input, 500000)); templates = data.getJSONArray("templates");
             }
@@ -200,7 +210,7 @@ public final class MainActivity extends Activity {
 
     private void changed() {
         puzzle.modified = System.currentTimeMillis();
-        if (!puzzle.stillMatchesSuggestion()) puzzle.suggestion = null;
+        puzzle.suggestion = null; // Keep the warm hint private until the new revision is validated.
         handler.removeCallbacks(saveLater); handler.postDelayed(saveLater, 220);
         requestFill(30000);
     }
@@ -229,6 +239,12 @@ public final class MainActivity extends Activity {
         JSONArray solution = result.optJSONArray("solution");
         if (solution != null) {
             try {
+                JSONObject checked = result.optJSONObject("validation");
+                if (checked == null || !checked.optBoolean("valid")) {
+                    statusTitle.setText("Fill could not be verified");
+                    statusDetail.setText("Your fixed entries are safe. Try New fill to search again.");
+                    return;
+                }
                 String[] cells = new String[solution.length()]; for (int i = 0; i < cells.length; i++) cells[i] = solution.getString(i);
                 if (!puzzle.acceptsWitness(cells)) return;
                 puzzle.setWitness(cells);
@@ -321,7 +337,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showMenu() {
-        final String[] items = { "New 15 × 15 puzzle", "New 21 × 21 puzzle", "Rename / save", "Wordlist settings", "Banned words", "Clear this entry", "Keep entire suggested fill", "Search longer", "Symmetry: " + (puzzle.symmetry ? "on" : "off"), "Export project", "Export IPUZ", "Import project / IPUZ / PUZ", "How to use / credits", "Layout gallery", "Theme workshop / word placement", "Submission suite / PDF / PUZ", "Rebus / circle this square" };
+        final String[] items = { "New 15 × 15 puzzle", "New 21 × 21 puzzle", "Rename / save", "Wordlist settings", "Banned words", "Clear this entry", "Keep entire suggested fill", "Search longer", "Symmetry: " + (puzzle.symmetry ? "on" : "off"), "Export project", "Export IPUZ", "Import project / IPUZ / PUZ", "How to use / credits", "Layout gallery", "Theme workshop / word placement", "Submission suite / PDF / PUZ", "Rebus / circle this square", "Puzzle history / checkpoints" };
         new AlertDialog.Builder(this).setTitle("Your construction desk").setItems(items, (dialog, which) -> {
             switch (which) {
                 case 0: newPuzzleMenu(15); break;
@@ -331,10 +347,12 @@ public final class MainActivity extends Activity {
                 case 4: bannedWords(); break;
                 case 5:
                     Puzzle.Entry entry = puzzle.selectedEntry(); if (entry == null) return;
+                    if (!beforeChange("Before clearing entry")) return;
                     remember(); for (int cell : entry.cells) puzzle.setManualToken(cell, " "); changed(); break;
                 case 6:
                     if (puzzle.suggestion == null) { toast("Wait for a complete fill first."); return; }
                     new AlertDialog.Builder(this).setTitle("Keep the entire fill?").setMessage("All suggested letters will become your fixed entries. You can undo this.").setNegativeButton("Cancel", null).setPositiveButton("Keep fill", (d,w) -> {
+                        if (!beforeChange("Before fixing entire fill")) return;
                         remember(); for (int i = 0; i < puzzle.manual.length; i++) if (!puzzle.blocks[i]) puzzle.setManualToken(i, puzzle.displayedToken(i)); changed();
                     }).show(); break;
                 case 7: requestFill(120000); break;
@@ -347,6 +365,7 @@ public final class MainActivity extends Activity {
                 case 13: showLayouts(puzzle.size); break;
                 case 14: showThemes(); break;
                 case 15: showSubmission(); break;
+                case 17: openHistory(); break;
                 case 16: rebusDialog(); break;
             }
         }).show();
@@ -453,6 +472,7 @@ public final class MainActivity extends Activity {
             for (Puzzle.Entry entry : next.entries()) found.add(next.displayedWord(entry));
             for (Puzzle.ThemeWord word : next.themeWords) if (!found.contains(Puzzle.normalizeWord(word.answer))) throw new IllegalArgumentException("A required theme answer is missing from the plan.");
             if (!saveNow(false)) return;
+            if (current && !beforeChange("Before applying theme plan")) return;
             if (current) remember(); else { undo.clear(); redo.clear(); }
             next.selectFirstOpen(); puzzle = next; metadataChanged(); saveNow(false); buildUi(); requestFill(30000);
         } catch (Exception error) { showError(error.getMessage() == null ? "The checked plan could not be applied." : error.getMessage()); }
@@ -534,11 +554,12 @@ public final class MainActivity extends Activity {
     private void showProjects() {
         if (!saveNow(false)) return;
         List<Puzzle> saved = store.list();
-        List<String> labels = new ArrayList<>(); labels.add("＋ New 15 × 15"); labels.add("＋ New 21 × 21");
+        List<String> labels = new ArrayList<>(); labels.add("＋ New 15 × 15"); labels.add("＋ New 21 × 21"); labels.add("History of this puzzle");
         for (Puzzle p : saved) labels.add(p.title + " · " + p.size + " × " + p.size + "\n" + p.manualCount() + " fixed letters · " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(p.modified));
         new AlertDialog.Builder(this).setTitle("Saved puzzles").setItems(labels.toArray(new String[0]), (d, which) -> {
             if (which < 2) { newPuzzleMenu(which == 0 ? 15 : 21); return; }
-            puzzle = saved.get(which - 2); applyGlobalBans(puzzle); undo.clear(); redo.clear(); grid.resetZoom(); changed();
+            if (which == 2) { openHistory(); return; }
+            puzzle = saved.get(which - 3); applyGlobalBans(puzzle); undo.clear(); redo.clear(); grid.resetZoom(); changed();
         }).show();
     }
 
@@ -599,8 +620,67 @@ public final class MainActivity extends Activity {
     private boolean saveNow(boolean announce) {
         handler.removeCallbacks(saveLater);
         if (store == null || puzzle == null) return false;
-        try { store.save(puzzle); if (announce) toast("Puzzle saved."); return true; }
-        catch (Exception error) { showError("Your latest changes could not be saved. Please export the project before closing the app."); return false; }
+        try { store.save(puzzle); }
+        catch (Exception error) {
+            reportSaveError("Your latest changes could not be saved. Export the project before closing. " + error.getMessage());
+            return false;
+        }
+        try {
+            scheduleHistory();
+            saveError = "";
+        } catch (Exception error) {
+            reportSaveError("Your current puzzle was saved, but its history could not be updated. " + error.getMessage());
+        }
+        if (announce) toast("Puzzle saved.");
+        return true;
+    }
+
+    private void reportSaveError(String message) {
+        if (!message.equals(saveError)) showError(message);
+        saveError = message;
+    }
+    private int historyInterval() { return getSharedPreferences("studio",0).getInt("historyMinutes",5); }
+    private int historyLimit() { return getSharedPreferences("studio",0).getInt("historyLimit",100); }
+    private void scheduleHistory() throws Exception {
+        handler.removeCallbacks(historyTick);
+        if (history == null || historyInterval() == 0) return;
+        long now = System.currentTimeMillis(), interval = historyInterval() * 60000L;
+        if (!puzzle.id.equals(scheduledPuzzle) || historyDue <= now || historyDue - now > interval) {
+            scheduledPuzzle = puzzle.id;
+            historyDue = now + history.automatic(puzzle,historyInterval(),historyLimit());
+        }
+        if (!background && !destroyed) handler.postDelayed(historyTick, Math.max(1, historyDue - now));
+    }
+    private boolean beforeChange(String name) {
+        if (historyInterval() == 0) return true;
+        try { history.checkpoint(puzzle,name,false,false,historyLimit()); return true; }
+        catch (Exception error) { reportSaveError("Could not save a checkpoint. " + error.getMessage()); return false; }
+    }
+    private void openHistory() {
+        if (history == null || !saveNow(false)) return;
+        new HistoryDialog(this,history,new HistoryDialog.Host() {
+            public Puzzle puzzle() { return puzzle; }
+            public long lastSave() { return store.lastSave(puzzle); }
+            public int interval() { return historyInterval(); }
+            public int limit() { return historyLimit(); }
+            public void configure(int minutes,int keep) throws Exception {
+                if (!getSharedPreferences("studio",0).edit().putInt("historyMinutes",minutes).putInt("historyLimit",keep).commit())
+                    throw new java.io.IOException("Could not save history settings");
+                history.trimAll(keep); scheduledPuzzle = ""; scheduleHistory();
+            }
+            public void restore(PuzzleHistory.Item item) throws Exception {
+                Puzzle next = history.prepareRestore(puzzle,item,historyLimit());
+                // Exclusions are global in 0.2. Retain current bans and any saved in this checkpoint.
+                Set<String> savedBans = new LinkedHashSet<>(next.banned);
+                applyGlobalBans(next); next.banned.addAll(savedBans);
+                next.modified = System.currentTimeMillis();
+                store.save(next);
+                engine.pause(); revision = -1; handler.removeCallbacks(saveLater);
+                puzzle = next; scheduledPuzzle = ""; saveGlobalBans(); undo.clear(); redo.clear();
+                buildUi(); requestFill(30000); scheduleHistory();
+                toast("Checkpoint restored. Your previous puzzle is in history.");
+            }
+        }).show();
     }
 
     private void export(boolean ipuz) {
@@ -632,7 +712,7 @@ public final class MainActivity extends Activity {
     }
 
     private void help() {
-        String text = "The keyboard opens by default. Select a square and type. Hide keys gives the full grid more room. Dark letters are yours and remain fixed. Gray letters belong to a verified complete fill and can change whenever you edit. Tap the same square twice to switch direction.\n\nKeep word fixes the selected suggestion. Words opens pattern matches; a check mark means that word occurs in an actual verified completion. Long-press a word in that list to ban it. New fill searches for another complete arrangement.\n\nUse ■ / □ to change blocks. Rotational symmetry starts on. Zoom magnifies the grid around your selection; drag to move and pinch to adjust. Both 15 × 15 and 21 × 21 puzzles are available from Menu or Puzzles.\n\nChanges save automatically. Undo and redo preserve your edits during this session. Project export preserves fixed letters and preferences. IPUZ can export the answer grid. Clues opens a separate autosaving workshop. If an answer changes, its old clue is kept for review. Use Menu for layouts, themes, rebus squares, and the submission suite. Publisher checks guide PUZ, text, and PDF exports.\n\nA search that has not found a completion is reported honestly. The app never quietly switches to weaker vocabulary. Search longer gives a difficult grid more time.\n\nThis is the 0.2.0 development build. Automatic minimum-change repair and personal word rankings are still planned. Phone performance must be tested on your device.\n\nCREDITS\nExact constraint search for complete fills, with Crosshare bitmap lookup and background optimization, copyright the respective contributors, AGPL-3.0. Wordlist: Spread the Word(list), Brooke Husic and Enrique Henestroza Anguiano, CC BY-NC-SA 4.0, July 2026 snapshot, with separately identified original long phrases. The Familiar profile applies a separately licensed wordfreq token model, CC BY-SA 4.0, and original phrase rules. The wider source lists may contain unfamiliar words even in their clean tier. Runtime: Javet and V8. Full notices are bundled in the APK and source package.\n\nFilling works offline. Clue-history requests and optional managed AI use the internet only when requested. AI generates theme proposals; the exact solver checks their placement and fill.";
+        String text = "The keyboard opens by default. Select a square and type. Hide keys gives the full grid more room. Dark letters are yours and remain fixed. Gray letters belong to a verified complete fill and can change whenever you edit. Tap the same square twice to switch direction.\n\nKeep word fixes the selected suggestion. Words opens pattern matches; a check mark means that word occurs in an actual verified completion. Long-press a word in that list to ban it. New fill searches for another complete arrangement.\n\nUse ■ / □ to change blocks. Rotational symmetry starts on. Zoom magnifies the grid around your selection; drag to move and pinch to adjust. Both 15 × 15 and 21 × 21 puzzles are available from Menu or Puzzles.\n\nChanges save automatically. Puzzle history in Menu lets you preview, pin and restore checkpoints. Undo and redo preserve your edits during this session. Project export preserves fixed letters and preferences. IPUZ can export the answer grid. Clues opens a separate autosaving workshop. If an answer changes, its old clue is kept for review. Use Menu for layouts, themes, rebus squares, and the submission suite. Publisher checks guide PUZ, text, and PDF exports.\n\nA search that has not found a completion is reported honestly. The app never quietly switches to weaker vocabulary. Search longer gives a difficult grid more time.\n\nThis is the 0.3.0 construction app. Automatic minimum-change repair and personal word rankings are still planned. Phone performance must be tested on your device.\n\nCREDITS\nExact constraint search for complete fills, with Crosshare bitmap lookup and background optimization, copyright the respective contributors, AGPL-3.0. Wordlist: Spread the Word(list), Brooke Husic and Enrique Henestroza Anguiano, CC BY-NC-SA 4.0, July 2026 snapshot, with separately identified original long phrases. The Familiar profile applies a separately licensed wordfreq token model, CC BY-SA 4.0, and original phrase rules. The wider source lists may contain unfamiliar words even in their clean tier. Runtime: Javet and V8. Full notices are bundled in the APK and source package.\n\nFilling works offline. Clue-history requests and optional managed AI use the internet only when requested. AI generates theme proposals; the exact solver checks their placement and fill.";
         ScrollView scroll = new ScrollView(this); TextView body = text(text, 14, INK); body.setPadding(dp(20),dp(8),dp(20),dp(12)); scroll.addView(body);
         new AlertDialog.Builder(this).setTitle("Crossword Studio").setView(scroll).setPositiveButton("Done", null).show();
     }
@@ -648,14 +728,14 @@ public final class MainActivity extends Activity {
         return super.onKeyDown(code,event);
     }
 
-    @Override protected void onPause() { super.onPause(); saveNow(false); background = true; if (themeView != null) themeView.pauseSearch(); if (engine != null) engine.pause(); }
+    @Override protected void onPause() { super.onPause(); background = true; saveNow(false); handler.removeCallbacks(historyTick); if (themeView != null) themeView.pauseSearch(); if (engine != null) engine.pause(); }
     @Override public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
         // The authoring screens remeasure naturally. Keep their fields, dialogs,
         // in-flight exports and AI callbacks attached to the same live views.
         if (screen.equals("grid")) { buildUi(); requestFill(30000); }
     }
-    @Override protected void onResume() { super.onResume(); if (background) { background = false; requestFill(30000); } }
+    @Override protected void onResume() { super.onResume(); if (background) { background = false; saveNow(false); requestFill(30000); } }
     @Override public void onBackPressed() { if (!screen.equals("grid")) showGrid(); else super.onBackPressed(); }
 
     @Override protected void onDestroy() { destroyed = true; handler.removeCallbacksAndMessages(null); if (engine != null) engine.close(); super.onDestroy(); }

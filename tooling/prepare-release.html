@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Prepare CrossStudio release secret</title>
+<style>body{max-width:38rem;margin:3rem auto;padding:0 1rem;font:1.05rem/1.5 system-ui;color:#172f30}button,input{font:inherit;margin:.5rem 0}textarea{width:100%}button{padding:.55rem 1rem}</style>
+<h1>Prepare the CrossStudio release secret</h1>
+<p>Choose the original private signing backup ZIP. This page prepares the GitHub secret on your device. It works offline.</p>
+<label>Signing backup ZIP<br><input id="backup" type="file" accept=".zip,application/zip"></label><br>
+<button id="copy" disabled>Copy GitHub secret value</button>
+<p role="status" id="status"></p><textarea id="value" aria-label="Secret value for GitHub" rows="3" readonly hidden></textarea>
+<script>
+const picker=document.getElementById('backup'),button=document.getElementById('copy'),status=document.getElementById('status'),box=document.getElementById('value');
+let encoded='';
+picker.onchange=async()=>{
+  button.disabled=true;encoded='';box.hidden=true;box.value='';
+  const file=picker.files[0];if(!file)return;
+  if(file.size>36000){status.textContent='Choose the small original signing ZIP.';return;}
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  if(bytes[0]!==80||bytes[1]!==75){status.textContent='Choose the original ZIP file.';return;}
+  encoded=btoa(String.fromCharCode(...bytes));button.disabled=false;status.textContent='Ready to copy.';
+};
+button.onclick=async()=>{
+  try{await navigator.clipboard.writeText(encoded);status.textContent='Copied. Paste into the Secret field on GitHub.';}
+  catch{box.hidden=false;box.value=encoded;box.select();status.textContent=document.execCommand('copy')?'Copied. Paste into GitHub’s Secret field.':'Select all of the value below and copy it into GitHub’s Secret field.';}
+};
+</script></html>

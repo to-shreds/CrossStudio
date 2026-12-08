@@ -1,4 +1,11 @@
-# Submission profile sources
+# Publisher sources
+
+## New York Times profile in 0.3.0
+
+The source for this implementation is the constructor-supplied guideline text dated November 25, 2026, recorded in HANDOFF.md. The usual entry limits are 78 themed daily, 72 themeless daily and 140 Sunday. The profile checks actual Across and Down entries, open-cell connectivity, fully checked squares, three-square minimum, rotational symmetry, contact details, completion and clue review. Symmetry and over-limit exceptions require editorial consideration. Block distribution, duplicate answers, flagged crossings, abbreviations, long partials, theme consistency and original cluing receive editorial prompts. Local clue comparisons and the included small editorial review list have limited coverage. The PDF includes the numbered solution and contact details on the same page and double-spaced clues with corresponding answers flush right. The filename uses LastName_PuzzleTitle. Published rights, queue guidance and any time-limited notice are shown with the supplied profile. Check the official portal before sending. No automated submission is provided.
+
+## Historical 0.2.0 source review
+
 
 Checked December 7, 2026. Profiles describe American newspaper crosswords, not cryptic submissions. All output remains on the constructor’s device until the constructor explicitly shares it. The app does not send submissions.
 

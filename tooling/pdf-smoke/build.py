@@ -26,7 +26,7 @@ shutil.copytree(SOURCE / 'java', STAGING / 'java')
 shutil.copy2(SOURCE / 'AndroidManifest.xml', STAGING / 'AndroidManifest.xml')
 production = ROOT / 'android/app/src/main/java/com/jon/crosswordstudio'
 target = STAGING / 'java/com/jon/crosswordstudio'
-names = ('SubmissionData.java', 'PuzFormat.java', 'SubmissionProfiles.java', 'SubmissionPdf.java')
+names = ('SubmissionData.java', 'PuzFormat.java', 'SubmissionProfiles.java', 'NytSubmission.java', 'SubmissionPdf.java')
 for name in names:
     shutil.copy2(production / name, target / name)
 assets = STAGING / 'assets'
@@ -51,9 +51,9 @@ with zipfile.ZipFile(BUILD/'unsigned.apk','a',compression=zipfile.ZIP_DEFLATED) 
     for path in sorted((BUILD/'dex').glob('classes*.dex')):
         archive.write(path,path.name)
 run([bt/'zipalign','-f','4',BUILD/'unsigned.apk',BUILD/'aligned.apk'])
-key,password=builder.make_signing_key()
+key,password,alias=builder.emulator_identity()
 output=CACHE/'pdf-smoke.apk'
-run(['java','-jar',bt/'lib/apksigner.jar','sign','--ks',key,'--ks-key-alias','crossword-studio','--ks-pass','file:'+str(password),'--out',output,BUILD/'aligned.apk'])
+run(['java','-jar',bt/'lib/apksigner.jar','sign','--ks',key,'--ks-key-alias',alias,'--ks-pass','file:'+str(password),'--out',output,BUILD/'aligned.apk'])
 run(['java','-jar',bt/'lib/apksigner.jar','verify','--verbose',output])
 result={'apk':str(output),'bytes':output.stat().st_size,'sha256':hashlib.sha256(output.read_bytes()).hexdigest(),'runtime':'Android framework PdfDocument; no V8 dependency','productionSources':{name:hashlib.sha256((production/name).read_bytes()).hexdigest() for name in names}}
 (CACHE/'pdf-smoke-build.json').write_text(json.dumps(result,indent=2)+'\n')

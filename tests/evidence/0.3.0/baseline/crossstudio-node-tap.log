@@ -1,0 +1,136 @@
+TAP version 13
+# Subtest: the adapted solver actually constructs a complete crossing grid
+ok 1 - the adapted solver actually constructs a complete crossing grid
+  ---
+  duration_ms: 20.801563
+  type: 'test'
+  ...
+# Subtest: all automatic words are independently checked; manual letters remain fixed
+ok 2 - all automatic words are independently checked; manual letters remain fixed
+  ---
+  duration_ms: 2.702176
+  type: 'test'
+  ...
+# Subtest: pattern contradictions are proved only against the configured dictionary
+ok 3 - pattern contradictions are proved only against the configured dictionary
+  ---
+  duration_ms: 1.633667
+  type: 'test'
+  ...
+# Subtest: only exhaustive global search proves a crossing contradiction
+ok 4 - only exhaustive global search proves a crossing contradiction
+  ---
+  duration_ms: 2.379424
+  type: 'test'
+  ...
+# Subtest: dictionary switches clear memoized word and bitmap results
+ok 5 - dictionary switches clear memoized word and bitmap results
+  ---
+  duration_ms: 2.364297
+  type: 'test'
+  ...
+# Subtest: stale step requests cannot advance a newer revision
+ok 6 - stale step requests cannot advance a newer revision
+  ---
+  duration_ms: 3.677595
+  type: 'test'
+  ...
+# Subtest: duplicate fixed answers and disconnected grids are rejected
+ok 7 - duplicate fixed answers and disconnected grids are rejected
+  ---
+  duration_ms: 3.459207
+  type: 'test'
+  ...
+# Subtest: a previous witness is immediately reused only if it still satisfies the manual board
+ok 8 - a previous witness is immediately reused only if it still satisfies the manual board
+  ---
+  duration_ms: 4.29271
+  type: 'test'
+  ...
+# Subtest: reroll starts a fresh search and hints cannot bypass a new ban
+ok 9 - reroll starts a fresh search and hints cannot bypass a new ban
+  ---
+  duration_ms: 11.796053
+  type: 'test'
+  ...
+# Subtest: exact witness search agrees with independent exhaustive enumeration on small crossing cases
+ok 10 - exact witness search agrees with independent exhaustive enumeration on small crossing cases
+  ---
+  duration_ms: 38.036321
+  type: 'test'
+  ...
+# Subtest: familiar vocabulary is a hard allowlist independent of the original score
+ok 11 - familiar vocabulary is a hard allowlist independent of the original score
+  ---
+  duration_ms: 7.209335
+  type: 'test'
+  ...
+# Subtest: separate token model gates words and phrases without changing editorial scores
+ok 12 - separate token model gates words and phrases without changing editorial scores
+  ---
+  duration_ms: 5.84463
+  type: 'test'
+  ...
+# Subtest: one rebus token participates in both crossing answers without fake grid expansion
+ok 13 - one rebus token participates in both crossing answers without fake grid expansion
+  ---
+  duration_ms: 3.211132
+  type: 'test'
+  ...
+# Subtest: a rebus structure change invalidates a cached witness and hard vocabulary rules remain active
+ok 14 - a rebus structure change invalidates a cached witness and hard vocabulary rules remain active
+  ---
+  duration_ms: 2.407849
+  type: 'test'
+  ...
+# Subtest: adding a rebus to the previous ordinary witness repairs only through a new valid token fill
+ok 15 - adding a rebus to the previous ordinary witness repairs only through a new valid token fill
+  ---
+  duration_ms: 5.158361
+  type: 'test'
+  ...
+# Subtest: theme plans in both sizes contain all requested answers and the requested central revealer
+ok 16 - theme plans in both sizes contain all requested answers and the requested central revealer
+  ---
+  duration_ms: 1527.834616
+  type: 'test'
+  ...
+# Subtest: bottom-right revealer and rotational theme pairing are structural constraints
+ok 17 - bottom-right revealer and rotational theme pairing are structural constraints
+  ---
+  duration_ms: 4.163936
+  type: 'test'
+  ...
+# Subtest: theme search preserves existing manual entries and cancellation never claims impossibility
+ok 18 - theme search preserves existing manual entries and cancellation never claims impossibility
+  ---
+  duration_ms: 3.214803
+  type: 'test'
+  ...
+# Subtest: both full-size grids fill through genuine multi-letter crossing cells
+ok 19 - both full-size grids fill through genuine multi-letter crossing cells
+  ---
+  duration_ms: 97.383336
+  type: 'test'
+  ...
+# Subtest: theme planning accepts explicit rebus tokens and preserves the complete token in the result
+ok 20 - theme planning accepts explicit rebus tokens and preserves the complete token in the result
+  ---
+  duration_ms: 2.369119
+  type: 'test'
+  ...
+# Subtest: catalog geometry and metrics are independently recomputed for every preset
+ok 21 - catalog geometry and metrics are independently recomputed for every preset
+  ---
+  duration_ms: 12.76438
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1855.884981

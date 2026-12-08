@@ -1,0 +1,23 @@
+{
+  "package": "com.jon.crosswordstudio",
+  "versionCode": 3,
+  "version": "0.3.0",
+  "sha256": "98e3f0959572a1629ee925dbc83df724c8be2c6c422d91fe8bf14679827ec405",
+  "bytes": 54075701,
+  "abis": [
+    "arm64-v8a",
+    "x86_64"
+  ],
+  "zipAlignmentKiB": 16,
+  "offlineAssetsChecked": true,
+  "frozenInputs": {
+    "assets/crossword-engine.js": "d2836f436177a331d4e074ecf004d3e6210a6c6c9e9853b4507fddb815887866",
+    "assets/wordlist.txt": "c313b1f0fdd746c0e4a628f9cc51cf0a293ff961e601380cab9e8a607cf79f22",
+    "assets/familiar-tokens.txt": "4fcbc504004c6ff3e5f95e3cb6c1aa5520d28d2019426b1e0d2468fdf5555a9f",
+    "assets/familiar-exceptions.txt": "875295a5747ad29b7e04c710f5eaf254c55b3f53c5913cd10b67ee77be87deef",
+    "assets/default-exclusions.txt": "050b47535b14e5dc78b324c0e23e6ad72bd7f7e84dfc9d2b70556d0372708485",
+    "assets/templates.json": "719ca61f18dabb67db9e25e57917181efcd616680ec665ec8b32b346ba2f4838",
+    "assets/layout-catalog.json": "b3581bb7df0b34bd3b00e7d76134997b934003a8b62a5d39fcef33af9512df98"
+  },
+  "certificateChecked": false
+}

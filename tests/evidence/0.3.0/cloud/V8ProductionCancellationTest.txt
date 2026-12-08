@@ -1,0 +1,2 @@
+{"passed":true,"productionSearchInterrupted":true,"sameContextReused":true,"newRevision":3,"manualPreserved":true,"staleRejected":true,"banned":123,"familiarOnly":true,"validation":{"valid":true,"failures":[],"minWordScore":50,"averageWordScore":50,"manualExceptions":0,"entryCount":78}}
+Termination and verified newer request completed in 28 ms

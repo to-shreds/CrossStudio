@@ -23,6 +23,7 @@ public final class Puzzle {
     public String id = UUID.randomUUID().toString();
     public String title = "Untitled";
     public String author = "", email = "", phone = "", address = "", copyright = "", notes = "", themeDescription = "";
+    public String targetDay = "Unspecified", difficulty = "Unspecified", fileSurname = "";
     public String publicationProfile = "nyt";
     public final Map<String, Clue> clues = new LinkedHashMap<>();
     public final List<ThemeWord> themeWords = new ArrayList<>();
@@ -67,6 +68,7 @@ public final class Puzzle {
         for (Map.Entry<String,Clue> c : clues.entrySet()) p.clues.put(c.getKey(), c.getValue().copy());
         for (ThemeWord w : themeWords) p.themeWords.add(new ThemeWord(w.answer, w.revealer));
         p.revealerPosition = revealerPosition; p.themesAcrossOnly = themesAcrossOnly; p.themeSymmetry = themeSymmetry; p.aiAssisted = aiAssisted; p.themeless = themeless;
+        p.targetDay=targetDay; p.difficulty=difficulty; p.fileSurname=fileSurname;
         return p;
     }
 
@@ -78,6 +80,7 @@ public final class Puzzle {
 
     /** Grid undo must not erase clues or authoring work saved on another screen. */
     public void preserveAuthoringFrom(Puzzle latest) {
+        targetDay=latest.targetDay; difficulty=latest.difficulty; fileSurname=latest.fileSurname;
         title = latest.title; author = latest.author; email = latest.email; phone = latest.phone; address = latest.address;
         copyright = latest.copyright; notes = latest.notes; themeDescription = latest.themeDescription; publicationProfile = latest.publicationProfile;
         revealerPosition = latest.revealerPosition; themesAcrossOnly = latest.themesAcrossOnly; themeSymmetry = latest.themeSymmetry;

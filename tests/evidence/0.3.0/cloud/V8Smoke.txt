@@ -1,0 +1,1 @@
+Javet V8 host smoke passed: {"sum":42,"bits":4294967295,"map":2}

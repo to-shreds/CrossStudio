@@ -5,6 +5,8 @@ Only run while this task has exclusive ownership of the command queue. The servi
 must already be booted by tooling/emulator_service.py. Does not touch the real app.
 """
 import json
+import os
+import subprocess
 from pathlib import Path
 import tarfile
 import sys
@@ -18,6 +20,13 @@ serial = 0
 
 def command(args, timeout=60, output=None, allow_failure=False):
     global serial
+    if os.environ.get('CROSSWORD_ADB'):
+        p = subprocess.run([os.environ['CROSSWORD_ADB'], '-s', 'emulator-5554', *args], capture_output=True, timeout=timeout)
+        if p.returncode and not allow_failure:
+            raise RuntimeError(p.stderr.decode(errors='replace'))
+        if output:
+            (ROOT / output).write_bytes(p.stdout)
+        return {'returncode':p.returncode, 'stdout':'' if output else p.stdout.decode(errors='replace')}
     serial += 1
     ident = f'pdf_smoke_{int(time.time())}_{serial}'
     queue = CACHE / 'emulator-command.json'
@@ -40,8 +49,7 @@ def command(args, timeout=60, output=None, allow_failure=False):
         raise RuntimeError(response)
     return response
 
-status = json.loads((CACHE / 'emulator-service.json').read_text())
-if not status.get('ready'):
+if not os.environ.get('CROSSWORD_ADB') and not json.loads((CACHE / 'emulator-service.json').read_text()).get('ready'):
     raise RuntimeError('Emulator service is not ready')
 if '--collect' not in sys.argv:
     print('Installing separate PDF harness', flush=True)

@@ -23,7 +23,7 @@ public final class SubmissionPdf {
         try(Writer w=new Writer(data,publisher,mode)) {
             w.cover();
             if(mode!=Mode.SOLUTION)w.clues();
-            if(mode==Mode.EDITOR)w.editorNotes();
+            if(mode==Mode.EDITOR && publisher!=SubmissionProfiles.Publisher.NYT)w.editorNotes();
             w.finishPage();w.document.writeTo(output);return w.pageCount;
         }
     }
@@ -47,13 +47,21 @@ public final class SubmissionPdf {
                 if(!data.address.trim().isEmpty())paragraph(data.address,10,false,13);
                 if(!data.email.trim().isEmpty())paragraph(data.email,10,false,13);
                 if(!data.phone.trim().isEmpty())paragraph(data.phone,10,false,13);
-                if(publisher==SubmissionProfiles.Publisher.NYT)paragraph("NYT formatting draft · check current official instructions",9,false,13);
+                if(publisher==SubmissionProfiles.Publisher.NYT && !SubmissionProfiles.preflight(data,publisher).ready())
+                    paragraph("Working draft · see the submission checklist",9,true,13);
                 if(publisher==SubmissionProfiles.Publisher.WSJ)paragraph("Editor review copy · submit PUZ or the documented grid text",9,false,13);
                 if(publisher==SubmissionProfiles.Publisher.LAT)paragraph("Editor review copy · LAT asks for PUZ, not PDF",9,false,13);
                 if(!data.complete()||hasUnfinishedClues())paragraph("Draft: fill or clue review is unfinished",9,true,13);
             }
             if(mode==Mode.SOLUTION)paragraph("Solution",11,true,16);
-            y+=12;ensure(SPAN+8);grid(LEFT,y,SPAN,mode!=Mode.SOLVER);y+=SPAN+12;
+            y+=12;
+            float side=SPAN;
+            if(publisher==SubmissionProfiles.Publisher.NYT && mode==Mode.EDITOR) {
+                side=Math.min(SPAN,BOTTOM-y-8);
+                if(pageCount!=1 || side < data.size*13)
+                    throw new IllegalArgumentException("Shorten the title or contact block so it fits with the numbered grid on one page.");
+            }
+            ensure(side+8);grid(LEFT,y,side,mode!=Mode.SOLVER);y+=side+12;
             if(!data.copyright.trim().isEmpty())paragraph(data.copyright,9,false,12);
             if(mode!=Mode.SOLVER&&data.rebuses()>0) {
                 ensure(42);paragraph("Rebus squares",11,true,16);
@@ -97,7 +105,7 @@ public final class SubmissionPdf {
         void clueHeading(String heading) {
             if(y+52>BOTTOM)newPage(true);
             text(heading,LEFT,y+13,12,true);
-            if(mode==Mode.EDITOR)text("ANSWER",414,y+13,10,true);
+            if(mode==Mode.EDITOR)answerText("ANSWER",y+13,10);
             y+=33;
         }
         void clueRow(SubmissionData.Entry entry,String heading) {
@@ -116,10 +124,15 @@ public final class SubmissionPdf {
                 for(int i=0;i<fit;i++) {
                     int line=position+i;
                     if(line<lines.size())text(lines.get(line),clueX,y+12+i*24,12,false);
-                    if(line<answers.size())text(answers.get(line),414,y+12+i*24,11,true);
+                    if(line<answers.size())answerText(answers.get(line),y+12+i*24,11);
                 }
                 y+=fit*24;position+=fit;
             }
+        }
+        void answerText(String value,float baseline,float size) {
+            setFont(size,true);
+            float x=publisher==SubmissionProfiles.Publisher.NYT?RIGHT-paint.measureText(value):414;
+            text(value,x,baseline,size,true);
         }
         void editorNotes() {
             if(!data.themeDescription.trim().isEmpty()||!data.themeKeys.isEmpty()||!data.notes.trim().isEmpty()||!data.clueSources.isEmpty()||!data.revealerKey.isEmpty())newPage(true);else return;

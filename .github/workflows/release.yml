@@ -1,0 +1,243 @@
+name: CrossStudio release
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Release operation
+        type: choice
+        required: true
+        options: [check, candidate, publish]
+  push:
+    tags: ['check-release-*', 'verify-signer-*', 'hold-upgrade-*']
+permissions:
+  contents: read
+jobs:
+  access:
+    runs-on: ubuntu-24.04
+    outputs:
+      configured: ${{ steps.key.outputs.configured }}
+    steps:
+      - name: Check only the presence of the release backup
+        id: key
+        env:
+          CONFIGURED: ${{ secrets.CROSSSTUDIO_SIGNING_ZIP_B64 != '' }}
+        run: |
+          echo "configured=$CONFIGURED" >> "$GITHUB_OUTPUT"
+          if [ "$CONFIGURED" = true ]; then
+            echo "Release backup is configured." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Release backup is missing." >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::Release backup is missing."
+            if [[ "${{ inputs.operation }}" == candidate || "${{ inputs.operation }}" == publish ]]; then exit 1; fi
+          fi
+  recovery-archive:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/check-release-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Preserve and verify the recovered source in private Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rev=89359af4a8f7152169f77af0280dc031672d2a80
+          tag=recovery-inputs-0.2.0
+          asset=Crossword-Studio-0.2.0-source.zip
+          target="$RUNNER_TEMP/recovered"
+          git worktree add --detach "$target" "$rev"
+          python3 "$target/tooling/package_source.py"
+          cd "$target/dist"
+          echo "988dd13044836f82dfe991332796b595cbd959ae4a0ed2d5006d84cc1d2b68d4  $asset" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          if ! gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$rev" --prerelease --latest=false --title 'Recovered original 0.2.0 source' --notes 'Byte-identical original source archive. The recovered trial APK is recorded in HANDOFF.md.' "$asset" SHA256SUMS
+          fi
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" -p "$asset" -D "$RUNNER_TEMP/readback"
+          cd "$RUNNER_TEMP/readback"
+          sha256sum -c "$target/dist/SHA256SUMS"
+  signed-upgrade:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/verify-signer-') && needs.access.outputs.configured == 'true'
+    needs: access
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.3'
+      - run: echo "CROSSWORD_SIGNING_DIR=$RUNNER_TEMP/crossstudio-release-identity" >> "$GITHUB_ENV"
+      - name: Match the original public certificate
+        env:
+          CROSSSTUDIO_SIGNING_ZIP_B64: ${{ secrets.CROSSSTUDIO_SIGNING_ZIP_B64 }}
+        run: python3 tooling/restore_release_identity.py
+      - name: Sign and verify the production APK and install over original-key 0.2.0
+        run: |
+          set -euo pipefail
+          ./build.sh
+          mkdir -p build/device-checks
+          apk=dist/Crossword-Studio-0.3.0.apk
+          python3 tooling/verify_apk.py "$apk" > build/device-checks/release-identity.json
+          sudo rm -rf "${ANDROID_HOME:?}/ndk"
+          sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+          python3 tooling/check_android.py --signed "$apk"
+      - name: Remove private signing files
+        if: always()
+        run: rm -f "$RUNNER_TEMP/crossstudio-release-identity/crossword-studio.p12" "$RUNNER_TEMP/crossstudio-release-identity/password.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: production-upgrade-${{ github.sha }}
+          path: |
+            dist/*.apk
+            dist/*-build.json
+            build/device-checks/release-identity.json
+            build/device-checks/signed-upgrade.json
+            build/device-checks/last-screen.xml
+            build/device-checks/last-failure.png
+            build/device-checks/qa-failure-log.txt
+          if-no-files-found: warn
+          retention-days: 7
+  preserve-tested-apk:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/hold-upgrade-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Preserve exact signed bytes from a successful production upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run_id=${GITHUB_REF_NAME#hold-upgrade-}
+          [[ "$run_id" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" > "$RUNNER_TEMP/run.json"
+          rev=$(jq -er 'select(.conclusion=="success" and .event=="push" and (.head_branch|startswith("verify-signer-")) and (.path|startswith(".github/workflows/release.yml"))) | .head_sha' "$RUNNER_TEMP/run.json")
+          stage="$RUNNER_TEMP/production-check"
+          gh run download "$run_id" -n "production-upgrade-$rev" -D "$stage"
+          test "$(jq -r .passed "$stage/build/device-checks/signed-upgrade.json")" = true
+          report="$stage/build/device-checks/release-identity.json"
+          version=$(jq -er 'select(.certificateChecked==true and .package=="com.jon.crosswordstudio" and .certificateSha256=="00f0f8a7bf6de5ba574c63bfa6d728ded0c9e4dcb0fab5cb3a2869f79222ac90") | .version' "$report")
+          digest=$(jq -er .sha256 "$report")
+          test "$digest" = "$(jq -r .apkSha256 "$stage/build/device-checks/signed-upgrade.json")"
+          git worktree add --detach "$RUNNER_TEMP/checked-source" "$rev"
+          python3 "$RUNNER_TEMP/checked-source/tooling/package_source.py"
+          cd "$stage/dist"
+          apk="Crossword-Studio-$version.apk"
+          echo "$digest  $apk" | sha256sum -c -
+          cp "$RUNNER_TEMP/checked-source/dist/"*-source.zip .
+          cp "$RUNNER_TEMP/checked-source/docs/RELEASE-$version.md" Release-notes.md
+          cp "$report" Verification.json
+          cp "$stage/build/device-checks/signed-upgrade.json" Signed-upgrade.json
+          sha256sum *.apk *.zip *.json *.md > SHA256SUMS
+          tag="tested-$version-$run_id"
+          if ! gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$rev" --prerelease --latest=false --title "CrossStudio $version signed test build" --notes "Original-signer Android install-over passed. ProjectStatus records full release acceptance. Source, signed APK and upgrade evidence are preserved here." *.apk *.zip *.json *.md SHA256SUMS
+          fi
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/downloaded"
+          cd "$RUNNER_TEMP/downloaded"
+          cmp SHA256SUMS "$stage/dist/SHA256SUMS"
+          sha256sum -c SHA256SUMS
+  candidate:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.operation == 'candidate' || inputs.operation == 'publish') && needs.access.outputs.configured == 'true'
+    needs: access
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.3'
+      - name: Verify source, regressions, benchmark and Android authoring
+        run: |
+          set -euo pipefail
+          python3 tooling/verify_recovery.py
+          bash tooling/check_host.sh
+          python3 tooling/benchmark_suite.py
+          sudo rm -rf "${ANDROID_HOME:?}/ndk"
+          sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends poppler-utils
+          python3 -m venv .build-tools/qa-python
+          .build-tools/qa-python/bin/pip install PyMuPDF==1.26.6 Pillow==12.0.0
+          .build-tools/qa-python/bin/python tooling/check_android.py
+      - name: Select private runner directory
+        run: echo "CROSSWORD_SIGNING_DIR=$RUNNER_TEMP/crossstudio-release-identity" >> "$GITHUB_ENV"
+      - name: Restore original release identity
+        env:
+          CROSSSTUDIO_SIGNING_ZIP_B64: ${{ secrets.CROSSSTUDIO_SIGNING_ZIP_B64 }}
+        run: python3 tooling/restore_release_identity.py
+      - name: Verify the exact signed APK and compatible upgrade
+        run: |
+          set -euo pipefail
+          ./build.sh
+          apk=$(find dist -maxdepth 1 -name 'Crossword-Studio-*.apk' -print -quit)
+          python3 tooling/verify_apk.py "$apk" > build/device-checks/release-identity.json
+          .build-tools/qa-python/bin/python tooling/check_android.py --signed "$apk"
+          python3 tooling/package_source.py
+      - name: Remove private signing files
+        if: always()
+        run: rm -f "$RUNNER_TEMP/crossstudio-release-identity/crossword-studio.p12" "$RUNNER_TEMP/crossstudio-release-identity/password.txt"
+      - name: Preserve signed candidate and verify downloaded assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(python3 -c 'import json; print(json.load(open("build/device-checks/release-identity.json"))["version"])')
+          tag="candidate-$version-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          cp "docs/RELEASE-$version.md" dist/Release-notes.md
+          cp build/device-checks/release-identity.json dist/Verification.json
+          tar -czf dist/Verification-evidence.tar.gz build/checks/*.txt build/checks/*.tap build/checks/*.json build/repeated-benchmarks build/device-checks/*.json build/device-checks/qa-*.txt build/pdf-verification build/submission-pdfs/*.pdf
+          cd dist
+          sha256sum *.apk *.zip *.tar.gz *.json *.md > SHA256SUMS
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --latest=false --title "CrossStudio $version signed candidate" --notes-file Release-notes.md *.apk *.zip *.tar.gz *.json *.md SHA256SUMS
+          gh release download "$tag" --dir "$RUNNER_TEMP/candidate-readback"
+          cd "$RUNNER_TEMP/candidate-readback"
+          cmp SHA256SUMS "$GITHUB_WORKSPACE/dist/SHA256SUMS"
+          sha256sum -c SHA256SUMS
+      - name: Publish the checked bytes under the permanent version tag
+        if: inputs.operation == 'publish'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/candidate-readback"
+          version=$(jq -er '.version' Verification.json)
+          tag="v$version"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            recorded=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)
+            test "$recorded" = "$GITHUB_SHA"
+          else
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "CrossStudio $version" --notes-file Release-notes.md *.apk *.zip *.tar.gz *.json *.md SHA256SUMS
+          fi
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/stable-readback"
+          cd "$RUNNER_TEMP/stable-readback"
+          cmp SHA256SUMS "$RUNNER_TEMP/candidate-readback/SHA256SUMS"
+          sha256sum -c SHA256SUMS

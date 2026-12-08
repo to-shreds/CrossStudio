@@ -16,6 +16,7 @@ public final class Phase2RoundTripTest {
         Puzzle p = new Puzzle(size); p.title = "The constructor’s test"; p.author = "Synthetic Author"; p.email = "author@example.test";
         p.phone = "555-0100"; p.address = "Example address\nExample City"; p.copyright = "© Synthetic test"; p.notes = "Notes with “curly quotes”.";
         p.themeDescription = "An original synthetic test mechanism."; p.publicationProfile = "wsj";
+        p.fileSurname = "de Winter"; p.targetDay = "Thursday"; p.difficulty = "Hard";
         p.revealerPosition = "middle"; p.themesAcrossOnly = false; p.themeSymmetry = false; p.aiAssisted = true; p.themeless = false;
         p.symmetry = false; p.selected = size + 2; p.across = false; p.familiarOnly = false; p.minScore = 40; p.banned.add("ZZZ");
         for (int i = 0; i < p.manual.length; i++) if (!provisional || i < 3) p.setManualToken(i, "A");
@@ -31,6 +32,7 @@ public final class Phase2RoundTripTest {
         check(Arrays.equals(expected.circles, actual.circles), kind + ": circles preserved");
         check(expected.title.equals(actual.title) && expected.author.equals(actual.author) && expected.copyright.equals(actual.copyright) && expected.notes.equals(actual.notes), kind + ": visible metadata preserved");
         check(expected.email.equals(actual.email) && expected.phone.equals(actual.phone) && expected.address.equals(actual.address), kind + ": submission contact information preserved");
+        check(expected.fileSurname.equals(actual.fileSurname) && expected.targetDay.equals(actual.targetDay) && expected.difficulty.equals(actual.difficulty), kind + ": surname, day and difficulty preserved");
         check(expected.themeDescription.equals(actual.themeDescription) && expected.publicationProfile.equals(actual.publicationProfile) && expected.aiAssisted == actual.aiAssisted && expected.themeless == actual.themeless, kind + ": theme and submission profile preserved");
         check(expected.revealerPosition.equals(actual.revealerPosition) && expected.themesAcrossOnly == actual.themesAcrossOnly && expected.themeSymmetry == actual.themeSymmetry, kind + ": placement preferences preserved");
         check(expected.selected == actual.selected && expected.across == actual.across && expected.symmetry == actual.symmetry && expected.familiarOnly == actual.familiarOnly && expected.minScore == actual.minScore && expected.banned.equals(actual.banned), kind + ": construction preferences preserved");
@@ -67,6 +69,7 @@ public final class Phase2RoundTripTest {
 
             JSONObject answerEdited = ProjectStore.ipuz(p); answerEdited.getJSONArray("solution").getJSONArray(0).put(1,"Z");
             Puzzle changed = ProjectStore.importFile(answerEdited); Puzzle.Entry across = changed.entries().get(0);
+            check(changed.fileSurname.equals(p.fileSurname) && changed.targetDay.equals(p.targetDay) && changed.difficulty.equals(p.difficulty), "Externally updated grid retains publisher settings");
             check(changed.fixedToken(1).equals("Z") && changed.clueNeedsReview(across), "External answer edit wins and flags its unchanged clue for review");
             check(changed.clue(across).source.equals(p.clue(p.entries().get(0)).source), "An unchanged clue retains its factual source when an external answer changes");
             check(changed.email.equals(p.email) && changed.phone.equals(p.phone) && changed.address.equals(p.address), "External answer edits retain submission contact information from the extension");

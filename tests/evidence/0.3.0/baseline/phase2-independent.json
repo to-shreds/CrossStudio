@@ -1,0 +1,140 @@
+{
+  "kind": "independent-source-and-token-verification",
+  "timestamp": "2026-12-08T00:37:58.486Z",
+  "hashes": {
+    "engine/dist/crossword-engine.js": "d2836f436177a331d4e074ecf004d3e6210a6c6c9e9853b4507fddb815887866",
+    "data/wordlist.txt": "c313b1f0fdd746c0e4a628f9cc51cf0a293ff961e601380cab9e8a607cf79f22",
+    "data/default-exclusions.txt": "050b47535b14e5dc78b324c0e23e6ad72bd7f7e84dfc9d2b70556d0372708485",
+    "data/familiar-tokens.txt": "4fcbc504004c6ff3e5f95e3cb6c1aa5520d28d2019426b1e0d2468fdf5555a9f",
+    "data/familiar-exceptions.txt": "875295a5747ad29b7e04c710f5eaf254c55b3f53c5913cd10b67ee77be87deef"
+  },
+  "eligibleEntries": 64831,
+  "checkedSolutions": 13,
+  "checks": [
+    {
+      "label": "catalog:open-15-2",
+      "size": 15,
+      "entryCount": 78,
+      "allEligible": true,
+      "distinct": true,
+      "preservedManual": true,
+      "tokenWidthsValid": true
+    },
+    {
+      "label": "catalog:original-21-4",
+      "size": 21,
+      "entryCount": 144,
+      "allEligible": true,
+      "distinct": true,
+      "preservedManual": true,
+      "tokenWidthsValid": true
+    },
+    {
+      "label": "catalog:sunday-manual-practice",
+      "size": 21,
+      "entryCount": 144,
+      "allEligible": true,
+      "distinct": true,
+      "preservedManual": true,
+      "tokenWidthsValid": true
+    },
+    {
+      "label": "catalog:open-15-4",
+      "size": 15,
+      "entryCount": 74,
+      "allEligible": true,
+      "distinct": true,
+      "preservedManual": true,
+      "tokenWidthsValid": true
+    },
+    {
+      "label": "fixture:rebus-15",
+      "size": 15,
+      "entryCount": 78,
+      "allEligible": true,
+      "distinct": true,
+      "preservedManual": true,
+      "tokenWidthsValid": true
+    },
+    {
+      "label": "fixture:rebus-21",
+      "size": 21,
+      "entryCount": 144,
+      "allEligible": true,
+      "distinct": true,
+      "preservedManual": true,
+      "tokenWidthsValid": true
+    },
+    {
+      "label": "benchmark:rebus:15:cold",
+      "size": 15,
+      "entryCount": 78,
+      "allEligible": true,
+      "distinct": true,
+      "preservedManual": true,
+      "tokenWidthsValid": true
+    },
+    {
+      "label": "benchmark:rebus:15:nearComplete",
+      "size": 15,
+      "entryCount": 78,
+      "allEligible": true,
+      "distinct": true,
+      "preservedManual": true,
+      "tokenWidthsValid": true
+    },
+    {
+      "label": "benchmark:rebus:15:editFromOrdinary",
+      "size": 15,
+      "entryCount": 78,
+      "allEligible": true,
+      "distinct": true,
+      "preservedManual": true,
+      "tokenWidthsValid": true
+    },
+    {
+      "label": "benchmark:rebus:21:nearComplete",
+      "size": 21,
+      "entryCount": 144,
+      "allEligible": true,
+      "distinct": true,
+      "preservedManual": true,
+      "tokenWidthsValid": true
+    },
+    {
+      "label": "benchmark:rebus:21:editFromOrdinary",
+      "size": 21,
+      "entryCount": 144,
+      "allEligible": true,
+      "distinct": true,
+      "preservedManual": true,
+      "tokenWidthsValid": true
+    },
+    {
+      "label": "benchmark:theme:15:0",
+      "size": 15,
+      "entryCount": 78,
+      "allEligible": true,
+      "distinct": true,
+      "preservedManual": true,
+      "tokenWidthsValid": true
+    },
+    {
+      "label": "benchmark:theme:21:0",
+      "size": 21,
+      "entryCount": 144,
+      "allEligible": true,
+      "distinct": true,
+      "preservedManual": true,
+      "tokenWidthsValid": true
+    }
+  ],
+  "unresolvedBenchmarks": [
+    {
+      "size": 21,
+      "mode": "cold",
+      "state": "searching",
+      "elapsedMs": 20014
+    }
+  ]
+}

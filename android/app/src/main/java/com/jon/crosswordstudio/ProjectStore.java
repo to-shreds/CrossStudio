@@ -24,13 +24,23 @@ public final class ProjectStore {
         directory = new File(context.getFilesDir(), "puzzles");
         if (!directory.exists() && !directory.mkdirs()) throw new IllegalStateException("Could not create the puzzle folder.");
     }
+    public long lastSave(Puzzle puzzle) {
+        return new File(directory, puzzle.id + ".json").lastModified();
+    }
     public void save(Puzzle puzzle) throws Exception {
         if (!puzzle.id.matches("[A-Za-z0-9-]{1,80}")) throw new IllegalArgumentException("Invalid puzzle identifier.");
         AtomicFile file = new AtomicFile(new File(directory, puzzle.id + ".json"));
         FileOutputStream output = null;
         try {
-            output = file.startWrite(); output.write(encode(puzzle).toString().getBytes(StandardCharsets.UTF_8)); file.finishWrite(output);
-            context.getSharedPreferences("studio", 0).edit().putString("current", puzzle.id).apply();
+            byte[] bytes = encode(puzzle).toString().getBytes(StandardCharsets.UTF_8);
+            if (bytes.length > FILE_LIMIT) throw new java.io.IOException("Project exceeds the local save limit");
+            output = file.startWrite(); output.write(bytes); output.getFD().sync(); file.finishWrite(output); output = null;
+            try (InputStream saved = file.openRead()) {
+                if (!java.util.Arrays.equals(bytes, readBytes(saved, FILE_LIMIT))) throw new java.io.IOException("Saved project verification failed");
+            }
+            android.content.SharedPreferences prefs = context.getSharedPreferences("studio", 0);
+            if (!puzzle.id.equals(prefs.getString("current", "")) && !prefs.edit().putString("current", puzzle.id).commit())
+                throw new java.io.IOException("Could not save the current puzzle selection");
         } catch (Exception error) { if (output != null) file.failWrite(output); throw error; }
     }
     public Puzzle current() throws Exception {
@@ -42,7 +52,14 @@ public final class ProjectStore {
     }
     public List<Puzzle> list() {
         List<Puzzle> puzzles = new ArrayList<>(); File[] files = directory.listFiles();
-        if (files != null) for (File file : files) if (file.getName().endsWith(".json")) {
+        java.util.Set<String> projects = new java.util.HashSet<>();
+        if (files != null) for (File file : files) {
+            String name = file.getName();
+            if (name.endsWith(".json.bak")) name = name.substring(0, name.length() - 4);
+            if (name.endsWith(".json")) projects.add(name);
+        }
+        for (String name : projects) {
+            File file = new File(directory, name);
             try (InputStream input = new AtomicFile(file).openRead()) { puzzles.add(decode(new JSONObject(read(input, FILE_LIMIT)))); }
             catch (Exception error) { android.util.Log.w("CrosswordStudio", "Could not read saved puzzle " + file.getName(), error); }
         }
@@ -53,6 +70,7 @@ public final class ProjectStore {
             .put("title", p.title).put("size", p.size).put("cells", new JSONArray(p.cells()))
             .put("selected", p.selected).put("across", p.across).put("symmetry", p.symmetry)
             .put("minScore", p.minScore).put("banned", new JSONArray(p.banned)).put("modified", p.modified).put("familiarOnly", p.familiarOnly);
+        data.put("targetDay",p.targetDay).put("difficulty",p.difficulty).put("fileSurname",p.fileSurname);
         data.put("author", p.author).put("email", p.email).put("phone", p.phone).put("address", p.address)
             .put("copyright", p.copyright).put("notes", p.notes).put("themeDescription", p.themeDescription).put("publicationProfile", p.publicationProfile)
             .put("revealerPosition", p.revealerPosition).put("themesAcrossOnly", p.themesAcrossOnly).put("themeSymmetry", p.themeSymmetry).put("aiAssisted", p.aiAssisted).put("themeless", p.themeless);
@@ -75,11 +93,12 @@ public final class ProjectStore {
             else throw new IllegalArgumentException("The saved grid contains an unsupported square.");
         }
         String id = data.optString("id", p.id); if (id.matches("[A-Za-z0-9-]{1,80}")) p.id = id;
-        p.title = limited(data.optString("title", "Untitled"), 100);
+        p.title = data.optString("title", "Untitled");
         p.selected = Math.max(0, Math.min(p.manual.length - 1, data.optInt("selected", 0)));
         p.across = data.optBoolean("across", true); p.symmetry = data.optBoolean("symmetry", true);
         p.minScore = data.optInt("minScore", 50) == 40 ? 40 : 50; p.familiarOnly = data.optBoolean("familiarOnly", p.minScore == 50);
         p.modified = data.optLong("modified", System.currentTimeMillis());
+        p.targetDay=data.optString("targetDay","Unspecified"); p.difficulty=data.optString("difficulty","Unspecified"); p.fileSurname=data.optString("fileSurname");
         p.author = data.optString("author"); p.email = data.optString("email"); p.phone = data.optString("phone"); p.address = data.optString("address");
         p.copyright = data.optString("copyright"); p.notes = data.optString("notes"); p.themeDescription = data.optString("themeDescription");
         p.publicationProfile = data.optString("publicationProfile", "nyt"); p.revealerPosition = data.optString("revealerPosition", "either");
@@ -159,6 +178,7 @@ public final class ProjectStore {
             // The outer grid is authoritative, but changing an answer does not
             // discard the constructor's contact details or drafting preferences.
             p.id = embedded.id; p.email = embedded.email; p.phone = embedded.phone; p.address = embedded.address;
+            p.targetDay = embedded.targetDay; p.difficulty = embedded.difficulty; p.fileSurname = embedded.fileSurname;
             p.themeDescription = embedded.themeDescription; p.publicationProfile = embedded.publicationProfile;
             p.revealerPosition = embedded.revealerPosition; p.themesAcrossOnly = embedded.themesAcrossOnly;
             p.themeSymmetry = embedded.themeSymmetry; p.aiAssisted = embedded.aiAssisted; p.themeless = embedded.themeless;

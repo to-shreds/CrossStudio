@@ -1,0 +1,10 @@
+{
+  "package": "com.jon.crosswordstudio",
+  "checks": [
+    "Historical production signer and package accepted install-over upgrades with saved project and fixed cell"
+  ],
+  "apkSha256": "2f4db1910188f6423abba8c2fef348382ba8830742098872231a816e0fc73dc9",
+  "api": "30",
+  "previousApkSha256": "8826eda27a3921f5e72e461f4ce7fa04dcc8a1c6a62cda40d7bab84b7b43bf43",
+  "passed": true
+}

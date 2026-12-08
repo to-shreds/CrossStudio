@@ -1,6 +1,74 @@
 # Crossword Studio handoff
 
-## Current continuation checkpoint (December 7, 2026)
+## 0.3.0 release acceptance · December 8, 2026
+
+The full host and Android checks passed in [run 47969259796](https://github.com/to-shreds/CrossStudio/actions/runs/47969259796), including offline rapid edits with an independently checked 78-entry fill, the real Android file picker, interrupted writes, write failure and retry. The private [signed test release](https://github.com/to-shreds/CrossStudio/releases/tag/tested-0.3.0-47968960713) passed both production upgrade and independent download checks. For stable delivery run CrossStudio release on main with publish. The workflow reruns host, Android, repeated benchmarks and the exact signed upgrade, then checks downloads under the permanent version tag. ProjectStatus records the stable APK and its checksum after publication. Previous engineering and historical recovery checkpoints follow.
+
+## Signed 0.3.0 upgrade checkpoint
+
+Run 47968960713 installed the recovered original-key 0.2.0 build, saved a project and fixed cell, and updated it with the exact two-ABI signed 0.3.0 APK. Its signed bytes are 54,085,632 bytes, SHA-256 2f4db1910188f6423abba8c2fef348382ba8830742098872231a816e0fc73dc9. An independent cloud download, apksigner, zipalign and asset inspection matched the runner. The release workflow can preserve and re-download that exact APK, source and signed-upgrade evidence as a private test build before final acceptance. ProjectStatus controls distribution readiness.
+
+## Original certificate and independent import acceptance
+
+GitHub run 47968960713 successfully restored the owner's backup and verified the original certificate. Native file exchange now separately tests the actual import menu and app handler with an Android MediaStore content URI, checks every relevant saved field, and exercises a genuine system-picker selection afterward. The returned-URI test uses an Android ActivityMonitor only for the selection response. The separate picker test uses Android's focused file row and a shell keyboard confirmation. A pass on one does not certify the other. The signed upgrade and full native acceptance jobs control release readiness.
+
+## Original signer and signed installation
+
+The owner configured the private release backup. Hosted check 47959601874, attempt 2, confirmed the secret is present without exposing its contents. An explicitly tagged verify-signer run verifies the historical certificate, signs the production package, checks its inputs and installs over an original-key build of the recovered 0.2.0 source. Its private test artifact is held pending the full release workflow and documented acceptance results.
+
+## Native document selection
+
+The test package now includes a small Android Instrumentation driver. It selects the exact synthetic filename through the system document row's accessibility action and observes the return to CrossStudio. Keyboard confirmation in this separate system window uses the Android UiAutomation test API. The normal app requests the system picker, reads the returned URI and creates its own saved project. This driver is separate from the production APK. The independent file-content assertions and release signing requirements continue to apply.
+
+## Android file exchange test
+
+The real file picker wrote the project, and the exported grid matched the expected manual cells. The harness had written a frequently changing accessibility XML file into shared storage, which appeared in the Android picker during import. It now stores UI traces in shell-private temporary storage, watches the actual file choice and requires a separate imported puzzle with matching content. Device failure screenshots and a restricted activity log are retained for diagnosis. See the job result for end-to-end import acceptance.
+
+## Production input and device witness checks
+
+The 0.3.0 production package passed independent ID, increasing version, ARM64/x86_64 library, 16 KiB ZIP alignment, license and frozen input checks. Strict release mode rejected the unsigned file. A device-witness check now extracts the installed app's manual cells and cached completion after offline keyboard edits and sends the synthetic result to the separate host verifier. Its independent checker passed a known complete grid and rejected a changed fixed cell. The Android job must still run that interaction. Both workflows pin maintained GitHub Actions by verified commit. See tooling/README.md for one-time original signing backup setup.
+
+## Draft clue and document picker checkpoint
+
+Hosted run 47961787468 confirmed that disabling history preserves autosave for an actual typed clue, rebus and circle. Its next export correctly stopped because the edited answer had an unreviewed clue. The device suite now explicitly checks that warning, round-trips the working draft with project export, and exercises IPUZ exchange with a separate complete fixture. The distributable 0.3.0 source now also contains RECOVERY.md and the historical source manifest. It verifies that file as part of the new archive payload.
+
+## Independent benchmark and service checks
+
+Five fresh host trials separately measured ordinary cold and changed answers, cold and warm rebuses and theme placements. Every completed witness passed an independent physical-cell and vocabulary check. Each trial returned 11 new fills and checked six references. Ordinary cold medians were 251 ms on the 15 and 1,688 ms on the 21. All five cold Sunday rebus searches remained unresolved at 20 seconds. The optional gateway, router and manager suites also passed 76 tests, and the 20 deployed manager source identifiers matched. The original production 0.1.0 APK installed and its device bytes matched the recovered checksum. The updated docs/VERIFICATION.md identifies the current and historical evidence. The public signing identity is known. The private release key is still required on the hosted runner.
+
+## Save and interchange regression checkpoint
+
+Re-importing a visibly edited IPUZ now keeps the selected publisher day, difficulty and filename surname. The saved project picker recovers a noncurrent Android AtomicFile if only its backup survives an interrupted write. Native display also checks the solver's independent validation result before accepting a new completion. Fresh tests passed 446 state and migration assertions and all 89 history checks. The Android test now exercises a typed clue and rebus, file exchange, history off, a damaged in-progress save and a recoverable write failure. The preceding full hosted job passed both host and Android checks, including all 10 native PDFs (run 47960736508). Check the new hosted job before reporting the additional device tests as passed.
+
+## Hosted phone and private storage checks
+
+Run 47959604669 completed the Android 11 install-over with a saved keyboard entry, fixed rebus, circles, clues, author and settings. The offline UI tests passed for pinned checkpoint preview, rollback, restart, reversal, gallery filters and the authoring screens. The PDF harness produced its files. The subsequent rendering step needed Poppler on the GitHub runner. Both CI and release setup now install it explicitly. The private recovery release passed its downloaded-source checksum in run 47959601874. That run also reported that the original signing secret was absent. These are new observations on the test build and original source archive.
+
+## Release delivery checkpoint
+
+CrossStudio release checks the named private Actions secret without exposing its value. A check-release tag also reproduces, uploads and downloads the historical source ZIP to test private Releases. The candidate operation is restricted to main. It runs host and Android checks, verifies the original certificate before signing, inspects both ABIs and the exact offline assets, and exercises an install-over update before preserving the APK, source, evidence and checksums in a private prerelease. The owner setup procedure is in tooling/README.md. Inspect the latest run and ProjectStatus to determine which gates have actually passed. The first hosted emulator run stopped before boot because its disposable runner lacked disk space. The runner now frees its unused NDK before starting the AVD.
+
+## Native PDF checkpoint
+
+On the local Android 11 API 30 software emulator, production PdfDocument generated 10 stress PDFs covering 71 pages. Fresh independent checks covered every editor clue, page bounds, contact and solution on the same grid page, right-aligned answer text, rebus legends and marked drafts. Visually inspected a numbered circled/rebus grid, its contact block and a double-spaced clue page. Evidence is under tests/evidence/0.3.0/android. The PR now runs Android UI, offline and install-over checks in addition to host tests. Check the Actions jobs for the current commit. The original signing backup is still required for production distribution.
+
+## NYT implementation checkpoint
+
+The submission desk now uses the November 25, 2026 supplied NYT profile, per-puzzle target day and difficulty, an optional filename surname, actual word counts, checked-square and structural defects, editorial exceptions and local advisories. PDF layout and draft labeling have been revised. Original WSJ, LAT, PUZ and general PDF paths remain covered. Fresh host submission tests passed, including 75 exporter assertions, independent puzpy parsing and 10 independent import assertions. Both sizes passed the revised project round trip and rollback tests. Android rendering, installation and the original-key signed update still require their separate acceptance steps.
+
+## 0.3.0 history checkpoint
+
+The branch now targets versionCode 3 and provides per-project local history through Puzzles → History of this puzzle. See docs/QUICK-START.md. Host history checks exercise all five intervals, disabling, pinned and named versions, repeated restarts, checksums, retention, rollback and authored state on both grid sizes. History uses separate atomically renamed files. The latest pre-restore copy survives retention. The ordinary draft still uses AtomicFile. Cached fill is only a hint after restore or a constraint edit. GitHub Actions independently passed the preceding build milestone (run 47956656231). API 30 software emulation booted locally. Native acceptance and release signing remain separate gates.
+
+## Cloud build checkpoint
+
+Run bash tooling/check_host.sh in a full Linux checkout. Fresh host regression and production Javet cancellation tests passed on both sizes. The unchanged app built as an aligned unsigned production APK and as a separately identified, signed emulator app. The production build now requires the known certificate. The original app key is still external. The PR workflow retains CI evidence. Next implement history and NYT separately and exercise the Android build and upgrade.
+
+## December 8 cloud development checkpoint
+
+Resume from the remote development/0.3.0 branch. Read AGENTS.md, docs/ROADMAP.md and tests/evidence/0.3.0/baseline/README.md. Both private repositories are accessible. The development branch was pushed and independently resolved. The 261-file source ZIP was reproduced byte for byte, host suites rerun and 13 witnesses independently verified. The original signer was checked on the exact reconstructed 0.1.0 APK. The historical records below retain their original scope. The signing backup is outside this workspace. Complete the cloud build, history, NYT, Android and signed upgrade gates before shipping.
+
+## Historical continuation checkpoint (December 7, 2026)
 
 The original 0.2.0 source was recovered intact and committed to the private application repository at 89359af4a8f7152169f77af0280dc031672d2a80. This supersedes all earlier missing-source, missing-repository, and reconstruction instructions. The original recovery manifest is at `recovery/0.2.0/SOURCE-MANIFEST.json`; see `RECOVERY.md`. A subsequent independent status check confirmed the commit lists 262 files (261 recovered originals plus manifest), and fetched actual Android source, handoff, release notes, and the installed APK hash evidence. GitHub reports push access. No application code was changed or tests rerun during this status check.
 

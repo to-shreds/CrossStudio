@@ -26,4 +26,6 @@ for(const n of [15,21]){
  console.log(JSON.stringify({...cases.at(-1),results:s.results.map(p=>({layoutId:p.layoutId,placements:p.placements,validation:p.validation}))}));
 }
 const report={kind:'host-node-v8-not-android',timestamp:new Date().toISOString(),hashes:profile.hashes,loadMs,dictionary,cases};
-fs.writeFileSync(root+'engine/benchmarks/phase2.json',JSON.stringify(report,null,2)+'\n');
+const reportDir = process.env.CROSSWORD_BENCHMARK_DIR || root + 'engine/benchmarks';
+fs.mkdirSync(reportDir, {recursive:true});
+fs.writeFileSync(reportDir + '/phase2.json',JSON.stringify(report,null,2)+'\n');

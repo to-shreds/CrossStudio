@@ -37,6 +37,12 @@ function verify(label,n,manual,solution){
  for(const e of answers)assert.ok(eligible.has(e.word),label+' ineligible answer '+e.word);
  return {label,size:n,entryCount:answers.length,allEligible:true,distinct:true,preservedManual:true,tokenWidthsValid:true};
 }
+if (process.argv[2] === '--device-witness') {
+ const sample = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+ const checked = verify('installed Android ordinary fill', sample.size, sample.cells, sample.solution);
+ console.log(JSON.stringify({...checked, eligibleEntries:eligible.size}));
+ process.exit(0);
+}
 const checks=[],catalog=json('fixtures/layout-catalog.json').templates;
 for(const t of catalog)if(t.fillVerified){
  const manual=t.rows.flatMap(row=>row.split('').map(c=>c==='#'?'.':' '));
@@ -47,8 +53,24 @@ for(const n of [15,21]){
  const f=json('fixtures/phase2/rebus-'+n+'.json');
  checks.push(verify('fixture:'+f.id,n,f.cells,f.solution));
 }
-const report=json('engine/benchmarks/phase2.json');
+const reportDir = process.env.CROSSWORD_BENCHMARK_DIR || root + 'engine/benchmarks';
+const report = JSON.parse(fs.readFileSync(reportDir + '/phase2.json', 'utf8'));
 for(const [file,hash] of Object.entries(report.hashes))assert.equal(createHash('sha256').update(read(file)).digest('hex'),hash,'Benchmark hash no longer matches '+file);
+const ordinaryPath = reportDir + '/ordinary.json';
+const ordinary = fs.existsSync(ordinaryPath) ? JSON.parse(fs.readFileSync(ordinaryPath, 'utf8')) : null;
+if (ordinary) {
+ assert.deepEqual(ordinary.hashes, report.hashes);
+ for (const sample of ordinary.cases) {
+  if (!sample.solution) continue;
+  const name = sample.size === 15 ? 'daily15' : 'sunday21';
+  const fixed = json('fixtures/benchmarks/' + name + '-reviewed.json').cells;
+  if (sample.mode === 'editFromOrdinary') {
+   const edit = json('engine/benchmarks/live-edits-familiar-' + sample.size + '.json').edits[0];
+   edit.cells.forEach((cell, i) => { fixed[cell] = edit.word[i]; });
+  }
+  checks.push(verify('ordinary:' + sample.size + ':' + sample.mode, sample.size, fixed, sample.solution));
+ }
+}
 for(const c of report.cases){
  if(c.kind==='rebus'&&c.solution){
   const f=json('fixtures/phase2/rebus-'+c.size+'.json');
@@ -66,6 +88,6 @@ for(const c of report.cases){
  }
 }
 const output={kind:'independent-source-and-token-verification',timestamp:new Date().toISOString(),hashes:report.hashes,
- eligibleEntries:eligible.size,checkedSolutions:checks.length,checks,unresolvedBenchmarks:report.cases.filter(c=>c.kind==='rebus'&&!c.solution).map(c=>({size:c.size,mode:c.mode,state:c.state,elapsedMs:c.elapsedMs}))};
-fs.writeFileSync(root+'engine/benchmarks/phase2-independent.json',JSON.stringify(output,null,2)+'\n');
+ eligibleEntries:eligible.size,checkedSolutions:checks.length,checks,unresolvedBenchmarks:[...report.cases,...(ordinary?.cases??[])].filter(c=>c.kind!=='theme'&&!c.solution).map(c=>({kind:c.kind,size:c.size,mode:c.mode,state:c.state,elapsedMs:c.elapsedMs}))};
+fs.writeFileSync(reportDir + '/phase2-independent.json',JSON.stringify(output,null,2)+'\n');
 console.log(JSON.stringify({checkedSolutions:checks.length,eligibleEntries:eligible.size,unresolvedBenchmarks:output.unresolvedBenchmarks}));

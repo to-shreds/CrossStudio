@@ -1,0 +1,129 @@
+name: CrossStudio checks
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      repeat_benchmarks:
+        description: Run five independent timing trials on both grid sizes
+        type: boolean
+        default: false
+      preserve_evidence:
+        description: Preserve a checked source and evidence archive in private Releases
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.3'
+      - run: python3 tooling/verify_recovery.py
+      - run: bash tooling/check_host.sh
+      - if: inputs.repeat_benchmarks
+        run: python3 tooling/benchmark_suite.py
+      - run: ./build.sh --unsigned
+      - name: Verify both native ABIs and the exact packaged construction assets
+        run: python3 tooling/verify_apk.py --inspect-inputs dist/*-unsigned.apk > build/checks/packaged-inputs.json
+      - run: python3 tooling/package_source.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: host-checks-${{ github.sha }}
+          path: |
+            build/checks/*.txt
+            build/checks/*.tap
+            build/checks/*.json
+            build/repeated-benchmarks/
+            dist/*-unsigned-build.json
+          if-no-files-found: error
+          retention-days: 7
+  preserve:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.preserve_evidence
+    needs: [host, android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Archive this run and check downloaded release bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 tooling/package_source.py
+          gh run download "$GITHUB_RUN_ID" -p 'host-checks-*' -D "$RUNNER_TEMP/host"
+          gh run download "$GITHUB_RUN_ID" -p 'android-checks-*' -D "$RUNNER_TEMP/android"
+          tar -czf dist/Verification-evidence.tar.gz -C "$RUNNER_TEMP" host android
+          cp docs/VERIFICATION.md dist/Verification.md
+          cp tooling/prepare-release.html dist/Prepare-CrossStudio-release.html
+          tag="verification-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          cd dist
+          sha256sum *.zip Verification-evidence.tar.gz Verification.md Prepare-CrossStudio-release.html > SHA256SUMS
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --latest=false --title 'CrossStudio verified source and test evidence' --notes "Private build evidence from Actions run $GITHUB_RUN_ID. Phone APKs are delivered by the signed-release workflow." *.zip Verification-evidence.tar.gz Verification.md Prepare-CrossStudio-release.html SHA256SUMS
+          gh release download "$tag" --dir "$RUNNER_TEMP/check-download"
+          cd "$RUNNER_TEMP/check-download"
+          cmp SHA256SUMS "$GITHUB_WORKSPACE/dist/SHA256SUMS"
+          sha256sum -c SHA256SUMS
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.3'
+      - name: Install PDF and PUZ checkers
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends poppler-utils
+          python3 -m venv .build-tools/qa-python
+          .build-tools/qa-python/bin/pip install PyMuPDF==1.26.6 Pillow==12.0.0
+          .build-tools/qa-python/bin/python tests/submission/setup.py
+      - name: Enable runner hardware acceleration
+        run: |
+          # This disposable runner has a large NDK installation. The app uses prebuilt V8.
+          sudo rm -rf "${ANDROID_HOME:?}/ndk"
+          sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+          df -h .
+      - name: Exercise native upgrades, history, offline screens and PDF layout
+        run: .build-tools/qa-python/bin/python tooling/check_android.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android-checks-${{ github.sha }}
+          path: |
+            build/device-checks/*.json
+            build/device-checks/*.xml
+            build/device-checks/*.png
+            build/device-checks/qa-*.txt
+            build/device-checks/emulator.log
+            build/pdf-verification/
+            build/submission-pdfs/*.pdf
+          retention-days: 7
