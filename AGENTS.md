@@ -6,7 +6,7 @@ Jon makes product decisions and installs APKs. Own cloud builds, tests, fixes, c
 
 Read HANDOFF.md, RECOVERY.md, README.md, engine/API.md, docs/VERIFICATION.md, docs/ROADMAP.md and the current ProjectStatus README and projects/crossword-studio/STATUS.md. Resolve remote heads and preserve later work. The original 0.2.0 source is 89359af4a8f7152169f77af0280dc031672d2a80. Check read and write access, tools, build inputs, testing, artifact storage and release identity. Demonstrate remote persistence before substantial development.
 
-At each meaningful milestone run the affected checks, record exact evidence and limitations, update HANDOFF.md, commit, push and read the remote ref back. Update and verify the ProjectStatus record after the checkpoint. Use a branch and pull request for experiments and incomplete releases. Never overwrite concurrent work. Leave enough commands, identities and next steps for a fresh cloud environment. A temporary workspace or local commit cannot serve as the only copy.
+At each meaningful milestone run the affected checks, record exact evidence and limitations, update HANDOFF.md, commit, push and read the remote ref back. Update and verify the ProjectStatus record after the checkpoint, and after every other change to this repository, however small (see "Project status tracking" in CLAUDE.md). Use a branch and pull request for experiments and incomplete releases. Never overwrite concurrent work. Leave enough commands, identities and next steps for a fresh cloud environment. A temporary workspace or local commit cannot serve as the only copy.
 
 ## Construction contract
 
