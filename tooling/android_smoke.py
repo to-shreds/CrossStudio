@@ -326,6 +326,20 @@ def select_download(filename):
     raise AssertionError("The system did not open its focused document: " + filename)
 
 
+def export_project(marker):
+    """Export the open project through the system file picker into Downloads and read it back."""
+    adb("shell","rm","-f","/sdcard/Download/*"+marker+"*")
+    menu("Export project")
+    download_folder()
+    click("Save")
+    find("Puzzles")
+    for _ in range(20):
+        names=[n.strip() for n in adb("shell","ls","/sdcard/Download").decode().splitlines() if marker in n and n.strip().endswith(".crossword.json")]
+        if names: return json.loads(adb("exec-out","cat","/sdcard/Download/"+names[0]))
+        time.sleep(.5)
+    raise AssertionError("No exported project containing "+marker)
+
+
 def import_from_provider(data):
     adb("shell","run-as",pkg,"rm","-f","files/qa-import-ready")
     adb("shell",f"run-as {pkg} sh -c 'cat > files/qa-exchange-input'",data=json.dumps(data).encode())
@@ -545,14 +559,55 @@ def main():
         field=next(n for n in ui() if n.get("class")=="android.widget.EditText")
         tap(field)
         adb("shell","input","keyevent","KEYCODE_MOVE_END");adb("shell","input","text","UpgradeMarker")
-        click("Save"); key("KEYCODE_HOME")
+        click("Save")
+        # More authored state through the old version's own controls: a circled rebus square and a draft
+        # clue, then a second project. A release build cannot be read with run-as, so the project is
+        # compared through the app's real export before and after the upgrade.
+        menu("Rebus / circle this square")
+        token=next(n for n in ui() if n.get("class")=="android.widget.EditText");tap(token)
+        adb("shell","input","keyevent","KEYCODE_MOVE_END",*(["KEYCODE_DEL"]*12));adb("shell","input","text","OWL")
+        circle=find("Circle this square")
+        if circle.get("checked")!="true": tap(circle)
+        click("Apply")
+        click("Clues");click("Write an original clue…",scroll=True);adb("shell","input","text","UpgradeDraft");click("‹ Grid")
+        # A per-puzzle fill method and a pinned, named history checkpoint, both set through 0.4.1's own dialogs.
+        click("Menu");click("Fill method",prefix=True,scroll=True);click("Always Standard here");click("Apply")
+        open_history();click("New checkpoint");adb("shell","input","text","UpgradeCheckpoint");click("Pin this checkpoint");click("Save")
+        find("★ UpgradeCheckpoint",prefix=True);click("Close")
+        before=export_project("UpgradeMarker")
+        assert any(before["cells"][i]=="OWL" for i in before["circles"]), before["circles"]
+        assert any(c.get("text")=="UpgradeDraft" for c in before["clues"].values()), before["clues"]
+        assert before.get("fillMode")=="standard", before.get("fillMode")
+        menu("New 15 × 15 puzzle");click("Use this layout",scroll=True);find("Puzzles");key("KEYCODE_Q")
+        menu("Rename / save")
+        field=next(n for n in ui() if n.get("class")=="android.widget.EditText");tap(field)
+        adb("shell","input","keyevent","KEYCODE_MOVE_END");adb("shell","input","text","SecondMarker");click("Save")
+        key("KEYCODE_HOME")
         for version in [args.intermediate,args.current]:
             if version is None: continue
             install(version); launch();click("Puzzles")
             rows=[n.get("text","") for n in ui()]
             assert any("UpgradeMarker" in s and re.search(r"\b[1-9]\d* fixed",s) for s in rows), rows
+            assert any("SecondMarker" in s for s in rows), rows
             key("KEYCODE_BACK");key("KEYCODE_HOME")
-        launch();ratings_migrated();key("KEYCODE_HOME")
+        launch();ratings_migrated()
+        click("Puzzles");tap(find_containing("UpgradeMarker"))
+        find("Puzzles")
+        after=export_project("UpgradeMarker")
+        for field in ("id","title","cells","circles","clues","themeWords","notes","symmetry","rejected","publicationProfile","fillMode"):
+            assert after.get(field)==before.get(field),field
+        open_history();find("★ UpgradeCheckpoint",prefix=True);click("Close")
+        passed("Signed install-over 0.4.1 kept both projects and the pinned checkpoint; the upgraded project's export matched the 0.4.1 export: fixed letters, circled rebus, draft clue, Always Standard here, theme and settings")
+        click("Menu");click("Settings",scroll=True);find("Advanced · recommended");key("KEYCODE_BACK");find("Puzzles")
+        key("KEYCODE_X");click("Undo");adb("shell","am","force-stop",pkg);launch()
+        click("Puzzles");tap(find_containing("UpgradeMarker"));find("Puzzles")
+        restarted=export_project("UpgradeMarker")
+        assert restarted["cells"]==before["cells"],"Undo and restart kept the upgraded letters"
+        passed("After the upgrade Advanced is the default, a typed letter was undone, and the project survived a restart unchanged")
+        key("KEYCODE_HOME")
+        adb("uninstall",pkg);install(args.current);launch();shot("clean-install")
+        click("Menu");click("Settings",scroll=True);find("Advanced · recommended");key("KEYCODE_BACK");find("Puzzles")
+        passed("Clean install of the same signed APK opened with the 1.0 defaults")
         passed("Historical production signer and package accepted install-over upgrades with saved project, fixed cell and global exclusions as Excluded ratings")
         return
     find("Hide keys");key("KEYCODE_HOME");time.sleep(1)

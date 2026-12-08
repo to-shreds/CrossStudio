@@ -200,9 +200,10 @@ class ThemePlanner {
         else if(!snap.searching){this.failedAttempts++;assignment.layout.outcome=this.outcomeOf(snap);this.active=null;}
       }else{
         const snap=step({revision:this.revision,budgetMs:Math.max(1,Math.min(18,end-Date.now()))});
-        const out=Date.now()-this.active.started>=this.perAttemptMs;
-        if(snap.solution&&(!this.waitForPolicy(snap)||out)){this.addResult(this.active.assignment,snap);runner=null;this.active=null;}
-        else if(!snap.solution&&(!snap.searching||out)){this.failedAttempts++;this.active.assignment.layout.outcome=this.outcomeOf(snap);runner=null;this.active=null;}
+        // Read the clock only where 0.4 did, so the frozen Standard traces (virtual clock) stay identical.
+        const out=()=>Date.now()-this.active.started>=this.perAttemptMs;
+        if(snap.solution&&(!this.waitForPolicy(snap)||out())){this.addResult(this.active.assignment,snap);runner=null;this.active=null;}
+        else if(!snap.solution&&(!snap.searching||out())){this.failedAttempts++;this.active.assignment.layout.outcome=this.outcomeOf(snap);runner=null;this.active=null;}
       }
     }while(this.state==='searching'&&Date.now()<end);
     return this.snapshot();

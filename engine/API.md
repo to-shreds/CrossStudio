@@ -154,6 +154,36 @@ States: `searching`; `complete` (at least one proposal); `fillable_as_is` (a fil
 
 Each proposal contains `id`, `rank`, `revision`, `changes` (every answer with a changed typed letter: `number`, `direction`, `cells`, `before` with `·` for blanks, `after`, `changedCells`, and `quality` when Advanced is on), `changedCells`, `protectedCells`, `released`, the complete token-array `solution`, `disruption` (`letters`, `answers`), the search `validation`, a separate `verification`, and `verified:true`. The separate check rebuilds every answer from the proposed fill with its own code and confirms that blocks, protected squares and every other typed letter are unchanged, that every answer not made only of the constructor's own unchanged letters is eligible, and that no answer repeats. A result that fails is discarded and reported in `diagnostics`. Proposals are ranked by fewest changed letters, then fewest changed answers, then Advanced word quality when Advanced is on or source score when it is not. They are the best found within the stated scope and allowance, not a global optimum.
 
+## 1.0 additions
+
+### Personal fill requirements
+
+`policy` on `start` (and on `improveStart`, `themeStart` generate mode) is `{"pangram":"off|prefer|require","duplication":"off|prefer|require","intensity":"quick|balanced|best","budgetMs":30000,"rareLetters":"JKQVXZ","rareTarget":2,"doublePangram":false,"allowedRepeats":[...],"overused":[...]}`. The app sends pangram and duplication Require, Balanced, rare letters JKQVXZ with a target of 2 by default. Duplication needs the quality inputs (`loadQuality`). The search first finds an ordinary checked fill, then searches its neighborhood for a fill that meets the requirements within `budgetMs` (Quick 20 s, Balanced 30 s, Best 60 s by default). The best fill so far never gets worse. A snapshot carries `policy` (the requirement report of the shown fill: `qualifies`, `pangram.missing`, `duplication.strictConflicts`, advisory pairs and rare-letter counts) and `policyReason` when the budget ended before qualifying. Without `policy`, `start` behaves exactly as in 0.4.1; the 46 frozen Standard traces cover that.
+
+`{"op":"policyReport","policy":{...},"solution":[...]}` reports any complete fill of the current grid. `{"op":"wordFamilies","words":[...],"authored":[...],"allowedRepeats":[...]}` returns each answer's strict and advisory repeat keys and the repeated pairs. `{"op":"alternatives","revision":1}` lists the distinct checked fills kept during the current search (`solution`, `summary`, `policy`, `validation`, `changes` against the shown fill).
+
+### Improve fill and region
+
+`{"op":"improveStart","revision":1,"width":15,"height":15,"cells":[...],"solution":[...],"policy":{...},"region":[...],"seed":1}` looks for better complete fills that keep every typed square, starting from the supplied checked `solution`. `region` (optional) limits changes to the listed open squares. Quick is raised to Balanced because the constructor asked. `improveStep`, `improveSnapshot` and `improveCancel` follow the usual pattern. Each proposal is independently validated and marked `better` only when it improves on the starting fill; nothing is applied by the engine.
+
+### Quality review
+
+`{"op":"qualityReview","width":15,"height":15,"cells":[...],"solution":[...],"policy":{...}}` is stateless and leaves any running search alone. It returns the requirement report, every answer with its source score, Advanced quality, word-frequency (Zipf) value and flags, uncommon crossings (two answers below Zipf 2.6 sharing a square), and counts of three-letter answers, abbreviations and partials. Frequencies are heuristics; nothing claims a solver's or an editor's judgment.
+
+### Layout catalog version 2
+
+`fixtures/layout-catalog.json` (version 2) has 288 original layouts: 162 at 15 × 15 and 126 at 21 × 21. Besides the earlier fields, each template has `kind` (themed, themeless or either), `metrics.longSlots` and `metrics.themeCapacity`, and most have `fillEvidence` from `engine/tools/catalog-fill.mjs` (`firstFillMs`, `qualifiedMs`, `qualifies`, `missingLetters`, `clearRepeats`, `averageQuality`, the engine hash, policy and budget). A layout with `witnessSource` beginning `engine/tools/catalog-fill.mjs` has an independently checked witness in `referenceSolutionRows`. Evidence is one cold host test, not a phone measurement or a guarantee. Structure comes from `scripts/data/build_catalog_1_0.py`; `scripts/data/build_layout_catalog.py` merges structure and evidence.
+
+### Theme placement in new layouts
+
+`themeStart` with `"generate":true,"width":15` (or 21) builds original rotationally symmetric layouts around the theme answers instead of using `layouts`. Options: `wordRange` (default [68,78] or [130,140]), `revealerPosition`, `generateDirection` (`across`, `down` or `either`), `requireThemeSymmetry` (refuse answers without a same-length partner unless centred), `generateLayouts` (default 10, at most 24), `generateTries` (default 120), `knownLayouts` (rows of existing layouts; a match under rotation or reflection is not offered as new) and the usual `perAttemptMs`, `maxAttempts`, `maxTotalMs`, `maxResults`, `policy` and vocabulary settings.
+
+Each layout places equal-length answers as symmetric pairs, one unpaired centred answer in the middle row, and a bottom-right revealer ending at the right edge in the lower third. Theme rows stay off the two outer rows and as far apart as the lengths allow. Black squares are then chosen by a bounded search that keeps 180° symmetry, connectivity and three-letter minimums, checks that every crossing through a theme letter has words in the active list, and scores word count, long open runs, stacks beside theme answers and black-square shape. Building yields every few hundred moves, so `themeStep` stays short and `themeCancel` works between moves. Each built layout gets exactly one fill attempt with its planned placement, with the requirements (Quick) inside the per-attempt allowance.
+
+The snapshot adds `generation` (`layouts`, `tries`, `rejected` reasons with counts, `wordRange`) and `generatedLayouts` (`id`, `name`, `rows`, `plan`, `metrics`, `outcome`). `outcome` is `verified fill`, a reason the fill failed (for example no fill exists with these theme letters and this wordlist, or no fill within the allowance), or `searching`. Results are only verified fills; with a `policy`, fills that meet it rank first and the others carry their requirement report so the host can label them provisional. Nothing is created in the app until the constructor chooses a result or a layout.
+
+`variations:true` with preset `layouts` adds each preset's left-right mirror image (also 180° symmetric) with id suffix `-mirrored`. Preset searches accept up to 400 layouts.
+
 ## Phase 2 verification and observed limits
 
 Run `node --test engine/tests/engine.test.mjs engine/tests/phase2.test.mjs` for exact correctness cases. Run `node engine/phase2-benchmark.mjs` for production Familiar theme and rebus work, and `node engine/tools/verify-phase2.mjs` for an independent check of every recorded completed fill against source vocabulary, exclusions, manual tokens, geometry, and unique answers. Timing reports identify host Node/V8, not Android device performance.
