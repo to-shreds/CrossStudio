@@ -8,7 +8,7 @@ final class NytSubmission {
     static final String[] DAYS = {"Unspecified","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"};
     static final String[] DIFFICULTIES = {"Unspecified","Easy","Medium","Hard"};
     static void check(SubmissionData d, SubmissionProfiles.Report r, List<SubmissionData.Entry> entries) {
-        int limit = d.size==21 ? 140 : d.themeless ? 72 : 78;
+        int limit = PublisherRules.words(SubmissionProfiles.Publisher.NYT, d.size, d.themeless).usual;
         r.words=0;
         int[] coverage=new int[d.cells.length];
         String[] firstFlag=new String[d.cells.length];
@@ -41,7 +41,7 @@ final class NytSubmission {
         int unchecked=0;for(int i=0;i<coverage.length;i++) if(!d.block(i)&&coverage[i]!=2) unchecked++;
         if(unchecked>0)r.errors.add(unchecked+" unchecked square(s). Every white square needs an Across and a Down answer.");
         if(!d.symmetric())exception(r,"Black squares normally have 180° rotational symmetry. This pattern needs editorial consideration.");
-        if(r.words>limit)exception(r,"Actual word count "+r.words+" exceeds the usual "+limit+" for this "+(d.size==21?"Sunday grid":d.themeless?"themeless daily":"themed daily")+".");
+        if(PublisherRules.fit(SubmissionProfiles.Publisher.NYT,d.size,d.themeless,r.words)==PublisherRules.Fit.EXCEPTION)exception(r,"Actual word count "+r.words+" exceeds the usual "+limit+" for this "+(d.size==21?"Sunday grid":d.themeless?"themeless daily":"themed daily")+".");
         r.information.add("Usual word limit "+limit+". Review black-square distribution ("+r.blocks+" blocks). The supplied guidance calls for moderation.");
         if(d.address.trim().isEmpty())r.errors.add("Add the constructor’s mailing address for the solution-grid page.");
         if(d.title.trim().isEmpty())r.errors.add("Enter a working puzzle title for the PDF filename.");

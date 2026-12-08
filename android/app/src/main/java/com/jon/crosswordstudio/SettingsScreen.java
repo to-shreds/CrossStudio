@@ -137,6 +137,7 @@ public final class SettingsScreen extends ScrollView {
         Integer[] thresholds = { 2, 3, 4, 5 };
         globalChoice("Treat as overused after", "Distinct saved puzzles using the same automatically filled answer.", new String[] { "2 puzzles", "3 puzzles", "4 puzzles", "5 puzzles" }, Math.max(0, indexOf(thresholds, s.vocabularyThreshold)), i -> prefs.edit().putInt("vocabularyThreshold", thresholds[i]).commit());
         action("Clear vocabulary tracking", "Forgets the counts. Your puzzles and word ratings are not changed.", () -> host.resetVocabulary());
+        toggle("Leave this puzzle out of tracking", "This puzzle neither adds to the counts nor gets the reuse preference.", p.vocabularyOptOut, on -> host.puzzleChanged(() -> p.vocabularyOptOut = on));
 
         section("Optional AI");
         action("Theme AI connection", "Uses your existing managed gateway only when you ask. " + ThemeAssistant.connectionLabel(getContext()), () -> host.aiSettings());

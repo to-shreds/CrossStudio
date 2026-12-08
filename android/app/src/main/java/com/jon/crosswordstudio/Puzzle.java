@@ -56,6 +56,10 @@ public final class Puzzle {
     public final Set<String> waivers = new java.util.TreeSet<>();
     /** Answers the constructor kept from automatic fill (Keep word / Keep entire fill); provenance for vocabulary tracking. */
     public final Set<String> acceptedWords = new java.util.TreeSet<>();
+    /** True when this puzzle is left out of vocabulary tracking (neither counted nor penalized). */
+    public boolean vocabularyOptOut;
+    /** Quality advisories the constructor dismissed for this puzzle (stable advisory keys). */
+    public final Set<String> dismissed = new java.util.TreeSet<>();
     /** Transient, never saved: answers vocabulary tracking marks as overused in other saved puzzles. */
     public final Set<String> overused = new java.util.TreeSet<>();
 
@@ -82,7 +86,7 @@ public final class Puzzle {
         p.familiarOnly = familiarOnly; p.importedIpuz = importedIpuz;
         p.rejected.addAll(rejected); p.fillMode = fillMode; p.entryLocks.putAll(entryLocks);
         p.pangramMode = pangramMode; p.duplicationMode = duplicationMode; p.intensityMode = intensityMode;
-        p.allowedRepeats.addAll(allowedRepeats); p.waivers.addAll(waivers); p.acceptedWords.addAll(acceptedWords); p.overused.addAll(overused);
+        p.allowedRepeats.addAll(allowedRepeats); p.waivers.addAll(waivers); p.acceptedWords.addAll(acceptedWords); p.overused.addAll(overused); p.dismissed.addAll(dismissed); p.vocabularyOptOut = vocabularyOptOut;
         p.author = author; p.email = email; p.phone = phone; p.address = address; p.copyright = copyright;
         p.notes = notes; p.themeDescription = themeDescription; p.publicationProfile = publicationProfile;
         for (Map.Entry<String,Clue> c : clues.entrySet()) p.clues.put(c.getKey(), c.getValue().copy());
@@ -116,6 +120,7 @@ public final class Puzzle {
         clues.clear(); for (Map.Entry<String,Clue> clue : latest.clues.entrySet()) clues.put(clue.getKey(), clue.getValue().copy());
         themeWords.clear(); for (ThemeWord word : latest.themeWords) themeWords.add(new ThemeWord(word.answer, word.revealer));
         entryLocks.clear(); entryLocks.putAll(latest.entryLocks);
+        dismissed.clear(); dismissed.addAll(latest.dismissed);
     }
 
     public String fixedToken(int cell) {

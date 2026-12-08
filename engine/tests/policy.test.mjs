@@ -264,3 +264,22 @@ test('Improve selected region changes only open squares inside it; alternatives 
   const none=call({op:'improveStart',revision:3,width:15,height:15,cells,solution:s.solution,region:typed,advanced:true,banned,seed:4,policy:{pangram:'prefer',duplication:'require'}});
   assert.equal(none.state,'nothing_to_change');
 });
+
+test('quality review: a stateless report of one complete grid that leaves the running search alone',()=>{
+  const call=engine(dictionary(fillA),synthQuality);
+  call({op:'start',revision:1,width:6,height:3,cells:open36(),seed:3,policy:dup('require')});
+  const s=run(call,1);
+  const review=call({op:'qualityReview',width:6,height:3,cells:open36(),solution:s.solution,policy:dup('require')});
+  assert.equal(review.ok,true);assert.equal(review.model,true);
+  assert.equal(review.answers.length,9);
+  assert.ok(review.answers.every(a=>a.word.length===a.cells.length&&a.authored===false&&Array.isArray(a.flags)));
+  assert.deepEqual(review.policy.duplication.strict.map(c=>c.key),['SET']);
+  assert.equal(review.threeLetter,6);
+  // The search it reviewed is untouched.
+  const after=call({op:'snapshot'});assert.deepEqual(after.solution,s.solution);assert.equal(after.revision,1);
+  // A typed answer is marked authored; an incomplete fill is refused.
+  const typed=open36();for(let i=0;i<6;i++)typed[i]=s.solution[i];
+  const r2=call({op:'qualityReview',width:6,height:3,cells:typed,solution:s.solution,policy:dup('require')});
+  assert.equal(r2.answers.find(a=>a.direction===0&&a.number===1).authored,true);
+  assert.throws(()=>{const r=call({op:'qualityReview',width:6,height:3,cells:open36(),solution:[],policy:dup('require')});if(!r.ok)throw Error(r.error);});
+});

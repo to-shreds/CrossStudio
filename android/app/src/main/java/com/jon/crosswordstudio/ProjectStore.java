@@ -80,6 +80,8 @@ public final class ProjectStore {
         if (!p.allowedRepeats.isEmpty()) data.put("allowedRepeats", new JSONArray(p.allowedRepeats));
         if (!p.waivers.isEmpty()) data.put("waivers", new JSONArray(p.waivers));
         if (!p.acceptedWords.isEmpty()) data.put("acceptedWords", new JSONArray(p.acceptedWords));
+        if (!p.dismissed.isEmpty()) data.put("dismissedAdvisories", new JSONArray(p.dismissed));
+        if (p.vocabularyOptOut) data.put("vocabularyOptOut", true);
         if (!p.entryLocks.isEmpty()) { JSONObject locks = new JSONObject(); for (java.util.Map.Entry<String,Boolean> e : p.entryLocks.entrySet()) locks.put(e.getKey(), e.getValue().booleanValue()); data.put("entryLocks", locks); }
         data.put("targetDay",p.targetDay).put("difficulty",p.difficulty).put("fileSurname",p.fileSurname);
         data.put("author", p.author).put("email", p.email).put("phone", p.phone).put("address", p.address)
@@ -131,6 +133,9 @@ public final class ProjectStore {
         repeats(data.optJSONArray("allowedRepeats"), p.allowedRepeats);
         JSONArray waived = data.optJSONArray("waivers"); if (waived != null) for (int i = 0; i < waived.length(); i++) { String w = waived.optString(i); if (w.equals("pangram") || w.equals("duplication")) p.waivers.add(w); }
         words(data.optJSONArray("acceptedWords"), p.acceptedWords);
+        p.vocabularyOptOut = data.optBoolean("vocabularyOptOut", false);
+        JSONArray dismissed = data.optJSONArray("dismissedAdvisories");
+        if (dismissed != null) for (int i = 0; i < dismissed.length() && p.dismissed.size() < 500; i++) { String key = dismissed.optString(i); if (key.matches("[a-z]+:[A-Z0-9:,/]{1,80}")) p.dismissed.add(key); }
         locks(data.optJSONObject("entryLocks"), p);
         JSONArray cached = data.optJSONArray("cachedSolution"); if (cached != null && cached.length() == p.manual.length) {
             String[] witness = new String[cached.length()]; boolean valid = true;

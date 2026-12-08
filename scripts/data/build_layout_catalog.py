@@ -109,8 +109,42 @@ def main():
         cells=['.' if c=='#' else ' ' for c in rot];key=(n,tuple(cells))
         if key in seen:continue
         seen.add(key);catalog.append(template(t['id']+'-down',t['name']+' · Down',n,cells,'Down theme layouts',themeLengths=t['themeLengths']))
-    out={'format':{'block':'#','empty':'.'},'version':1,'templates':catalog,
-         'notes':'Geometry is checked for every preset. A fillVerified flag is set only when a complete reference witness is supplied. Word-count guidelines differ by publication.'}
+    # CrossStudio 1.0 families: original patterns from build_catalog_1_0.py, with fill evidence.
+    names={'themed-daily':'Themed daily','open-daily':'Open daily','themeless':'Themeless','sunday':'Sunday','sunday-144':'Sunday 144'}
+    categories={'themed-daily':'Themed daily layouts','open-daily':'Open daily layouts','themeless':'Themeless layouts','sunday':'Sunday layouts','sunday-144':'Sunday 141 to 144 word layouts'}
+    generated=ROOT/'fixtures/catalog-1.0/generated.json'
+    if generated.exists():
+        for p in json.loads(generated.read_text())['patterns']:
+            n=p['size'];cells=['.' if c=='#' else ' ' for row in p['rows'] for c in row];key=(n,tuple(cells))
+            if key in seen:continue
+            seen.add(key);m=detail(cells,n)
+            label=names[p['family']]+f" · {m['wordCount']} words"+(' · theme '+'/'.join(map(str,p['themeLengths'])) if p['themeLengths'] else '')
+            extra={'themeLengths':p['themeLengths']} if p['themeLengths'] else {}
+            item=template(p['id'],label,n,cells,categories[p['family']],**extra)
+            item['provenance']={'kind':'original-project-generated-layout','generator':'scripts/data/build_catalog_1_0.py','family':p['family'],'seed':p['seed'],'rails':p['rails'],'wordRange':p['wordRange'],'lengthCap':p['lengthCap']}
+            catalog.append(item)
+    kinds={'themed-daily':'themed','sunday':'themed','sunday-144':'themed','themeless':'themeless','open-daily':'either'}
+    evidence_file=ROOT/'fixtures/catalog-1.0/fill-evidence.json'
+    evidence={}
+    if evidence_file.exists():
+        data=json.loads(evidence_file.read_text())
+        for r in data['results']:evidence[r['id']]=(r,data)
+    for t in catalog:
+        n=t['size'];cells=['.' if c=='#' else ' ' for row in t['rows'] for c in row]
+        family=t.get('provenance',{}).get('family')
+        t['kind']=kinds.get(family) or ('themed' if t['category'] in ('Long theme layouts','Down theme layouts') else 'either')
+        long_slots=sorted((len(s) for s in slots(cells,n) if len(s)>=(8 if n==15 else 11)),reverse=True)
+        t['metrics']['longSlots']=long_slots;t['metrics']['themeCapacity']=sum(long_slots)
+        if t['id'] in evidence:
+            r,data=evidence[t['id']]
+            t['fillEvidence']={'tool':data['tool'],'engineSha256':data['engineSha256'][:16],'policy':data['policy'],'budgetMs':r['budgetMs'],
+                               'firstFillMs':r['firstFillMs'],'qualifiedMs':r['qualifiedMs'],'qualifies':bool(r.get('qualifies')),
+                               'missingLetters':r.get('missing'),'clearRepeats':r.get('strict'),'averageQuality':r.get('averageQuality')}
+            if r.get('witnessRows') and r.get('verified') and not t.get('referenceSolutionRows'):
+                t['referenceSolutionRows']=r['witnessRows'];t['fillVerified']=True;t['witnessSource']='engine/tools/catalog-fill.mjs (independently checked)'
+                t['referenceSolutionNote']='A complete fill found in a cold host test and independently checked. Used only as a warm start after validation; never a manual constraint.'
+    out={'format':{'block':'#','empty':'.'},'version':2,'templates':catalog,
+         'notes':'Geometry is checked for every preset. A fillVerified flag is set only when a complete reference witness is supplied. fillEvidence records one cold host test (not a phone, not a guarantee). Word-count guidelines differ by publication.'}
     (ROOT/'fixtures/layout-catalog.json').write_text(json.dumps(out,indent=2)+'\n')
     print(json.dumps({'templates':len(catalog),'sizes':dict(Counter(t['size'] for t in catalog)),
                       'range':{n:{'blocks':sorted(set(t['metrics']['blocks'] for t in catalog if t['size']==n)),

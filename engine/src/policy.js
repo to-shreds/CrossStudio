@@ -372,7 +372,10 @@ class PolicyRunner {
     const cells=area||this.neighborhood(seeds,radius);
     // Squares holding a letter that appears only once stay put (outside a fresh restart), so a
     // local change cannot quietly cost the pangram a letter it already has.
-    if(this.policy.pangram!=='off'&&kind!=='restart'&&kind!=='restartCold'){
+    // A repeat that window reworks keep failing to clear may release those squares too (every third
+    // try); the ranking still refuses any result that loses a letter.
+    const release=kind==='repeat'&&hooks.release;
+    if(this.policy.pangram!=='off'&&kind!=='restart'&&kind!=='restartCold'&&!release){
       const counts=this.best.report.pangram.counts;
       for(const i of Array.from(cells)){const t=this.best.solution[i];for(let k=0;k<t.length;k++)if(counts[t.charCodeAt(k)-65]===1){cells.delete(i);break;}}
     }
@@ -468,8 +471,8 @@ class PolicyRunner {
         // The shorter answer is usually easier to replace.
         auto.sort((x,y)=>this.ctx.slots[x].cells.length-this.ctx.slots[y].cells.length);
         const host=auto.length>1&&this.random()<0.3?auto[1]:auto[0],key=conflict.key;
-        const area=this.hostArea(host,this.attempts('d'+host));
-        return this.makeTask('repeat',[host],0,{skip:(a,word)=>a===host&&(familyKeys(word).strict.has(key)||familyKeys(word).advisory.has(key))},area);
+        const tries=this.attempts('d'+host),area=this.hostArea(host,tries);
+        return this.makeTask('repeat',[host],0,{release:tries%3===2,skip:(a,word)=>a===host&&(familyKeys(word).strict.has(key)||familyKeys(word).advisory.has(key))},area);
       }
     }
     if(p.pangram!=='off'&&this.hosts&&this.random()<0.35){

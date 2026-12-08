@@ -400,6 +400,39 @@ function alternatives(args) {
     changes:base?changedAnswers(base,item.solution,current.slots):[]}))};
 }
 
+// Read-only review of one complete grid for the Quality screen (CrossStudio 1.0). Stateless: it
+// does not touch the running search. Familiarity values come from the word-frequency model and are
+// labeled as heuristics; nothing here claims a publisher's or a solver's judgment.
+function qualityReview(args) {
+  if(!allWords.size)throw Error('Load the dictionary first.');
+  const width=Number(args.width),height=Number(args.height);
+  if(!Number.isInteger(width)||!Number.isInteger(height)||width<3||height<3||width>21||height>21)throw Error('Grid dimensions must be between 3 and 21.');
+  const cells=normalizeCells(args.cells,width,height);
+  if(!Array.isArray(args.solution)||args.solution.length!==cells.length)throw Error('A complete fill is required.');
+  const solution=args.solution.map(String);
+  const slots=slotsFor(width,height,cells);
+  const policy=normalizePolicy(args.policy||{});
+  const haveModel=!!qualityModel;
+  if(!haveModel)policy.duplication='off';
+  const report=evaluatePolicy(solution,{cells,slots,policy});
+  const answers=slots.map(s=>{
+    const word=s.cells.map(i=>solution[i]).join(''),authored=s.cells.every(i=>cells[i]!==' ');
+    const a=haveModel?qualityModel.analyze(word):null;
+    return {number:s.number,direction:s.direction,cells:s.cells.slice(),word,authored,
+      sourceScore:allWords.has(word)?allWords.get(word):null,quality:haveModel?qualityOf(word):null,
+      zipf:a?a.zipf:null,kind:a?a.kind:null,flags:a?a.flags:[]};
+  });
+  // Squares where two answers that are rare in the frequency data cross. Rare words are often
+  // names or specialist terms, but the data cannot tell which, so these are review prompts only.
+  const rare=answers.map(a=>a.zipf!==null&&a.zipf<2.6);
+  const owner=new Map(),crossings=[];
+  answers.forEach((a,k)=>{if(!rare[k])return;for(const i of a.cells){if(owner.has(i))crossings.push({cell:i,answers:[owner.get(i),k]});else owner.set(i,k);}});
+  return {ok:true,model:haveModel,policy:report,answers,crossings,
+    threeLetter:answers.filter(a=>a.cells.length===3).length,
+    abbreviations:answers.filter(a=>a.flags.includes('abbreviation')).length,
+    partials:answers.filter(a=>a.flags.includes('partial')).length};
+}
+
 function step(args) {
   if(!current)return snapshot();
   if(args.revision!==undefined&&Number(args.revision)!==current.revision)return snapshot({stale:true});
@@ -489,6 +522,7 @@ function dispatch(args) {
       if(!solution)throw Error('No complete fill to check.');
       return {ok:true,revision:current.revision,validation:validateWitness(solution,current,current.slots),policy:evaluatePolicy(solution,{cells:current.cells,slots:current.slots,policy})};
     }
+    case 'qualityReview':return qualityReview(args);
     case 'improveStart':
       runner=null;themePlanner=null;repairPlanner=null;improvePlanner=null;revision=Number(args.revision);
       improvePlanner=new ImprovePlanner(args);return improvePlanner.snapshot();

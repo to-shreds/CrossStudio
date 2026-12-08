@@ -256,6 +256,7 @@ public final class MainActivity extends Activity {
         }
         FillSettings settings = fill();
         FillSettings.Resolved resolved = settings.resolve(puzzle);
+        try { refreshOverused(); } catch (Exception error) { puzzle.overused.clear(); }
         statusTitle.setText(puzzle.suggestion == null ? "Searching for a complete fill…" : "Complete fill available · checking alternatives"); statusTitle.setTextColor(TEAL);
         statusDetail.setText(vocabularyName() + " · " + resolved.summary() + " · Your entries stay fixed");
         try {
@@ -630,7 +631,7 @@ public final class MainActivity extends Activity {
         menuGroup(body, dialog, "Puzzles", new String[] { "Saved puzzles", "New 15 × 15 puzzle", "New 21 × 21 puzzle", "Layout gallery", "Rename / save", "Puzzle history / checkpoints" });
         menuGroup(body, dialog, "Construction", new String[] { "Rebus / circle this square", "Symmetry: " + (puzzle.symmetry ? "on" : "off"), "Clear this entry", "Keep entire suggested fill", "Theme workshop / word placement" });
         menuGroup(body, dialog, "Fill & repair", new String[] { "Improve fill", "Improve around this square", "Alternative fills", "Repair workshop", "Search longer", "New fill", "Word ratings", "Protected answers" });
-        menuGroup(body, dialog, "Review & submission", new String[] { "Submission suite / PDF / PUZ" });
+        menuGroup(body, dialog, "Review & submission", new String[] { "Puzzle quality", "Submission preview", "Test solve", "Submission suite / PDF / PUZ" });
         menuGroup(body, dialog, "Import & export", new String[] { "Export project", "Export IPUZ", "Import project / IPUZ / PUZ" });
         menuGroup(body, dialog, "Settings & help", new String[] { "Settings", "How to use", "About / credits" });
         ScrollView scroll = new ScrollView(this); scroll.addView(body);
@@ -671,6 +672,9 @@ public final class MainActivity extends Activity {
             case "Word ratings": wordRatings(); break;
             case "Protected answers": protectedAnswers(); break;
             case "Submission suite / PDF / PUZ": showSubmission(); break;
+            case "Puzzle quality": showQuality(); break;
+            case "Submission preview": showPreview(); break;
+            case "Test solve": showSolve(); break;
             case "Export project": export(false); break;
             case "Export IPUZ": export(true); break;
             case "Import project / IPUZ / PUZ":
@@ -787,7 +791,45 @@ public final class MainActivity extends Activity {
 
     private void resetVocabulary() {
         new AlertDialog.Builder(this).setTitle("Clear vocabulary tracking?").setMessage("This forgets which answers your saved puzzles share. Your puzzles and word ratings are not changed.")
-            .setNegativeButton("Cancel", null).setPositiveButton("Clear", (d, w) -> toast("Vocabulary tracking cleared.")).show();
+            .setNegativeButton("Cancel", null).setPositiveButton("Clear", (d, w) -> {
+                VocabularyTracker t = vocabulary(); t.clear(); puzzle.overused.clear();
+                // Stay indexed, so cleared counts are not rebuilt from older saves; new saves count again.
+                getSharedPreferences("vocabulary", 0).edit().putString("index", t.toJson().toString()).putBoolean("indexed", true).apply();
+                toast("Vocabulary tracking cleared.");
+            }).show();
+    }
+
+    private VocabularyTracker vocabularyTracker;
+    /** The local reuse index, loaded once. The first use with tracking on counts the puzzles already saved. */
+    private VocabularyTracker vocabulary() {
+        if (vocabularyTracker != null) return vocabularyTracker;
+        android.content.SharedPreferences prefs = getSharedPreferences("vocabulary", 0);
+        try { vocabularyTracker = VocabularyTracker.fromJson(new JSONObject(prefs.getString("index", "{}"))); }
+        catch (Exception error) { vocabularyTracker = new VocabularyTracker(); }
+        if (fill().vocabularyTracking && store != null) {
+            List<String> ids = new ArrayList<>();
+            List<Puzzle> saved = store.list();
+            for (Puzzle p : saved) ids.add(p.id);
+            if (!prefs.getBoolean("indexed", false)) { for (Puzzle p : saved) vocabularyTracker.record(p); prefs.edit().putBoolean("indexed", true).apply(); }
+            vocabularyTracker.retain(ids); vocabularyTracker.record(puzzle);
+            prefs.edit().putString("index", vocabularyTracker.toJson().toString()).apply();
+        }
+        return vocabularyTracker;
+    }
+
+    /** Called after each save: records this puzzle's automatic answers once (replacing its earlier record). */
+    private void trackVocabulary() {
+        FillSettings s = fill();
+        if (!s.vocabularyTracking) { puzzle.overused.clear(); return; }
+        VocabularyTracker t = vocabulary();
+        String before = t.toJson().optString(puzzle.id, "");
+        t.record(puzzle);
+        if (!before.equals(t.toJson().optString(puzzle.id, ""))) getSharedPreferences("vocabulary", 0).edit().putString("index", t.toJson().toString()).apply();
+    }
+
+    private void refreshOverused() {
+        FillSettings s = fill(); puzzle.overused.clear();
+        if (s.vocabularyTracking) puzzle.overused.addAll(vocabulary().overused(puzzle, s.vocabularyThreshold));
     }
 
     private FillSettings fill() { return FillSettings.from(getSharedPreferences("studio", 0).getAll()); }
@@ -809,9 +851,38 @@ public final class MainActivity extends Activity {
 
     private void showGrid() { leaveWorkspace(); buildUi(); requestFill(30000); }
 
+    /** Opens the clue view used last: one at a time (the default) or the All clues list. */
     private void showClues() {
+        if ("all".equals(getSharedPreferences("studio", 0).getString("clueView", "one"))) showAllClues(); else showClueWorkshop();
+    }
+
+    private void showAllClues() {
         leaveWorkspace(); screen = "clues"; themeView = null;
+        android.content.SharedPreferences prefs = getSharedPreferences("studio", 0);
+        prefs.edit().putString("clueView", "all").apply();
+        final ClueListView[] view = new ClueListView[1];
+        view[0] = new ClueListView(this, new ClueListView.Host() {
+            public Puzzle getPuzzle() { return puzzle; }
+            public void onClueChanged() { metadataChanged(); }
+            public void onReturnToGrid() { saveClueListState(view[0]); showGrid(); }
+            public void openEntry(Puzzle.Entry entry) {
+                saveClueListState(view[0]);
+                if (entry != null) { puzzle.selected = entry.cells[0]; puzzle.across = entry.across; }
+                showClueWorkshop();
+            }
+        }, prefs.getInt("clueListFilter", 0), prefs.getBoolean("clueListCompact", false));
+        setContentView(view[0]);
+    }
+
+    private void saveClueListState(ClueListView view) {
+        if (view != null) getSharedPreferences("studio", 0).edit().putInt("clueListFilter", view.filter()).putBoolean("clueListCompact", view.compact()).apply();
+    }
+
+    private void showClueWorkshop() {
+        leaveWorkspace(); screen = "clues"; themeView = null;
+        getSharedPreferences("studio", 0).edit().putString("clueView", "one").apply();
         setContentView(new ClueEditorView(this, new ClueEditorView.Host() {
+            public void onAllClues() { showAllClues(); }
             public Puzzle getPuzzle() { return puzzle; }
             public void onClueChanged() { metadataChanged(); }
             public void onReturnToGrid() { showGrid(); }
@@ -828,8 +899,16 @@ public final class MainActivity extends Activity {
         leaveWorkspace(); screen = "layouts"; themeView = null;
         setContentView(new LayoutPicker(this, layouts, size, new LayoutPicker.Host() {
             public void back() { showGrid(); }
-            public void chosen(JSONObject template) {
-                try { openNewPuzzle(fromTemplate(template)); }
+            public void chosen(JSONObject template, LayoutFilter filter) {
+                try {
+                    Puzzle next = fromTemplate(template);
+                    // The gallery's target choices travel with the new puzzle on purpose.
+                    next.publicationProfile = filter.profileValue() != null ? filter.profileValue() : puzzle.publicationProfile;
+                    if (filter.kind > 0) next.themeless = filter.kind == 2;
+                    else next.themeless = "themeless".equals(LayoutFilter.kindOf(template));
+                    if (filter.day > 0) next.targetDay = LayoutFilter.DAYS[filter.day];
+                    openNewPuzzle(next);
+                }
                 catch (Exception error) { showError(error.getMessage()); }
             }
             public void blank(int n) { openNewPuzzle(new Puzzle(n)); }
@@ -902,6 +981,59 @@ public final class MainActivity extends Activity {
             next.selectFirstOpen(); puzzle = next; metadataChanged(); saveNow(false); buildUi(); requestFill(30000);
         } catch (Exception error) { showError(error.getMessage() == null ? "The checked plan could not be applied." : error.getMessage()); }
     }
+
+    /** The displayed complete fill (typed and suggested letters), or null while any square is open. */
+    private String[] displayedSolution() {
+        if (!puzzle.complete()) return null;
+        String[] out = new String[puzzle.manual.length];
+        for (int i = 0; i < out.length; i++) out[i] = puzzle.blocks[i] ? "." : puzzle.displayedToken(i);
+        return out;
+    }
+
+    private void showQuality() {
+        leaveWorkspace(); screen = "quality"; themeView = null;
+        FillSettings.Resolved r = fill().resolve(puzzle);
+        SubmissionProfiles.Publisher publisher = SubmissionProfiles.Publisher.from(puzzle.publicationProfile);
+        SubmissionProfiles.Report report = null;
+        try { report = SubmissionProfiles.preflight(SubmissionBridge.fromPuzzle(puzzle), publisher); } catch (Exception ignored) { }
+        QualityScreen view = new QualityScreen(this, puzzle, r, publisher, report, new QualityScreen.Host() {
+            public void back() { showGrid(); }
+            public void showEntry(Puzzle.Entry e) { select(e); showGrid(); }
+            public void openClue(Puzzle.Entry e) { select(e); showClueWorkshop(); }
+            public void openAllClues() { showAllClues(); }
+            public void improveAround(Puzzle.Entry e) { select(e); showGrid(); MainActivity.this.improveAround(); }
+            public void improveFill() { showGrid(); MainActivity.this.improveFill(null, "the whole grid"); }
+            public void allowRepeat(String key) { remember(); puzzle.allowedRepeats.add(key); metadataChanged(); toast("Allowed in this puzzle: " + key + ". Settings lists allowed repeats."); showQuality(); }
+            public void dismiss(String key) { puzzle.dismissed.add(key); metadataChanged(); showQuality(); }
+            public void undismissAll() { puzzle.dismissed.clear(); metadataChanged(); showQuality(); }
+            public void submission() { showSubmission(); }
+        });
+        setContentView(view);
+        String[] solution = displayedSolution();
+        if (solution == null || engine == null) { view.show(null, false); return; }
+        try {
+            JSONObject command = new JSONObject().put("width", puzzle.size).put("height", puzzle.size).put("cells", new JSONArray(puzzle.cells()))
+                .put("solution", new JSONArray(solution)).put("policy", FillSettings.policy(puzzle, r));
+            engine.review(command, (rev, result) -> { if (!destroyed && screen.equals("quality")) view.show(result, result == null); });
+        } catch (Exception error) { view.show(null, true); }
+    }
+
+    private void showPreview() {
+        leaveWorkspace(); screen = "preview"; themeView = null;
+        try { setContentView(new PreviewScreen(this, SubmissionBridge.fromPuzzle(puzzle), this::showGrid)); }
+        catch (Exception error) { showGrid(); showError("The preview could not be prepared. " + error.getMessage()); }
+    }
+
+    private SolveScreen solveView;
+
+    private void showSolve() {
+        if (!SolveSession.ready(puzzle)) { toast("Complete every square before test-solving. The test solve uses the letters shown now."); return; }
+        leaveWorkspace(); screen = "solve"; themeView = null;
+        solveView = new SolveScreen(this, puzzle, () -> { solveView = null; showGrid(); });
+        setContentView(solveView);
+    }
+
+    private void select(Puzzle.Entry e) { if (e != null) { puzzle.selected = e.cells[0]; puzzle.across = e.across; } }
 
     private void showSubmission() {
         leaveWorkspace(); screen = "submission"; themeView = null;
@@ -1247,6 +1379,7 @@ public final class MainActivity extends Activity {
             reportSaveError("Your latest changes could not be saved. Export the project before closing. " + error.getMessage());
             return false;
         }
+        try { trackVocabulary(); } catch (Exception error) { android.util.Log.w("CrosswordStudio", "Vocabulary tracking skipped", error); }
         try {
             scheduleHistory();
             saveError = "";
@@ -1389,6 +1522,12 @@ public final class MainActivity extends Activity {
     }
 
     @Override public boolean onKeyDown(int code, KeyEvent event) {
+        if (screen.equals("solve") && solveView != null) {
+            if (code == KeyEvent.KEYCODE_DEL) return solveView.key(' ', true);
+            char typed = Character.toUpperCase((char) event.getUnicodeChar());
+            if (typed >= 'A' && typed <= 'Z' && !event.isCtrlPressed() && !event.isAltPressed()) return solveView.key(typed, false);
+            return super.onKeyDown(code, event);
+        }
         if (!screen.equals("grid")) return super.onKeyDown(code, event);
         if (code == KeyEvent.KEYCODE_DEL) { backspace(); return true; }
         if (code == KeyEvent.KEYCODE_TAB) { puzzle.nextEntry(event.isShiftPressed() ? -1 : 1); refreshSelection(); return true; }
@@ -1399,7 +1538,7 @@ public final class MainActivity extends Activity {
         return super.onKeyDown(code,event);
     }
 
-    @Override protected void onPause() { super.onPause(); background = true; saveNow(false); handler.removeCallbacks(historyTick); if (themeView != null) themeView.pauseSearch(); if (engine != null) engine.pause(); }
+    @Override protected void onPause() { super.onPause(); if (solveView != null && screen.equals("solve")) solveView.saveNow(); background = true; saveNow(false); handler.removeCallbacks(historyTick); if (themeView != null) themeView.pauseSearch(); if (engine != null) engine.pause(); }
     @Override public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
         // The authoring screens remeasure naturally. Keep their fields, dialogs,
@@ -1407,7 +1546,10 @@ public final class MainActivity extends Activity {
         if (screen.equals("grid")) { buildUi(); requestFill(30000); }
     }
     @Override protected void onResume() { super.onResume(); if (background) { background = false; saveNow(false); requestFill(30000); } }
-    @Override public void onBackPressed() { if (!screen.equals("grid")) showGrid(); else super.onBackPressed(); }
+    @Override public void onBackPressed() {
+        if (screen.equals("solve") && solveView != null) { solveView.saveNow(); solveView = null; }
+        if (!screen.equals("grid")) showGrid(); else super.onBackPressed();
+    }
 
     @Override protected void onDestroy() { destroyed = true; handler.removeCallbacksAndMessages(null); if (engine != null) engine.close(); super.onDestroy(); }
 

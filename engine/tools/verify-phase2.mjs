@@ -23,7 +23,7 @@ function entries(cells,n){
  }
  return result;
 }
-function verify(label,n,manual,solution){
+function verify(label,n,manual,solution,allowed=eligible){
  assert.equal(solution.length,n*n,label);assert.equal(manual.length,n*n,label);
  for(let i=0;i<n*n;i++){
   if(manual[i]==='.')assert.equal(solution[i],'.',label+' block '+i);
@@ -34,7 +34,7 @@ function verify(label,n,manual,solution){
   }
  }
  const answers=entries(solution,n);assert.equal(new Set(answers.map(e=>e.word)).size,answers.length,label+' duplicate answer');
- for(const e of answers)assert.ok(eligible.has(e.word),label+' ineligible answer '+e.word);
+ for(const e of answers)assert.ok(allowed.has(e.word),label+' ineligible answer '+e.word);
  return {label,size:n,entryCount:answers.length,allEligible:true,distinct:true,preservedManual:true,tokenWidthsValid:true};
 }
 if (process.argv[2] === '--device-witness') {
@@ -49,10 +49,13 @@ if (process.argv[2] === '--device-witness') {
  process.exit(0);
 }
 const checks=[],catalog=json('fixtures/layout-catalog.json').templates;
+// 1.0 catalog starters come from Advanced fills, so they may also use the enumerated score corrections.
+const advancedEligible=new Set(eligible);
+for(const line of read('data/score-corrections.txt').split(/\r?\n/)){const [w,s]=line.split(';');if(/^[A-Z]{3,21}$/.test(w)&&Number(s)>=50&&!banned.has(w)&&gate.accepts(w))advancedEligible.add(w);}
 for(const t of catalog)if(t.fillVerified){
  const manual=t.rows.flatMap(row=>row.split('').map(c=>c==='#'?'.':' '));
  const solution=t.referenceSolutionRows.flatMap(row=>row.split('').map(c=>c==='#'?'.':c));
- checks.push(verify('catalog:'+t.id,t.size,manual,solution));
+ checks.push(verify('catalog:'+t.id,t.size,manual,solution,String(t.witnessSource||'').startsWith('engine/tools/catalog-fill.mjs')?advancedEligible:eligible));
 }
 for(const n of [15,21]){
  const f=json('fixtures/phase2/rebus-'+n+'.json');
