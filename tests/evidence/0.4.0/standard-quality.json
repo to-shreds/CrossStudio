@@ -1,0 +1,2022 @@
+{
+  "tool": "engine/tools/fill-baseline.mjs",
+  "clock": "virtual",
+  "callsPerVirtualMs": 8,
+  "node": "v22.23.5",
+  "engineSha256": "39a06a1faacf12f1c126dceeb669534ec12d6ac183491335f72ab09828e66097",
+  "inputHashes": {
+    "engine/dist/crossword-engine.js": "39a06a1faacf12f1c126dceeb669534ec12d6ac183491335f72ab09828e66097",
+    "data/wordlist.txt": "c313b1f0fdd746c0e4a628f9cc51cf0a293ff961e601380cab9e8a607cf79f22",
+    "data/default-exclusions.txt": "050b47535b14e5dc78b324c0e23e6ad72bd7f7e84dfc9d2b70556d0372708485",
+    "data/familiar-tokens.txt": "4fcbc504004c6ff3e5f95e3cb6c1aa5520d28d2019426b1e0d2468fdf5555a9f",
+    "data/familiar-exceptions.txt": "875295a5747ad29b7e04c710f5eaf254c55b3f53c5913cd10b67ee77be87deef"
+  },
+  "loadOptions": [],
+  "startOptions": {},
+  "budgets": {
+    "firstMs": 20000,
+    "tailMs": 3000,
+    "themeMs": 31000
+  },
+  "dictionary": {
+    "entries": 183720,
+    "eligibleEntries": 64831,
+    "familiarEntries": 90482,
+    "qualityEntries": null,
+    "corrections": null
+  },
+  "loadMs": 885,
+  "cases": [
+    {
+      "id": "15-cold-reference-layout",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 1,
+      "firstState": "filled",
+      "firstWitnessMs": 65,
+      "wallFirstMs": 122,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 99,
+      "stepsAtFirst": 4,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "7152a0923c14aec8ee3bba7c176c0ee799460d02989b6e45dbfdfcde58a3a0d6",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 78,
+        "mean": 65.2,
+        "min": 35,
+        "weak": 0
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "7152a0923c14aec8ee3bba7c176c0ee799460d02989b6e45dbfdfcde58a3a0d6",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 128904,
+      "qualityAtEnd": {
+        "answers": 78,
+        "mean": 65.2,
+        "min": 35,
+        "weak": 0
+      }
+    },
+    {
+      "id": "15-cold-reference-layout",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 2,
+      "firstState": "filled",
+      "firstWitnessMs": 69,
+      "wallFirstMs": 68,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 113,
+      "stepsAtFirst": 4,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "c2ad8c6bdba152b685d121338ce09cf30fcb152baaa6793e99c033b119e5490c",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 78,
+        "mean": 65.7,
+        "min": 39,
+        "weak": 0
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "c2ad8c6bdba152b685d121338ce09cf30fcb152baaa6793e99c033b119e5490c",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 128113,
+      "qualityAtEnd": {
+        "answers": 78,
+        "mean": 65.7,
+        "min": 39,
+        "weak": 0
+      }
+    },
+    {
+      "id": "15-cold-reference-layout",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 3,
+      "firstState": "filled",
+      "firstWitnessMs": 59,
+      "wallFirstMs": 68,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 85,
+      "stepsAtFirst": 4,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "b8880b4c63ea53474a0e8f8f5aae73197930ecb89fa96d276d4ca7d5a86a45d3",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 78,
+        "mean": 66,
+        "min": 35,
+        "weak": 0
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "b8880b4c63ea53474a0e8f8f5aae73197930ecb89fa96d276d4ca7d5a86a45d3",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 113413,
+      "qualityAtEnd": {
+        "answers": 78,
+        "mean": 66,
+        "min": 35,
+        "weak": 0
+      }
+    },
+    {
+      "id": "15-cold-reference-layout",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 4,
+      "firstState": "filled",
+      "firstWitnessMs": 40,
+      "wallFirstMs": 48,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 51,
+      "stepsAtFirst": 3,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "b67c91b65b3bf1239b36f326d2b7fbf4bc638a19327f1db3674ef16bb17bef0a",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 78,
+        "mean": 64.8,
+        "min": 38,
+        "weak": 0
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "b67c91b65b3bf1239b36f326d2b7fbf4bc638a19327f1db3674ef16bb17bef0a",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 126640,
+      "qualityAtEnd": {
+        "answers": 78,
+        "mean": 64.8,
+        "min": 38,
+        "weak": 0
+      }
+    },
+    {
+      "id": "15-cold-reference-layout",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 5,
+      "firstState": "filled",
+      "firstWitnessMs": 77,
+      "wallFirstMs": 74,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 132,
+      "stepsAtFirst": 5,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "fde31f71ec1ab6d1ea827ec9c44506f61215faf227faa71687c2b02f95820c50",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 78,
+        "mean": 66.6,
+        "min": 35,
+        "weak": 0
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "fde31f71ec1ab6d1ea827ec9c44506f61215faf227faa71687c2b02f95820c50",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 121268,
+      "qualityAtEnd": {
+        "answers": 78,
+        "mean": 66.6,
+        "min": 35,
+        "weak": 0
+      }
+    },
+    {
+      "id": "15-edit-from-previous-fill",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 1,
+      "firstState": "filled",
+      "firstWitnessMs": 11,
+      "wallFirstMs": 8,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 16,
+      "stepsAtFirst": 2,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 77,
+        "mean": 64.8,
+        "min": 34,
+        "weak": 1
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 121232,
+      "qualityAtEnd": {
+        "answers": 77,
+        "mean": 64.8,
+        "min": 34,
+        "weak": 1
+      }
+    },
+    {
+      "id": "15-edit-from-previous-fill",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 2,
+      "firstState": "filled",
+      "firstWitnessMs": 11,
+      "wallFirstMs": 7,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 16,
+      "stepsAtFirst": 2,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 77,
+        "mean": 64.8,
+        "min": 34,
+        "weak": 1
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 104840,
+      "qualityAtEnd": {
+        "answers": 77,
+        "mean": 64.8,
+        "min": 34,
+        "weak": 1
+      }
+    },
+    {
+      "id": "15-edit-from-previous-fill",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 3,
+      "firstState": "filled",
+      "firstWitnessMs": 11,
+      "wallFirstMs": 6,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 16,
+      "stepsAtFirst": 2,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 77,
+        "mean": 64.8,
+        "min": 34,
+        "weak": 1
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 112524,
+      "qualityAtEnd": {
+        "answers": 77,
+        "mean": 64.8,
+        "min": 34,
+        "weak": 1
+      }
+    },
+    {
+      "id": "15-partly-manual",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 1,
+      "firstState": "filled",
+      "firstWitnessMs": 17,
+      "wallFirstMs": 10,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 29,
+      "stepsAtFirst": 1,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "2320c61e454d01d4d3b440ca4e7eb5b2c1d7183374857df3b925b783738c3540",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 58,
+        "mean": 67,
+        "min": 35,
+        "weak": 0
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "2320c61e454d01d4d3b440ca4e7eb5b2c1d7183374857df3b925b783738c3540",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 42493,
+      "qualityAtEnd": {
+        "answers": 58,
+        "mean": 67,
+        "min": 35,
+        "weak": 0
+      }
+    },
+    {
+      "id": "15-partly-manual",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 2,
+      "firstState": "filled",
+      "firstWitnessMs": 17,
+      "wallFirstMs": 9,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 29,
+      "stepsAtFirst": 1,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "95959c80f34c5e36844e60bfff2291f7cebcd930eaa8ab8b48c555c6bef14464",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 58,
+        "mean": 65.7,
+        "min": 35,
+        "weak": 0
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "95959c80f34c5e36844e60bfff2291f7cebcd930eaa8ab8b48c555c6bef14464",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 55455,
+      "qualityAtEnd": {
+        "answers": 58,
+        "mean": 65.7,
+        "min": 35,
+        "weak": 0
+      }
+    },
+    {
+      "id": "15-partly-manual",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 3,
+      "firstState": "filled",
+      "firstWitnessMs": 17,
+      "wallFirstMs": 9,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 29,
+      "stepsAtFirst": 1,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "5d8a878c967852bc0c40b6d2836d76a4b4b1496c9bf8274e18c1745de9e644ad",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 58,
+        "mean": 66.9,
+        "min": 35,
+        "weak": 0
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "5d8a878c967852bc0c40b6d2836d76a4b4b1496c9bf8274e18c1745de9e644ad",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 49608,
+      "qualityAtEnd": {
+        "answers": 58,
+        "mean": 66.9,
+        "min": 35,
+        "weak": 0
+      }
+    },
+    {
+      "id": "15-themes-only",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 1,
+      "firstState": "filled",
+      "firstWitnessMs": 93,
+      "wallFirstMs": 75,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 157,
+      "stepsAtFirst": 6,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "f2790e0d8833134f59eee8412d895675c188304260664a000f0b38da2f30bd84",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 76,
+        "mean": 66.6,
+        "min": 34,
+        "weak": 1
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "f2790e0d8833134f59eee8412d895675c188304260664a000f0b38da2f30bd84",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 124127,
+      "qualityAtEnd": {
+        "answers": 76,
+        "mean": 66.6,
+        "min": 34,
+        "weak": 1
+      }
+    },
+    {
+      "id": "15-themes-only",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 2,
+      "firstState": "filled",
+      "firstWitnessMs": 62,
+      "wallFirstMs": 55,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 104,
+      "stepsAtFirst": 4,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "aaacfafe4db7238f929f1530633b6aa7d43ee45e37ecbf575e9fcaefa4d4511c",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 76,
+        "mean": 66.1,
+        "min": 41,
+        "weak": 0
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "aaacfafe4db7238f929f1530633b6aa7d43ee45e37ecbf575e9fcaefa4d4511c",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 121008,
+      "qualityAtEnd": {
+        "answers": 76,
+        "mean": 66.1,
+        "min": 41,
+        "weak": 0
+      }
+    },
+    {
+      "id": "15-themes-only",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 3,
+      "firstState": "filled",
+      "firstWitnessMs": 93,
+      "wallFirstMs": 74,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 157,
+      "stepsAtFirst": 6,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "03840b6890e87c7b6648a819dad6fca7f17dc3ca01cbfa16fceaae319b86fb82",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 76,
+        "mean": 65.9,
+        "min": 34,
+        "weak": 1
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "03840b6890e87c7b6648a819dad6fca7f17dc3ca01cbfa16fceaae319b86fb82",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 108757,
+      "qualityAtEnd": {
+        "answers": 76,
+        "mean": 65.9,
+        "min": 34,
+        "weak": 1
+      }
+    },
+    {
+      "id": "15-near-complete",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 1,
+      "firstState": "filled",
+      "firstWitnessMs": 32,
+      "wallFirstMs": 14,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 64,
+      "stepsAtFirst": 2,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "c2ad8c6bdba152b685d121338ce09cf30fcb152baaa6793e99c033b119e5490c",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 16,
+        "mean": 69.9,
+        "min": 52,
+        "weak": 0
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "8dbf0b644f048077a6547b69402426d82761e9dcf9bc7f667647d1fde8b02ba0",
+      "improvements": 2,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 115488,
+      "qualityAtEnd": {
+        "answers": 16,
+        "mean": 65.8,
+        "min": 52,
+        "weak": 0
+      }
+    },
+    {
+      "id": "15-contradiction",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 1,
+      "firstState": "impossible",
+      "firstWitnessMs": null,
+      "wallFirstMs": null,
+      "firstPhase": "global",
+      "visitsAtFirst": 0,
+      "stepsAtFirst": 0,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": null,
+      "firstValidation": null,
+      "firstQuality": null,
+      "diagnostics": [
+        "no_candidates"
+      ],
+      "problems": []
+    },
+    {
+      "id": "15-proved-impossible-layout",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 1,
+      "firstState": "impossible",
+      "firstWitnessMs": null,
+      "wallFirstMs": null,
+      "firstPhase": "global",
+      "visitsAtFirst": 8051,
+      "stepsAtFirst": 331,
+      "restartsAtFirst": 4,
+      "firstSolutionSha256": null,
+      "firstValidation": null,
+      "firstQuality": null,
+      "diagnostics": [
+        "exhaustive_contradiction"
+      ],
+      "problems": []
+    },
+    {
+      "id": "15-cold-geometry-only-preset",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 1,
+      "firstState": "filled",
+      "firstWitnessMs": 4641,
+      "wallFirstMs": 3700,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 8345,
+      "stepsAtFirst": 258,
+      "restartsAtFirst": 4,
+      "firstSolutionSha256": "6bd8262038bba7b1232ca90a305118ede211d1d14a71e1620e88322c34fa0bfa",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 70
+      },
+      "firstQuality": {
+        "answers": 70,
+        "mean": 63.3,
+        "min": 30,
+        "weak": 3
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "6bd8262038bba7b1232ca90a305118ede211d1d14a71e1620e88322c34fa0bfa",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 70
+      },
+      "visitsAtEnd": 152074,
+      "qualityAtEnd": {
+        "answers": 70,
+        "mean": 63.3,
+        "min": 30,
+        "weak": 3
+      }
+    },
+    {
+      "id": "15-cold-geometry-only-preset",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 2,
+      "firstState": "filled",
+      "firstWitnessMs": 3634,
+      "wallFirstMs": 2799,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 6290,
+      "stepsAtFirst": 202,
+      "restartsAtFirst": 3,
+      "firstSolutionSha256": "6bd8262038bba7b1232ca90a305118ede211d1d14a71e1620e88322c34fa0bfa",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 70
+      },
+      "firstQuality": {
+        "answers": 70,
+        "mean": 63.3,
+        "min": 30,
+        "weak": 3
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "6bd8262038bba7b1232ca90a305118ede211d1d14a71e1620e88322c34fa0bfa",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 70
+      },
+      "visitsAtEnd": 150019,
+      "qualityAtEnd": {
+        "answers": 70,
+        "mean": 63.3,
+        "min": 30,
+        "weak": 3
+      }
+    },
+    {
+      "id": "15-cold-geometry-only-preset",
+      "size": 15,
+      "kind": "ordinary",
+      "seed": 3,
+      "firstState": "filled",
+      "firstWitnessMs": 2626,
+      "wallFirstMs": 1872,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 4990,
+      "stepsAtFirst": 146,
+      "restartsAtFirst": 2,
+      "firstSolutionSha256": "6bd8262038bba7b1232ca90a305118ede211d1d14a71e1620e88322c34fa0bfa",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 70
+      },
+      "firstQuality": {
+        "answers": 70,
+        "mean": 63.3,
+        "min": 30,
+        "weak": 3
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "6bd8262038bba7b1232ca90a305118ede211d1d14a71e1620e88322c34fa0bfa",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 70
+      },
+      "visitsAtEnd": 148719,
+      "qualityAtEnd": {
+        "answers": 70,
+        "mean": 63.3,
+        "min": 30,
+        "weak": 3
+      }
+    },
+    {
+      "id": "15-rebus-cold",
+      "size": 15,
+      "kind": "rebus",
+      "seed": 1,
+      "firstState": "complete",
+      "firstWitnessMs": 51,
+      "wallFirstMs": 55,
+      "firstPhase": "verified_rebus",
+      "visitsAtFirst": 0,
+      "stepsAtFirst": 3,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "4bd1a6a4182997f596ea6b729e513bc650e66df98e411e061c23b6c5e71df473",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 78,
+        "mean": 64.6,
+        "min": 30,
+        "weak": 1
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "complete",
+      "finalSolutionSha256": "4bd1a6a4182997f596ea6b729e513bc650e66df98e411e061c23b6c5e71df473",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 0,
+      "qualityAtEnd": {
+        "answers": 78,
+        "mean": 64.6,
+        "min": 30,
+        "weak": 1
+      }
+    },
+    {
+      "id": "15-rebus-cold",
+      "size": 15,
+      "kind": "rebus",
+      "seed": 2,
+      "firstState": "complete",
+      "firstWitnessMs": 53,
+      "wallFirstMs": 59,
+      "firstPhase": "verified_rebus",
+      "visitsAtFirst": 0,
+      "stepsAtFirst": 3,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "b041708e1e566990b5df2a3379d751bbc7991e08b1f4e58d0bf0b80d07db29cd",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 78,
+        "mean": 63.7,
+        "min": 30,
+        "weak": 1
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "complete",
+      "finalSolutionSha256": "b041708e1e566990b5df2a3379d751bbc7991e08b1f4e58d0bf0b80d07db29cd",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 0,
+      "qualityAtEnd": {
+        "answers": 78,
+        "mean": 63.7,
+        "min": 30,
+        "weak": 1
+      }
+    },
+    {
+      "id": "15-rebus-near-complete",
+      "size": 15,
+      "kind": "rebus",
+      "seed": 1,
+      "firstState": "complete",
+      "firstWitnessMs": 1,
+      "wallFirstMs": 1,
+      "firstPhase": "verified_rebus",
+      "visitsAtFirst": 0,
+      "stepsAtFirst": 1,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "80781a0be9e6482a2211f97fffc21a4a82749b04ea247c46a345f69c6c44fde4",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 8,
+        "mean": 67,
+        "min": 54,
+        "weak": 0
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "complete",
+      "finalSolutionSha256": "80781a0be9e6482a2211f97fffc21a4a82749b04ea247c46a345f69c6c44fde4",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 0,
+      "qualityAtEnd": {
+        "answers": 8,
+        "mean": 67,
+        "min": 54,
+        "weak": 0
+      }
+    },
+    {
+      "id": "15-rebus-edit-from-previous-fill",
+      "size": 15,
+      "kind": "rebus",
+      "seed": 1,
+      "firstState": "complete",
+      "firstWitnessMs": 2,
+      "wallFirstMs": 1,
+      "firstPhase": "verified_rebus",
+      "visitsAtFirst": 0,
+      "stepsAtFirst": 1,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "80781a0be9e6482a2211f97fffc21a4a82749b04ea247c46a345f69c6c44fde4",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 78,
+        "mean": 65.4,
+        "min": 39,
+        "weak": 0
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "complete",
+      "finalSolutionSha256": "80781a0be9e6482a2211f97fffc21a4a82749b04ea247c46a345f69c6c44fde4",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "visitsAtEnd": 0,
+      "qualityAtEnd": {
+        "answers": 78,
+        "mean": 65.4,
+        "min": 39,
+        "weak": 0
+      }
+    },
+    {
+      "id": "15-theme-placement",
+      "size": 15,
+      "kind": "theme",
+      "seed": 2,
+      "state": "complete",
+      "elapsedMs": 12,
+      "wallMs": 6,
+      "attempts": 1,
+      "firstSolutionSha256": "5354d0ac40fcf129e8e458a9adb4662aaa23488dabf5c3a5d246fe9a6513f5d2",
+      "placements": [
+        [
+          "STRING",
+          0,
+          0
+        ],
+        [
+          "CARTOON",
+          0,
+          109
+        ]
+      ],
+      "problems": [],
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 78
+      },
+      "firstQuality": {
+        "answers": 76,
+        "mean": 64.7,
+        "min": 34,
+        "weak": 1
+      }
+    },
+    {
+      "id": "21-cold-reference-layout",
+      "size": 21,
+      "kind": "ordinary",
+      "seed": 1,
+      "firstState": "filled",
+      "firstWitnessMs": 1681,
+      "wallFirstMs": 1295,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 2699,
+      "stepsAtFirst": 94,
+      "restartsAtFirst": 1,
+      "firstSolutionSha256": "cde87f6a225565614ee73ead0f263aee240b589c41f6cfde49a7bdcf105258f4",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "firstQuality": {
+        "answers": 144,
+        "mean": 65.7,
+        "min": 32,
+        "weak": 1
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "cde87f6a225565614ee73ead0f263aee240b589c41f6cfde49a7bdcf105258f4",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "visitsAtEnd": 92675,
+      "qualityAtEnd": {
+        "answers": 144,
+        "mean": 65.7,
+        "min": 32,
+        "weak": 1
+      }
+    },
+    {
+      "id": "21-cold-reference-layout",
+      "size": 21,
+      "kind": "ordinary",
+      "seed": 2,
+      "firstState": "filled",
+      "firstWitnessMs": 673,
+      "wallFirstMs": 663,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 1039,
+      "stepsAtFirst": 38,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "cde87f6a225565614ee73ead0f263aee240b589c41f6cfde49a7bdcf105258f4",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "firstQuality": {
+        "answers": 144,
+        "mean": 65.7,
+        "min": 32,
+        "weak": 1
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "cde87f6a225565614ee73ead0f263aee240b589c41f6cfde49a7bdcf105258f4",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "visitsAtEnd": 91007,
+      "qualityAtEnd": {
+        "answers": 144,
+        "mean": 65.7,
+        "min": 32,
+        "weak": 1
+      }
+    },
+    {
+      "id": "21-cold-reference-layout",
+      "size": 21,
+      "kind": "ordinary",
+      "seed": 3,
+      "firstState": "filled",
+      "firstWitnessMs": 378,
+      "wallFirstMs": 342,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 666,
+      "stepsAtFirst": 21,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "8d08b497e8f39b3328ec90c1e45b6c0a685a80bfa16253bf5d2b78ede553efcf",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "firstQuality": {
+        "answers": 144,
+        "mean": 63.8,
+        "min": 34,
+        "weak": 3
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "8d08b497e8f39b3328ec90c1e45b6c0a685a80bfa16253bf5d2b78ede553efcf",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "visitsAtEnd": 108566,
+      "qualityAtEnd": {
+        "answers": 144,
+        "mean": 63.8,
+        "min": 34,
+        "weak": 3
+      }
+    },
+    {
+      "id": "21-cold-reference-layout",
+      "size": 21,
+      "kind": "ordinary",
+      "seed": 4,
+      "firstState": "filled",
+      "firstWitnessMs": 188,
+      "wallFirstMs": 227,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 243,
+      "stepsAtFirst": 11,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "46886e897246067eae27a5989fc5a263b1da320796446597fc9bf91c0d3212a8",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "firstQuality": {
+        "answers": 144,
+        "mean": 65.3,
+        "min": 34,
+        "weak": 1
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "46886e897246067eae27a5989fc5a263b1da320796446597fc9bf91c0d3212a8",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "visitsAtEnd": 132763,
+      "qualityAtEnd": {
+        "answers": 144,
+        "mean": 65.3,
+        "min": 34,
+        "weak": 1
+      }
+    },
+    {
+      "id": "21-cold-reference-layout",
+      "size": 21,
+      "kind": "ordinary",
+      "seed": 5,
+      "firstState": "filled",
+      "firstWitnessMs": 1164,
+      "wallFirstMs": 1127,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 1833,
+      "stepsAtFirst": 65,
+      "restartsAtFirst": 1,
+      "firstSolutionSha256": "06299bac033d1eb90e93319f1cc4325742986b283a2a2d8b6da5f426a55eeb5b",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "firstQuality": {
+        "answers": 144,
+        "mean": 64.2,
+        "min": 34,
+        "weak": 1
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "06299bac033d1eb90e93319f1cc4325742986b283a2a2d8b6da5f426a55eeb5b",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "visitsAtEnd": 133745,
+      "qualityAtEnd": {
+        "answers": 144,
+        "mean": 64.2,
+        "min": 34,
+        "weak": 1
+      }
+    },
+    {
+      "id": "21-edit-from-previous-fill",
+      "size": 21,
+      "kind": "ordinary",
+      "seed": 1,
+      "firstState": "filled",
+      "firstWitnessMs": 8731,
+      "wallFirstMs": 6866,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 13482,
+      "stepsAtFirst": 487,
+      "restartsAtFirst": 6,
+      "firstSolutionSha256": "95231bd463b3423e7c4634f51262df935ccb7b81167b363a353126ce5c3a6b72",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "firstQuality": {
+        "answers": 143,
+        "mean": 65.3,
+        "min": 30,
+        "weak": 1
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "complete",
+      "finalSolutionSha256": "95231bd463b3423e7c4634f51262df935ccb7b81167b363a353126ce5c3a6b72",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "visitsAtEnd": 70386,
+      "qualityAtEnd": {
+        "answers": 143,
+        "mean": 65.3,
+        "min": 30,
+        "weak": 1
+      }
+    },
+    {
+      "id": "21-edit-from-previous-fill",
+      "size": 21,
+      "kind": "ordinary",
+      "seed": 2,
+      "firstState": "filled",
+      "firstWitnessMs": 1644,
+      "wallFirstMs": 1299,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 2406,
+      "stepsAtFirst": 93,
+      "restartsAtFirst": 1,
+      "firstSolutionSha256": "227a4d76637fccc7be74d1b0a132fe377d3fb4a28f8861ce5a4f7aa5092922b5",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "firstQuality": {
+        "answers": 143,
+        "mean": 64.6,
+        "min": 37,
+        "weak": 0
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "227a4d76637fccc7be74d1b0a132fe377d3fb4a28f8861ce5a4f7aa5092922b5",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "visitsAtEnd": 93718,
+      "qualityAtEnd": {
+        "answers": 143,
+        "mean": 64.6,
+        "min": 37,
+        "weak": 0
+      }
+    },
+    {
+      "id": "21-edit-from-previous-fill",
+      "size": 21,
+      "kind": "ordinary",
+      "seed": 3,
+      "firstState": "filled",
+      "firstWitnessMs": 4699,
+      "wallFirstMs": 3536,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 7084,
+      "stepsAtFirst": 263,
+      "restartsAtFirst": 4,
+      "firstSolutionSha256": "95231bd463b3423e7c4634f51262df935ccb7b81167b363a353126ce5c3a6b72",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "firstQuality": {
+        "answers": 143,
+        "mean": 65.3,
+        "min": 30,
+        "weak": 1
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "complete",
+      "finalSolutionSha256": "95231bd463b3423e7c4634f51262df935ccb7b81167b363a353126ce5c3a6b72",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "visitsAtEnd": 63988,
+      "qualityAtEnd": {
+        "answers": 143,
+        "mean": 65.3,
+        "min": 30,
+        "weak": 1
+      }
+    },
+    {
+      "id": "21-partly-manual",
+      "size": 21,
+      "kind": "ordinary",
+      "seed": 1,
+      "firstState": "searching",
+      "firstWitnessMs": null,
+      "wallFirstMs": null,
+      "firstPhase": "global",
+      "visitsAtFirst": 27969,
+      "stepsAtFirst": 1112,
+      "restartsAtFirst": 9,
+      "firstSolutionSha256": null,
+      "firstValidation": null,
+      "firstQuality": null,
+      "diagnostics": [],
+      "problems": []
+    },
+    {
+      "id": "21-themes-only",
+      "size": 21,
+      "kind": "ordinary",
+      "seed": 1,
+      "firstState": "filled",
+      "firstWitnessMs": 92,
+      "wallFirstMs": 139,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 105,
+      "stepsAtFirst": 6,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "5a88a1cc944e62577ddc02a99960e58125b1bee963ce82a28e77d3ef805e5a02",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "firstQuality": {
+        "answers": 142,
+        "mean": 66.2,
+        "min": 30,
+        "weak": 1
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "5a88a1cc944e62577ddc02a99960e58125b1bee963ce82a28e77d3ef805e5a02",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "visitsAtEnd": 108857,
+      "qualityAtEnd": {
+        "answers": 142,
+        "mean": 66.2,
+        "min": 30,
+        "weak": 1
+      }
+    },
+    {
+      "id": "21-themes-only",
+      "size": 21,
+      "kind": "ordinary",
+      "seed": 2,
+      "firstState": "filled",
+      "firstWitnessMs": 138,
+      "wallFirstMs": 223,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 186,
+      "stepsAtFirst": 8,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "90e9447b1d0f693cda88782e9874ee982db4f2e225315a470e62754efe014be7",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "firstQuality": {
+        "answers": 142,
+        "mean": 66.6,
+        "min": 30,
+        "weak": 1
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "90e9447b1d0f693cda88782e9874ee982db4f2e225315a470e62754efe014be7",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "visitsAtEnd": 79970,
+      "qualityAtEnd": {
+        "answers": 142,
+        "mean": 66.6,
+        "min": 30,
+        "weak": 1
+      }
+    },
+    {
+      "id": "21-themes-only",
+      "size": 21,
+      "kind": "ordinary",
+      "seed": 3,
+      "firstState": "filled",
+      "firstWitnessMs": 139,
+      "wallFirstMs": 204,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 189,
+      "stepsAtFirst": 8,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "4ddbb3acc5de304663f8e189204b78d4599da57e63600fb0a8abfdc4b8e41980",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "firstQuality": {
+        "answers": 142,
+        "mean": 66.1,
+        "min": 30,
+        "weak": 1
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "4ddbb3acc5de304663f8e189204b78d4599da57e63600fb0a8abfdc4b8e41980",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "visitsAtEnd": 108026,
+      "qualityAtEnd": {
+        "answers": 142,
+        "mean": 66.1,
+        "min": 30,
+        "weak": 1
+      }
+    },
+    {
+      "id": "21-near-complete",
+      "size": 21,
+      "kind": "ordinary",
+      "seed": 1,
+      "firstState": "filled",
+      "firstWitnessMs": 7,
+      "wallFirstMs": 7,
+      "firstPhase": "optimizing",
+      "visitsAtFirst": 10,
+      "stepsAtFirst": 1,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "cde87f6a225565614ee73ead0f263aee240b589c41f6cfde49a7bdcf105258f4",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "firstQuality": {
+        "answers": 16,
+        "mean": 74.2,
+        "min": 41,
+        "weak": 0
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "filled",
+      "finalSolutionSha256": "cde87f6a225565614ee73ead0f263aee240b589c41f6cfde49a7bdcf105258f4",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "visitsAtEnd": 110891,
+      "qualityAtEnd": {
+        "answers": 16,
+        "mean": 74.2,
+        "min": 41,
+        "weak": 0
+      }
+    },
+    {
+      "id": "21-contradiction",
+      "size": 21,
+      "kind": "ordinary",
+      "seed": 1,
+      "firstState": "impossible",
+      "firstWitnessMs": null,
+      "wallFirstMs": null,
+      "firstPhase": "global",
+      "visitsAtFirst": 0,
+      "stepsAtFirst": 0,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": null,
+      "firstValidation": null,
+      "firstQuality": null,
+      "diagnostics": [
+        "no_candidates"
+      ],
+      "problems": []
+    },
+    {
+      "id": "21-proved-impossible-layout",
+      "size": 21,
+      "kind": "ordinary",
+      "seed": 1,
+      "firstState": "impossible",
+      "firstWitnessMs": null,
+      "wallFirstMs": null,
+      "firstPhase": "global",
+      "visitsAtFirst": 0,
+      "stepsAtFirst": 1,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": null,
+      "firstValidation": null,
+      "firstQuality": null,
+      "diagnostics": [
+        "exhaustive_contradiction"
+      ],
+      "problems": []
+    },
+    {
+      "id": "21-cold-geometry-only-preset",
+      "size": 21,
+      "kind": "ordinary",
+      "seed": 1,
+      "firstState": "searching",
+      "firstWitnessMs": null,
+      "wallFirstMs": null,
+      "firstPhase": "global",
+      "visitsAtFirst": 33576,
+      "stepsAtFirst": 1112,
+      "restartsAtFirst": 9,
+      "firstSolutionSha256": null,
+      "firstValidation": null,
+      "firstQuality": null,
+      "diagnostics": [],
+      "problems": []
+    },
+    {
+      "id": "21-rebus-cold",
+      "size": 21,
+      "kind": "rebus",
+      "seed": 1,
+      "firstState": "complete",
+      "firstWitnessMs": 589,
+      "wallFirstMs": 659,
+      "firstPhase": "verified_rebus",
+      "visitsAtFirst": 0,
+      "stepsAtFirst": 33,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "16d3ab2dd67f2e2d9cde1f825d3e5ee2d40131a4c295846ac1fb3c75055802b9",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "firstQuality": {
+        "answers": 144,
+        "mean": 63.3,
+        "min": 30,
+        "weak": 2
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "complete",
+      "finalSolutionSha256": "16d3ab2dd67f2e2d9cde1f825d3e5ee2d40131a4c295846ac1fb3c75055802b9",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "visitsAtEnd": 0,
+      "qualityAtEnd": {
+        "answers": 144,
+        "mean": 63.3,
+        "min": 30,
+        "weak": 2
+      }
+    },
+    {
+      "id": "21-rebus-cold",
+      "size": 21,
+      "kind": "rebus",
+      "seed": 2,
+      "firstState": "searching",
+      "firstWitnessMs": null,
+      "wallFirstMs": null,
+      "firstPhase": "global",
+      "visitsAtFirst": 35003,
+      "stepsAtFirst": 1112,
+      "restartsAtFirst": 9,
+      "firstSolutionSha256": null,
+      "firstValidation": null,
+      "firstQuality": null,
+      "diagnostics": [],
+      "problems": []
+    },
+    {
+      "id": "21-rebus-near-complete",
+      "size": 21,
+      "kind": "rebus",
+      "seed": 1,
+      "firstState": "complete",
+      "firstWitnessMs": 2,
+      "wallFirstMs": 2,
+      "firstPhase": "verified_rebus",
+      "visitsAtFirst": 0,
+      "stepsAtFirst": 1,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "c6217d51a20b5705d505ec33fb72ecddb84893ea02b1dcf2df2b0a3d41adc875",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "firstQuality": {
+        "answers": 9,
+        "mean": 63.4,
+        "min": 50,
+        "weak": 0
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "complete",
+      "finalSolutionSha256": "c6217d51a20b5705d505ec33fb72ecddb84893ea02b1dcf2df2b0a3d41adc875",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "visitsAtEnd": 0,
+      "qualityAtEnd": {
+        "answers": 9,
+        "mean": 63.4,
+        "min": 50,
+        "weak": 0
+      }
+    },
+    {
+      "id": "21-rebus-edit-from-previous-fill",
+      "size": 21,
+      "kind": "rebus",
+      "seed": 1,
+      "firstState": "complete",
+      "firstWitnessMs": 1,
+      "wallFirstMs": 2,
+      "firstPhase": "verified_rebus",
+      "visitsAtFirst": 0,
+      "stepsAtFirst": 1,
+      "restartsAtFirst": 0,
+      "firstSolutionSha256": "c6217d51a20b5705d505ec33fb72ecddb84893ea02b1dcf2df2b0a3d41adc875",
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "firstQuality": {
+        "answers": 144,
+        "mean": 65.7,
+        "min": 32,
+        "weak": 1
+      },
+      "diagnostics": [],
+      "problems": [],
+      "finalState": "complete",
+      "finalSolutionSha256": "c6217d51a20b5705d505ec33fb72ecddb84893ea02b1dcf2df2b0a3d41adc875",
+      "improvements": 1,
+      "finalValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "visitsAtEnd": 0,
+      "qualityAtEnd": {
+        "answers": 144,
+        "mean": 65.7,
+        "min": 32,
+        "weak": 1
+      }
+    },
+    {
+      "id": "21-theme-placement",
+      "size": 21,
+      "kind": "theme",
+      "seed": 2,
+      "state": "complete",
+      "elapsedMs": 3686,
+      "wallMs": 3004,
+      "attempts": 1,
+      "firstSolutionSha256": "53304b8b455dc2597ccf81567d640a6bb3d765a8f98ce46036cec367eb544628",
+      "placements": [
+        [
+          "ARTFORM",
+          0,
+          0
+        ],
+        [
+          "TRASHCANS",
+          0,
+          216
+        ]
+      ],
+      "problems": [],
+      "firstValidation": {
+        "valid": true,
+        "failures": [],
+        "minWordScore": 50,
+        "averageWordScore": 50,
+        "manualExceptions": 0,
+        "entryCount": 144
+      },
+      "firstQuality": {
+        "answers": 142,
+        "mean": 65,
+        "min": 37,
+        "weak": 0
+      }
+    }
+  ],
+  "totals": {
+    "cases": 46,
+    "verified": 39,
+    "problems": 0
+  }
+}

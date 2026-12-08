@@ -1,5 +1,16 @@
 # Crossword Studio handoff
 
+## 0.4.0 checkpoint · December 8, 2026
+
+0.4.0 adds optional Advanced fill and personal word ratings; Standard fill is unchanged and remains the default. Pull request [to-shreds/CrossStudio#4](https://github.com/to-shreds/CrossStudio/pull/4) carries the work from branch `development/0.4.0`. Its full host and Android checks passed in [run 47995165077](https://github.com/to-shreds/CrossStudio/actions/runs/47995165077). Release notes are docs/RELEASE-0.4.0.md; measured results and limits are in docs/VERIFICATION.md.
+
+- Standard identity: `tests/evidence/0.4.0/baseline/` holds the frozen 0.3.0 Standard baseline (46 fixed-seed cases on a counted virtual clock). `bash tooling/check_host.sh` re-runs all 46 traces and fails on any difference. Wall-clock comparisons use `python3 tooling/fill_baseline.py record` and `compare --mode standard` (no more than 20% slower or larger); record both sides with the same tool version, the same Node and the same machine.
+- Advanced data: `data/quality-tokens.txt` (wordfreq, CC BY-SA 4.0), `data/phrase-lemmas.txt` (WordNet 3.0), `data/score-corrections.txt` (214 reviewed Spread the Word(list) entries, CC BY-NC-SA 4.0), all documented in data/QUALITY_NOTICE.md and pinned in tooling/apk-validation.json. The engine loads them only when Advanced is first used (`loadQuality`).
+- Ratings: SharedPreferences `studio` keeps `banned` (Excluded, the unchanged 0.3.0 key), `preferredWords` and `discouragedWords`. Projects keep only their own `rejected` list and `fillMode`; project format version stays 2 and older files still open.
+- Release: the candidate job now downloads the published v0.3.0 APK, checks its SHA-256 and installs the signed 0.4.0 over it. QA upgrades build 0.3.0 from its release commit fbbb95c.
+
+The next release is 0.4.1, the repair workshop, developed on branch `development/0.4.1`.
+
 ## Shipped version 0.3.0
 
 The stable APK is available from the private CrossStudio repository. Download it on the Android phone, open it, tap **Update**, then **Open**. Its SHA-256 is `4c3049cd7b641b4449cb9217666be9691347c5c8f813c4a00a93c04dcde13206`. The permanent release contains the original-key APK, exact source, checksums, build information, release notes and host/Android/PDF evidence. [Download 0.3.0](https://github.com/to-shreds/CrossStudio/releases/download/v0.3.0/Crossword-Studio-0.3.0.apk) · [Release files](https://github.com/to-shreds/CrossStudio/releases/tag/v0.3.0)
@@ -150,7 +161,7 @@ The software Android emulator verified install-over-0.1 preservation of a saved 
 
 ## Next actions
 
-0.3.0 is shipped (tag `v0.3.0`). The next release is 0.4.0, optional vocabulary quality, as defined in docs/ROADMAP.md. Before any solver change, freeze a reproducible Standard baseline on the fixed seeds and record it. Owner decisions needed before implementation: which licensed word-quality evidence may be used, and whether Jon will provide the blinded human fill comparisons the roadmap requires. Still unmeasured from 0.3.0: performance on Jon's physical phone and an owner-authenticated AI request.
+0.4.0 (optional Advanced fill and word ratings) is described in the checkpoint at the top of this file. Jon decided the word-quality data must be free and openly licensed, and that there is no blinded study: he compares Standard and Advanced himself. The next release is 0.4.1, the repair workshop in docs/ROADMAP.md, as its own branch, pull request and signed release (versionCode 5) installed over 0.4.0. Still unmeasured: performance on Jon's physical phone and an owner-authenticated AI request.
 
 Build with `./build.sh` using the pinned dependencies. Compatible signed builds run only in the CrossStudio release workflow, which reads the `CROSSSTUDIO_SIGNING_ZIP_B64` Actions secret. Test and restore instructions are in `tooling/README.md` and docs/VERIFICATION.md. Keep 0.1 and earlier release artifacts intact when adding a new release.
 

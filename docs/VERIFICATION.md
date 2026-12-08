@@ -1,12 +1,30 @@
-# CrossStudio 0.3.0 verification
+# CrossStudio verification
+
+## 0.4.0 checks · December 8, 2026
+
+0.4.0 adds optional Advanced fill and personal word ratings. Standard fill was frozen before any solver change and is the default. Evidence is in [tests/evidence/0.4.0](../tests/evidence/0.4.0/).
+
+| Area | Observation |
+| --- | --- |
+| Standard identity | 46 fixed-seed cases on both grid sizes (cold, edited, partly manual, theme-only, near-complete, contradiction, proved-impossible, geometry-only, rebus and theme placement) run on a counted virtual clock, so each trace reproduces exactly on any machine. The 0.4.0 engine reproduced all 46 traces of the frozen 0.3.0 engine: the same fills, the same work, 39 independently verified fills, 64,831 eligible Familiar entries and no invalid fill. Every host check run repeats this comparison. |
+| Standard speed and memory | Recorded like for like (same tool, Node 22.23.5 and host, five wall-clock trials per engine, each in a fresh process). The total of the 39 per-case medians went from 35,081 ms on 0.3.0 to 35,149 ms on 0.4.0 (1.002×), peak memory from 451.5 to 456.4 MiB (1.011×) and CPU time from 192.8 to 192.8 s (1.000×). Completion rates are unchanged, and no case is more than 20% slower; among cases of 100 ms or more the largest change was 664 to 720 ms (1.08×). An earlier comparison failed one case because its baseline was recorded with Node 24 and an older measuring tool; re-recorded like for like, 0.3.0 itself measures the same time on that case. The gate was not changed. Evidence: `tests/evidence/0.4.0/`. |
+| Advanced fill | Measured separately on the same 46 cases and not gated. On a counted virtual clock both modes completed 39 independently verified fills with no invalid fill, and across the 38 cases both scored, mean answer quality rose from 65.5 to 69.1 and answers scoring below 35 fell from 0.8% to 0.2%. Three wall-clock trials: total time 1.24× Standard, peak memory 1.19× (544 against 456 MiB, mostly the word-quality data), CPU time 1.03×. At the median, Advanced reached its first fill faster on 15 × 15 (0.89×) and slower on 21 × 21 (1.54×). Within the 20-second limit each mode completed one case the other did not. |
+| Ratings and phrases | 9 new engine tests: Standard outputs unchanged with Advanced off and no ratings; Excluded never filled; Discouraged used only when the grid needs it; Preferred tried first; typed answers never counted; a warm fill with a Discouraged answer only a repair hint; Advanced refused until its data is loaded; Advanced preferring a real-word square over junk; and phrase scores (PIECEOFCAKE eligible only in Advanced, ONTHEGO at least 90, ICEDTEA at least 45). 44 Java assertions cover ratings, per-puzzle rejections, the Advanced override and project migration on both sizes. |
+| Javet V8 (the phone's runtime) | On the real dictionary and the daily 15 × 15 layout, loading the quality data took 142 to 150 ms; the first Advanced fill took 616 to 664 ms against 222 to 236 ms for Standard, with average answer quality 74.4 and lowest 43. With the first Across answer rated Discouraged, the fill used no Discouraged answer. |
+| Android (emulator) | [Run 47995165077](https://github.com/to-shreds/CrossStudio/actions/runs/47995165077) installed 0.4.0 over a 0.3.0 build holding a saved project; the 0.3.0 banned words appeared as Excluded ratings and the saved rebus, circles, clues, theme and settings were kept. Switching one puzzle to Advanced loaded the quality data offline and produced a fill the independent checker accepted. Leaving one word out of a puzzle saved it on that puzzle only and left the global ratings file byte for byte unchanged. All earlier authoring, history, file-exchange and PDF checks passed again. |
+| Host regressions | 30 engine tests, 40 puzzle-model checks, 32 project/IPUZ checks, 446 state and migration checks, 40 Undo/Redo checks, 44 clue/AI contract checks, 89 history checks and 44 ratings assertions passed, with 75 exporter assertions and 10 independent PUZ import checks. |
+
+These are Linux host and emulator measurements, not phone timings. Word-quality scores are editorial aids, not proof that an answer is familiar or pleasant.
+
+## 0.3.0 verification
 
 The 0.3.0 source uses the recovered native Java application and the same Javet/V8 solver and vocabulary. A compatible phone APK requires the original certificate and a passing install-over test on the exact signed build. ProjectStatus records the current signing and delivery state. [Release status](https://github.com/to-shreds/ProjectStatus/blob/main/projects/crossword-studio/STATUS.md)
 
-## Stable release readback
+### Stable release readback
 
 The stable APK, SHA-256 `4c3049cd7b641b4449cb9217666be9691347c5c8f813c4a00a93c04dcde13206`, installed over an original-key 0.2.0 build on Android 11. The saved title and fixed letter survived. A second cloud machine downloaded all seven private release files, checked the six listed SHA-256 digests, re-opened the manifest of 306 source files and independently inspected the APK signature, alignment, both architectures and frozen offline inputs. It checked the ten native PDF digests and reran physical-cell validation against the Android witness and each of the five release benchmark outputs. [Stable release](https://github.com/to-shreds/CrossStudio/releases/tag/v0.3.0) · [Publication and readback](https://github.com/to-shreds/CrossStudio/actions/runs/47975119256) · [Exact signed install-over](https://github.com/to-shreds/CrossStudio/actions/runs/47973932699) · [Host, native authoring and PDF checks](https://github.com/to-shreds/CrossStudio/actions/runs/47970762343) · [Independent readback](../tests/evidence/0.3.0/stable-readback.json)
 
-## Fresh checks on December 8, 2026
+### Fresh checks on December 8, 2026
 
 | Area | Observation |
 | --- | --- |
@@ -26,7 +44,7 @@ Detailed evidence, source identities and the dated native renderings are preserv
 
 Run 47969259796 passed all twelve Android authoring scenarios and the host suite. The emulator used software rendering with KVM CPU acceleration. Its mixed activity sample recorded a 65 ms median frame and 150 ms p95 across 71 frames, with 134,150 KiB total PSS. Those observations include activity transitions. In a separate run, the same 24 navigation keys on the same saved puzzle generated 25 frames on each build. Median frame time was 8 ms on both versions and p95 was 14 ms on 0.2.0 and 12 ms on 0.3.0. All twelve functional scenarios passed again. [Paired navigation evidence](../tests/evidence/0.3.0/android/paired-navigation.json) · [Android job](https://github.com/to-shreds/CrossStudio/actions/runs/47970762343). [Android acceptance](https://github.com/to-shreds/CrossStudio/actions/runs/47969259796) · [Independent Android witness](../tests/evidence/0.3.0/android/offline-authoring.json) · [Original-key upgrade](https://github.com/to-shreds/CrossStudio/actions/runs/47968960713)
 
-## Solver measurements
+### Solver measurements
 
 Five fresh Linux host trials used the pinned Familiar vocabulary (64,831 eligible entries), seed 2, the same 15 × 15 and 21 × 21 fixtures and the production engine. The independent checker extracted physical cells and entries, enforced fixed tokens, membership and distinctness, and checked placement and revealer position. Each trial checked 17 complete witnesses, including 6 repeated catalog/fixture references and 11 new search results. A separate native Javet harness interrupted obsolete work and verified a new revision on both sizes.
 
@@ -40,7 +58,7 @@ Five fresh Linux host trials used the pinned Familiar vocabulary (64,831 eligibl
 
 All other listed cases completed in 5 of 5 runs. Timings include the engine's witness validation. The external checker runs afterward. Peak process RSS ranged from 246.8 to 248.8 MiB in the ordinary suite and 311.4 to 315.3 MiB in the rebus/theme suite. The JSON contains individual measurements, CPU time and dictionary loading. No comparative human editorial assessment or physical-phone timing was performed. [Machine-readable results](../tests/evidence/0.3.0/host-performance.json)
 
-## Standard performance against the recovered release
+### Standard performance against the recovered release
 
 Six counterbalanced pairs of fresh processes ran the same four cases against the 0.2.0 and 0.3.0 source trees. Both versions completed all 24 cases assigned to them. A separate checker verified all 48 fills. The two archives built the same engine and loaded byte-identical vocabulary inputs. Median peak process memory was 247.4 MiB for the original and 247.5 MiB for 0.3.0. Median process CPU time was 5.70 and 5.71 seconds, respectively, for all four cases. First witnesses can vary when bounded engine slices end at different times.
 
@@ -53,7 +71,7 @@ Six counterbalanced pairs of fresh processes ran the same four cases against the
 
 For reproduction, check out both commits given in the results. Run their own engine/build.mjs and tooling/prepare_assets.py, use the 0.3.0 engine/tools/standard-benchmark.mjs driver in each tree and alternate the order of the two releases across six pairs. For every case, pass its saved solution and the corresponding cold or edited fixture cells to the 0.3.0 engine/tools/verify-phase2.mjs --device-witness checker. The results include per-case timings, CPU, peak memory and the digest of each accepted witness. [Paired measurements](../tests/evidence/0.3.0/standard-version-comparison.json)
 
-## Reproduction and delivery
+### Reproduction and delivery
 
 The automated release workflow was exercised again from main. The first runner passed host regressions, five benchmark trials, Android authoring and PDFs and uploaded its evidence. A fresh runner retrieved it, signed with the original certificate, completed the install-over, published a private candidate and re-downloaded every file to verify its checksum. The stable download continues to point to the already verified v0.3.0 APK. [End-to-end workflow](https://github.com/to-shreds/CrossStudio/actions/runs/47975179999) · [Recorded run and asset identities](../tests/evidence/0.3.0/cloud/release-workflow.json)
 

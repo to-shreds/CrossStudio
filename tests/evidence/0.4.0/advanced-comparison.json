@@ -1,0 +1,14 @@
+{
+  "mode": "advanced",
+  "passed": true,
+  "failures": [],
+  "notes": [
+    "totalMedianMs: Standard 35149, Advanced 43612 (1.241x)",
+    "peakRssMiB: Standard 456.4, Advanced 544.1 (1.192x)",
+    "cpuSeconds: Standard 192.807, Advanced 199.417 (1.034x)"
+  ],
+  "baselineEngine": "39a06a1faacf12f1c126dceeb669534ec12d6ac183491335f72ab09828e66097",
+  "candidateEngine": "39a06a1faacf12f1c126dceeb669534ec12d6ac183491335f72ab09828e66097",
+  "tolerance": 1.2,
+  "floorMs": 25
+}
