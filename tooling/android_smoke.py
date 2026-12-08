@@ -726,8 +726,19 @@ def one_point_zero_screens():
     for field in ("cells","clues","circles","themeWords"):
         assert unchanged.get(field)==construction.get(field),field
     passed("Test solve typed, checked and revealed letters without changing the construction's letters or clues")
-    menu("Improve fill");find("Improving the whole grid");click("Stop");find("Puzzles")
-    passed("Improve fill started from the checked fill and stopped on request")
+    # Improve can finish before the progress window is read, so accept any of its three outcomes.
+    menu("Improve fill");outcome=None
+    for _ in range(40):
+        texts=[n.get("text","") for n in ui()]
+        if "Improving the whole grid" in texts: click("Stop");outcome="stopped on request";break
+        if "No better fill found" in texts: click("OK");outcome="finished with no better fill, nothing changed";break
+        if "Better fills (checked)" in texts: click("Close");outcome="listed better checked fills without applying any";break
+        time.sleep(.25)
+    assert outcome, "Improve fill showed neither progress nor a result"
+    find("Puzzles")
+    unchanged=[p for p in puzzle_files().values() if "OnePointZero" in str(p.get("title",""))][0]
+    assert unchanged.get("cells")==construction.get("cells"), "Improve changed letters without approval"
+    passed("Improve fill ran from the checked fill and "+outcome+"; the typed letters were unchanged")
     menu("Theme workshop / word placement");click("Preset layouts · new puzzle",scroll=True)
     click("New layouts built around my theme · new puzzle");find("Search time",scroll=True);shot("theme-new-layouts");key("KEYCODE_BACK")
     passed("The theme workshop offers new layouts built around the theme with a search-time choice")

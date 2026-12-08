@@ -66,5 +66,10 @@
       "sha256": "35db840c7606aeb935890cd40bb437d41be4035ae9269302352f2d3e22df8c9b"
     }
   },
-  "standardInputsNote": "From 0.4.0 the engine bundle changes, so every other packaged Standard input must still match packagedInputsVerified exactly, and the Advanced-only inputs must match advancedInputs."
+  "standardInputsNote": "From 0.4.0 the engine bundle changes, so every other packaged Standard input must still match packagedInputsVerified exactly, and the Advanced-only inputs must match advancedInputs.",
+  "layoutCatalog1_0": {
+    "source": "fixtures/layout-catalog.json",
+    "sha256": "2ce993be306e05645f2188ebd9777cda8853e3cd53a192294d173cb56f58c000",
+    "note": "From 1.0 the 48-layout catalog is replaced by the reviewed 288-layout catalog (scripts/data/build_catalog_1_0.py plus fixtures/catalog-1.0/fill-evidence.json). Every other pinned Standard and Advanced input is unchanged."
+  }
 }

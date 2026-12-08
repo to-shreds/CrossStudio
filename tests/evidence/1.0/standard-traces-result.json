@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "failures": [],
+  "cases": 46,
+  "eligibleEntries": 64831,
+  "verifiedFills": 39,
+  "baselineEngine": "d2836f436177a331d4e074ecf004d3e6210a6c6c9e9853b4507fddb815887866",
+  "candidateEngine": "85991fc9166b3c50dfc2827d7284da816f34dfda807c71ff642463ab57fcba20",
+  "command": "python3 tooling/fill_baseline.py traces tests/evidence/0.4.0/baseline/standard-0.3.0-summary.json --out tests/evidence/1.0/standard-traces.json"
+}

@@ -47,6 +47,9 @@ def inspect_package(apk):
             # unchanged, and the Advanced-only inputs are exactly the reviewed files.
             pinned = {name: ref for name, ref in recorded['packagedInputsVerified'].items() if name != 'assets/crossword-engine.js'}
             pinned.update(recorded['advancedInputs'])
+            if tuple(map(int, version.split('.'))) >= (1, 0, 0):
+                # 1.0 replaces the layout catalog with its reviewed 288-layout version; nothing else changes.
+                pinned['assets/layout-catalog.json'] = recorded['layoutCatalog1_0']
             for name, reference in pinned.items():
                 frozen[name] = hashlib.sha256(archive.read(name)).hexdigest()
                 if frozen[name] != reference['sha256']:

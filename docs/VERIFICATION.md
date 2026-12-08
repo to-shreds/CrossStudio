@@ -1,5 +1,62 @@
 # CrossStudio verification
 
+## 1.0 checks · December 8, 2026
+
+1.0 makes Advanced fill with the pangram and repeated-word requirements the default, and adds search intensity, Improve and Alternative fills, the 288-layout gallery, new layouts built around a theme, Puzzle quality, All clues, Submission preview, Test solve and vocabulary tracking. Host measurements come from a 4-core cloud session host with Node 24.22.3; the requirement benchmarks ran three configurations at a time, so absolute times are host times under load, not phone times. Every configuration used the same layouts, seeds and host. The files are in [tests/evidence/1.0](../tests/evidence/1.0/).
+
+| Area | Observation |
+| --- | --- |
+| Standard identity | The 1.0 engine reproduces all 46 frozen fixed-seed Standard traces exactly, with the same 64,831 eligible entries and 39 independently verified fills, and every host check repeats the comparison. One drift was found and fixed during 1.0: the theme search read the clock once more than 0.4 did, which moved one virtual-clock theme trace by one tick. [Trace check](../tests/evidence/1.0/standard-traces-result.json) |
+| Engine tests | 54 engine tests pass. New ones cover repeated-word families on the shipped data with false-positive controls (SET with ASSET is not a repeat), Require finding the fill without a repeat and proving none exists when every fill repeats, typed and allowed repeats, pangram proofs versus timeouts, rebus letter counting, the unchanged 0.4.1 path without a policy, Improve within a selected region, distinct checked alternatives, the stateless quality review, and the theme layout builder (below). |
+| App model | OnePointZeroTest (6,960 assertions on the 288-layout catalog): publisher rules shared by the gallery and submission desk, filters and stable ordering, test-solve isolation, vocabulary counting once per saved puzzle (typed and theme answers never counted) with opt-out, persistence and clearing, and 1.0 project fields surviving save and reload. FillSettingsTest (58) covers the new defaults, a saved 0.4.1 Standard choice and per-puzzle overrides; PolicyTextTest (8) the requirement wording. RepairTest (726) and the earlier suites pass unchanged. |
+| Catalog | 288 layouts (162 at 15 × 15, 126 at 21 × 21), each with checked geometry. With the app defaults (Familiar words, Advanced, both requirements, Quick) and 15 s per 15 × 15 or 40 s per 21 × 21 layout, 97 of 162 daily layouts produced a checked fill (26 also met both requirements) and 10 of 126 Sunday layouts did. Those 107 fills are the gallery's starter fills; the rest are marked as needing a fill search. Every starter fill is rechecked independently by `engine/tools/verify-phase2.mjs`. [Fill evidence](../fixtures/catalog-1.0/fill-evidence.json) |
+| Android (emulator) | The pull request's CrossStudio checks and the release run's tests (720 × 1280, 320 dpi, network off for the 1.0 screens): the layout gallery listed 162 daily and 126 Sunday layouts and its word-count, reset and starter filters narrowed and restored the list; a starter layout opened as a new puzzle with a checked fill; Puzzle quality listed the requirements; a clue typed in All clues was saved to the same project clues; Submission preview showed read-only solver and editor views; Test solve typed, checked and revealed letters without changing the construction; Improve fill ran from the checked fill and changed nothing without approval; the theme workshop offered new layouts with a search-time choice. The earlier checks still pass: repair without interruption, protection, history, PDFs, IPUZ and project exchange, save failure recovery, Always Standard here, and leaving a word out of one puzzle. Moving through the same saved puzzle with 24 arrow keys gave frame times (p50 / p95 / p99) of 9 / 23 / 40 ms on 0.4.1 and 10 / 18 / 24 ms on 1.0, with total PSS 156 MB and 172 MB. |
+| Upgrade from 0.4.1 | The QA path builds 0.4.1 from its release commit, seeds deep authored state (fixed rebus, circles, a retained clue draft, theme, author details, Always Standard here, left-out words) and installs 1.0 over it: every field survives, no locks or 1.0 overrides are invented, the global ratings are kept, and Settings shows Advanced with both requirements as the new defaults while that puzzle keeps Always Standard. The signed release candidate installs over the published 0.4.1 APK (SHA-256 c2f3317992f96ef9528551cd3c904dd8816beb2972fa7af11f27b3696fdaecdd) after seeding, through 0.4.1's own screens, a renamed project with a fixed letter, a circled OWL rebus, a draft clue, Always Standard here, a pinned named checkpoint and a second project; it compares the project's real export before and after, checks Undo and a restart, then uninstalls and checks a clean install. The release run's result is recorded in HANDOFF.md and ProjectStatus. |
+
+### Default fill compared with the 0.4.1 Standard path
+
+Standard means Standard scoring with no requirements, which is what 0.4.1 did and what Legacy / fast restores; it is measured as the app runs it, with 10 s of optimizing after the first fill. The other rows are the 1.0 default (Advanced scoring, pangram and repeated words required) at each intensity's default allowance. A fill "meets both" when it contains all 26 letters and no clear repeated word. CPU is the mean per run over the whole allowance; peak RSS is for the whole benchmark process, including the dictionary.
+
+| 15 × 15: 10 layouts × 3 seeds (Best: 2 seeds) | Meets both | First fill, median / p95 | First fill meeting both, median / p95 | CPU per run | Peak RSS |
+| --- | --- | --- | --- | --- | --- |
+| Standard (0.4.1 path) | 0 of 30 | 1.7 s / 14.3 s | none | 9.9 s | 750 MiB |
+| Quick, 20 s | 9 of 30 | 2.2 s / 37.5 s | 4.3 s / 15.9 s | 18.1 s | 653 MiB |
+| Balanced, 30 s (default) | 10 of 30 | 2.1 s / 37.4 s | 4.4 s / 29.8 s | 27.5 s | 675 MiB |
+| Best quality, 60 s | 8 of 20 | 1.9 s / 37.6 s | 8.1 s / 37.3 s | 59.3 s | 657 MiB |
+
+| 21 × 21: 2 layouts × 3 seeds (Best: 2 seeds) | Meets both | First fill, median / p95 | First fill meeting both, median / p95 | CPU per run | Peak RSS |
+| --- | --- | --- | --- | --- | --- |
+| Standard (0.4.1 path) | 0 of 6 | 1.4 s / 3.0 s | none | 11.9 s | 617 MiB |
+| Quick, 20 s | 0 of 6 | 2.3 s / 3.6 s | none | 21.8 s | 631 MiB |
+| Balanced, 30 s (default) | 2 of 6 | 2.3 s / 3.5 s | 17.7 s / 17.8 s | 31.1 s | 634 MiB |
+| Best quality, 60 s | 2 of 4 | 2.0 s / 4.0 s | 12.1 s / 13.1 s | 61.9 s | 565 MiB |
+
+Every run produced a checked fill, and in every Advanced run the fill shown never got worse. The 15 × 15 fills that missed the requirements mostly missed both: in Balanced, 17 of the 20 lacked some letters (usually J, Q, X or Z) and 17 had a clear repeat. In the Standard path all 30 lacked some letters and 25 had a clear repeat. So with the Familiar wordlist the requirements are met in about a third of 15 × 15 grids within the default time, and rarely at 21 × 21; the other fills are shown and labeled as provisional while the search continues. The requirements and the longer default searches roughly double to triple the CPU used per fill compared with the 0.4.1 path, which Legacy / fast keeps available.
+
+The Advanced first-fill p95 of about 37 s comes from two layout and seed pairs (original-15-1 seed 2 at 37 s and original-15-5 seed 2 at 59 s), where Standard filled in under 8 s. Advanced scoring with no requirements took the same time on both (37.2 s and 58.1 s), so the delay comes from Advanced candidate ordering, which is unchanged since 0.4.0, rather than from the new requirements. The search runs in its own worker; in the emulator checks, ten rapid letters typed into a stuck grid and a burst of offline edits were all kept and autosaved without any dialog.
+
+### New layouts built around a theme
+
+`engine/tests/generate.test.mjs` checks every generated layout independently: rotational symmetry, one connected region, no answer shorter than three letters, word count within the publisher range, the theme answers exactly in their planned slots (rebus tokens included), and no match with any gallery layout in any rotation or reflection. It also covers Down placement, a bottom-right revealer, rebus squares, the symmetric-pair rule, an infeasible set (reported with the reason and without claiming that no layout exists), an over-long answer, cancellation, the time budget, and a preset search over the whole catalog plus mirrored variations. Every fill is rechecked against the wordlist by the test, not by the engine.
+
+`engine/tools/theme-generator-benchmark.mjs` repeats the app's request for "About 3 minutes" (six new layouts, 15 s per 15 × 15 or 30 s per 21 × 21 fill attempt with the requirements at Quick). Both requirements were on, so "fills" counts checked fills; none of them also met both requirements.
+
+| Theme set | Familiar wordlist (default): layouts built / tries, checked fills, time | Clean wordlist: layouts built / tries, checked fills, time |
+| --- | --- | --- |
+| 15 × 15: HOTDOGSTAND, COLDCALLING, WARMWELCOME (pair plus middle) | 3 / 160, 2 fills, 39 s | 4 / 87, 3 fills, 39 s |
+| 15 × 15: BREADBASKET, BUTTERKNIFE, revealer SANDWICHSHOP at bottom right | 0 / 160, 0 fills, 40 s | 0 / 160, 0 fills, 41 s |
+| 15 × 15: SPRINGROLL, SUMMERCAMP, FALLGUY, revealer WINTERCOAT | 6 / 119, 0 fills, 29 s | 4 / 75, 3 fills, 23 s |
+| 15 × 15 Down: SHOOTING[STAR], MOVIE[STAR], ROCK[STAR]S, revealer STARSTRUCK at bottom right | 6 / 39, 0 fills, 25 s | 6 / 90, 2 fills, 26 s |
+| 21 × 21: SURPRISEPARTIES, BIRTHDAYCANDLES, PARTYANIMAL, revealer CELEBRATE | 6 / 43, 0 fills, 91 s | 4 / 28, 3 fills, 58 s |
+| 15 × 15: PEANUTBUTTER, JELLYBEANS, SANDWICH, GRILLEDCHEESES (no two the same length) | 0 / 160, 0 fills, 1 s | 0 / 160, 0 fills, 2 s |
+| Fixtures with at least one checked fill | 1 of 6 | 4 of 6 |
+
+The benchmark also checks every built layout and fill without engine code (rotational symmetry, one connected region, no answer under three letters, word count in range, no match with a catalog layout in any rotation or reflection, every answer listed with a score of 50 or more and not excluded, no repeated answer, theme answers in place) and found no problem. What limits success is the fill. With the Familiar wordlist, crossings through real theme letters often have no answer, and the engine reports those layouts unfillable as soon as it starts on them. The Clean list found checked fills for four of the six fixtures, including the Sunday set and the Down rebus set. A 12-letter bottom-right revealer with two 11-letter answers produced no layout that met the shape rules in 160 tries, and four answers of unequal lengths cannot be given separate symmetric rows in a 15 × 15 grid; both are reported as such. No success rate is claimed for arbitrary theme sets. The longest single engine step was 164 ms, so the screen stays responsive and a cancellation takes effect within one step.
+
+### Timeouts and limits
+
+In the host Phase 2 benchmark the constrained 21 × 21 Sunday rebus fixture (`fixtures/phase2/rebus-21.json`) remained unresolved within its 20 s cold allowance, as in earlier versions; its near-complete and edit cases completed in a few milliseconds. These are Linux host and emulator measurements; no phone timings were taken, and no owner-authenticated AI request was made.
+
 ## 0.4.1 checks · December 8, 2026
 
 0.4.1 adds the repair workshop. Standard fill, Advanced fill and word ratings are unchanged from 0.4.0.

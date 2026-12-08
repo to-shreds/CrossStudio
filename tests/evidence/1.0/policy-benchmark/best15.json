@@ -1,0 +1,1982 @@
+{
+ "tool": "engine/tools/policy-benchmark.mjs",
+ "node": "v24.22.3",
+ "host": "cloud session host (not a phone)",
+ "vocabulary": "familiar words (app default), minimum score 50",
+ "scoring": "Advanced",
+ "policy": {
+  "pangram": "require",
+  "duplication": "require",
+  "intensity": "best",
+  "budgetMs": 60000,
+  "rareLetters": "JKQVXZ",
+  "rareTarget": 2
+ },
+ "aggregate": {
+  "runs": 20,
+  "completed": 20,
+  "qualified": 8,
+  "firstFillMs": {
+   "median": 1906,
+   "p95": 37550
+  },
+  "firstQualifiedMs": {
+   "median": 8134,
+   "p95": 37252
+  },
+  "totalMs": {
+   "median": 60938,
+   "p95": 61158
+  },
+  "initialQuality": 67.9,
+  "finalQuality": 68.1,
+  "firstQualifiedQuality": 67.9,
+  "improvedOverFirstQualified": 8,
+  "improvedOverInitial": 10,
+  "allMonotonic": true,
+  "peakRssMb": 657,
+  "meanCpuMs": 59295.5
+ },
+ "runs": [
+  {
+   "layout": "open-15-2",
+   "size": 15,
+   "seed": 1,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "qualified",
+   "reason": "budget",
+   "firstFillMs": 1088,
+   "firstQualifiedMs": 8795,
+   "totalMs": 60929,
+   "cpuMs": 61466,
+   "peakRssMb": 489,
+   "improvements": 24,
+   "monotonic": true,
+   "visits": 250630,
+   "qualifies": true,
+   "missing": "",
+   "rareDeficits": 4,
+   "strict": 0,
+   "advisories": 0,
+   "conflicts": [],
+   "averageQuality": 74.3,
+   "objective": 196.4,
+   "weak": 0,
+   "stats": {
+    "letter": [
+     17,
+     5,
+     60,
+     12,
+     0,
+     0
+    ],
+    "rare": [
+     57,
+     2,
+     16057,
+     40,
+     6,
+     9
+    ],
+    "restart": [
+     1,
+     0,
+     3000,
+     0,
+     0,
+     1
+    ],
+    "restartCold": [
+     1,
+     0,
+     3000,
+     0,
+     0,
+     1
+    ],
+    "repeat": [
+     6,
+     3,
+     1610,
+     1,
+     1,
+     1
+    ],
+    "improve": [
+     96,
+     20,
+     35894,
+     7,
+     46,
+     23
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "FKQUWXZ",
+    "strict": 2,
+    "averageQuality": 74.9,
+    "objective": 195.2
+   },
+   "firstQualifiedFill": {
+    "averageQuality": 68.7,
+    "objective": 151.5
+   }
+  },
+  {
+   "layout": "open-15-2",
+   "size": 15,
+   "seed": 2,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "qualified",
+   "reason": "budget",
+   "firstFillMs": 907,
+   "firstQualifiedMs": 1748,
+   "totalMs": 60752,
+   "cpuMs": 60837,
+   "peakRssMb": 502,
+   "improvements": 27,
+   "monotonic": true,
+   "visits": 278918,
+   "qualifies": true,
+   "missing": "",
+   "rareDeficits": 4,
+   "strict": 0,
+   "advisories": 0,
+   "conflicts": [],
+   "averageQuality": 75,
+   "objective": 201.5,
+   "weak": 1,
+   "stats": {
+    "letter": [
+     10,
+     4,
+     665,
+     6,
+     0,
+     0
+    ],
+    "rare": [
+     64,
+     0,
+     17115,
+     43,
+     11,
+     10
+    ],
+    "restart": [
+     1,
+     1,
+     97,
+     0,
+     0,
+     0
+    ],
+    "restartCold": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "repeat": [
+     4,
+     3,
+     55,
+     1,
+     0,
+     0
+    ],
+    "improve": [
+     137,
+     22,
+     41531,
+     18,
+     74,
+     23
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "JKXZ",
+    "strict": 2,
+    "averageQuality": 74.6,
+    "objective": 193.5
+   },
+   "firstQualifiedFill": {
+    "averageQuality": 68.1,
+    "objective": 146.3
+   }
+  },
+  {
+   "layout": "original-15-1",
+   "size": 15,
+   "seed": 1,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "not_found",
+   "reason": "budget",
+   "firstFillMs": 11447,
+   "firstQualifiedMs": null,
+   "totalMs": 61097,
+   "cpuMs": 60580,
+   "peakRssMb": 571,
+   "improvements": 3,
+   "monotonic": true,
+   "visits": 22919,
+   "qualifies": false,
+   "missing": "Q",
+   "rareDeficits": 6,
+   "strict": 2,
+   "advisories": 0,
+   "conflicts": [
+    "FINE:FINE/FINETIP",
+    "ANT:ANT/ANTS"
+   ],
+   "averageQuality": 64.3,
+   "objective": 105.3,
+   "weak": 0,
+   "stats": {
+    "letter": [
+     26160,
+     2,
+     16960,
+     26154,
+     4,
+     0
+    ],
+    "rare": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "restart": [
+     1,
+     0,
+     3000,
+     0,
+     0,
+     1
+    ],
+    "restartCold": [
+     1,
+     0,
+     2258,
+     0,
+     1,
+     0
+    ],
+    "repeat": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "improve": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "JQZ",
+    "strict": 1,
+    "averageQuality": 64,
+    "objective": 99.7
+   },
+   "firstQualifiedFill": null
+  },
+  {
+   "layout": "original-15-1",
+   "size": 15,
+   "seed": 2,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "not_found",
+   "reason": "budget",
+   "firstFillMs": 37550,
+   "firstQualifiedMs": null,
+   "totalMs": 60957,
+   "cpuMs": 59757,
+   "peakRssMb": 627,
+   "improvements": 3,
+   "monotonic": true,
+   "visits": 106213,
+   "qualifies": false,
+   "missing": "JQX",
+   "rareDeficits": 5,
+   "strict": 1,
+   "advisories": 1,
+   "conflicts": [
+    "END:END/DEADEND"
+   ],
+   "averageQuality": 65.2,
+   "objective": 105.7,
+   "weak": 1,
+   "stats": {
+    "letter": [
+     156,
+     2,
+     2254,
+     127,
+     27,
+     0
+    ],
+    "rare": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "restart": [
+     4,
+     0,
+     9011,
+     1,
+     0,
+     3
+    ],
+    "restartCold": [
+     4,
+     0,
+     9026,
+     0,
+     1,
+     3
+    ],
+    "repeat": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "improve": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "FJQXZ",
+    "strict": 3,
+    "averageQuality": 65.3,
+    "objective": 105.2
+   },
+   "firstQualifiedFill": null
+  },
+  {
+   "layout": "original-15-2",
+   "size": 15,
+   "seed": 1,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "not_found",
+   "reason": "budget",
+   "firstFillMs": 4456,
+   "firstQualifiedMs": null,
+   "totalMs": 61158,
+   "cpuMs": 60803,
+   "peakRssMb": 621,
+   "improvements": 9,
+   "monotonic": true,
+   "visits": 128441,
+   "qualifies": false,
+   "missing": "",
+   "rareDeficits": 6,
+   "strict": 2,
+   "advisories": 0,
+   "conflicts": [
+    "ONE:ONECARAT/LANEONE",
+    "CART:ADDTOCART/CARTAGE"
+   ],
+   "averageQuality": 65.5,
+   "objective": 111.9,
+   "weak": 1,
+   "stats": {
+    "letter": [
+     234,
+     5,
+     1209,
+     193,
+     36,
+     0
+    ],
+    "rare": [
+     4,
+     0,
+     2,
+     4,
+     0,
+     0
+    ],
+    "restart": [
+     9,
+     1,
+     23820,
+     1,
+     0,
+     7
+    ],
+    "restartCold": [
+     8,
+     0,
+     21003,
+     1,
+     0,
+     7
+    ],
+    "repeat": [
+     86,
+     1,
+     9583,
+     10,
+     71,
+     4
+    ],
+    "improve": [
+     6,
+     1,
+     8,
+     3,
+     2,
+     0
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "GJKQXZ",
+    "strict": 6,
+    "averageQuality": 63.2,
+    "objective": 92.6
+   },
+   "firstQualifiedFill": null
+  },
+  {
+   "layout": "original-15-2",
+   "size": 15,
+   "seed": 2,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "not_found",
+   "reason": "budget",
+   "firstFillMs": 2304,
+   "firstQualifiedMs": null,
+   "totalMs": 61043,
+   "cpuMs": 61429,
+   "peakRssMb": 610,
+   "improvements": 4,
+   "monotonic": true,
+   "visits": 67569,
+   "qualifies": false,
+   "missing": "JQZ",
+   "rareDeficits": 5,
+   "strict": 3,
+   "advisories": 0,
+   "conflicts": [
+    "ONE:ONELOVE/STEPONE",
+    "SEAT:SEAT/PRESEAT",
+    "SEE:SEE/SEEALSO"
+   ],
+   "averageQuality": 64.3,
+   "objective": 100,
+   "weak": 2,
+   "stats": {
+    "letter": [
+     365,
+     3,
+     6166,
+     301,
+     61,
+     0
+    ],
+    "rare": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "restart": [
+     10,
+     0,
+     30000,
+     0,
+     0,
+     10
+    ],
+    "restartCold": [
+     9,
+     0,
+     21061,
+     1,
+     1,
+     7
+    ],
+    "repeat": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "improve": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "FJKQWZ",
+    "strict": 6,
+    "averageQuality": 65.8,
+    "objective": 111.1
+   },
+   "firstQualifiedFill": null
+  },
+  {
+   "layout": "original-15-3",
+   "size": 15,
+   "seed": 1,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "not_found",
+   "reason": "budget",
+   "firstFillMs": 8967,
+   "firstQualifiedMs": null,
+   "totalMs": 61003,
+   "cpuMs": 61659,
+   "peakRssMb": 607,
+   "improvements": 5,
+   "monotonic": true,
+   "visits": 89082,
+   "qualifies": false,
+   "missing": "JQY",
+   "rareDeficits": 6,
+   "strict": 0,
+   "advisories": 2,
+   "conflicts": [],
+   "averageQuality": 64.7,
+   "objective": 102.2,
+   "weak": 0,
+   "stats": {
+    "letter": [
+     289,
+     4,
+     17608,
+     214,
+     68,
+     3
+    ],
+    "rare": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "restart": [
+     8,
+     0,
+     18624,
+     0,
+     2,
+     6
+    ],
+    "restartCold": [
+     7,
+     0,
+     15037,
+     1,
+     1,
+     5
+    ],
+    "repeat": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "improve": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "GJQVXYZ",
+    "strict": 3,
+    "averageQuality": 66.4,
+    "objective": 113.6
+   },
+   "firstQualifiedFill": null
+  },
+  {
+   "layout": "original-15-3",
+   "size": 15,
+   "seed": 2,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "not_found",
+   "reason": "budget",
+   "firstFillMs": 13259,
+   "firstQualifiedMs": null,
+   "totalMs": 61065,
+   "cpuMs": 61656,
+   "peakRssMb": 629,
+   "improvements": 4,
+   "monotonic": true,
+   "visits": 81541,
+   "qualifies": false,
+   "missing": "JQWZ",
+   "rareDeficits": 5,
+   "strict": 0,
+   "advisories": 0,
+   "conflicts": [],
+   "averageQuality": 66.8,
+   "objective": 120.1,
+   "weak": 1,
+   "stats": {
+    "letter": [
+     292,
+     3,
+     2502,
+     223,
+     66,
+     0
+    ],
+    "rare": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "restart": [
+     8,
+     0,
+     24000,
+     0,
+     0,
+     8
+    ],
+    "restartCold": [
+     8,
+     0,
+     21010,
+     1,
+     0,
+     7
+    ],
+    "repeat": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "improve": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "FJQVXZ",
+    "strict": 2,
+    "averageQuality": 70,
+    "objective": 139.6
+   },
+   "firstQualifiedFill": null
+  },
+  {
+   "layout": "original-15-4",
+   "size": 15,
+   "seed": 1,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "not_found",
+   "reason": "budget",
+   "firstFillMs": 1312,
+   "firstQualifiedMs": null,
+   "totalMs": 60880,
+   "cpuMs": 61511,
+   "peakRssMb": 614,
+   "improvements": 3,
+   "monotonic": true,
+   "visits": 104224,
+   "qualifies": false,
+   "missing": "JQXZ",
+   "rareDeficits": 6,
+   "strict": 9,
+   "advisories": 0,
+   "conflicts": [
+    "ATE:ATELATE/ROSEATE",
+    "STAY:STAYSAT/STAYPUT",
+    "SAT:STAYSAT/TRIPSAT",
+    "SAT:STAYSAT/SATNEAR",
+    "AIR:AIRS/SEAAIR",
+    "SEA:SEALANE/SEAAIR",
+    "SAT:TRIPSAT/SATNEAR",
+    "ALA:ALA/ALAS",
+    "ROSE:TEAROSE/ROSEATE"
+   ],
+   "averageQuality": 69.7,
+   "objective": 138.3,
+   "weak": 1,
+   "stats": {
+    "letter": [
+     327,
+     2,
+     15293,
+     252,
+     70,
+     3
+    ],
+    "rare": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "restart": [
+     9,
+     0,
+     24005,
+     1,
+     0,
+     8
+    ],
+    "restartCold": [
+     8,
+     0,
+     17098,
+     0,
+     3,
+     5
+    ],
+    "repeat": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "improve": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "JKQVXZ",
+    "strict": 5,
+    "averageQuality": 70.7,
+    "objective": 141.6
+   },
+   "firstQualifiedFill": null
+  },
+  {
+   "layout": "original-15-4",
+   "size": 15,
+   "seed": 2,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "not_found",
+   "reason": "budget",
+   "firstFillMs": 1637,
+   "firstQualifiedMs": null,
+   "totalMs": 60880,
+   "cpuMs": 61478,
+   "peakRssMb": 627,
+   "improvements": 4,
+   "monotonic": true,
+   "visits": 84158,
+   "qualifies": false,
+   "missing": "JQZ",
+   "rareDeficits": 5,
+   "strict": 1,
+   "advisories": 0,
+   "conflicts": [
+    "END:ENDLATE/ENDS"
+   ],
+   "averageQuality": 67,
+   "objective": 122.1,
+   "weak": 0,
+   "stats": {
+    "letter": [
+     289,
+     3,
+     13110,
+     232,
+     50,
+     4
+    ],
+    "rare": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "restart": [
+     8,
+     0,
+     22143,
+     0,
+     1,
+     7
+    ],
+    "restartCold": [
+     7,
+     0,
+     21001,
+     0,
+     0,
+     7
+    ],
+    "repeat": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "improve": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "BJQXZ",
+    "strict": 4,
+    "averageQuality": 69.5,
+    "objective": 138.2
+   },
+   "firstQualifiedFill": null
+  },
+  {
+   "layout": "original-15-5",
+   "size": 15,
+   "seed": 1,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "not_found",
+   "reason": "budget",
+   "firstFillMs": 2898,
+   "firstQualifiedMs": null,
+   "totalMs": 61232,
+   "cpuMs": 62126,
+   "peakRssMb": 598,
+   "improvements": 2,
+   "monotonic": true,
+   "visits": 61231,
+   "qualifies": false,
+   "missing": "KQXZ",
+   "rareDeficits": 6,
+   "strict": 2,
+   "advisories": 0,
+   "conflicts": [
+    "SEA:REDSEA/SEARACE",
+    "SET:GETSSET/SETSAIL"
+   ],
+   "averageQuality": 63.9,
+   "objective": 93.3,
+   "weak": 0,
+   "stats": {
+    "letter": [
+     441,
+     1,
+     2559,
+     390,
+     50,
+     0
+    ],
+    "rare": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "restart": [
+     12,
+     0,
+     30629,
+     0,
+     2,
+     10
+    ],
+    "restartCold": [
+     11,
+     0,
+     24639,
+     0,
+     3,
+     8
+    ],
+    "repeat": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "improve": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "FKQXZ",
+    "strict": 2,
+    "averageQuality": 64,
+    "objective": 93.9
+   },
+   "firstQualifiedFill": null
+  },
+  {
+   "layout": "original-15-5",
+   "size": 15,
+   "seed": 2,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "not_found",
+   "reason": "budget",
+   "firstFillMs": 58335,
+   "firstQualifiedMs": null,
+   "totalMs": 60938,
+   "cpuMs": 61252,
+   "peakRssMb": 621,
+   "improvements": 2,
+   "monotonic": true,
+   "visits": 144634,
+   "qualifies": false,
+   "missing": "JQXZ",
+   "rareDeficits": 5,
+   "strict": 3,
+   "advisories": 1,
+   "conflicts": [
+    "ATE:ATEOVER/ATE",
+    "LOGO:LOGO/NBALOGO",
+    "NBA:NBA/NBALOGO"
+   ],
+   "averageQuality": 63.7,
+   "objective": 94,
+   "weak": 0,
+   "stats": {
+    "letter": [
+     42,
+     1,
+     272,
+     34,
+     7,
+     0
+    ],
+    "rare": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "restart": [
+     1,
+     0,
+     10,
+     1,
+     0,
+     0
+    ],
+    "restartCold": [
+     1,
+     0,
+     74,
+     0,
+     1,
+     0
+    ],
+    "repeat": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "improve": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "JKQWXZ",
+    "strict": 5,
+    "averageQuality": 63,
+    "objective": 86.1
+   },
+   "firstQualifiedFill": null
+  },
+  {
+   "layout": "original-15-6",
+   "size": 15,
+   "seed": 1,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "not_found",
+   "reason": "budget",
+   "firstFillMs": 3249,
+   "firstQualifiedMs": null,
+   "totalMs": 60993,
+   "cpuMs": 61911,
+   "peakRssMb": 627,
+   "improvements": 2,
+   "monotonic": true,
+   "visits": 45352,
+   "qualifies": false,
+   "missing": "JQWZ",
+   "rareDeficits": 5,
+   "strict": 2,
+   "advisories": 2,
+   "conflicts": [
+    "LAB:LABTECH/LABSITE",
+    "ICE:THINICE/ICEAGE"
+   ],
+   "averageQuality": 63,
+   "objective": 86.1,
+   "weak": 1,
+   "stats": {
+    "letter": [
+     365,
+     1,
+     648,
+     341,
+     23,
+     0
+    ],
+    "rare": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "restart": [
+     10,
+     0,
+     30000,
+     0,
+     0,
+     10
+    ],
+    "restartCold": [
+     9,
+     0,
+     24023,
+     0,
+     1,
+     8
+    ],
+    "repeat": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "improve": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "JQWXZ",
+    "strict": 2,
+    "averageQuality": 63.7,
+    "objective": 91.5
+   },
+   "firstQualifiedFill": null
+  },
+  {
+   "layout": "original-15-6",
+   "size": 15,
+   "seed": 2,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "not_found",
+   "reason": "budget",
+   "firstFillMs": 1393,
+   "firstQualifiedMs": null,
+   "totalMs": 61012,
+   "cpuMs": 61579,
+   "peakRssMb": 629,
+   "improvements": 1,
+   "monotonic": true,
+   "visits": 39548,
+   "qualifies": false,
+   "missing": "JQUXZ",
+   "rareDeficits": 6,
+   "strict": 1,
+   "advisories": 0,
+   "conflicts": [
+    "ATE:INSATIATE/ATECAKE"
+   ],
+   "averageQuality": 66.5,
+   "objective": 112.4,
+   "weak": 1,
+   "stats": {
+    "letter": [
+     441,
+     0,
+     1086,
+     380,
+     61,
+     0
+    ],
+    "rare": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "restart": [
+     12,
+     0,
+     30026,
+     0,
+     2,
+     10
+    ],
+    "restartCold": [
+     11,
+     0,
+     27149,
+     0,
+     2,
+     9
+    ],
+    "repeat": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "improve": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "JQUXZ",
+    "strict": 1,
+    "averageQuality": 66.5,
+    "objective": 112.4
+   },
+   "firstQualifiedFill": null
+  },
+  {
+   "layout": "open-15-4",
+   "size": 15,
+   "seed": 1,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "qualified",
+   "reason": "budget",
+   "firstFillMs": 1421,
+   "firstQualifiedMs": 1803,
+   "totalMs": 61021,
+   "cpuMs": 61880,
+   "peakRssMb": 634,
+   "improvements": 18,
+   "monotonic": true,
+   "visits": 250739,
+   "qualifies": true,
+   "missing": "",
+   "rareDeficits": 3,
+   "strict": 0,
+   "advisories": 0,
+   "conflicts": [],
+   "averageQuality": 71.8,
+   "objective": 170.4,
+   "weak": 0,
+   "stats": {
+    "letter": [
+     9,
+     3,
+     11,
+     6,
+     0,
+     0
+    ],
+    "rare": [
+     116,
+     0,
+     15567,
+     93,
+     15,
+     8
+    ],
+    "restart": [
+     1,
+     1,
+     351,
+     0,
+     0,
+     0
+    ],
+    "restartCold": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "repeat": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "improve": [
+     231,
+     19,
+     43202,
+     41,
+     147,
+     24
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "JKQXZ",
+    "strict": 4,
+    "averageQuality": 74.5,
+    "objective": 183.3
+   },
+   "firstQualifiedFill": {
+    "averageQuality": 67.3,
+    "objective": 132.7
+   }
+  },
+  {
+   "layout": "open-15-4",
+   "size": 15,
+   "seed": 2,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "qualified",
+   "reason": "budget",
+   "firstFillMs": 1127,
+   "firstQualifiedMs": 37252,
+   "totalMs": 60880,
+   "cpuMs": 61581,
+   "peakRssMb": 640,
+   "improvements": 23,
+   "monotonic": true,
+   "visits": 161331,
+   "qualifies": true,
+   "missing": "",
+   "rareDeficits": 4,
+   "strict": 0,
+   "advisories": 0,
+   "conflicts": [],
+   "averageQuality": 69.2,
+   "objective": 148.1,
+   "weak": 0,
+   "stats": {
+    "letter": [
+     68,
+     3,
+     10333,
+     53,
+     6,
+     6
+    ],
+    "rare": [
+     54,
+     0,
+     13562,
+     44,
+     3,
+     7
+    ],
+    "restart": [
+     3,
+     1,
+     6052,
+     0,
+     0,
+     2
+    ],
+    "restartCold": [
+     3,
+     1,
+     7783,
+     0,
+     0,
+     2
+    ],
+    "repeat": [
+     36,
+     4,
+     11851,
+     0,
+     26,
+     6
+    ],
+    "improve": [
+     77,
+     14,
+     9405,
+     20,
+     40,
+     3
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "JQXZ",
+    "strict": 2,
+    "averageQuality": 73.7,
+    "objective": 177.4
+   },
+   "firstQualifiedFill": {
+    "averageQuality": 67,
+    "objective": 129.7
+   }
+  },
+  {
+   "layout": "themed-daily-15-009",
+   "size": 15,
+   "seed": 1,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "qualified",
+   "reason": "converged",
+   "firstFillMs": 1224,
+   "firstQualifiedMs": 34214,
+   "totalMs": 50263,
+   "cpuMs": 51322,
+   "peakRssMb": 613,
+   "improvements": 12,
+   "monotonic": true,
+   "visits": 203810,
+   "qualifies": true,
+   "missing": "",
+   "rareDeficits": 5,
+   "strict": 0,
+   "advisories": 0,
+   "conflicts": [],
+   "averageQuality": 71.1,
+   "objective": 166.3,
+   "weak": 0,
+   "stats": {
+    "letter": [
+     790,
+     5,
+     18848,
+     759,
+     15,
+     11
+    ],
+    "rare": [
+     120,
+     1,
+     80,
+     117,
+     2,
+     0
+    ],
+    "restart": [
+     2,
+     0,
+     6000,
+     0,
+     0,
+     2
+    ],
+    "restartCold": [
+     2,
+     0,
+     6000,
+     0,
+     0,
+     2
+    ],
+    "repeat": [
+     4,
+     1,
+     1609,
+     0,
+     2,
+     1
+    ],
+    "improve": [
+     208,
+     8,
+     15714,
+     67,
+     128,
+     5
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "FJKQZ",
+    "strict": 2,
+    "averageQuality": 69.5,
+    "objective": 147.5
+   },
+   "firstQualifiedFill": {
+    "averageQuality": 67.5,
+    "objective": 137.8
+   }
+  },
+  {
+   "layout": "themed-daily-15-009",
+   "size": 15,
+   "seed": 2,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "qualified",
+   "reason": "budget",
+   "firstFillMs": 1906,
+   "firstQualifiedMs": 8134,
+   "totalMs": 60813,
+   "cpuMs": 61542,
+   "peakRssMb": 611,
+   "improvements": 17,
+   "monotonic": true,
+   "visits": 281324,
+   "qualifies": true,
+   "missing": "",
+   "rareDeficits": 5,
+   "strict": 0,
+   "advisories": 1,
+   "conflicts": [],
+   "averageQuality": 71.6,
+   "objective": 167.3,
+   "weak": 1,
+   "stats": {
+    "letter": [
+     75,
+     6,
+     143,
+     67,
+     2,
+     0
+    ],
+    "rare": [
+     109,
+     0,
+     437,
+     97,
+     12,
+     0
+    ],
+    "restart": [
+     2,
+     0,
+     3006,
+     1,
+     0,
+     1
+    ],
+    "restartCold": [
+     1,
+     0,
+     3000,
+     0,
+     0,
+     1
+    ],
+    "repeat": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "improve": [
+     219,
+     12,
+     51707,
+     47,
+     133,
+     27
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "JKQWXZ",
+    "strict": 0,
+    "averageQuality": 64.5,
+    "objective": 110
+   },
+   "firstQualifiedFill": {
+    "averageQuality": 68.8,
+    "objective": 145.3
+   }
+  },
+  {
+   "layout": "open-daily-15-015",
+   "size": 15,
+   "seed": 1,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "qualified",
+   "reason": "converged",
+   "firstFillMs": 1091,
+   "firstQualifiedMs": 1273,
+   "totalMs": 43951,
+   "cpuMs": 45012,
+   "peakRssMb": 657,
+   "improvements": 15,
+   "monotonic": true,
+   "visits": 218318,
+   "qualifies": true,
+   "missing": "",
+   "rareDeficits": 4,
+   "strict": 0,
+   "advisories": 0,
+   "conflicts": [],
+   "averageQuality": 71.2,
+   "objective": 167.9,
+   "weak": 1,
+   "stats": {
+    "letter": [
+     4,
+     0,
+     1,
+     4,
+     0,
+     0
+    ],
+    "rare": [
+     157,
+     2,
+     1468,
+     131,
+     24,
+     0
+    ],
+    "restart": [
+     1,
+     1,
+     88,
+     0,
+     0,
+     0
+    ],
+    "restartCold": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "repeat": [
+     10,
+     5,
+     58,
+     1,
+     4,
+     0
+    ],
+    "improve": [
+     280,
+     10,
+     40893,
+     53,
+     195,
+     22
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "JQVZ",
+    "strict": 1,
+    "averageQuality": 68.5,
+    "objective": 137.2
+   },
+   "firstQualifiedFill": {
+    "averageQuality": 66.9,
+    "objective": 134.6
+   }
+  },
+  {
+   "layout": "open-daily-15-015",
+   "size": 15,
+   "seed": 2,
+   "legacy": false,
+   "intensity": "best",
+   "budgetMs": 60000,
+   "state": "complete",
+   "policyState": "qualified",
+   "reason": "converged",
+   "firstFillMs": 2126,
+   "firstQualifiedMs": 20791,
+   "totalMs": 45769,
+   "cpuMs": 46528,
+   "peakRssMb": 600,
+   "improvements": 15,
+   "monotonic": true,
+   "visits": 145734,
+   "qualifies": true,
+   "missing": "",
+   "rareDeficits": 5,
+   "strict": 0,
+   "advisories": 0,
+   "conflicts": [],
+   "averageQuality": 72.6,
+   "objective": 177.4,
+   "weak": 0,
+   "stats": {
+    "letter": [
+     476,
+     7,
+     1033,
+     446,
+     23,
+     0
+    ],
+    "rare": [
+     81,
+     0,
+     1737,
+     74,
+     7,
+     0
+    ],
+    "restart": [
+     4,
+     2,
+     7446,
+     0,
+     0,
+     2
+    ],
+    "restartCold": [
+     4,
+     0,
+     9024,
+     0,
+     1,
+     3
+    ],
+    "repeat": [
+     5,
+     1,
+     734,
+     4,
+     0,
+     0
+    ],
+    "improve": [
+     168,
+     8,
+     23015,
+     26,
+     127,
+     7
+    ],
+    "global": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "initial": {
+    "qualifies": false,
+    "missing": "FJQVWXZ",
+    "strict": 2,
+    "averageQuality": 66.1,
+    "objective": 119.5
+   },
+   "firstQualifiedFill": {
+    "averageQuality": 68.7,
+    "objective": 146.2
+   }
+  }
+ ]
+}

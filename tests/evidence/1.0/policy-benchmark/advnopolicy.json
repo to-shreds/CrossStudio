@@ -1,0 +1,119 @@
+{
+ "tool": "engine/tools/policy-benchmark.mjs",
+ "node": "v24.22.3",
+ "host": "cloud session host (not a phone)",
+ "vocabulary": "familiar words (app default), minimum score 50",
+ "scoring": "Advanced",
+ "policy": "legacy (no policy)",
+ "aggregate": {
+  "runs": 2,
+  "completed": 2,
+  "qualified": 0,
+  "firstFillMs": {
+   "median": 37192,
+   "p95": 58081
+  },
+  "firstQualifiedMs": {
+   "median": null,
+   "p95": null
+  },
+  "totalMs": {
+   "median": 43927,
+   "p95": 68084
+  },
+  "initialQuality": 64.2,
+  "finalQuality": 64.2,
+  "firstQualifiedQuality": null,
+  "improvedOverFirstQualified": 0,
+  "improvedOverInitial": 0,
+  "allMonotonic": true,
+  "peakRssMb": 583,
+  "meanCpuMs": 56526
+ },
+ "runs": [
+  {
+   "layout": "original-15-5",
+   "size": 15,
+   "seed": 2,
+   "legacy": true,
+   "intensity": null,
+   "budgetMs": null,
+   "state": "filled",
+   "policyState": null,
+   "reason": null,
+   "firstFillMs": 58081,
+   "firstQualifiedMs": null,
+   "totalMs": 68084,
+   "cpuMs": 68651,
+   "peakRssMb": 486,
+   "improvements": 1,
+   "monotonic": true,
+   "visits": 2397486,
+   "qualifies": false,
+   "missing": "JKQWXZ",
+   "rareDeficits": 6,
+   "strict": 5,
+   "advisories": 1,
+   "conflicts": [
+    "ATE:ATELATE/ATEOVER",
+    "ATE:ATELATE/ATE",
+    "ATE:ATEOVER/ATE",
+    "LOGO:LOGO/NBALOGO",
+    "NBA:NBA/NBALOGO"
+   ],
+   "averageQuality": 63,
+   "objective": 86.1,
+   "weak": 0,
+   "stats": null,
+   "initial": {
+    "qualifies": false,
+    "missing": "JKQWXZ",
+    "strict": 5,
+    "averageQuality": 63,
+    "objective": 86.1
+   },
+   "firstQualifiedFill": null
+  },
+  {
+   "layout": "original-15-1",
+   "size": 15,
+   "seed": 2,
+   "legacy": true,
+   "intensity": null,
+   "budgetMs": null,
+   "state": "complete",
+   "policyState": null,
+   "reason": null,
+   "firstFillMs": 37192,
+   "firstQualifiedMs": null,
+   "totalMs": 43927,
+   "cpuMs": 44401,
+   "peakRssMb": 583,
+   "improvements": 1,
+   "monotonic": true,
+   "visits": 1692059,
+   "qualifies": false,
+   "missing": "FJQXZ",
+   "rareDeficits": 6,
+   "strict": 3,
+   "advisories": 0,
+   "conflicts": [
+    "AGE:AGES/CORDAGE",
+    "ONE:AMIDONE/ONE",
+    "END:END/DEADEND"
+   ],
+   "averageQuality": 65.3,
+   "objective": 105.2,
+   "weak": 2,
+   "stats": null,
+   "initial": {
+    "qualifies": false,
+    "missing": "FJQXZ",
+    "strict": 3,
+    "averageQuality": 65.3,
+    "objective": 105.2
+   },
+   "firstQualifiedFill": null
+  }
+ ]
+}

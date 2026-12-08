@@ -88,8 +88,9 @@ class ThemeLayoutGenerator {
       for(const c of [o-1,o+L])if(c>=0&&c<n){const i=r*n+c;if(fixed.has(i))return false;cells[i]='.';cells[n*n-1-i]='.';ends.add(i);ends.add(n*n-1-i);}
       if(word){
         themeCells.push({word,cells:Array.from({length:L},(_,k)=>r*n+o+k)});
-        // Known letters for the crossing check; a rebus square counts as open.
-        if(!word.tokens)for(let k=0;k<L;k++)letters.set(r*n+o+k,word.answer[k]);
+        // Known letters for the crossing check. A rebus square carries its whole token, so the
+        // crossing answer through it must contain every letter of the token at that point.
+        for(let k=0;k<L;k++)letters.set(r*n+o+k,word.tokens?word.tokens[k]:word.answer[k]);
       }
       return true;
     };
@@ -109,7 +110,7 @@ class ThemeLayoutGenerator {
     return {cells,fixed,themeCells,letters,ends};
   }
   // Words that fit one run, given the theme letters it crosses; null when the run holds no theme
-  // letter or is itself a theme answer (nothing to check).
+  // letter or is itself a theme answer (nothing to check). A rebus token widens the pattern.
   fits(run,letters) {
     if(!this.count)return null;
     let known=0;const pattern=run.map(i=>{const c=letters.get(i);if(c)known++;return c||' ';}).join('');
