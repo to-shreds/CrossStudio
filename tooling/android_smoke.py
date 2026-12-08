@@ -160,10 +160,16 @@ def repair_workshop():
     # The project above carries no entryLocks, exactly as 0.4.0 saves every project, so its protection came from the defaults.
     menu("Repair workshop")
     click("Protected answers")
-    boxes = [n for n in ui() if n.get("class")=="android.widget.CheckedTextView"]
-    on = [n for n in boxes if n.get("checked")=="true"]
-    assert len(on)==1, [(n.get("text"),n.get("checked")) for n in boxes]
-    tap(on[0]); click("Save")
+    # The list holds every answer with a typed letter, in grid order, so scroll to the protected one.
+    word = "".join(case["cells"][i] for i in case["protectedCells"])
+    row = None
+    for _ in range(8):
+        boxes = [n for n in ui() if n.get("class")=="android.widget.CheckedTextView"]
+        row = next((n for n in boxes if word in n.get("text","")), None)
+        if row is not None: break
+        adb("shell","input","swipe","355","900","355","520","400")
+    assert row is not None and row.get("checked")=="true", (word,[(n.get("text"),n.get("checked")) for n in boxes])
+    tap(row); click("Save")
     time.sleep(1.2)
     unlocked = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/repair-desk.json"))
     assert list(unlocked.get("entryLocks",{}).values()) == [False], unlocked.get("entryLocks")
