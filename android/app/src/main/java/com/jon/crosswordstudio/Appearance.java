@@ -109,7 +109,7 @@ public final class Appearance {
     public static final String CLUE_LEGACY_COMPACT = "clueListCompact";
     public static final String DENSE = "dense", NORMAL = "normal", ROOMY = "roomy";
     public static final String[] DENSITIES = { DENSE, NORMAL, ROOMY };
-    public static final int CLUE_FONT_MIN = 11, CLUE_FONT_MAX = 24, CLUE_PAD_MIN = 0, CLUE_PAD_MAX = 16, CLUE_HEIGHT_MIN = 20, CLUE_HEIGHT_MAX = 72;
+    public static final int CLUE_FONT_MIN = ClueAppearance.FONT_MIN, CLUE_FONT_MAX = ClueAppearance.FONT_MAX, CLUE_PAD_MIN = ClueAppearance.PAD_MIN, CLUE_PAD_MAX = ClueAppearance.PAD_MAX, CLUE_HEIGHT_MIN = ClueAppearance.HEIGHT_MIN, CLUE_HEIGHT_MAX = ClueAppearance.HEIGHT_MAX;
     private static final String[] CLUE_KEYS = { CLUE_DENSITY, CLUE_FONT_SP, CLUE_ROW_PAD_DP, CLUE_ROW_HEIGHT_DP };
 
     // ----- Rules -----
@@ -346,11 +346,7 @@ public final class Appearance {
     }
 
     /** Text size in sp, padding above and below the text in dp, and least one-line row height in dp. */
-    public static int[] cluePreset(String density) {
-        if (ROOMY.equals(density)) return new int[] { 16, 12, 48 };
-        if (NORMAL.equals(density)) return new int[] { 15, 8, 34 };
-        return new int[] { 14, 3, 24 };
-    }
+    public static int[] cluePreset(String density) { return ClueAppearance.preset(density); }
 
     public static String densityLabel(String density) { return ROOMY.equals(density) ? "Roomy" : NORMAL.equals(density) ? "Normal" : "Dense"; }
 
@@ -480,6 +476,16 @@ public final class Appearance {
         }
         return clueText;
     }
+
+    /** A surface of the clue and review views (a card, a chip, a divider) for the chosen background: it keeps the
+     * offset the standard surface has from the standard background, so the standard look comes back unchanged. */
+    public int clueSurface(int standard) { return shift(clueBackground, 0xff000000 | CLUE_BACKGROUND.standard, standard); }
+
+    /** A translucent wash of a clue view color (a hairline, a hint, the marked row): the color at this alpha. */
+    public static int wash(int color, int alpha) { return (color & 0x00ffffff) | alpha << 24; }
+
+    /** The look saved in the app's preferences. */
+    public static Appearance of(android.content.Context context) { return from(context.getSharedPreferences("studio", 0).getAll()); }
 
     /** The lowest contrast of a color against every fill a square can have. */
     public double leastContrast(int color) {

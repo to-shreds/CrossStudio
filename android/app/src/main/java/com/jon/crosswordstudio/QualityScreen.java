@@ -69,8 +69,12 @@ public final class QualityScreen extends LinearLayout {
         default String themeNote() { return null; }
     }
 
-    private static final int INK = 0xff132d32, PAPER = 0xfff4f5f1, TEAL = 0xff16736b, MUTED = 0xff546569, AMBER = 0xff855b14, RED = 0xff9b2c1f, BLUE = 0xff345c8c;
-    private static final int GREEN_TINT = 0xffd3ebe6, AMBER_TINT = 0xfffae2a3, RED_TINT = 0xfff6d0c4, NEUTRAL_TINT = 0xffe4e8e3, LINE = 0xffe1e5df, CHIP = 0xffeef2ed;
+    // The header bar keeps the app's own colors; everything drawn on the page follows Appearance (clue and review views).
+    private static final int BAR = 0xff132d32;
+    private final Appearance colors = Appearance.of(getContext());
+    private final int INK = colors.clueText, PAPER = colors.clueBackground, TEAL = colors.clueTint(0xff16736b), MUTED = colors.clueTint(0xff546569), AMBER = colors.clueTint(0xff855b14);
+    private final int RED = colors.clueTint(0xff9b2c1f), BLUE = colors.clueTint(0xff345c8c), CARD = colors.clueSurface(0xffffffff);
+    private final int GREEN_TINT = colors.clueSurface(0xffd3ebe6), AMBER_TINT = colors.clueSurface(0xfffae2a3), RED_TINT = colors.clueSurface(0xfff6d0c4), NEUTRAL_TINT = colors.clueSurface(0xffe4e8e3), LINE = colors.clueSurface(0xffe1e5df), CHIP = colors.clueSurface(0xffeef2ed);
     private static final List<String> USUAL_ORDER = Arrays.asList(QualityOverview.GRID, QualityOverview.PANGRAM, QualityOverview.REPEATS, QualityOverview.FILL,
         QualityOverview.THEME, QualityOverview.CLUES, QualityOverview.PUBLISHER);
     /** How long the first answer may take before the rows are shown without it. */
@@ -90,7 +94,7 @@ public final class QualityScreen extends LinearLayout {
     public QualityScreen(Context context, Puzzle puzzle, FillSettings.Resolved rules, SubmissionProfiles.Publisher publisher, SubmissionProfiles.Report preflight, Host host) {
         super(context); this.host = host; this.p = puzzle; this.rules = rules; this.publisher = publisher; this.preflight = preflight;
         setOrientation(VERTICAL); setBackgroundColor(PAPER); setFitsSystemWindows(true);
-        LinearLayout header = row(); header.setPadding(dp(10), dp(4), dp(10), dp(4)); header.setBackgroundColor(INK);
+        LinearLayout header = row(); header.setPadding(dp(10), dp(4), dp(10), dp(4)); header.setBackgroundColor(BAR);
         Button back = button("‹ Grid", new Runnable() { public void run() { QualityScreen.this.host.back(); } }); back.setTextColor(0xffffffff); header.addView(back, new LayoutParams(dp(80), dp(48)));
         TextView title = label("Puzzle quality", 20, 0xffffffff); title.setTypeface(null, Typeface.BOLD); title.setAccessibilityHeading(true); header.addView(title, new LayoutParams(0, -2, 1)); addView(header);
         ScrollView scroll = new ScrollView(context); body = new LinearLayout(context); body.setOrientation(VERTICAL); body.setPadding(dp(10), dp(8), dp(10), dp(16));
@@ -160,7 +164,7 @@ public final class QualityScreen extends LinearLayout {
 
     private View card(final QualityOverview.Category c) {
         final boolean open = expanded.contains(c.id);
-        LinearLayout card = new LinearLayout(getContext()); card.setOrientation(VERTICAL); card.setBackgroundColor(0xffffffff);
+        LinearLayout card = new LinearLayout(getContext()); card.setOrientation(VERTICAL); card.setBackgroundColor(CARD);
         LinearLayout head = row(); head.setPadding(dp(10), dp(8), dp(6), dp(8)); head.setMinimumHeight(dp(56));
         head.addView(badge(c.state, 28), new LayoutParams(dp(28), dp(28)));
         LinearLayout text = new LinearLayout(getContext()); text.setOrientation(VERTICAL);

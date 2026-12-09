@@ -27,7 +27,8 @@ import java.util.Set;
  * or a clue original.
  */
 final class ReferencePanel extends LinearLayout {
-    private static final int INK = 0xff132d32, TEAL = 0xff16736b, MUTED = 0xff546569, AMBER = 0xff855b14;
+    // Set first in the constructor: inside a clue view the panel follows Appearance; in its own dialog window it keeps the standard colors.
+    private int INK = 0xff132d32, TEAL = 0xff16736b, MUTED = 0xff546569, AMBER = 0xff855b14;
     private static final int PAGE = 60, RETRY = 1, EXPAND = 2, COLLAPSE = 3;
     private final String channel;
     private final boolean window;
@@ -49,6 +50,7 @@ final class ReferencePanel extends LinearLayout {
     /** window: shown alone in the full-history window, always expanded, with selectable text. */
     ReferencePanel(Context context, String channel, boolean window) {
         super(context); this.channel = channel; this.window = window; lookup = ReferenceTools.lookup(context);
+        if (!window) { Appearance colors = Appearance.of(context); INK = colors.clueText; TEAL = colors.clueTint(TEAL); MUTED = colors.clueTint(MUTED); AMBER = colors.clueTint(AMBER); }
         setOrientation(VERTICAL); setVisibility(GONE);
         LinearLayout head = new LinearLayout(context); head.setOrientation(HORIZONTAL); head.setGravity(Gravity.CENTER_VERTICAL); head.setMinimumHeight(dp(28));
         summary = label("", 13, TEAL); summary.setTypeface(null, Typeface.BOLD); summary.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);

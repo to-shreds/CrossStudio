@@ -42,7 +42,11 @@ public final class ClueEditorView extends LinearLayout {
         default void onAllClues() { }
     }
 
-    private static final int INK = 0xff132d32, PAPER = 0xfff4f5f1, TEAL = 0xff16736b, MUTED = 0xff546569, AMBER = 0xff855b14, WHITE = 0xffffffff, SOFT = 0xffbfd5d0;
+    // The header bar keeps the app's own colors; everything drawn on the page follows Appearance (clue and review views).
+    private static final int BAR = 0xff132d32;
+    private final Appearance colors = Appearance.of(getContext());
+    private final int INK = colors.clueText, PAPER = colors.clueBackground, TEAL = colors.clueTint(0xff16736b), MUTED = colors.clueTint(0xff546569), AMBER = colors.clueTint(0xff855b14);
+    private static final int WHITE = 0xffffffff, SOFT = 0xffbfd5d0;
     private final Host host;
     private final SharedPreferences prefs;
     private final Spinner entryPicker;
@@ -59,7 +63,7 @@ public final class ClueEditorView extends LinearLayout {
     public ClueEditorView(Context context, Host host) {
         super(context); this.host = host; prefs = context.getSharedPreferences(ReferenceTools.PREFS, 0);
         setOrientation(VERTICAL); setBackgroundColor(PAPER); setFitsSystemWindows(true);
-        LinearLayout header = row(); header.setPadding(dp(6), 0, dp(6), 0); header.setBackgroundColor(INK); header.setMinimumHeight(dp(48));
+        LinearLayout header = row(); header.setPadding(dp(6), 0, dp(6), 0); header.setBackgroundColor(BAR); header.setMinimumHeight(dp(48));
         Button back = button("‹ Grid", () -> host.onReturnToGrid()); back.setTextColor(WHITE); back.setContentDescription("Back to the grid");
         back.setMinWidth(dp(56)); back.setMinimumWidth(dp(56)); header.addView(back, new LayoutParams(-2, dp(48)));
         LinearLayout titles = new LinearLayout(context); titles.setOrientation(VERTICAL); titles.setPadding(dp(4), 0, dp(4), 0);

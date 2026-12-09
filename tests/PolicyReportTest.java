@@ -122,7 +122,7 @@ public final class PolicyReportTest {
         }
         if (complete) p.setWitness(values);
         else for (int i = 0; i < values.length; i++) if (!p.blocks[i] && !values[i].trim().isEmpty()) p.setManualToken(i, values[i]);
-        for (Puzzle.Entry e : p.entries()) if (held(cells, e.cells)) p.entryLocks.put(e.key(), Boolean.TRUE);
+        for (Puzzle.Entry e : p.entries()) if (held(cells, e.cells)) p.lock(e);
         return p;
     }
 
@@ -520,12 +520,13 @@ public final class PolicyReportTest {
         String[] cells = PolicyReport.lockCells(p);
         same(cells.length, 225, "One value per square"); same(cells[3], ".", "A block");
         check(cells[0].equals(" ") && cells[1].equals(" ") && cells[2].equals(" "), "A typed letter is not locked");
-        p.entryLocks.put(first.key(), Boolean.FALSE);
-        check(PolicyReport.lockCells(p)[0].equals(" "), "An answer explicitly left unlocked is not locked");
-        p.entryLocks.put(first.key(), Boolean.TRUE);
+        // The 1.1 lock model: a lock is made with Puzzle.lock and holds the letters shown then.
+        p.lock(first); p.unlock(first);
+        check(PolicyReport.lockCells(p)[0].equals(" "), "An answer that was unlocked again is not locked");
+        p.lock(first);
         cells = PolicyReport.lockCells(p);
-        check(cells[0].equals("C") && cells[1].equals("A") && cells[2].equals("T") && cells[4].equals(" ") && cells[15].equals(" "), "Only an explicit lock holds letters, and only its own squares");
-        p.setManualToken(1, "STAR");
+        check(cells[0].equals("C") && cells[1].equals("A") && cells[2].equals("T") && cells[4].equals(" ") && cells[15].equals(" "), "Only a lock holds letters, and only its own squares");
+        p.unlock(first); p.setManualToken(1, "STAR"); p.lock(first);
         same(PolicyReport.lockCells(p)[1], "STAR", "A locked rebus square holds every letter");
 
         List<PolicyReport.Slot> slots = PolicyReport.slots(p, null);
@@ -533,10 +534,11 @@ public final class PolicyReportTest {
         for (int i = 0; i < slots.size(); i++) check(slots.get(i).number == entries.get(i).number && slots.get(i).across == entries.get(i).across && Arrays.equals(slots.get(i).cells, entries.get(i).cells), "Position " + i + " is the grid's answer");
         check(slots.get(0).locked && "CSTART".equals(slots.get(0).answer), "A complete locked answer, rebus letters included");
         check(slots.get(1).answer == null && !slots.get(1).locked, "An incomplete answer has no word to compare and is not locked");
-        p.setManualToken(2, null);
-        check(PolicyReport.lockCells(p)[2].equals(" ") && !PolicyReport.slots(p, null).get(0).locked && PolicyReport.slots(p, null).get(0).answer == null, "A lock on a partly typed answer holds only the squares that have letters");
-        p.setManualToken(2, "T"); p.setManualToken(1, "A"); p.entryLocks.clear();
-        check(!PolicyReport.slots(p, null).get(0).locked, "Without the lock the answer is not locked");
+        // A 1.0 project can hold a lock on a partly typed answer; the migration keeps it for the squares that have letters.
+        p.unlock(first); p.setManualToken(2, null); p.entryLocks.put(first.key(), Boolean.TRUE); p.migrateLocks();
+        check(PolicyReport.lockCells(p)[0].equals("C") && PolicyReport.lockCells(p)[2].equals(" ") && !PolicyReport.slots(p, null).get(0).locked && PolicyReport.slots(p, null).get(0).answer == null, "A lock on a partly typed answer holds only the squares that have letters");
+        p.unlock(first); p.setManualToken(2, "T"); p.setManualToken(1, "A");
+        check(PolicyReport.lockCells(p)[0].equals(" ") && !PolicyReport.slots(p, null).get(0).locked, "Without the lock the answer is not locked");
         String[] given = PolicyReport.lockCells(p); given[0] = "C"; given[1] = "A"; given[2] = "T";
         check(PolicyReport.slots(p, given).get(0).locked, "The squares the host says are locked decide");
         check(!PolicyReport.slots(p, new String[] { "C", "A", "T" }).get(0).locked, "An array of the wrong size is not used");

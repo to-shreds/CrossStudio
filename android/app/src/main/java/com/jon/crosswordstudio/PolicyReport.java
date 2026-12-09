@@ -445,17 +445,13 @@ public final class PolicyReport {
 
     /**
      * The squares no search may change, one value per square in the engine's form: "." for a block,
-     * the letters of a locked square, " " for every other square. Only an explicit lock counts:
-     * a typed or kept letter is not locked. An old lock on a partly typed answer holds only the
-     * squares that have letters.
-     *
-     * LOCK MODEL: when the lock model is merged, build this from the puzzle's locked tokens
-     * (Puzzle.lockedTokens()), so placed theme answers that lock by default are included.
+     * the letters of a locked square, " " for every other square. Only a lock counts (an explicit
+     * lock, or a placed theme answer, which locks by default): a typed or kept letter is not locked.
+     * A lock holds the squares its answer had letters in when it was locked (Puzzle.lockedTokens()).
      */
     public static String[] lockCells(Puzzle p) {
-        String[] cells = new String[p.manual.length];
-        for (int i = 0; i < cells.length; i++) cells[i] = p.blocks[i] ? "." : " ";
-        for (Puzzle.Entry e : p.entries()) if (Boolean.TRUE.equals(p.entryLocks.get(e.key()))) for (int cell : e.cells) cells[cell] = p.fixedToken(cell);
+        String[] cells = new String[p.manual.length], held = p.lockedTokens();
+        for (int i = 0; i < cells.length; i++) cells[i] = p.blocks[i] ? "." : held[i] == null ? " " : held[i];
         return cells;
     }
 

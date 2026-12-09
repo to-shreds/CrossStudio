@@ -48,6 +48,8 @@ public final class SolveScreen extends LinearLayout {
             public void selected(int cell, boolean repeat) { if (repeat && !shown.blocks[cell]) shown.across = !shown.across; shown.selected = cell; refresh(); }
         });
         grid.setContentDescription("Test-solve grid. Tap a square, then type. Tap again to switch Across and Down.");
+        final Appearance look = Appearance.of(context); grid.setAppearance(look);
+        final int sideGap = Math.round(look.keySideGapDp() * getResources().getDisplayMetrics().density);
         addView(grid, new LayoutParams(-1, 0, 1));
         clue = label("", 15, INK); clue.setPadding(dp(12), dp(6), dp(12), dp(6)); clue.setBackgroundColor(0xffe6efe9); clue.setMinLines(2); addView(clue, new LayoutParams(-1, -2));
         LinearLayout tools = row(); tools.setPadding(dp(4), 0, dp(4), 0);
@@ -64,9 +66,9 @@ public final class SolveScreen extends LinearLayout {
             for (int i = 0; i < letters.length(); i++) {
                 final char ch = letters.charAt(i);
                 Button key = button(Character.toString(ch), () -> { if (ch == '⌫') backspace(); else type(Character.toString(ch)); });
-                key.setTextSize(17); key.setTypeface(null, Typeface.BOLD); key.setBackgroundColor(Color.WHITE); key.setTextColor(INK);
+                key.setTextSize(look.keyTextSp); key.setTypeface(null, Typeface.BOLD); key.setBackgroundColor(Color.WHITE); key.setTextColor(INK);
                 if (ch == '⌫') key.setContentDescription("Delete letter");
-                LayoutParams lp = new LayoutParams(0, dp(40), 1); lp.setMargins(dp(1), dp(2), dp(1), dp(2)); keys.addView(key, lp);
+                LayoutParams lp = new LayoutParams(0, dp(look.keyHeightDp), 1); lp.setMargins(sideGap, dp(look.keyGapDp), sideGap, dp(look.keyGapDp)); keys.addView(key, lp);
             }
             keyboard.addView(keys);
         }

@@ -161,7 +161,7 @@ public final class MainActivity extends Activity {
                 if (!puzzle.blocks[cell]) answerActions();
             }
         });
-        grid.setAppearance(Appearance.from(getSharedPreferences("studio", 0).getAll()));
+        final Appearance look = Appearance.of(this); grid.setAppearance(look);
         workspace.addView(grid, wide ? new LinearLayout.LayoutParams(0, -1, 1) : new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout editor = new LinearLayout(this); editor.setOrientation(LinearLayout.VERTICAL);
         if (wide) {
@@ -191,8 +191,8 @@ public final class MainActivity extends Activity {
             if (letters.length() < 10) { View gap = new View(this); keys.addView(gap, new LinearLayout.LayoutParams(0, 1, (10 - letters.length()) / 2f)); }
             for (int i = 0; i < letters.length(); i++) {
                 final char letter = letters.charAt(i); Button key = button(Character.toString(letter), () -> enterLetter(letter));
-                key.setTextSize(17); key.setTypeface(null, Typeface.BOLD); key.setPadding(0,0,0,0); key.setBackground(round(Color.WHITE, 5));
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(40), 1); lp.setMargins(dp(1), dp(2), dp(1), dp(2)); keys.addView(key, lp);
+                key.setTextSize(look.keyTextSp); key.setTypeface(null, Typeface.BOLD); key.setPadding(0,0,0,0); key.setBackground(round(Color.WHITE, 5));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(look.keyHeightDp), 1); lp.setMargins(dp(look.keySideGapDp()), dp(look.keyGapDp), dp(look.keySideGapDp()), dp(look.keyGapDp)); keys.addView(key, lp);
             }
             if (letters.length() < 10) { View gap = new View(this); keys.addView(gap, new LinearLayout.LayoutParams(0, 1, (10 - letters.length()) / 2f)); }
             keyboard.addView(keys);
@@ -206,7 +206,7 @@ public final class MainActivity extends Activity {
         erase.setContentDescription("Delete letter. Long press deletes the word.");
         erase.setOnLongClickListener(v -> { deleteWord(); return true; });
         addButton(commands, "Entry ›", () -> { puzzle.nextEntry(1); refreshSelection(); }, 1);
-        keyboard.addView(commands, new LinearLayout.LayoutParams(-1, dp(42))); editor.addView(keyboard);
+        keyboard.addView(commands, new LinearLayout.LayoutParams(-1, dp(look.commandRowDp()))); editor.addView(keyboard);
         keyboard.setVisibility(wide || keyboardVisible ? View.VISIBLE : View.GONE);
         keyboardButton.setContentDescription("Show or hide typing keys to give the grid more room");
         keyboardButton.setText(keyboard.getVisibility() == View.VISIBLE ? "Hide keys" : "Keys");
@@ -1047,7 +1047,7 @@ public final class MainActivity extends Activity {
             public void onKeepAnswer(Puzzle.Entry entry) {
                 if (puzzle.displayedWord(entry).contains(" ")) { toast("Finish this answer first."); return; }
                 remember();
-                for (int cell : entry.cells) puzzle.setManualToken(cell, puzzle.displayedToken(cell));
+                puzzle.keep(entry);
                 metadataChanged();
             }
         }));
@@ -1055,7 +1055,7 @@ public final class MainActivity extends Activity {
 
     private void showLayouts(int size) {
         leaveWorkspace(); screen = "layouts"; themeView = null;
-        setContentView(new LayoutPicker(this, layouts, layoutAudit, LayoutAudit.profile(puzzle.familiarOnly, puzzle.minScore), size, new LayoutPicker.Host() {
+        setContentView(new LayoutPicker(this, layouts, layoutAudit, puzzle.profile(), size, new LayoutPicker.Host() {
             public void back() { showGrid(); }
             public void chosen(JSONObject template, LayoutFilter filter) {
                 try {
@@ -1157,13 +1157,6 @@ public final class MainActivity extends Activity {
         } catch (Exception error) { showError(error.getMessage() == null ? "The layout could not be opened." : error.getMessage()); }
     }
 
-    /** The displayed complete fill (typed and suggested letters), or null while any square is open. */
-    private String[] displayedSolution() {
-        if (!puzzle.complete()) return null;
-        String[] out = new String[puzzle.manual.length];
-        for (int i = 0; i < out.length; i++) out[i] = puzzle.blocks[i] ? "." : puzzle.displayedToken(i);
-        return out;
-    }
 
     private void showQuality() {
         leaveWorkspace(); screen = "quality"; themeView = null;
@@ -1270,7 +1263,7 @@ public final class MainActivity extends Activity {
         // reference fill. It is a warm start only (never typed, never locked, not a cold solve): the
         // engine validates it again under the current exclusions and ratings, and may replace it.
         Puzzle active = puzzle != null ? puzzle : p;
-        String[] starter = layoutAudit.starter(template, LayoutAudit.profile(active.familiarOnly, active.minScore));
+        String[] starter = layoutAudit.starter(template, active.profile());
         if (starter != null && starter.length == p.size * p.size) p.warmSolution = starter;
         JSONArray manualRows = template.optJSONArray("manualRows");
         if (manualRows != null) {
@@ -1732,6 +1725,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() { super.onResume(); if (background) { background = false; saveNow(false); requestFill(); } }
     @Override public void onBackPressed() {
         if (screen.equals("solve") && solveView != null) { solveView.saveNow(); solveView = null; }
+        if (screen.equals("appearance")) { showSettings(); return; }
         if (!screen.equals("grid")) showGrid(); else super.onBackPressed();
     }
 

@@ -61,8 +61,12 @@ public final class ClueListView extends LinearLayout {
     static final String[] FILTERS = {"All clues", "Across", "Down", "Unfinished", "Needs review", "Theme entries"};
     /** The filter last used, kept with the app's other view preferences. */
     static final String FILTER_KEY = "clueListFilter";
-    private static final int INK = 0xff132d32, PAPER = 0xfff4f5f1, TEAL = 0xff16736b, MUTED = 0xff546569, AMBER = 0xff855b14;
-    private static final int WHITE = 0xffffffff, SOFT = 0xffbfd5d0, SELECTED = 0x2416736b, HAIRLINE = 0x26132d32, HINT = 0x99546569;
+    // The header bar keeps the app's own colors; everything drawn on the page follows Appearance (clue and review views).
+    private static final int BAR = 0xff132d32;
+    private final Appearance colors = Appearance.of(getContext());
+    private final int INK = colors.clueText, PAPER = colors.clueBackground, TEAL = colors.clueTint(0xff16736b), MUTED = colors.clueTint(0xff546569), AMBER = colors.clueTint(0xff855b14);
+    private static final int WHITE = 0xffffffff, SOFT = 0xffbfd5d0;
+    private final int SELECTED = Appearance.wash(TEAL, 0x24), HAIRLINE = Appearance.wash(INK, 0x26), HINT = Appearance.wash(MUTED, 0x99);
     private static final int REFERENCE_ITEM = 10, SPACING_ITEM = 11;
     /** Lines of a long clue shown before its field scrolls. */
     static final int MAX_LINES = 6;
@@ -94,7 +98,7 @@ public final class ClueListView extends LinearLayout {
         references = prefs.getBoolean(ReferenceTools.LIST, false);
         setOrientation(VERTICAL); setBackgroundColor(PAPER); setFitsSystemWindows(true);
 
-        LinearLayout header = row(); header.setPadding(dp(6), 0, dp(6), 0); header.setBackgroundColor(INK); header.setMinimumHeight(dp(ClueAppearance.HEADER_DP));
+        LinearLayout header = row(); header.setPadding(dp(6), 0, dp(6), 0); header.setBackgroundColor(BAR); header.setMinimumHeight(dp(ClueAppearance.HEADER_DP));
         Button back = button("‹ Grid", host::onReturnToGrid); back.setTextColor(WHITE); back.setContentDescription("Back to the grid");
         back.setMinWidth(dp(56)); back.setMinimumWidth(dp(56)); header.addView(back, new LayoutParams(-2, dp(ClueAppearance.HEADER_DP)));
         // Up to three short lines on a narrow phone or at a large font, so the counts are not cut off.
@@ -166,7 +170,7 @@ public final class ClueListView extends LinearLayout {
         for (int i = 0; i < 2; i++) {
             boolean all = i == 1, current = all == allClues;
             Button part = new Button(context); part.setText(all ? "All clues" : "One clue"); part.setAllCaps(false); part.setTextSize(13);
-            part.setTypeface(null, current ? Typeface.BOLD : Typeface.NORMAL); part.setTextColor(current ? INK : WHITE);
+            part.setTypeface(null, current ? Typeface.BOLD : Typeface.NORMAL); part.setTextColor(current ? BAR : WHITE);
             part.setMinWidth(0); part.setMinimumWidth(0); part.setMinHeight(0); part.setMinimumHeight(0); part.setStateListAnimator(null);
             GradientDrawable shape = new GradientDrawable(); shape.setColor(current ? WHITE : 0x00000000); shape.setStroke(Math.max(1, Math.round(density)), SOFT);
             float left = all ? 0 : radius, right = all ? radius : 0;
