@@ -9,7 +9,14 @@
 // Usage:
 //   node engine/tools/bench.mjs --engine engine/dist/crossword-engine.js --set fixtures/bench-1.1/catalog.json
 //     --config default-familiar [--seeds 1,2,3] [--shard 0/3] [--ids a,b] [--sizes 15] [--out file.json]
+//     [--clock wall|cpu]
 // Configurations are in CONFIGS below; --config also accepts a JSON object.
+//
+// --clock wall (the default) is real time and is what a release benchmark uses, on an idle machine.
+// --clock cpu replaces the engine's clock, and this tool's, with the CPU time of the thread that
+// runs the engine, so a search allowance buys the same amount of computing however busy the
+// machine is. It is for development comparisons on a shared machine; its numbers are not the
+// release benchmark and are recorded as clock "cpu" in the output.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
@@ -17,6 +24,9 @@ import {createHash} from 'node:crypto';
 const root=path.resolve(import.meta.dirname,'../..');
 const read=file=>fs.readFileSync(path.resolve(root,file),'utf8');
 const arg=(name,fallback)=>{const i=process.argv.indexOf('--'+name);return i>0?process.argv[i+1]:fallback;};
+const clock=arg('clock','wall');
+if(!['wall','cpu'].includes(clock))throw Error('--clock must be wall or cpu');
+const clockNow=clock==='cpu'?()=>{const u=process.threadCpuUsage();return Math.floor((u.user+u.system)/1000);}:()=>Date.now();
 
 // profile: the wordlist profile. scoring: 'advanced' or 'standard'. policy: null (no requirements)
 // or the requirement levels. budget: the search allowance in ms by grid size. extra: further
@@ -74,7 +84,13 @@ function profileArgs(profile,engineInfo){
 function runCase(source,load,banned,c,config,seed,engineInfo){
   const lockModel=engineInfo.solver2&&config.extra&&config.extra.solver===2;
   if(c.required&&!lockModel)return {id:c.id,kind:c.kind,size:c.width||c.size,seed,unsupported:'required words'};
-  const ctx=vm.createContext({});vm.runInContext(source,ctx);
+  const ctx=vm.createContext({});
+  if(clock==='cpu'){
+    ctx.__benchNow=clockNow;
+    vm.runInContext(`(()=>{const Real=Date,now=globalThis.__benchNow;delete globalThis.__benchNow;
+      globalThis.Date=class extends Real{constructor(...a){a.length?super(...a):super(now());}static now(){return now();}};})();`,ctx);
+  }
+  vm.runInContext(source,ctx);
   const call=a=>JSON.parse(ctx.CrosswordEngine.command(JSON.stringify(a)));
   const loaded=call(load);if(!loaded.ok)throw Error(loaded.error);
   const size=c.width||c.size,budgetMs=config.budget[size]||config.budget[15];
@@ -88,17 +104,17 @@ function runCase(source,load,banned,c,config,seed,engineInfo){
   const args={op:'start',revision:1,width:c.width||c.size,height:c.height||c.size,cells,banned,seed,
     ...profileArgs(config.profile,engineInfo),advanced:config.scoring==='advanced',...(policy?{policy}:{}),
     ...(c.required?{required:c.required}:{}),...(hints?{hints}:{}),...(config.extra||{}),...(c.extra||{})};
-  const began=Date.now(),cpu0=process.cpuUsage();
+  const began=clockNow(),cpu0=process.cpuUsage();
   let peakRss=process.memoryUsage().rss,steps=0,maxStepMs=0,first=null,firstQualified=null,firstSolution=null;
   let s=call(args);
   // The start call builds the vocabulary profile in this fresh engine; the app pays that once, not per fill.
-  const startMs=Date.now()-began;
+  const startMs=clockNow()-began;
   if(s.ok===false)return {id:c.id,size,seed,error:s.error};
   const grace=Math.max(5000,budgetMs*0.25);
-  while(s.searching&&Date.now()-began<budgetMs+grace){
-    const t=Date.now();
+  while(s.searching&&clockNow()-began<budgetMs+grace){
+    const t=clockNow();
     s=call({op:'step',revision:1,budgetMs:20});
-    const now=Date.now();
+    const now=clockNow();
     if(now-t>maxStepMs)maxStepMs=now-t;
     if(s.solution&&first===null){first=now-began;firstSolution=s.solution;}
     if(s.policy&&s.policy.qualifies&&firstQualified===null)firstQualified=now-began;
@@ -108,7 +124,7 @@ function runCase(source,load,banned,c,config,seed,engineInfo){
   }
   const timedOut=!!s.searching;
   if(s.searching)call({op:'cancel',revision:1});
-  const cpu=process.cpuUsage(cpu0),totalMs=Date.now()-began;
+  const cpu=process.cpuUsage(cpu0),totalMs=clockNow()-began;
   peakRss=Math.max(peakRss,process.memoryUsage().rss);
   const rowsOf=sol=>sol?Array.from({length:args.height},(_,y)=>sol.slice(y*args.width,(y+1)*args.width).map(t=>t==='.'?'#':t)):null;
   return {id:c.id,kind:c.kind||'cold',size,seed,budgetMs,...(typedAs?{typedAs}:{}),state:s.state,policyState:s.policyState||null,reason:s.policyReason||null,
@@ -142,7 +158,7 @@ if(import.meta.url===`file://${process.argv[1]}`){
   const load=loadArgs();
   const out=arg('out',null),results=[];
   const write=()=>{if(out)fs.writeFileSync(out,JSON.stringify({tool:'engine/tools/bench.mjs',node:process.version,engine:enginePath,engineSha256,
-    set:set.name,config:configName,configuration:config,seeds,shard:shard+'/'+shards,host:'cloud session host (not a phone)',results},null,1)+'\n');};
+    set:set.name,config:configName,configuration:config,seeds,shard:shard+'/'+shards,clock,host:'cloud session host (not a phone)',results},null,1)+'\n');};
   for(const c of cases)for(const seed of seeds){
     const r=runCase(source,load,banned,c,config,seed,engineInfo);
     results.push(r);write();
