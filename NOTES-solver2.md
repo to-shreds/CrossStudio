@@ -331,3 +331,44 @@ So the target "no step over 50 ms in the sample" is not met as the benchmark cou
 108), and what is left is not engine work. A benchmark that wants the engine's own steps would
 collect between cases (`node --expose-gc`, `gc()` after each case's start call) or report steps
 net of collections; `bench.mjs` is not my file and is unchanged.
+
+## 18:51: `h2` in the lab, and the rule for adopting it (written before any sample run of `h2`)
+
+Tests on the delivered tree (commit 2081c99, bundle 44be9735...), run 18:47 to 18:51 beside one
+lab process: `node --test --test-isolation=none engine/tests/fill2.test.mjs
+engine/tests/fill2-brute.test.mjs engine/tests/contract.test.mjs engine/tests/required.test.mjs
+engine/tests/settle.test.mjs`: 58 of 58 pass (`runs/tests-final.txt`).
+
+`./labset3.sh h2 engines/h2.js` (`runs/lab3-h2.txt`), same seven layouts, filled of 8 (pangrams),
+`p1`, `h1`, `h2`:
+
+| Layout, seeds | `p1` | `h1` | `h2` |
+|---|---|---|---|
+| theme-rails-15-4-down, QZ | 0 | 1 | 5 (median 767 ms) |
+| themeless-15-016, Q | 0 | 3 | 3 |
+| theme-rails-15-11-down, QZJ | 4 | 4 | 2 |
+| themed-daily-15-063, QZJX | 4 (3) | 4 (3) | 2 (2) |
+| themeless-15-001, QZ | 1 | 4 | 3 |
+| themed-daily-15-042, QZ | 1 | 0 | 2 |
+| open-daily-15-002, QZJX (easy) | 8 (8) | 8 (4) | 8 (8) |
+
+Hard layouts together: 10, 16 and 17 fills of 48. The easy layout is untouched by `h2` (8 pangrams
+of 8). Eight builds per cell are few: the totals point one way, single cells do not.
+
+Decision: measure `h2` on the samples instead of completing the table for `p1`. Both cost about the
+same computing (about 60 CPU-minutes), `p1` searches exactly as the base engine does, and whether
+the seed-square lead helps whole requests is the question of this assignment. I expect to end
+about 25 minutes past the two-hour mark because of it.
+
+Rule for adopting `h2`, fixed now:
+
+1. Daily sample, seeds 1 and 2: at least 89 of 108 runs meet both requirements (base 84 in the
+   coordinator's run, `p1` 84 in mine: the same search twice), and at least 100 fills.
+2. Control sample dailyc, seed 1, base and `h2` side by side on swapped halves: `h2` meets both in
+   at least as many runs as base.
+3. Daily sample: mean quality not more than 0.5 below base (63.9), weak answers per fill not more
+   than 0.3 above base (4.0).
+4. Sunday sample, seed 1: fills and "both" not more than one run below the base record's seed 1.
+
+If any of the four fails, the delivered engine stays `p1` (commit 2081c99) and `h2` is reported as
+an experiment with these numbers.
