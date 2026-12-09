@@ -13,14 +13,14 @@ Started: Wed Dec 9 13:37:00 UTC 2026. The session was interrupted once (context 
 - [x] C4 diagnostics shapes (adapter.js)
 - [x] C8 locked exact duplicate (adapter.js; fill2.js not touched)
 - [x] `engine/tests/contract.test.mjs`: 19 tests, all pass (run alone: 122 s under load). On the unchanged baseline bundle 17 of the 19 fail (the two that pass test behavior that did not change: proofs versus allowance, and the candidates order).
-- [ ] `engine/API.md` 1.1 additions
+- [x] `engine/API.md`: section "1.1 additions", placed before "Phase 2 verification and observed limits" (REQ-ENGINE's section goes at the end of the file, so the two do not touch). It ends with the empty heading "Required Words".
 - [ ] `bash tooling/cloud_session.sh check`
 
 ## What changed in `engine/src/adapter.js` (every function touched)
 
 New module state: `PROFILE_CACHE_LIMIT` (3), `profileCache`, `activeProfile`, `sessionProfile`, `profilesMade`, `universe`, `profileStats`.
 
-New functions: `wordUniverse`, `indexLength`, `sameFamily`, `changedLengths`, `nearestProfile`, `buildIndex`, `keepLexicon`, `deriveLexicon`, `prepareLexicon`, `profileFor`, `useProfile`, `requestProfile`, `opProfile`, `auditProfile`, `lockedRepeatDiagnostic`.
+New functions: `wordUniverse`, `indexLength`, `sameFamily`, `changedLengths`, `nearestProfile`, `buildIndex`, `keepLexicon`, `deriveLexicon`, `prepareLexicon`, `profileFor`, `useProfile`, `requestProfile`, `opProfile`, `auditProfile`, `lockedRepeatDiagnostic`, `stopSearch`.
 
 Changed functions:
 
@@ -28,13 +28,13 @@ Changed functions:
 - `loadDictionary`: one added line that forgets every kept profile.
 - `loadQuality`: drops the kept profiles that read quality inputs (Advanced, Curated); the old line `profileKey=null` stays.
 - `validateWitness`: for a solver 2 request, the same word in two or more locked answers is not a failure; it is listed in `lockedDuplicates`. Everything else, and every 1.0 request, as before.
-- `start`: `current.vocab` and `prepareLexicon()` after `current` is built; the fixed-answer loop keeps the answers per word and writes one `duplicate_fixed` per word (1.0 requests only); the C8 block after the loop.
+- `start`: `stopSearch()` in place of `runner=null`; `current.vocab` and `prepareLexicon()` after `current` is built; the fixed-answer loop keeps the answers per word and writes one `duplicate_fixed` per word (1.0 requests only); the C8 block after the loop.
 - `syncFill2`: the `exhaustive_contradiction` diagnostic (flat `detail`, `required_unplaceable` named, messages).
 - `snapshot`: `eligibleEntries` is read from the request's own profile.
 - `policySnapshot`: the `locked_repeat` diagnostic is built by `lockedRepeatDiagnostic` (adds `cells` and each answer's `cells`).
 - `qualityReview`: one added line, `useProfile(requestProfile(args))`.
 - `candidates`: error shape without a current grid; the ranking keeps only the best `limit` words.
-- `dispatch`: profile selection at entry; `snapshot` with a stale revision; `eligibility` without selecting; `wordQuality` and `dictionaryInfo` under the request's profile; `cancel` rules; new op `profileStats`.
+- `dispatch`: profile selection at entry; `stopSearch()` in place of `runner=null` in `themeStart`, `repairStart` and `improveStart`; `snapshot` with a stale revision; `eligibility` without selecting; `wordQuality` and `dictionaryInfo` under the request's profile; `cancel` rules; new op `profileStats`.
 
 Not touched: `requiredWord`, the `required` loop in `startFill2`, `customRequired` and `customFits` in `start`, the `settle` path in `startFill2`, `curatedAccepts`, `curatedSet`, `parseCuratedRules`, and every other file under `engine/src`.
 
@@ -67,6 +67,10 @@ D-12 (quality reload). `loadQuality` drops kept profiles that read the quality i
 D-13 (cache bound, from the memory measurement below). `PROFILE_CACHE_LIMIT = 3`. A whole kept profile costs 18 to 32 MB on the shipped list; three keeps the worst case (three different whole lists) at two more whole profiles, about 64 MB over what 1.0 holds (16% of the 400 MB Node peak the brief names; four would allow 96 MB, 24%). Three covers every case the brief names: one more ban, one changed rating, a switch to another list and back, and two lists used in turn while bans change. The session profile, the selected profile and the current request's profile are never dropped.
 
 D-14 (test op). `profileStats` is new, for tests and measurements: counters, the bound, what is kept, and with `audit:true` a comparison of one profile against the plain build. It selects nothing.
+
+D-15 (a request that is superseded). `stopSearch()` replaces `runner=null` in `start` and in the three planner starts: a 1.1 request that was still searching when another request or a planner took the engine is left `cancelled`. Before, a `start` that was refused after that point (bad revision, policy without quality inputs, a list that is not loaded), or a planner start, left the old request reading `filled` or `searching` with `searching:false` forever. 1.0 requests are left as they were. A `start` refused for its grid (dimensions, squares, minimum score) is refused before that point and leaves the earlier fill search running, as in 1.0; any `start` call ends an active planner first, as in 1.0. A new planner start that REQ-ENGINE adds should call `stopSearch()` in place of `runner=null` to get the same rule.
+
+D-16 (API section, what was run and what was read). Every statement in the section was checked against a run (the contract tests, or the probes `probe_api.mjs`, `probe_api2.mjs`, `probe_api3.mjs`, `probe_api4.mjs`, `probe_diag.mjs`, `probe_phase.mjs`, `proofs2.mjs` in the scratch directory), except these, which are read from the code only: the `invalid_result` entry (it reports an engine defect and I have no input that produces one); `policyState:"searching"` while a fill that does not qualify is shown (the fixtures prove the requirement impossible at once); the policy fields `rareLetters`, `rareTarget`, `doublePangram`, `overused` and the upper bound of `budgetMs` (1.0 fields, from `normalizePolicy`); the family reasons `forms`, `possible` and `similar` (`same` and `shared` were seen). `settle` was run on a 1.1 request and has no effect in this branch (FOUNDATION adds it), which is what the section says.
 
 ## Measurements
 
@@ -111,7 +115,7 @@ C1 reproductions from the review (`t05_profile_leak.mjs`, `t05b_profile_validate
 
 ## Things other helpers' work must match
 
-- REQ-ENGINE: a planner or op of yours that starts work should call `ensureProfile(...)` at its start, as theme.js, repair.js and improve.js do; its steps then run under that profile (the session's) with no further code. An op that only asks a question under its own settings and must not change the session should call `useProfile(requestProfile(args))`, or read `profileFor(...)` without selecting. Calling `prepareLexicon()` before `lexiconForProfile()` gives the cheap lexicon when a near profile is kept.
+- REQ-ENGINE: a planner start of yours should call `stopSearch()` where the other planner starts did `runner=null` (D-15). A planner or op of yours that starts work should call `ensureProfile(...)` at its start, as theme.js, repair.js and improve.js do; its steps then run under that profile (the session's) with no further code. An op that only asks a question under its own settings and must not change the session should call `useProfile(requestProfile(args))`, or read `profileFor(...)` without selecting. Calling `prepareLexicon()` before `lexiconForProfile()` gives the cheap lexicon when a near profile is kept.
 - SOLVER: adapter.js relies, with guards that fall back to a whole build, on `fillLexicon` being `{serial, lex}`, on `lexiconForProfile()` building from `eligible`, `ordering` and `profileSerial`, and on `Fill2.Lexicon` having exactly the own fields `byLen` and `size`, with each length's table independent of the other lengths. If a lexicon gains a field or a cross-length table, `deriveLexicon` returns null (whole build, correct but slower); if the per-length tables change meaning without changing shape, the `audit` in the contract tests fails.
 - CLASSIFIER: my lines in `loadDictionary` and `loadQuality` are separate lines next to the cache resets. A change in what Curated admits takes effect for profiles built after the next `loadQuality` or `loadDictionary` (kept Curated profiles are dropped there).
 - `ImprovePlanner` and `RepairPlanner.verify` validate in 1.0 mode (their requests carry no `solver:2`), so a fill with an allowed locked repeat is refused there. Not changed (not my files).
@@ -127,4 +131,4 @@ None.
 
 ## Open questions for the coordinator
 
-- Confirm D-4 (what ends at once and what an allowance must cover), D-6 (late cancel), D-13 (bound of 3).
+- Confirm D-4 (what ends at once and what an allowance must cover), D-6 (late cancel), D-13 (bound of 3), D-15 (a superseded 1.1 request reads cancelled).

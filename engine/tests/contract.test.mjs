@@ -214,7 +214,7 @@ test('states: impossible needs a proof; an allowance that ends first is no_compl
   assert.ok(u.elapsedMs>=500&&u.elapsedMs<600,'it ended at its allowance: '+u.elapsedMs);
 });
 
-test('states: a request the engine refuses is answered with an error, never with a state of its own',()=>{
+test('states: a request the engine refuses is answered with an error, never with a state of its own; a start refused after it took the engine leaves the request before it cancelled',()=>{
   const call=engine(list(squareA));
   const refused=(args,message)=>{
     const r=call(args);
@@ -234,6 +234,40 @@ test('states: a request the engine refuses is answered with an error, never with
   // The ones that only report have an empty answer.
   assert.equal(call({op:'snapshot'}).state,'idle');assert.equal(call({op:'step'}).state,'idle');assert.equal(call({op:'cancel'}).state,'idle');
   assert.deepEqual(call({op:'alternatives'}).alternatives,[]);
+  // What a refused start does to the request before it. A fill request that is still searching:
+  const live=engine(list(stemWords));
+  const begin=revision=>{
+    live({op:'start',solver:2,revision,width:5,height:10,cells:stemCells(),seed:1,policy:off});
+    let s=live({op:'snapshot'});
+    for(let i=0;i<400&&!s.solution;i++)s=live({op:'step',revision,budgetMs:20});
+    assert.ok(s.solution&&s.searching);
+    return s;
+  };
+  let s=begin(1);
+  // A start refused for its grid (size, squares, minimum score) changes nothing: the search goes on.
+  let r=live({op:'start',solver:2,revision:2,width:5,height:10,cells:Array(8).fill(' ')});
+  assert.equal(r.ok,false);assert.equal(r.error,'Grid dimensions do not match cells.');
+  let after=live({op:'snapshot'});
+  assert.equal(after.revision,1);assert.equal(after.state,'filled');assert.equal(after.searching,true);
+  assert.equal(live({op:'step',revision:1,budgetMs:20}).steps,s.steps+1);
+  // A start refused later (revision, policy, vocabulary) has already taken the engine: the request
+  // before it is left cancelled, with the fill it had, and the error names the new revision.
+  r=live({op:'start',solver:2,revision:3,width:5,height:10,cells:stemCells(),advanced:true});
+  assert.deepEqual(r,{ok:false,state:'error',revision:3,error:'Advanced fill needs the word-quality inputs, which have not been loaded.'});
+  after=live({op:'snapshot'});
+  assert.equal(after.revision,1);assert.equal(after.state,'cancelled');assert.equal(after.searching,false);
+  assert.deepEqual(after.solution,s.solution);assert.equal(after.validation.valid,true);
+  assert.equal(live({op:'step',revision:1,budgetMs:20}).state,'cancelled','it does not move again');
+  // The same when a planner takes the engine, started or refused.
+  s=begin(4);
+  r=live({op:'repairStart',revision:5,width:5,height:10,cells:stemCells().map((c,i)=>i===0?'A':c),protectedCells:[]});
+  assert.equal(r.ok,true,r.error);
+  assert.equal(live({op:'repairCancel',revision:5}).state,'cancelled');
+  s=begin(6);
+  r=live({op:'improveStart',revision:7,width:5,height:10,cells:stemCells(),policy:{duplication:'require'}});
+  assert.equal(r.ok,false);
+  after=live({op:'snapshot'});
+  assert.equal(after.revision,6);assert.equal(after.state,'cancelled');assert.equal(after.searching,false);assert.deepEqual(after.solution,s.solution);
 });
 
 // =====================================================================================

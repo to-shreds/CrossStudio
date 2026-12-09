@@ -655,6 +655,15 @@ function restartGlobal() {
   makeRunner(current.phases[current.phaseIndex]);
 }
 
+// Stop the search of the current request, when a new request or a planner takes its place. A
+// 1.1 request that was still searching is left as cancelled: if the new request is then refused,
+// or a planner runs instead, the old one never reads as searching with no search behind it.
+// (A 1.0 request is left as it was, as in 1.0.)
+function stopSearch() {
+  if(runner&&current&&current.solver===2&&!runner.completed&&current.state!=='cancelled')current.state='cancelled';
+  runner=null;
+}
+
 function start(args,fromTheme=false) {
   if(!fromTheme){themePlanner=null;repairPlanner=null;improvePlanner=null;}
   if(!allWords.size)throw Error('Load the dictionary first.');
@@ -665,7 +674,7 @@ function start(args,fromTheme=false) {
   if(!Number.isFinite(minScore)||minScore<0||minScore>100)throw Error('Invalid minimum score.');
   const cells=normalizeCells(args.cells,width,height);
   const previous=current;
-  runner=null;revision=Number(args.revision);
+  stopSearch();revision=Number(args.revision);
   if(!Number.isSafeInteger(revision)||revision<0)throw Error('A nonnegative integer revision is required.');
   const advanced=args.advanced===true;
   const solver=Number(args.solver)===2?2:1;
@@ -959,7 +968,7 @@ function dispatch(args) {
   switch(args.op) {
     case 'loadDictionary':return loadDictionary(args);
     case 'themeStart':
-      runner=null;themePlanner=null;repairPlanner=null;improvePlanner=null;revision=Number(args.revision);
+      stopSearch();themePlanner=null;repairPlanner=null;improvePlanner=null;revision=Number(args.revision);
       themePlanner=new ThemePlanner(args);return themePlanner.snapshot();
     case 'themeStep':if(!themePlanner)throw Error('No theme search is active.');return themePlanner.step(args);
     case 'themeSnapshot':if(!themePlanner)throw Error('No theme search is active.');return themePlanner.snapshot();
@@ -968,7 +977,7 @@ function dispatch(args) {
       if(args.revision!==undefined&&Number(args.revision)!==themePlanner.revision)return themePlanner.snapshot({stale:true});
       return themePlanner.cancel();
     case 'repairStart':
-      runner=null;themePlanner=null;repairPlanner=null;improvePlanner=null;revision=Number(args.revision);
+      stopSearch();themePlanner=null;repairPlanner=null;improvePlanner=null;revision=Number(args.revision);
       repairPlanner=new RepairPlanner(args);return repairPlanner.snapshot();
     case 'repairStep':if(!repairPlanner)throw Error('No repair search is active.');return repairPlanner.step(args);
     case 'repairSnapshot':if(!repairPlanner)throw Error('No repair search is active.');return repairPlanner.snapshot();
@@ -1020,7 +1029,7 @@ function dispatch(args) {
     }
     case 'qualityReview':return qualityReview(args);
     case 'improveStart':
-      runner=null;themePlanner=null;repairPlanner=null;improvePlanner=null;revision=Number(args.revision);
+      stopSearch();themePlanner=null;repairPlanner=null;improvePlanner=null;revision=Number(args.revision);
       improvePlanner=new ImprovePlanner(args);return improvePlanner.snapshot();
     case 'improveStep':if(!improvePlanner)throw Error('No improvement search is active.');return improvePlanner.step(args);
     case 'improveSnapshot':if(!improvePlanner)throw Error('No improvement search is active.');return improvePlanner.snapshot();
