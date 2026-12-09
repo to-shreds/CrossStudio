@@ -21,7 +21,7 @@ What remains, from the app and engine reviews and the fill measurements. None of
 - Fill: the share of fills with all 26 letters and no repeat is the main gap. The second solver round did not raise it. Open themeless 15 × 15 layouts mostly lack Q, J, X or Z within the Quick allowance; one themeless layout (themeless-15-022) has no Curated fill known, and Sunday layouts fill less often than daily ones. The release benchmark gives the rates against the plan's targets.
 - The Required words and theme planners still take long steps while they generate layouts (`engine/src/generate.js` was not changed in 1.1).
 - A theme workshop plan for the current grid can replace an unlocked required word (the theme planner does not read the list); either the planner reads `required` or the app confirms before applying such a plan.
-- Legacy / fast ignores required words, and Improve fill and Repair keep only the required words already in the grid.
+- Legacy / fast ignores required words; Improve fill keeps only the required words already in the grid, and Repair only the entered ones.
 - Puzzle quality shows no warning for a placed theme answer that was unlocked and replaced, or for an ambiguous 1.0 theme placement; the model has `Puzzle.themeStatus` and `missingThemeAnswers` for it.
 - Opening a 1.0 puzzle whose saved suggested fill misses a requirement may replace that suggested fill, as 1.0 did; the owner has to say whether that should change.
 - The Required words screen offers no gallery scope, no limit to a row, column or region and no revealer position, although the engine planner supports them; 21 × 21 new layouts were not measured.
