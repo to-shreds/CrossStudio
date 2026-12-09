@@ -66,14 +66,14 @@ public final class LayoutPicker extends LinearLayout {
         LinearLayout box = new LinearLayout(getContext()); box.setOrientation(VERTICAL); box.setPadding(0, dp(4), 0, dp(12));
         publisher = spinner(box, "Target publication", LayoutFilter.PUBLISHERS, filter.publisher, v -> filter.publisher = v);
         kind = spinner(box, "Puzzle type", LayoutFilter.KINDS, filter.kind, v -> filter.kind = v);
-        day = spinner(box, "Target day (Sunday is 21 × 21)", LayoutFilter.DAYS, filter.day, filter::chooseDay);
+        day = spinner(box, "Target day", LayoutFilter.DAYS, filter.day, filter::chooseDay);
         sort = spinner(box, "Sort", LayoutFilter.SORTS, filter.sort, v -> filter.sort = v);
         LinearLayout r1 = row(); minWords = field(r1, "Min words", filter.minWords); maxWords = field(r1, "Max words", filter.maxWords); maxBlocks = field(r1, "Max blocks", filter.maxBlocks); box.addView(r1);
         LinearLayout r2 = row(); minLongest = field(r2, "Longest ≥", filter.minLongest); minThemeSlot = field(r2, "Theme slots ≥", filter.minThemeSlot); maxThrees = field(r2, "Max % 3-letter", filter.maxThreePercent); box.addView(r2);
         minThemeSlot.setContentDescription("Theme slots: at least two answers this long");
         starterOnly = check(box, "Only layouts with a checked starter fill", filter.starterOnly, v -> filter.starterOnly = v);
         favoritesOnly = check(box, "Only favorites", filter.favoritesOnly, v -> filter.favoritesOnly = v);
-        exceptions = check(box, "Include layouts that need an editorial exception (off by default)", filter.includeExceptions, v -> filter.includeExceptions = v);
+        exceptions = check(box, "Include layouts that need an editorial exception", filter.includeExceptions, v -> filter.includeExceptions = v);
         LinearLayout actions = row();
         actions.addView(button("Show layouts", () -> { if (readFields()) toggleFilters(); }), new LayoutParams(0, dp(44), 1));
         actions.addView(button("Reset filters", this::resetFilters), new LayoutParams(0, dp(44), 1));

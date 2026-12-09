@@ -30,7 +30,7 @@ public final class SolveScreen extends LinearLayout {
     private static final int INK = 0xff132d32, PAPER = 0xfff4f5f1, TEAL = 0xff16736b, AMBER = 0xff8a5a0b;
     private final Puzzle source; private final SolveSession session; private Puzzle shown; private final GridView grid;
     private final TextView clue, status; private final SharedPreferences store; private final Handler handler = new Handler(Looper.getMainLooper());
-    private Set<Integer> marked = new HashSet<>(); private long resumedAt = SystemClock.elapsedRealtime(); private boolean announced;
+    private Set<Integer> marked = new HashSet<>(); private long resumedAt = SystemClock.elapsedRealtime();
     private final Runnable save = this::saveNow;
 
     public SolveScreen(Context context, Puzzle construction, Host host) {
@@ -41,7 +41,7 @@ public final class SolveScreen extends LinearLayout {
         shown = session.displayPuzzle(construction);
         LinearLayout banner = row(); banner.setBackgroundColor(AMBER); banner.setPadding(dp(10), dp(2), dp(10), dp(2));
         Button back = button("‹ Construction", () -> { saveNow(); host.back(); }); back.setTextColor(Color.WHITE); banner.addView(back, new LayoutParams(dp(130), dp(46)));
-        TextView mode = label("TEST SOLVE · your construction is not changed", 13, Color.WHITE); mode.setTypeface(null, Typeface.BOLD); banner.addView(mode, new LayoutParams(0, -2, 1));
+        TextView mode = label("TEST SOLVE", 13, Color.WHITE); mode.setTypeface(null, Typeface.BOLD); banner.addView(mode, new LayoutParams(0, -2, 1));
         addView(banner);
         status = label("", 12, 0xff546569); status.setPadding(dp(12), dp(3), dp(12), dp(1)); addView(status);
         grid = new GridView(context, new GridView.Listener() {
@@ -114,21 +114,22 @@ public final class SolveScreen extends LinearLayout {
         new AlertDialog.Builder(getContext()).setTitle("Check").setItems(new String[] { "This square", "This answer", "Whole puzzle" }, (d, w) -> {
             Set<Integer> wrong = session.wrong(scope(w)); marked.removeAll(scope(w)); marked.addAll(wrong);
             grid.showTrouble(marked);
-            android.widget.Toast.makeText(getContext(), wrong.isEmpty() ? "No wrong letters there. Empty squares are not checked." : wrong.size() + " wrong square" + (wrong.size() == 1 ? "" : "s") + " marked.", android.widget.Toast.LENGTH_SHORT).show();
+            // Wrong squares are marked on the grid; only an empty result needs words.
+            if (wrong.isEmpty()) android.widget.Toast.makeText(getContext(), "No wrong letters there. Empty squares are not checked.", android.widget.Toast.LENGTH_SHORT).show();
         }).setNegativeButton("Cancel", null).show();
     }
 
     private void revealMenu() {
         new AlertDialog.Builder(getContext()).setTitle("Reveal").setItems(new String[] { "This square", "This answer", "Whole puzzle" }, (d, w) -> {
             Runnable go = () -> { List<Integer> cells = scope(w); session.reveal(cells); for (int i : cells) shown.setManualToken(i, session.entries[i]); marked.removeAll(cells); changed(); };
-            if (w == 2) new AlertDialog.Builder(getContext()).setTitle("Reveal the whole solution?").setMessage("This shows every answer in the test solve.").setPositiveButton("Reveal", (dd, ww) -> go.run()).setNegativeButton("Cancel", null).show();
+            if (w == 2) new AlertDialog.Builder(getContext()).setTitle("Reveal the whole solution?").setPositiveButton("Reveal", (dd, ww) -> go.run()).setNegativeButton("Cancel", null).show();
             else go.run();
         }).setNegativeButton("Cancel", null).show();
     }
 
     private void resetAsk() {
-        new AlertDialog.Builder(getContext()).setTitle("Start the test solve over?").setMessage("This clears only your solving letters. The construction is not changed.")
-            .setPositiveButton("Reset", (d, w) -> { session.reset(); shown = session.displayPuzzle(source); grid.bind(shown); marked.clear(); grid.showTrouble(marked); announced = false; resumedAt = SystemClock.elapsedRealtime(); changed(); })
+        new AlertDialog.Builder(getContext()).setTitle("Start the test solve over?").setMessage("This clears your solving letters.")
+            .setPositiveButton("Reset", (d, w) -> { session.reset(); shown = session.displayPuzzle(source); grid.bind(shown); marked.clear(); grid.showTrouble(marked); resumedAt = SystemClock.elapsedRealtime(); changed(); })
             .setNegativeButton("Cancel", null).show();
     }
 
@@ -141,10 +142,8 @@ public final class SolveScreen extends LinearLayout {
         else { Puzzle.Clue c = source.clue(e); String text = c == null || c.text.trim().isEmpty() ? "(no clue written yet)" : c.text.trim(); clue.setText(e.number + (e.across ? " Across: " : " Down: ") + text); }
         int filled = session.filled(), open = session.open();
         String s = filled + " of " + open + " squares filled";
-        if (session.full() && session.solved()) {
-            s = "Solved" + (session.everRevealed ? " (with reveals)" : "") + " in " + minutes(totalMs()) + ".";
-            if (!announced) { announced = true; android.widget.Toast.makeText(getContext(), "Solved! Every square is right.", android.widget.Toast.LENGTH_LONG).show(); }
-        } else if (session.full()) s += ". The grid is full, but at least one square is wrong. Use Check to find it.";
+        if (session.full() && session.solved()) s = "Solved" + (session.everRevealed ? " (with reveals)" : "") + " in " + minutes(totalMs()) + ".";
+        else if (session.full()) s += ". At least one square is wrong.";
         status.setText(s);
     }
 

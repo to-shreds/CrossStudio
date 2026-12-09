@@ -38,7 +38,6 @@ public final class ThemePlannerView extends LinearLayout {
         super(c);this.host=host;this.catalog=catalog;setOrientation(VERTICAL);setBackgroundColor(0xfff4f5f1);setFitsSystemWindows(true);
         LinearLayout header=row();header.addView(button("‹ Grid",()->host.back()),new LayoutParams(dp(72),dp(44)));TextView title=text("Themes and placement",19);header.addView(title,new LayoutParams(0,-2,1));addView(header);
         ScrollView scroll=new ScrollView(c);LinearLayout body=new LinearLayout(c);body.setOrientation(VERTICAL);body.setPadding(dp(12),dp(4),dp(12),dp(10));scroll.addView(body);addView(scroll,new LayoutParams(-1,0,1));
-        body.addView(text("Enter your theme answers. The placement search tests complete fills while keeping your words fixed.",14));
         words=edit("Theme answers, one per line",4);body.addView(words);revealer=edit("Revealer (optional)",1);body.addView(revealer);
         body.addView(text("Revealer location",12));position=spinner(new String[]{"Middle","Bottom right","Either location"});body.addView(position);
         body.addView(text("Where to search",12));scope=spinner(new String[]{"Preset layouts · new puzzle","Current grid · keep locked answers","New layouts built around my theme · new puzzle"});body.addView(scope);size=spinner(new String[]{"15 × 15","21 × 21"});body.addView(size);
@@ -49,7 +48,7 @@ public final class ThemePlannerView extends LinearLayout {
             public Puzzle getPuzzle(){return host.puzzle();}
             public void onThemeChosen(ThemeAssistant.ThemeIdea idea){invalidateResults();int savedSize=targetSize(),savedScope=scope.getSelectedItemPosition();Puzzle p=host.puzzle();p.themeWords.clear();for(Puzzle.ThemeWord w:idea.words)p.themeWords.add(new Puzzle.ThemeWord(w.answer,w.revealer));p.themeDescription=idea.title+"\n"+idea.mechanism;p.aiAssisted=true;populate();restoreOptions(savedSize,savedScope);host.saved();}
         },scope.getSelectedItemPosition()==1?host.puzzle().size:targetSize())),new LayoutParams(-1,dp(44)));
-        progress=text("Only complete, checked plans will appear below. A search limit does not prove that no placement exists.",13);body.addView(progress);results=new LinearLayout(c);results.setOrientation(VERTICAL);body.addView(results);
+        progress=text("",13);body.addView(progress);results=new LinearLayout(c);results.setOrientation(VERTICAL);body.addView(results);
         layoutsBox=new LinearLayout(c);layoutsBox.setOrientation(VERTICAL);body.addView(layoutsBox);
         populate();TextWatcher save=new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int after){}public void onTextChanged(CharSequence s,int st,int before,int count){if(!loading){invalidateResults();persist();}}public void afterTextChanged(Editable e){}};words.addTextChangedListener(save);revealer.addTextChangedListener(save);
         android.widget.AdapterView.OnItemSelectedListener selection=new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> p){}public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int at,long id){if(!loading){invalidateResults();persist();}}};position.setOnItemSelectedListener(selection);scope.setOnItemSelectedListener(selection);size.setOnItemSelectedListener(selection);
@@ -79,12 +78,12 @@ public final class ThemePlannerView extends LinearLayout {
                     .put("knownLayouts",knownLayouts(catalog,chosenSize));
             }else{request.put("layouts",layouts);if(mode==PRESETS)request.put("variations",true);}
             lastThemes=themes;searching=true;search.setEnabled(false);rendered="";renderedLayouts="";results.removeAllViews();layoutsBox.removeAllViews();
-            progress.setText(mode==GENERATE?"Building new layouts around your theme and testing complete fills…":"Testing theme positions and full-grid completions…");host.search(request,(revision,result)->receive(result));
+            progress.setText(mode==GENERATE?"Building layouts…":"Searching…");host.search(request,(revision,result)->receive(result));
         }catch(Exception error){Toast.makeText(getContext(),error.getMessage(),Toast.LENGTH_LONG).show();}
     }
     private void receive(JSONObject result){
         boolean active=result.optBoolean("searching");JSONArray plans=result.optJSONArray("results");int found=plans==null?0:plans.length();String state=result.optString("state");long now=System.currentTimeMillis();
-        if(now-lastRender>250||!active){progress.setText(state.equals("error")?result.optString("error","Theme search failed."):found+" complete plans · "+result.optInt("attempts")+" fills tested · "+(result.optLong("elapsedMs")/1000)+" seconds"+(active?"\nSearching…":"\n"+(found==0?"No checked plan found in this search. Try fewer theme words, a different layout, or looser placement settings."+(host.puzzle().familiarOnly?" A broader vocabulary (Settings) fills more grids around theme letters.":""):"Compare the checked options below.")));lastRender=now;}
+        if(now-lastRender>250||!active){progress.setText(state.equals("error")?result.optString("error","Theme search failed."):found+" complete plans · "+result.optInt("attempts")+" fills tested · "+(result.optLong("elapsedMs")/1000)+" seconds"+(active?"\nSearching…":"\n"+(found==0?"No checked plan found in this search. Try fewer theme words, a different layout, or looser placement settings."+(host.puzzle().familiarOnly?" A broader word list (Settings) fills more grids around theme letters.":""):"")));lastRender=now;}
         String key=plans==null?"":plans.toString();if(!key.equals(rendered)){rendered=key;results.removeAllViews();if(plans!=null)for(int i=0;i<plans.length();i++){JSONObject plan=plans.optJSONObject(i);if(plan!=null)addPlan(plan,i+1);}}
         JSONArray made=result.optJSONArray("generatedLayouts");String madeKey=made==null?"":made.toString();
         if(made!=null&&(!madeKey.equals(renderedLayouts)||!active)){renderedLayouts=madeKey;showGenerated(made,result.optJSONObject("generation"),active);}
@@ -100,11 +99,11 @@ public final class ThemePlannerView extends LinearLayout {
             detail.addView(button(plan.optBoolean("generated")?"Use this checked fill · new puzzle":"Use this checked fill",()->{host.cancel();searching=false;host.apply(plan);}),new LayoutParams(-1,dp(44)));card.addView(detail,new LayoutParams(0,-2,1));results.addView(card);
         }catch(Exception ignored){}
     }
-    public void pauseSearch(){if(searching){host.cancel();searching=false;search.setEnabled(true);progress.setText("Search stopped. Your theme words and any checked plans remain available.");}}
+    public void pauseSearch(){if(searching){host.cancel();searching=false;search.setEnabled(true);progress.setText("Search stopped.");}}
     public int targetSize(){return size.getSelectedItemPosition()==0?15:21;}
     public int scopeSelection(){return scope.getSelectedItemPosition();}
     public void restoreOptions(int targetSize,int scopeSelection){loading=true;size.setSelection(targetSize==21?1:0);scope.setSelection(Math.max(0,Math.min(2,scopeSelection)));loading=false;}
-    private void invalidateResults(){pauseSearch();rendered="";renderedLayouts="";results.removeAllViews();layoutsBox.removeAllViews();progress.setText("Settings changed. Search again to check complete fills for these answers and positions.");}
+    private void invalidateResults(){pauseSearch();rendered="";renderedLayouts="";results.removeAllViews();layoutsBox.removeAllViews();progress.setText("Settings changed. Search again.");}
     public static List<String> parseTokens(String text){List<String> tokens=new ArrayList<>();String upper=text.toUpperCase(java.util.Locale.ROOT);for(int i=0;i<upper.length();i++){char c=upper.charAt(i);if(c=='['){int end=upper.indexOf(']',i+1);if(end<0)throw new IllegalArgumentException("Close each rebus with ].");String token=upper.substring(i+1,end);if(!token.matches("[A-Z]{2,12}"))throw new IllegalArgumentException("A rebus contains 2 to 12 letters inside brackets.");tokens.add(token);i=end;}else if(c==']')throw new IllegalArgumentException("A rebus needs an opening [.");else if(c>='A'&&c<='Z')tokens.add(Character.toString(c));}return tokens;}
     private EditText edit(String hint,int lines){EditText v=new EditText(getContext());v.setHint(hint);v.setMinLines(lines);v.setMaxLines(lines+2);v.setTextSize(15);if(lines==1)v.setSingleLine(true);return v;}
     private Spinner spinner(String[] choices){Spinner v=new Spinner(getContext());v.setAdapter(new ArrayAdapter<String>(getContext(),android.R.layout.simple_spinner_dropdown_item,choices));return v;}

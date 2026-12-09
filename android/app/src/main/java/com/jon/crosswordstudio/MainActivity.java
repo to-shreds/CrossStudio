@@ -1086,37 +1086,86 @@ public final class MainActivity extends Activity {
     }
 
     /**
-     * One shallow menu: seven groups on one scrolling sheet, one tap to any action. Daily actions
-     * (grid, clues, words, keep, Undo/Redo, new fill, Repair, quality) stay on the main screen.
+     * The menu: six headings, all closed when it opens, one open at a time, each with its actions
+     * directly under it (MenuModel holds the content and the open heading). The window keeps to
+     * the top of the screen, so headings above the one tapped do not move, and the list scrolls
+     * when a large font or landscape leaves too little room.
      */
     private void showMenu() {
         final AlertDialog[] dialog = new AlertDialog[1];
-        LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(8), dp(2), dp(8), dp(8));
-        menuGroup(body, dialog, "Puzzles", new String[] { "Saved puzzles", "New 15 × 15 puzzle", "New 21 × 21 puzzle", "Layout gallery", "Rename / save", "Puzzle history / checkpoints" });
-        menuGroup(body, dialog, "Construction", new String[] { "Rebus / circle this square", "Symmetry: " + (puzzle.symmetry ? "on" : "off"), "Delete word", "Keep entire fill", "Theme workshop / word placement" });
-        menuGroup(body, dialog, "Fill & repair", new String[] { "New fill", "Deep search", "Improve fill", "Improve around this square", "Alternative fills", "Repair workshop", "Word ratings", "Locked answers" });
-        menuGroup(body, dialog, "Review & submission", new String[] { "Puzzle quality", "Submission preview", "Test solve", "Submission suite / PDF / PUZ" });
-        menuGroup(body, dialog, "Clues", new String[] { "All clues", "Individual clues" });
-        menuGroup(body, dialog, "Import & export", new String[] { "Export project", "Export IPUZ", "Import project / IPUZ / PUZ" });
-        menuGroup(body, dialog, "Settings & help", new String[] { "Settings", "How to use", "About / credits" });
+        final MenuModel model = new MenuModel();
+        LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(8), dp(8), dp(8), 0);
         ScrollView scroll = new ScrollView(this); scroll.addView(body);
-        dialog[0] = new AlertDialog.Builder(this).setTitle("Your construction desk").setView(scroll).setNegativeButton("Close", null).create();
+        for (int group = 0; group < MenuModel.GROUPS.length; group++) menuGroup(body, scroll, dialog, model, group);
+        dialog[0] = new AlertDialog.Builder(this).setView(scroll).setNegativeButton("Close", null).create();
+        // No visible title: the headings are the content. The window still has a name for a screen reader.
+        dialog[0].getWindow().setTitle("Menu"); dialog[0].getWindow().setGravity(Gravity.TOP);
         dialog[0].show();
     }
 
-    private void menuGroup(LinearLayout body, AlertDialog[] dialog, String title, String[] items) {
-        TextView heading = text(title, 13, TEAL); heading.setTypeface(null, Typeface.BOLD); heading.setPadding(dp(8), dp(12), dp(8), dp(2));
-        heading.setAccessibilityHeading(true); body.addView(heading);
-        for (String item : items) {
-            TextView row = text(item, 16, INK); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(dp(14), 0, dp(8), 0); row.setMinHeight(dp(46));
+    /** One heading and the box of its actions; the body holds the two for each group, in order. */
+    private void menuGroup(LinearLayout body, ScrollView scroll, AlertDialog[] dialog, MenuModel model, int group) {
+        TextView heading = text(MenuModel.GROUPS[group], 16, INK); heading.setTypeface(null, Typeface.BOLD); heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.setPadding(dp(14), 0, dp(12), 0); heading.setMinHeight(dp(MenuModel.headingDp(getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE))); heading.setBackground(round(Color.rgb(235,240,235), 6));
+        heading.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, new MenuMark(dp(18), MUTED, dp(2)), null);
+        heading.setAccessibilityHeading(true); heading.setClickable(true); heading.setFocusable(true);
+        heading.setContentDescription(MenuModel.GROUPS[group] + ", collapsed");
+        heading.setOnClickListener(v -> { model.toggle(group); menuOpened(body, scroll, model); });
+        LinearLayout.LayoutParams headingLp = new LinearLayout.LayoutParams(-1, -2); headingLp.setMargins(0, dp(MenuModel.GAP_DP / 2f), 0, dp(MenuModel.GAP_DP / 2f)); body.addView(heading, headingLp);
+        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(dp(12), 0, 0, 0); box.setVisibility(View.GONE);
+        for (String item : MenuModel.items(group, puzzle.symmetry)) {
+            TextView row = text(item, 16, INK); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(dp(14), 0, dp(8), 0); row.setMinHeight(dp(MenuModel.ITEM_DP));
             row.setBackground(round(Color.rgb(246,248,246), 4)); row.setClickable(true); row.setFocusable(true);
-            row.setOnClickListener(v -> { if (dialog[0] != null) dialog[0].dismiss(); menuAction(item); });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.setMargins(0, dp(1), 0, dp(1)); body.addView(row, lp);
+            row.setOnClickListener(v -> {
+                // A switch shows its new state in place; every other action closes the menu and runs.
+                if (MenuModel.stays(item)) { menuAction(item); row.setText(MenuModel.symmetryLabel(puzzle.symmetry)); return; }
+                if (dialog[0] != null) dialog[0].dismiss(); menuAction(item);
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.setMargins(0, dp(MenuModel.GAP_DP / 2f), 0, dp(MenuModel.GAP_DP / 2f)); box.addView(row, lp);
         }
+        body.addView(box);
+    }
+
+    /** Shows the model's open heading and closes the others; an opened group that does not fit is scrolled to its heading. */
+    private void menuOpened(LinearLayout body, ScrollView scroll, MenuModel model) {
+        for (int group = 0; group < MenuModel.GROUPS.length; group++) {
+            boolean open = model.open() == group;
+            TextView heading = (TextView) body.getChildAt(2 * group); View box = body.getChildAt(2 * group + 1);
+            box.setVisibility(open ? View.VISIBLE : View.GONE); heading.setTextColor(open ? TEAL : INK);
+            heading.setContentDescription(MenuModel.GROUPS[group] + (open ? ", expanded" : ", collapsed"));
+            ((MenuMark) heading.getCompoundDrawablesRelative()[2]).point(open);
+        }
+        if (model.open() < 0) return;
+        final View heading = body.getChildAt(2 * model.open()), box = body.getChildAt(2 * model.open() + 1);
+        scroll.post(() -> {
+            int top = heading.getTop() + body.getTop(), bottom = box.getBottom() + body.getTop();
+            if (top < scroll.getScrollY() || bottom > scroll.getScrollY() + scroll.getHeight()) scroll.scrollTo(0, top);
+        });
+    }
+
+    /** The mark at the end of a menu heading: it points down while the heading is closed and up while it is open. */
+    private static final class MenuMark extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final int size; private boolean up;
+        MenuMark(int size, int color, float stroke) {
+            this.size = size; paint.setColor(color); paint.setStyle(android.graphics.Paint.Style.STROKE); paint.setStrokeWidth(stroke);
+            paint.setStrokeCap(android.graphics.Paint.Cap.ROUND); paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+        }
+        void point(boolean up) { if (this.up != up) { this.up = up; invalidateSelf(); } }
+        @Override public void draw(android.graphics.Canvas canvas) {
+            android.graphics.Rect b = getBounds(); float cx = b.exactCenterX(), cy = b.exactCenterY(), w = b.width() * .3f, h = w * .55f * (up ? -1 : 1);
+            android.graphics.Path path = new android.graphics.Path(); path.moveTo(cx - w, cy - h); path.lineTo(cx, cy + h); path.lineTo(cx + w, cy - h);
+            canvas.drawPath(path, paint);
+        }
+        @Override public int getIntrinsicWidth() { return size; }
+        @Override public int getIntrinsicHeight() { return size; }
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter filter) { paint.setColorFilter(filter); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
     private void menuAction(String item) {
-        if (item.startsWith("Symmetry")) { puzzle.symmetry = !puzzle.symmetry; saveNow(false); toast(puzzle.symmetry ? "Blocks now have rotational symmetry." : "Block symmetry is off."); return; }
+        if (MenuModel.stays(item)) { puzzle.symmetry = !puzzle.symmetry; saveNow(false); return; }
         switch (item) {
             case "Saved puzzles": showProjects(); break;
             case "New 15 × 15 puzzle": newPuzzleMenu(15); break;
@@ -1147,6 +1196,7 @@ public final class MainActivity extends Activity {
             case "Import project / IPUZ / PUZ":
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT); intent.addCategory(Intent.CATEGORY_OPENABLE); intent.setType("*/*"); startActivityForResult(intent, 71); break;
             case "Settings": showSettings(); break;
+            case "Appearance": showAppearance(); break;
             case "How to use": help(); break;
             case "About / credits": credits(); break;
         }
@@ -1224,9 +1274,9 @@ public final class MainActivity extends Activity {
 
     private void allowedRepeats() {
         List<String> keys = new ArrayList<>(puzzle.allowedRepeats);
-        if (keys.isEmpty()) { new AlertDialog.Builder(this).setTitle("Allowed repeats").setMessage("No repeats are allowed in this puzzle. When Quality shows a repeated word you meant, such as a theme built on one word, choose Allow in this puzzle there.").setPositiveButton("OK", null).show(); return; }
-        String[] labels = new String[keys.size()]; for (int i = 0; i < labels.length; i++) labels[i] = keys.get(i) + " · tap to stop allowing";
-        new AlertDialog.Builder(this).setTitle("Allowed repeats in this puzzle").setItems(labels, (d, w) -> {
+        if (keys.isEmpty()) { new AlertDialog.Builder(this).setTitle("Allowed repeats").setMessage("None in this puzzle.").setPositiveButton("OK", null).show(); return; }
+        String[] labels = keys.toArray(new String[0]);
+        new AlertDialog.Builder(this).setTitle("Stop allowing a repeat").setItems(labels, (d, w) -> {
             remember(); puzzle.allowedRepeats.remove(keys.get(w)); puzzle.suggestion = null; flow.edited(); metadataChanged(); if (screen.equals("settings")) showSettings();
         }).setNegativeButton("Done", null).show();
     }
@@ -1237,7 +1287,6 @@ public final class MainActivity extends Activity {
                 VocabularyTracker t = vocabulary(); t.clear(); puzzle.overused.clear();
                 // Stay indexed, so cleared counts are not rebuilt from older saves; new saves count again.
                 getSharedPreferences("vocabulary", 0).edit().putString("index", t.toJson().toString()).putBoolean("indexed", true).apply();
-                toast("Vocabulary tracking cleared.");
             }).show();
     }
 
@@ -1482,7 +1531,7 @@ public final class MainActivity extends Activity {
     private SolveScreen solveView;
 
     private void showSolve() {
-        if (!SolveSession.ready(puzzle)) { toast("Complete every square before test-solving. The test solve uses the letters shown now."); return; }
+        if (!SolveSession.ready(puzzle)) { toast("Complete every square before test-solving."); return; }
         leaveWorkspace(); screen = "solve"; themeView = null;
         solveView = new SolveScreen(this, puzzle, () -> { solveView = null; showGrid(); });
         setContentView(solveView);
@@ -1505,8 +1554,7 @@ public final class MainActivity extends Activity {
         int cell = puzzle.selected;
         if (puzzle.blocks[cell]) { toast("Choose a white square first."); return; }
         LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(18), 0, dp(18), 0);
-        body.addView(text("Enter all letters for this one square. Both crossing answers use the complete token.", 14, INK));
-        EditText token = new EditText(this); token.setSingleLine(true); token.setHint("For example, STAR");
+        EditText token = new EditText(this); token.setSingleLine(true); token.setHint("Letters for this square, such as STAR");
         token.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
         token.setFilters(new InputFilter[] { new InputFilter.LengthFilter(12) });
         token.setText(puzzle.fixedToken(cell).trim()); body.addView(token);
@@ -1689,7 +1737,7 @@ public final class MainActivity extends Activity {
         }
         if (proposals.isEmpty()) {
             String why = "invalid_grid".equals(state) || "nothing_to_change".equals(state) ? note : note.isEmpty() ? "No verified repair was found within this search." : note;
-            new AlertDialog.Builder(this).setTitle("No repair found").setMessage(why + (rejected > 0 ? "\n\n" + rejected + " result(s) failed the app's own check and were discarded." : "") + "\n\nNothing changed.")
+            new AlertDialog.Builder(this).setTitle("No repair found").setMessage(why + (rejected > 0 ? "\n\n" + rejected + " result(s) failed the app's own check and were discarded." : ""))
                 .setNeutralButton("Locked answers", (d, w) -> protectedAnswers()).setPositiveButton("OK", null).show();
             return;
         }
@@ -1712,7 +1760,7 @@ public final class MainActivity extends Activity {
         catch (Exception error) { toast("This repair no longer matches the grid. Search again."); return; }
         LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(16), dp(4), dp(16), 0);
         body.addView(text(p.summary() + "\n" + android.text.TextUtils.join("\n", p.changes) + (p.requirements.isEmpty() ? "" : "\n" + p.requirements), 14, INK));
-        body.addView(text("Red: changes · Blue: locked", 12, Color.rgb(84,96,98)));
+        body.addView(text("Corner flag: changes · Corner square: locked", 12, Color.rgb(84,96,98)));
         GridView view = new GridView(this, (cell, repeat) -> { });
         view.bind(preview); view.showTrouble(new HashSet<>(p.changedCells)); view.showProtected(new HashSet<>(p.baseProtected));
         body.addView(view, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(300)));
@@ -1782,9 +1830,9 @@ public final class MainActivity extends Activity {
         final List<String> declined = new ArrayList<>(puzzle.declined);
         if (left.isEmpty() && declined.isEmpty()) { new AlertDialog.Builder(this).setTitle("This puzzle only").setMessage("No words are left out of this puzzle.").setPositiveButton("OK", null).show(); return; }
         List<String> options = new ArrayList<>();
-        for (String word : left) options.add(word + " · left out · tap to allow");
-        for (String word : declined) options.add(word + " · deleted this session · tap to allow");
-        new AlertDialog.Builder(this).setTitle("This puzzle only").setItems(options.toArray(new String[0]), (d,w) -> {
+        for (String word : left) options.add(word + " · left out");
+        for (String word : declined) options.add(word + " · deleted this session");
+        new AlertDialog.Builder(this).setTitle("Allow again in this puzzle").setItems(options.toArray(new String[0]), (d,w) -> {
             remember();
             if (w < left.size()) puzzle.rejected.remove(left.get(w)); else puzzle.declined.remove(declined.get(w - left.size()));
             refreshed();
@@ -1824,6 +1872,7 @@ public final class MainActivity extends Activity {
         getSharedPreferences("studio",0).edit().putStringSet("banned", bans).putBoolean("defaultBansAdded", true).apply();
     }
 
+    /** Saves the puzzle. A successful save is no longer announced; `announce` is kept so the callers stay unchanged. */
     private boolean saveNow(boolean announce) {
         handler.removeCallbacks(saveLater);
         if (store == null || puzzle == null) return false;
@@ -1839,7 +1888,6 @@ public final class MainActivity extends Activity {
         } catch (Exception error) {
             reportSaveError("Your current puzzle was saved, but its history could not be updated. " + error.getMessage());
         }
-        if (announce) toast("Puzzle saved.");
         return true;
     }
 
@@ -1886,7 +1934,6 @@ public final class MainActivity extends Activity {
                 engine.pause(); revision = -1; handler.removeCallbacks(saveLater);
                 puzzle = next; scheduledPuzzle = ""; edits.clear();
                 buildUi(); requestFill(); scheduleHistory();
-                toast("Checkpoint restored. Your previous puzzle is in history.");
             }
         }).show();
     }
@@ -1921,28 +1968,44 @@ public final class MainActivity extends Activity {
         } catch (Exception error) { showError(error.getMessage() == null ? "The file operation could not be completed." : error.getMessage()); }
     }
 
+    /**
+     * How to use: one short section per task, true to the 1.1 screens. The explanations taken off
+     * the screens themselves live here. Nothing in it depends on a color, because Appearance can
+     * change every color. docs/QUICK-START.md says the same things; change both together.
+     */
     private void help() {
-        String text = "The keyboard opens by default. Select a square and type. Hide keys gives the full grid more room. Dark letters are entered: typed, chosen or kept. Background fill completes the grid around them. Gray letters belong to a checked complete fill and can change whenever you edit. Tap the same square twice to switch direction. Long-press a square for answer actions: keep, lock or unlock, words, delete, leave out of this puzzle, rate for every puzzle, or write the clue.\n\n"
-            + "LOCKS. The padlock locks the selected answer once it is complete. Only locked answers are held by every search; New fill, Deep search, Improve and alternatives may replace any other letter, entered or not. Changing a locked answer asks you to unlock it first. Theme answers placed by the workshop start locked.\n\n"
-            + "Keep word turns the selected suggestion into entered letters; it does not lock. Delete word, or a long press on the delete key, clears the selected answer and keeps that word out of the next fills until you close the puzzle. Words opens pattern matches; a check mark means that word occurs in an actual verified completion. Long-press a word in that list to leave it out of this puzzle or to give it a rating for every puzzle. New fill searches for another complete fill with only the locked answers held; Undo brings the earlier one back.\n\n"
-            + "STATUS. The row above the grid shows the fill, Pangram (letters used of 26) and Repeats (repeated words). Tap one for details. When background fill cannot complete the grid around your entered letters, it may offer a fill that changes some of them; nothing changes until you apply it.\n\n"
-            + "REPAIR. The Repair button in the status row opens the repair workshop at any time. It stays muted while a checked fill exists and turns amber (Repair ●) when no fill has been found yet, or red (Repair !) when no completion exists with your letters. It never opens or searches by itself. The workshop looks for the smallest change to entered letters that are not locked, one answer at a time before two together, shows each repair with its checked complete fill and changes nothing until you apply one. Undo reverses it.\n\n"
-            + "MENU. Menu has six groups: Puzzles, Construction, Fill & repair, Review & submission, Import & export, and Settings & help.\n\n"
-            + "SETTINGS. Settings has real controls, grouped by subject, with the setting for all puzzles separate from this puzzle's own choice. Advanced fill is the default in 1.0; a Standard choice you saved earlier is kept, and Standard is always one tap away. Search intensity (Quick, Balanced, Best quality) and your personal requirements (pangram and repeated words, each Off, Prefer or Require) are separate controls. Each puzzle has its own vocabulary: Curated, Familiar, Clean or Broader. Legacy / fast restores the 0.4.1 search.\n\n"
-            + "IMPROVE. Fill & repair also offers Improve fill (look for a better complete fill while keeping your locked answers), Improve around this square (only the nearby answers), Alternative fills (compare other checked fills before choosing) and Deep search (several minutes, with Stop). The current fill stays until you accept another, and the best fill found so far never gets worse.\n\n"
-            + "LAYOUTS. Puzzles > Layout gallery lists about 300 original layouts. Filters and sort narrow them by size, publisher, themed or themeless, target day, word and block counts, long-answer room and favorites. Publisher limits come from the same rules the submission desk uses; counts that need an editor's exception are hidden unless you include them.\n\n"
-            + "THEMES. Construction > Theme workshop / word placement places your theme answers in preset layouts, in the current grid, or in new layouts built around them (both sizes, revealer in the middle or bottom right, Across or either direction, [STAR] for a rebus square). New layouts are tested with the real fill engine; only checked fills are offered, provisional ones say which requirement they miss, and a new layout opens as a new puzzle only when you choose it.\n\n"
-            + "REVIEW. Review & submission has Puzzle quality (requirements, fill advisories, clue checks and publisher rules, each labeled as a fact, requirement or heuristic), Submission preview (solver and editor views) and Test solve. Test solve uses a separate copy: your letters, clues and history are never changed, and its progress is kept apart.\n\n"
-            + "CLUES. Clues opens one answer at a time or All clues, a compact list where every clue can be edited in place, filtered and searched. Both views edit the same saved clues.\n\n"
-            + "VOCABULARY. Optional tracking (Settings) counts how many of your saved puzzles use each automatically filled answer, so overused fill can be discouraged gently. It stays on this device, can be cleared at any time, and any puzzle can be left out.\n\n"
-            + "Word ratings apply to automatic fill in every puzzle. Preferred answers are tried first, Discouraged answers are used only when the grid needs them, and Excluded answers are never filled automatically. Ratings never apply to answers you enter yourself.\n\n"
-            + "Use ■ / □ to change blocks. Rotational symmetry starts on. Zoom magnifies the grid around your selection; drag to move and pinch to adjust. Both 15 × 15 and 21 × 21 puzzles are available from Menu > Puzzles.\n\n"
-            + "Changes save automatically. Puzzle history lets you preview, pin and restore checkpoints. Undo and redo cover letters, blocks, locks and applied fills during this session. Project export preserves entered letters, locks and preferences. IPUZ can export the answer grid. Clues opens a separate autosaving workshop. If an answer changes, its old clue is kept for review. Publisher checks guide PUZ, text, and PDF exports.\n\n"
-            + "A search that has not found a completion is reported honestly. The app never quietly switches to weaker vocabulary. Deep search gives a difficult grid more time.\n\n"
-            + "This is the " + versionName() + " construction app. Phone performance must be tested on your device.\n\n"
-            + "Filling works offline. Clue-history requests and optional managed AI use the internet only when requested. AI generates theme proposals; the exact solver checks their placement and fill. Credits and licenses are in About / credits.";
-        ScrollView scroll = new ScrollView(this); TextView body = text(text, 14, INK); body.setPadding(dp(20),dp(8),dp(20),dp(12)); scroll.addView(body);
-        new AlertDialog.Builder(this).setTitle("How to use Crossword Studio").setView(scroll).setPositiveButton("Done", null).show();
+        String[][] parts = {
+            { "Type", "Tap a square and type. Tap it again to switch direction. ■ / □ changes a block. Bold letters are yours: typed, chosen or kept. Regular letters are the suggested fill and change as you edit. Long-press a square for its answer's actions." },
+            { "Locks", "Only a lock protects an answer. Typed and kept letters are not protected: a search may replace them. Select a complete answer and tap the padlock to lock or unlock it. Locked squares show a small padlock. Theme answers start locked. Changing or deleting a locked answer asks to unlock it first." },
+            { "Status row", "Above the grid: fill state, Pangram (letters used of 26), Repeats and Repair. Tap one for detail. Repair looks for the smallest change to your unlocked letters that lets the grid fill. Nothing changes until you apply one." },
+            { "Fill", "The grid fills in the background. New fill looks for a different complete fill: every unlocked letter may change, and Undo brings the earlier fill back. Menu > Fill & repair adds Deep search (several minutes, with Stop), Improve fill, Improve around this square and Alternative fills. Your fill stays until you accept another." },
+            { "Keep and delete", "Keep word turns a suggested answer into your letters. It does not lock. Delete word, or a long press on ⌫, clears the selected answer in one Undo step and keeps that word out of later fills until you close the puzzle." },
+            { "Words and ratings", "Words lists what fits the selected answer. ✓ marks a word from a checked complete fill. Long-press a word to leave it out of this puzzle or to rate it for every puzzle: Preferred is tried first, Discouraged only when needed, Excluded never. Ratings apply to automatic fill, not to what you type." },
+            { "Required words", "Menu > Construction > Required words. List the answers the puzzle must contain, then choose Anywhere, Symmetric or Spread out. Each result is a checked complete fill, and nothing changes until you apply one. While a word is on the list, every later search keeps it." },
+            { "Repeats", "A clear repeat is one word used twice: SET with SETS, ICE CREAM with ICE CUBE. A possible repeat is only worth a look. On the grid a solid bar under the letters marks a clear repeat, a dashed bar a possible one. In Puzzle quality, Allow in this puzzle accepts a repeat on purpose and Dismiss hides a possible one. Settings lists the repeats you allowed." },
+            { "Word lists", "Each puzzle has its own word list, in Settings: Curated (the default: familiar words, reviewed short words, documented phrases), Familiar (the 1.0 list), Clean (source entries rated 50 and above) or Broader (40 and above)." },
+            { "Requirements", "Pangram and Repeated words are your own standards, each Off, Prefer or Require. A fill that misses one is still shown, labeled. Rare letters is a preference among fills that meet them. A double pangram needs two of every letter, and few grids allow it." },
+            { "Search settings", "Advanced scoring tries the best-rated answers first; Standard is the original scoring. Quick stops at the first fill that meets your requirements, Balanced then keeps the best fill found briefly, Best quality searches longer. A row named This puzzle overrides the setting for the open puzzle only. Legacy / fast sets every puzzle to the 0.4.1 search." },
+            { "Layout gallery", "Menu > Puzzles > Layout gallery opens on the layouts verified to fill. The mark on a card is the result of a fill test with the puzzle's word list: ✓ All 26 letters · no repeats, ✓ Fills (with what it misses), ✓ Starter fill (a catalog fill, not tested with this word list), × No fill exists, ? No fill found or ? Not tested. A test result is not a guarantee. Show all lists every layout. Filters and sort narrows the list." },
+            { "Themes", "Menu > Construction > Theme workshop / word placement places theme answers in preset layouts, in the current grid or in new layouts built around them. Only checked fills are offered. Ask AI proposes themes through your own gateway; the solver still checks placement and fill." },
+            { "Clues", "Clues opens the view you used last. One clue shows one answer with its drafts and clue history. All clues is a list you edit in place, with filters and search. Both edit the same clues. When an answer changes, its old clue is kept for review." },
+            { "NYT clue references", "Off until you switch them on in Settings. A lookup is an HTTPS request to Crosshare that carries the answer and nothing else from the puzzle: no draft clues, no grid. The five most used NYT clues show first; More lists the rest. XWord Info opens in your browser." },
+            { "Puzzle quality", "Menu > Clues & review > Puzzle quality reviews six areas: grid and structure, pangram and rare letters, repeats, fill quality and crossings, clues, publisher and submission. Tap an area to open it. Passed checks stay folded. Each finding is labeled Fact, Your rule, Heuristic or Publisher." },
+            { "Test solve and submission", "Test solve uses a separate copy: your letters, clues and history are not changed. Submission suite / PDF / PUZ checks the chosen publisher's requirements and prepares files to save. The ZIP holds the crossword file, an editor review PDF, a cover-message draft and a checklist. Nothing is sent to a publisher." },
+            { "Saving and export", "Changes save automatically. Puzzle history keeps checkpoints to preview, pin and restore. Undo and Redo cover letters, blocks, locks and applied fills in this session. Export project keeps everything, locks included. Export IPUZ writes the answer grid. Import reads a project, IPUZ or PUZ file." },
+            { "Appearance", "Menu > Settings & help > Appearance sets colors and sizes for the grid, the keys and the clue screens. Standard and High contrast are presets." },
+            { "Internet", "Filling works offline. The app goes online only for clue history and Ask AI, when you ask or after you switch a lookup on. Optional vocabulary tracking stays on this device." },
+        };
+        android.text.SpannableStringBuilder text = new android.text.SpannableStringBuilder();
+        for (String[] part : parts) {
+            if (text.length() > 0) text.append("\n\n");
+            int from = text.length(); text.append(part[0]);
+            text.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), from, text.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.append("\n").append(part[1]);
+        }
+        text.append("\n\nCrossword Studio ").append(versionName());
+        ScrollView scroll = new ScrollView(this); TextView body = text("", 14, INK); body.setText(text); body.setPadding(dp(20),dp(8),dp(20),dp(12)); scroll.addView(body);
+        new AlertDialog.Builder(this).setTitle("How to use").setView(scroll).setPositiveButton("Done", null).show();
     }
 
     private String versionName() {

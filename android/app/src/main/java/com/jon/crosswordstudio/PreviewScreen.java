@@ -42,7 +42,6 @@ public final class PreviewScreen extends LinearLayout {
         solver.setTextColor(editorView ? MUTED : TEAL); editor.setTextColor(editorView ? TEAL : MUTED);
         String title = data.title.trim().isEmpty() ? "Untitled" : data.title.trim();
         TextView t = label(title + (data.author.trim().isEmpty() ? "" : "\nby " + data.author.trim()), 17, INK); t.setTypeface(null, Typeface.BOLD); body.addView(t);
-        body.addView(label(editorView ? "Editor view: answers shown. Read only." : "Solver view: no answers are shown. Read only.", 12, MUTED));
         GridPicture grid = new GridPicture(getContext(), data, editorView);
         grid.setContentDescription(editorView ? "Filled answer grid" : "Empty numbered grid");
         body.addView(grid, new LayoutParams(-1, dp(340)));
