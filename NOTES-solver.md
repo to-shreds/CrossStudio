@@ -637,3 +637,18 @@ sunday-21-047, sunday-21-063); none lost. One "both" lost at seed 2 (sunday-21-0
 earlier than base, Q not found in the time left). sunday-21-007 and sunday-21-031: no fill and
 no proof at either seed in either engine. sunday-21-023: impossible at both seeds in both
 engines, each report confirmed by the evaluator.
+
+## Step 5 results (bundle c7; lists in the evidence README)
+
+- The 14 Sunday layouts 1.0.0 reported impossible (Familiar, Quick, 40 s, seed 1): none filled;
+  13 reported impossible by an area proof after 7.5 to 11.9 s, and the evaluator's own search
+  confirms all 13 ("every lettering of the named area fails", areas of 46 to 72 squares);
+  sunday-21-003 ended without a fill and without a proof after 40 s (its proof attempt had
+  9.1 s). With c5 the same layout was reported impossible after 29.6 s on an area of 101
+  squares; the evaluator's check of the c5 reports is queued. Largest step 48 ms (c5: 76 ms).
+- Clean words (Quick, 40 s, seed 1): sunday-21-023 reported impossible after 21.6 s on an area
+  of 54 squares, confirmed by the evaluator this time (with c5 the evaluator had run out of its
+  60 s of wall time on a busier machine). sunday-21-031: no fill and no proof in 40 s (proof
+  attempt 9.1 s, still running at the end). So the old claim holds for 023 and is not
+  reproduced for 031. A run of 300 s with Clean words on 031 is queued.
+- The constrained set: queued.
