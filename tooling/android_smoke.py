@@ -1,4 +1,12 @@
-"""Exercise the installed APK through Android controls on a disposable test emulator."""
+"""Upgrade check on a disposable test emulator: the 1.0.0 app is given real data through its own
+screens, 1.1.0 is installed over it, and the data and the 1.1 screens are checked.
+
+Two modes. QA (default): both builds are debuggable test builds of com.jon.crosswordstudio.qa, so the
+saved files can also be read with run-as. --production: the published original-signed 1.0.0 APK and
+the signed candidate; nothing can be read with run-as, so every comparison goes through the app's own
+project export. Every step is named in build/device-checks/qa-steps.txt and in the report; a failure
+leaves last-screen.xml, last-failure.png and qa-failure-log.txt (failed step, error, logcat).
+"""
 import argparse
 import hashlib
 import json
@@ -7,6 +15,7 @@ from pathlib import Path
 import re
 import subprocess
 import time
+import traceback
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,19 +23,30 @@ OUT = ROOT / "build/device-checks"
 OUT.mkdir(parents=True, exist_ok=True)
 ADB = os.environ.get("CROSSWORD_ADB", str(ROOT / ".build-tools/platform-tools/platform-tools/adb"))
 parser = argparse.ArgumentParser()
-parser.add_argument("previous", type=Path)
-parser.add_argument("current", type=Path)
+parser.add_argument("previous", type=Path, help="The 1.0.0 APK (a test build from v1.0.0 source, or the published APK with --production)")
+parser.add_argument("current", type=Path, help="The 1.1.0 APK")
 parser.add_argument("--production", action="store_true")
 parser.add_argument("--intermediate", type=Path)
 args = parser.parse_args()
 pkg = "com.jon.crosswordstudio" + ("" if args.production else ".qa")
 evidence = {"package": pkg, "checks": [], "apkSha256": hashlib.sha256(args.current.read_bytes()).hexdigest()}
 report = OUT / ("signed-upgrade.json" if args.production else "android-smoke.json")
+STEPS = OUT / "qa-steps.txt"
+STEPS.write_text("")
+# Which app's screens are on the device: the labels differ ("1.0" before the upgrade, "1.1" after).
+APP = {"version": "1.0"}
 
 
 def adb(*command, timeout=45, data=None):
     return subprocess.run([ADB, "-s", "emulator-5554", *map(str,command)], input=data,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=timeout).stdout
+
+
+def step(name):
+    """Names what runs next, so a failure says where it happened."""
+    evidence["step"] = name
+    with STEPS.open("a") as log: log.write(time.strftime("%H:%M:%S ") + APP["version"] + " " + name + "\n")
+    print("STEP", APP["version"], name, flush=True)
 
 
 def passed(label):
@@ -45,6 +65,10 @@ def ui():
     raise RuntimeError("Could not read Android accessibility hierarchy")
 
 
+def visible(nodes):
+    return str([n.get("text") or n.get("content-desc") for n in nodes if n.get("text") or n.get("content-desc")])[:2200]
+
+
 def swipe_up(nodes):
     # Scroll inside the largest scrollable view (a menu dialog is shorter than the screen).
     boxes=[tuple(map(int,re.findall(r"\d+",n.get("bounds")))) for n in nodes if n.get("scrollable")=="true"]
@@ -56,18 +80,22 @@ def swipe_up(nodes):
         adb("shell","input","swipe","355","1060","355","390","400")
 
 
-def find(text, *, prefix=False, scroll=False):
+def matches(node, text, prefix, desc):
+    value = node.get("content-desc" if desc else "text", "")
+    return value.casefold().startswith(text.casefold()) if prefix else value.casefold()==text.casefold()
+
+
+def find(text, *, prefix=False, scroll=False, desc=False):
+    """A control by its text (or its content description with desc=True)."""
     for attempt in range(9):
         nodes = ui()
         for node in nodes:
-            value=node.get("text","")
-            if (value.casefold().startswith(text.casefold()) if prefix else value.casefold()==text.casefold()):
-                return node
+            if matches(node, text, prefix, desc): return node
         if scroll and attempt>=1:
             swipe_up(nodes)
         else:
             time.sleep(.35)
-    raise AssertionError("Missing Android control: "+text+"; visible text: "+str([n.get("text") for n in nodes if n.get("text")])[:2200])
+    raise AssertionError("Missing Android control: "+text+("" if not desc else " (description)")+"; visible: "+visible(nodes))
 
 
 def tap(node):
@@ -91,21 +119,106 @@ def find_containing(fragment, tries=16):
             if fragment in node.get("text",""):
                 return node
         time.sleep(.5)
-    raise AssertionError("Missing text containing "+fragment+"; visible text: "+str([n.get("text") for n in nodes if n.get("text")])[:2200])
+    raise AssertionError("Missing text containing "+fragment+"; visible: "+visible(nodes))
 
 
-def wait_for_checked_fill(seconds):
-    """Wait for a verified fill; any error state fails at once instead of timing out."""
+def click_any(*texts, tries=12):
+    """Taps whichever of these labels is on screen (a dialog whose button depends on the data)."""
+    for _ in range(tries):
+        nodes = ui()
+        for node in nodes:
+            if node.get("text","") in texts: tap(node); return node.get("text")
+        time.sleep(.5)
+    raise AssertionError("None of "+str(texts)+"; visible: "+visible(nodes))
+
+
+def edit_field(index=0):
+    fields = [n for n in ui() if n.get("class") == "android.widget.EditText"]
+    assert len(fields) > index, "no text field "+str(index)+"; visible: "+visible(ui())
+    return fields[index]
+
+
+def replace_text(field, text):
+    tap(field)
+    adb("shell","input","keyevent","KEYCODE_MOVE_END",*(["KEYCODE_DEL"]*40))
+    adb("shell","input","text",text)
+
+
+def key(code): adb("shell","input","keyevent",code)
+
+
+def type_letters(word):
+    adb("shell"," ; ".join("input keyevent KEYCODE_"+c for c in word))
+
+
+def shot(name):
+    """Keep a screenshot of a new screen for visual review (also printed to the CI log)."""
+    (OUT/("screen-"+name+".png")).write_bytes(adb("exec-out","screencap","-p"))
+
+
+def anchor():
+    # 1.0 has a Puzzles button on the grid screen; 1.1 has none (Puzzles is a menu heading) and its Menu button is always on the grid screen.
+    return "Puzzles" if APP["version"] == "1.0" else "Menu"
+
+
+def launch():
+    adb("shell","am","start","-n",pkg+"/com.jon.crosswordstudio.MainActivity")
+    find(anchor())
+
+
+def menu_model():
+    """The 1.1 menu as the app builds it: heading of every action, read from MenuModel.java."""
+    source = (ROOT/"android/app/src/main/java/com/jon/crosswordstudio/MenuModel.java").read_text(encoding="utf-8")
+    groups = re.findall(r'"([^"]*)"', re.search(r'GROUPS\s*=\s*\{(.*?)\};', source, re.S).group(1))
+    rows = [re.findall(r'"([^"]*)"', row) for row in re.findall(r'\{([^{}]*)\}', re.search(r'ITEMS\s*=\s*\{(.*?)\n\s*\};', source, re.S).group(1))]
+    assert len(groups) == 6 and len(rows) == 6 and "Required words" in rows[1] and "Saved puzzles" in rows[0], (groups, rows)
+    return {item: groups[i] for i, row in enumerate(rows) for item in row}
+
+
+HEADING = menu_model()
+
+
+def default_profile():
+    """The word list a fresh install starts on (Puzzle.DEFAULT_PROFILE), as Settings names it."""
+    source = (ROOT/"android/app/src/main/java/com/jon/crosswordstudio/Puzzle.java").read_text(encoding="utf-8")
+    constant = re.search(r"DEFAULT_PROFILE\s*=\s*(\w+);", source).group(1)
+    return {"CURATED": "Curated", "FAMILIAR": "Familiar", "CLEAN": "Clean", "BROADER": "Broader"}[constant]
+
+
+def menu(item):
+    click("Menu")
+    if APP["version"] == "1.1":
+        # The accordion opens with every heading closed: open the action's heading first.
+        click(HEADING[item])
+    click(item, scroll=True)
+
+
+def install(path):
+    output=adb("install","-r","--no-streaming",path,timeout=180)
+    if b"Success" not in output: raise AssertionError(output)
+
+
+def wait_fill(seconds, after=None):
+    """Wait for a checked fill on the grid screen; an error state fails at once. after(nodes) adds a condition."""
     deadline = time.monotonic()+seconds
     while time.monotonic() < deadline:
-        texts = [n.get("text","") for n in ui()]
-        if any(t.startswith(("Fill search unavailable","Fill could not be verified")) for t in texts):
-            raise AssertionError("Fill failed: "+str(texts)[:1500])
-        # A checked fill that misses a personal requirement (pangram, repeats) is still a checked fill.
-        if any(t.startswith(("Complete fill","Checked fill")) for t in texts) and any(t.startswith("Every suggested word has been checked.") for t in texts):
-            return
+        nodes = ui(); texts = [n.get("text","") for n in nodes]
+        if APP["version"] == "1.0":
+            if any(t.startswith(("Fill search unavailable","Fill could not be verified")) for t in texts):
+                raise AssertionError("Fill failed: "+str(texts)[:1500])
+            # A checked fill that misses a personal requirement (pangram, repeats) is still a checked fill.
+            if any(t.startswith(("Complete fill","Checked fill")) for t in texts) and any(t.startswith("Every suggested word has been checked.") for t in texts):
+                return
+        else:
+            # The state indicator: its text shortens on a narrow screen, its description does not.
+            states = [n.get("content-desc","") for n in nodes if n.get("content-desc","").startswith((
+                "Checked fill on screen.","The fill search is unavailable.","Searching for a fill.","No fill","The grid needs adjusting."))]
+            if any(s.startswith("The fill search is unavailable.") for s in states):
+                raise AssertionError("Fill failed: "+str(states))
+            if any(s.startswith("Checked fill on screen.") for s in states) and (after is None or after(nodes)):
+                return
         time.sleep(1)
-    raise TimeoutError("No checked fill within "+str(seconds)+" s")
+    raise TimeoutError("No checked fill within "+str(seconds)+" s; visible: "+visible(ui()))
 
 
 def wait_for(text, seconds, fail=()):
@@ -119,6 +232,20 @@ def wait_for(text, seconds, fail=()):
     raise TimeoutError("No "+text+" within "+str(seconds)+" s")
 
 
+def spinner_value(description):
+    """The value a drop-down shows, found by its content description (scrolling to it)."""
+    node = find(description, desc=True, scroll=True)
+    values = [d.get("text","") for d in node.iter("node") if d is not node and d.get("text")]
+    assert values, "drop-down "+description+" shows no value"
+    return values[0]
+
+
+def choose(description, option):
+    """Opens a drop-down by its content description and picks an option."""
+    tap(find(description, desc=True, scroll=True))
+    click(option)
+
+
 def first_default_exclusion():
     words = []
     for line in (ROOT/"data/default-exclusions.txt").read_text().splitlines():
@@ -129,160 +256,361 @@ def first_default_exclusion():
     return sorted(words)[0]
 
 
-def ratings_migrated():
-    # Global word ratings, including the default exclusions, must read the same after an install-over.
-    menu("Word ratings")
-    find(first_default_exclusion()+" · Excluded")
-    key("KEYCODE_BACK")
-
-
-def no_dialog():
+def download_folder():
     nodes = ui()
-    ids = {n.get("resource-id","") for n in nodes}
-    assert not ids & {"android:id/alertTitle","android:id/button1","android:id/message"}, [n.get("text") for n in nodes if n.get("text")][:40]
-    assert any(n.get("text") == "Hide keys" for n in nodes), "the typing keys closed"
-    return nodes
+    drawer = next((n for n in nodes if n.get("content-desc","").casefold()
+                   in ("show roots","open navigation drawer","show navigation drawer")), None)
+    if drawer is not None:
+        tap(drawer)
+        click("Downloads")
 
 
-def repair_state(nodes):
-    return next((n.get("content-desc","") for n in nodes if n.get("text","").startswith("Repair")), "")
+def export_project(marker):
+    """Export the open project through the system file picker into Downloads and read it back."""
+    adb("shell","rm","-f","/sdcard/Download/*"+marker+"*")
+    menu("Export project")
+    download_folder()
+    click("Save")
+    find(anchor())
+    for _ in range(20):
+        names=[n.strip() for n in adb("shell","ls","/sdcard/Download").decode().splitlines() if marker in n and n.strip().endswith(".crossword.json")]
+        if names: return json.loads(adb("exec-out","cat","/sdcard/Download/"+names[0]))
+        time.sleep(.5)
+    raise AssertionError("No exported project containing "+marker)
 
 
-def stuck_typing():
-    """With the old auto-offer setting on, rapid typing through a stuck grid never opens anything."""
-    case = json.loads((ROOT/"fixtures/scenarios/repair-15.json").read_text())
-    project = {"format":"crossword-studio","version":2,"id":"stuck-typing","title":"Stuck typing","size":15,"cells":case["cells"],
-               "selected":case["wrongCell"],"across":True,"symmetry":True,"minScore":50,"modified":2,"familiarOnly":True}
-    adb("shell","am","force-stop",pkg)
-    adb("shell",f"run-as {pkg} sh -c 'cat > files/puzzles/stuck-typing.json'",data=json.dumps(project).encode())
-    launch(); menu("Settings")
-    box = find("Highlight Repair when fill is stuck", scroll=True)
-    if box.get("checked") != "true": tap(box)
-    key("KEYCODE_BACK")
-    click("Puzzles"); click("Stuck typing",prefix=True)
-    find("No completion with these entries")
-    nodes = no_dialog()
-    assert "No completion exists" in repair_state(nodes), repair_state(nodes)
-    assert any(n.get("text") == "Repair !" for n in nodes)
-    letters = "QZXJQZXJQZ"
-    started = time.monotonic()
-    adb("shell"," ; ".join("input keyevent KEYCODE_"+c for c in letters))
-    typed_ms = round((time.monotonic()-started)*1000)
-    for _ in range(6):
-        no_dialog(); time.sleep(1)
-    nodes = no_dialog()
-    texts = [n.get("text","") for n in nodes]
-    assert not any(t.startswith(("Automatic fill is stuck","Looking for repairs","Repair workshop")) for t in texts), texts[:30]
-    key("KEYCODE_HOME"); time.sleep(.8)
-    saved = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/stuck-typing.json"))
-    assert sum(1 for a,b in zip(case["cells"],saved["cells"]) if a!=b) >= 3, "rapid typing was not saved"
-    evidence["stuckTyping"] = {"keys":len(letters),"inputMs":typed_ms,"repairState":repair_state(nodes)}
-    launch(); time.sleep(1); shot("stuck")
-    passed("With the repair highlight on, ten rapid letters typed into a stuck grid opened no dialog, kept the typing keys and focus, started no repair search and were all autosaved; the Repair button showed the stuck state")
+def saved_row(marker):
+    """The Saved puzzles row of a project ("TITLE · 15 × 15\nN entered letters · date"), not the title strip."""
+    for _ in range(16):
+        nodes = ui()
+        for node in nodes:
+            text = node.get("text","")
+            if marker in text and re.search(r"\d+ (?:entered|fixed) letters", text): return node
+        time.sleep(.5)
+    raise AssertionError("No saved puzzle row for "+marker+"; visible: "+visible(nodes))
 
 
-def repair_workshop():
-    """Seed a stuck 15 x 15 puzzle, find a repair, preview and apply it, check its fill, then undo."""
-    stuck_typing()
-    case = json.loads((ROOT/"fixtures/scenarios/repair-15.json").read_text())
-    project = {"format":"crossword-studio","version":2,"id":"repair-desk","title":"Repair desk","size":15,"cells":case["cells"],
-               "selected":case["wrongCell"],"across":False,"symmetry":True,"minScore":50,"modified":1,"familiarOnly":True}
-    adb("shell","am","force-stop",pkg)
-    adb("shell",f"run-as {pkg} sh -c 'cat > files/puzzles/repair-desk.json'",data=json.dumps(project).encode())
-    launch(); click("Puzzles"); click("Repair desk",prefix=True)
-    find("No completion with these entries")
-    click("Repair !")
-    find_containing("Protected: 1 answer")
-    click("Find repairs")
-    started = time.monotonic()
-    wait_for("Choose a repair to preview", 150, fail=("No repair found","Nothing repair may change"))
-    evidence["repairSearchObservedMs"] = round((time.monotonic()-started)*1000)
-    first = find_containing("1. Change 1 letter in")
-    tap(first)
-    click("Apply repair")
-    wait_for_checked_fill(150)
-    time.sleep(1.2)
-    repaired = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/repair-desk.json"))
-    changed = [i for i,(a,b) in enumerate(zip(case["cells"],repaired["cells"])) if a!=b]
-    assert changed == [case["wrongCell"]], changed
-    for i in case["protectedCells"]: assert repaired["cells"][i] == case["cells"][i], i
-    witness = OUT/"repair-witness.json"
-    witness.write_text(json.dumps({"size":15,"cells":repaired["cells"],"solution":repaired["cachedSolution"]}))
-    evidence["repairWitness"] = json.loads(subprocess.check_output(["node","engine/tools/verify-phase2.mjs","--device-witness",witness],cwd=ROOT))
-    passed("Repair kept the protected answer and its crossing, changed one unprotected letter only after approval, and its fill passed the independent witness checker")
-    click("Undo")
-    time.sleep(1.2)
-    undone = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/repair-desk.json"))
-    assert undone["cells"] == case["cells"], "Undo did not restore the letters from before the repair"
-    passed("Undo restored every letter from before the repair")
-    # The project above carries no entryLocks, exactly as 0.4.x saves every project, so its protection came from the defaults.
-    menu("Repair workshop")
-    click("Protected answers")
-    # The list holds every answer with a typed letter, in grid order, so scroll to the protected one.
-    word = "".join(case["cells"][i] for i in case["protectedCells"])
-    row = None
-    for _ in range(8):
-        boxes = [n for n in ui() if n.get("class")=="android.widget.CheckedTextView"]
-        row = next((n for n in boxes if word in n.get("text","")), None)
-        if row is not None: break
-        adb("shell","input","swipe","355","900","355","520","400")
-    assert row is not None and row.get("checked")=="true", (word,[(n.get("text"),n.get("checked")) for n in boxes])
-    tap(row); click("Save")
-    time.sleep(1.2)
-    unlocked = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/repair-desk.json"))
-    assert list(unlocked.get("entryLocks",{}).values()) == [False], unlocked.get("entryLocks")
-    assert unlocked["cells"] == case["cells"], "changing protection changed letters"
-    adb("shell","am","force-stop",pkg)
-    launch(); click("Puzzles"); click("Repair desk",prefix=True)
-    menu("Repair workshop")
-    find_containing("Protected: 0 answers")
-    key("KEYCODE_BACK")
-    passed("A project saved without entry locks, as 0.4.x saves it, protected its typed answer by default; unprotecting it saved one explicit lock that survived a restart")
-
-
-def settings_migrated():
-    """After install-over with no stored fill choice, Advanced is the default; the puzzle's own Standard choice stays."""
-    launch(); shot("main")
-    click("Menu"); shot("menu"); find("Fill & repair", scroll=True); shot("menu-more")
-    click("Settings",scroll=True)
-    find("Advanced · recommended"); shot("settings")
-    find("Always Standard here")
-    find("Require · keep searching until all 26 letters appear", scroll=True); shot("settings-requirements")
-    key("KEYCODE_BACK"); find("Menu")
-    passed("Settings after the upgrade: Advanced and the pangram and repeat requirements are the defaults for all puzzles, and this puzzle's explicit Always Standard choice was kept")
-
-
-def shot(name):
-    """Keep a screenshot of a new screen for visual review (also printed to the CI log)."""
-    (OUT/("screen-"+name+".png")).write_bytes(adb("exec-out","screencap","-p"))
-
-
-def key(code): adb("shell","input","keyevent",code)
-
-
-def launch():
-    adb("shell","am","start","-n",pkg+"/com.jon.crosswordstudio.MainActivity")
-    find("Puzzles")
-
-
-def menu(item):
-    click("Menu");click(item,scroll=True)
-
-
-def install(path):
-    output=adb("install","-r","--no-streaming",path,timeout=180)
-    if b"Success" not in output: raise AssertionError(output)
-
-
-def saved_project():
-    files=adb("shell","run-as",pkg,"ls","files/puzzles").decode().splitlines()
-    paths=[n.strip() for n in files if re.fullmatch(r"[a-zA-Z0-9-]+\.json",n.strip())]
-    assert len(paths)==1,paths
-    return paths[0],json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+paths[0]))
+def open_saved(marker):
+    menu("Saved puzzles")
+    tap(saved_row(marker))
+    find(anchor())
 
 
 def open_history():
-    click("Puzzles"); click("History of this puzzle");find("Puzzle history")
+    if APP["version"] == "1.0": click("Puzzles"); click("History of this puzzle")
+    else: menu("Puzzle history / checkpoints")
+    find("Puzzle history")
+
+
+def protect_rows():
+    """The rows of the 1.0 Protected answers dialog ("Protect these answers"), in grid order."""
+    find("Protect these answers")
+    rows = [n for n in ui() if n.get("class") == "android.widget.CheckedTextView"]
+    assert rows, "no answers listed: "+visible(ui())
+    return rows
+
+
+# ---------------------------------------------------------------------------------------------
+# The lock migration of 1.1 (Puzzle.migrateLocks, wip-1.1/README.md D7), restated from the saved data
+# so the device result can be compared with what the documented rule says.
+
+def entries(doc):
+    size, cells = doc["size"], doc["cells"]
+    out = {}
+    for i, token in enumerate(cells):
+        if token == ".": continue
+        x, y = i % size, i // size
+        if x == 0 or cells[i-1] == ".":
+            run = []; j = i
+            while j < size*size and j // size == y and cells[j] != ".": run.append(j); j += 1
+            out["A:"+"".join(str(c)+"," for c in run)] = run
+        if y == 0 or cells[i-size] == ".":
+            run = []; j = i
+            while j < size*size and cells[j] != ".": run.append(j); j += size
+            out["D:"+"".join(str(c)+"," for c in run)] = run
+    return out
+
+
+def migrated(doc):
+    """entryLocks, lockTokens and themePlacements a 1.0 project has once 1.1 has read it."""
+    cells, found = doc["cells"], entries(doc)
+    locks = dict(doc.get("entryLocks", {})); tokens = {}; placed = {}
+    for key, value in list(locks.items()):
+        if not value: continue
+        run = found.get(key)
+        held = [cells[i] if cells[i] != " " else None for i in run] if run else []
+        # A lock on an answer that no longer exists, or that has no letters, protected nothing in 1.0.
+        if not any(t is not None for t in held): del locks[key]
+        else: tokens[key] = held
+    seen = set()
+    for theme in doc.get("themeWords", []):
+        word = re.sub(r"[^A-Z]", "", str(theme.get("answer", "")).upper())
+        if not word or word in seen: continue
+        seen.add(word)
+        hits = [k for k, run in found.items() if all(cells[i] != " " for i in run) and "".join(cells[i] for i in run) == word]
+        if len(hits) != 1: continue
+        placed[hits[0]] = word
+        if hits[0] not in locks: tokens[hits[0]] = [cells[i] for i in found[hits[0]]]
+    return locks, tokens, placed
+
+
+def same_project(before, after, what):
+    """No letter, clue, setting or authoring field of a 1.0 project may change on the upgrade."""
+    for field in ("id","title","size","cells","circles","themeWords","notes","symmetry","rejected","fillMode",
+                  "minScore","familiarOnly","waivers","acceptedWords","pangramMode","duplicationMode","intensityMode",
+                  "allowedRepeats","publicationProfile","author","email","themeDescription"):
+        assert after.get(field) == before.get(field), (what, field, before.get(field), after.get(field))
+    assert set(after.get("clues", {})) == set(before.get("clues", {})), (what, "clue keys")
+    for k, clue in before.get("clues", {}).items():
+        for part in ("text", "answer"):
+            assert after["clues"][k].get(part) == clue.get(part), (what, "clue", k, part)
+    assert "profile" not in after, (what, "a 1.0 project must keep its own vocabulary, not become Curated")
+    locks, tokens, placed = migrated(before)
+    assert after.get("lockModel") == 1, (what, "lockModel", after.get("lockModel"))
+    assert after.get("entryLocks", {}) == locks, (what, "entryLocks", locks, after.get("entryLocks"))
+    assert after.get("lockTokens", {}) == tokens, (what, "lockTokens", tokens, after.get("lockTokens"))
+    assert after.get("themePlacements", {}) == placed, (what, "themePlacements", placed, after.get("themePlacements"))
+    return {"entryLocks": locks, "lockTokens": tokens, "themePlacements": placed}
+
+
+# ---------------------------------------------------------------------------------------------
+# 1.0.0: real data through its own screens. Labels from v1.0.0 sources (MainActivity, SettingsScreen,
+# ThemePlannerView, HistoryDialog); those also used after the 0.4.1 upgrade were proven on a device
+# by the 1.0.0 release run.
+
+def seed_one_point_zero():
+    seeded = {}
+    step("1.0: first fill of the default puzzle")
+    wait_fill(150)
+    step("1.0: rename the puzzle UpgradeMarker")
+    menu("Rename / save")
+    replace_text(edit_field(), "UpgradeMarker"); click("Save")
+    find("Puzzles")
+    step("1.0: keep the entire suggested fill")
+    menu("Keep entire suggested fill")
+    # "Keep fill", or "Keep anyway" when the fill misses a requirement (that also records a waiver).
+    seeded["keepButton"] = click_any("Keep fill", "Keep anyway")
+    find("Puzzles")
+    step("1.0: explicit unlocks (1 Across, 1 Down) and the word of 2 Down")
+    menu("Protected answers")
+    rows = protect_rows()
+    assert rows[0].get("text","").startswith("1 Across") and rows[1].get("text","").startswith("1 Down") and rows[2].get("text","").startswith("2 Down"), [r.get("text") for r in rows[:4]]
+    assert rows[0].get("checked") == "true" and rows[1].get("checked") == "true", "kept answers are protected by default in 1.0"
+    theme = re.sub(r"[^A-Z]", "", rows[2].get("text","").split("  ")[1].upper())
+    assert 3 <= len(theme) <= 21, rows[2].get("text")
+    seeded["theme"] = theme
+    tap(rows[0]); tap(rows[1]); click("Save")
+    find("Puzzles")
+    step("1.0: explicit lock on 1 Across")
+    menu("Protected answers")
+    rows = protect_rows()
+    assert rows[0].get("checked") == "false" and rows[1].get("checked") == "false", [(r.get("text"), r.get("checked")) for r in rows[:3]]
+    tap(rows[0]); click("Save")
+    find("Puzzles")
+    passed("1.0.0: kept the whole fill (" + seeded["keepButton"] + "), unprotected 1 Across and 1 Down, then protected 1 Across again, through its Protected answers dialog")
+    step("1.0: a clue for 1 Across")
+    click("Clues"); click("Write an original clue…", scroll=True)
+    adb("shell","input","text","UpgradeDraft"); click("‹ Grid")
+    find("Puzzles")
+    step("1.0: rebus OWL and a circle in the first square (makes the clue a stale draft)")
+    menu("Rebus / circle this square")
+    replace_text(edit_field(), "OWL")
+    circle = find("Circle this square")
+    if circle.get("checked") != "true": tap(circle)
+    click("Apply")
+    find("Puzzles")
+    step("1.0: theme answer " + theme)
+    menu("Theme workshop / word placement")
+    tap(edit_field(0)); adb("shell","input","text",theme)
+    time.sleep(.6); click("‹ Grid")
+    find("Puzzles")
+    step("1.0: this puzzle Always Standard and Clean, all puzzles Pangram Prefer")
+    menu("Settings")
+    click("Follow all puzzles (Advanced)"); click("Always Standard here")
+    click("Wordlist for this puzzle:", prefix=True, scroll=True); click("Clean source list · more unusual entries")
+    click("Require · keep searching until all 26 letters appear", scroll=True); click("Prefer · favor fills with all 26 letters")
+    key("KEYCODE_BACK"); find("Puzzles")
+    step("1.0: a pinned named checkpoint")
+    open_history(); click("New checkpoint")
+    adb("shell","input","text","UpgradeCheckpoint"); click("Pin this checkpoint"); click("Save")
+    find("★ UpgradeCheckpoint",prefix=True); click("Close")
+    step("1.0: global rating ZEBRA Preferred")
+    menu("Word ratings"); click("＋ Rate a word or phrase")
+    tap(edit_field()); adb("shell","input","text","ZEBRA"); click("Next")
+    click("Preferred · try first")
+    find("Puzzles")
+    step("1.0: export the first project")
+    first = export_project("UpgradeMarker")
+    assert first.get("fillMode") == "standard" and first.get("minScore") == 50 and first.get("familiarOnly") is False, (first.get("fillMode"), first.get("minScore"), first.get("familiarOnly"))
+    assert any(first["cells"][i] == "OWL" for i in first.get("circles", [])), first.get("circles")
+    assert any(c.get("text") == "UpgradeDraft" for c in first.get("clues", {}).values()), first.get("clues")
+    assert any(w.get("answer","").upper() == theme for w in first.get("themeWords", [])), first.get("themeWords")
+    assert list(first.get("entryLocks", {}).values()).count(True) == 1 and list(first.get("entryLocks", {}).values()).count(False) == 1, first.get("entryLocks")
+    assert " " not in first["cells"], "Keep entire fill left an open square"
+    passed("1.0.0 project 1 through its own screens: kept fill, explicit lock and unlock, theme answer, rebus and circle, a clue made stale by the rebus, Always Standard and Clean here, Pangram Prefer for all puzzles, a pinned checkpoint, ZEBRA Preferred")
+
+    step("1.0: second project from the layout gallery")
+    menu("New 15 × 15 puzzle"); click("Use this layout",scroll=True); find("Puzzles")
+    wait_fill(150)
+    menu("Rename / save")
+    replace_text(edit_field(), "SecondMarker"); click("Save"); find("Puzzles")
+    step("1.0: leave the checked answer out of this puzzle (Words list)")
+    click("Words")
+    choice = find_containing("✓ complete fill checked")
+    left_out = choice.get("text").split()[0]
+    long_press(choice); click("Leave out of this puzzle")
+    find("Puzzles")
+    step("1.0: a typed letter and an explicit lock on a partly typed answer")
+    key("KEYCODE_Q"); time.sleep(.8)
+    menu("Protected answers")
+    rows = protect_rows()
+    assert rows[0].get("checked") == "false", "a partly typed answer is not protected by default in 1.0"
+    tap(rows[0]); click("Save")
+    find("Puzzles")
+    second = export_project("SecondMarker")
+    assert second.get("rejected") == [left_out], (second.get("rejected"), left_out)
+    assert list(second.get("entryLocks", {}).values()) == [True], second.get("entryLocks")
+    assert "Q" in second["cells"], "the typed Q was not saved"
+    passed("1.0.0 project 2: a gallery layout, " + left_out + " left out of this puzzle only, a typed Q and an explicit lock on its partly typed answer")
+    key("KEYCODE_HOME"); time.sleep(.8)
+    seeded.update(first=first, second=second, leftOut=left_out)
+    evidence["seeded"] = {"theme": theme, "leftOut": left_out, "keepButton": seeded["keepButton"],
+                          "firstEntryLocks": first.get("entryLocks"), "secondEntryLocks": second.get("entryLocks")}
+    return seeded
+
+
+# ---------------------------------------------------------------------------------------------
+# 1.1.0 over it. Labels from the 1.1 sources and the host renders (see NOTES-android.md).
+
+def check_upgrade(seeded):
+    step("1.1: both projects are listed")
+    menu("Saved puzzles")
+    rows = [n.get("text","") for n in ui()]
+    assert any("UpgradeMarker" in s and re.search(r"\b[1-9]\d* entered letters", s) for s in rows), rows
+    assert any("SecondMarker" in s for s in rows), rows
+    key("KEYCODE_BACK"); find("Menu")
+    step("1.1: the second project after the upgrade")
+    open_saved("SecondMarker")
+    second = export_project("SecondMarker")
+    locks2 = same_project(seeded["second"], second, "second project")
+    assert list(locks2["lockTokens"].values())[0].count(None) >= 1, "the partly typed lock covers only its typed square"
+    menu("Word ratings")
+    find("This puzzle only: 1 left out")
+    find("ZEBRA · Preferred", scroll=True)
+    find(first_default_exclusion()+" · Excluded", scroll=True)
+    key("KEYCODE_BACK"); find("Menu")
+    passed("Second project after install-over: letters, clues, left-out word and settings unchanged; the explicit lock on a partly typed answer holds only its typed square; ZEBRA Preferred and the default exclusions are still global ratings")
+    step("1.1: the first project after the upgrade")
+    open_saved("UpgradeMarker")
+    first = export_project("UpgradeMarker")
+    locks1 = same_project(seeded["first"], first, "first project")
+    explicit = [k for k, v in seeded["first"]["entryLocks"].items() if v]
+    assert set(locks1["lockTokens"]) == set(explicit) | set(locks1["themePlacements"]), locks1
+    assert len(locks1["lockTokens"]) < len(entries(first)) // 4, "ordinary kept fill must not become locked"
+    evidence["lockMigration"] = {"first": locks1, "second": locks2}
+    passed("First project after install-over: every letter, the rebus, circle, clue and stale draft unchanged; 1 Across stays locked with its rebus token, the explicit unlock of 1 Down stays, the theme answer " + seeded["theme"] + " became a locked placement, and the rest of the kept fill is unlocked")
+    step("1.1: settings kept")
+    menu("Settings")
+    values = {d: spinner_value(d) for d in ("Word scoring, this puzzle", "Word list, this puzzle", "Pangram")}
+    assert values == {"Word scoring, this puzzle": "Standard", "Word list, this puzzle": "Clean", "Pangram": "Prefer"}, values
+    click("‹ Grid"); find("Menu")
+    evidence["settingsAfterUpgrade"] = values
+    step("1.1: the pinned checkpoint")
+    open_history(); find("★ UpgradeCheckpoint", prefix=True); click("Close")
+    passed("Settings after install-over: this puzzle Standard and Clean, Pangram Prefer for all puzzles; the pinned checkpoint is listed")
+    step("1.1: a typed letter undone, then a restart")
+    click("Entry ›"); key("KEYCODE_X"); time.sleep(1); click("Undo"); time.sleep(1.5)
+    adb("shell","am","force-stop",pkg); launch()
+    restarted = export_project("UpgradeMarker")
+    assert restarted["cells"] == seeded["first"]["cells"], "Undo and restart kept the upgraded letters"
+    assert restarted.get("lockTokens") == first.get("lockTokens"), "a restart kept the locks"
+    passed("After the upgrade a typed letter was undone and the project survived a restart with the same letters and locks")
+    return first
+
+
+def clean_install():
+    step("1.1: clean install defaults")
+    key("KEYCODE_HOME")
+    adb("uninstall",pkg); install(args.current); launch(); shot("clean-install")
+    wait_fill(150)
+    menu("Settings")
+    values = {d: spinner_value(d) for d in ("Word list, this puzzle", "Word scoring", "Pangram", "Repeated words")}
+    expected = {"Word list, this puzzle": default_profile(), "Word scoring": "Advanced", "Pangram": "Require", "Repeated words": "Require"}
+    assert values == expected, (values, expected)
+    click("‹ Grid"); find("Menu")
+    evidence["cleanInstallSettings"] = values
+    passed("Clean install of the same APK: " + values["Word list, this puzzle"] + " word list, Advanced scoring, Pangram and Repeated words Require, and a checked fill")
+
+
+def tour():
+    """The new 1.1 screens on the device, on the clean install's default puzzle."""
+    step("1.1 tour: the accordion menu opens and closes a heading")
+    click("Menu"); click("Construction"); find("Rebus / circle this square"); shot("menu-open")
+    click("Construction")
+    for _ in range(6):
+        nodes = ui()
+        if not any(n.get("text") == "Rebus / circle this square" for n in nodes) and any(n.get("content-desc") == "Construction, collapsed" for n in nodes): break
+        time.sleep(.5)
+    else: raise AssertionError("Construction did not close: "+visible(nodes))
+    click("Close"); find("Menu")
+    passed("Accordion menu: Construction opened with its actions and closed again")
+    step("1.1 tour: New fill from the toolbar")
+    undo = find("Undo"); assert undo.get("enabled") == "false", "Undo before New fill"
+    click("New fill")
+    wait_fill(180, after=lambda nodes: any(n.get("text") == "Undo" and n.get("enabled") == "true" for n in nodes)
+              and not any("New fill search running" in n.get("content-desc","") for n in nodes))
+    shot("new-fill")
+    passed("New fill from the toolbar ended in a checked fill applied as one Undo step")
+    step("1.1 tour: Puzzle quality")
+    menu("Puzzle quality"); find("Puzzle quality"); find_containing("Theme and Required Words"); shot("quality")
+    click("‹ Grid"); find("Menu")
+    passed("Puzzle quality opened with the Theme and Required Words row")
+    step("1.1 tour: All clues")
+    click("Clues")
+    if not any(n.get("content-desc","") == "Search answers and clues" for n in ui()): click("All clues")
+    find("Search answers and clues", desc=True)
+    box = find("Clue for 1 Across", desc=True); tap(box)
+    adb("shell","input","text","Inline%sclue"); time.sleep(.8); shot("all-clues")
+    click("‹ Grid"); find("Menu")
+    passed("All clues opened and took a clue typed inline")
+    step("1.1 tour: Test solve")
+    wait_fill(150)
+    menu("Test solve"); find("TEST SOLVE")
+    key("KEYCODE_Q"); click("Check"); click("This square"); click("Reveal"); click("This square"); shot("test-solve")
+    click("‹ Construction"); find("Menu")
+    passed("Test solve: typed, checked and revealed a square and returned to the construction")
+    step("1.1 tour: gallery, theme workshop, submission desk")
+    menu("Layout gallery"); click("21 × 21"); find_containing("layouts · 21 × 21"); click("‹ Grid"); find("Menu")
+    menu("Theme workshop / word placement"); find("AI theme workshop", scroll=True); key("KEYCODE_BACK"); find("Menu")
+    menu("Submission suite / PDF / PUZ"); find("Submission desk"); find("Target day", scroll=True); key("KEYCODE_BACK"); find("Menu")
+    passed("Layout gallery, theme workshop and submission desk open offline")
+    step("1.1 tour: Keep word, then Delete word")
+    click("Keep word"); time.sleep(.8); click("Delete word"); time.sleep(.8)
+    menu("Word ratings"); find_containing("1 deleted this session"); key("KEYCODE_BACK"); find("Menu")
+    passed("Delete word cleared the kept answer and declined it for this session only")
+    step("1.1 tour: Required words accepts a word")
+    menu("Required words"); find("Required words")
+    tap(edit_field()); adb("shell","input","text","JUKEBOX")
+    wait_for("1 of 40", 40); shot("required-words")
+    # Clear the list again: every later search would have to place the word.
+    tap(edit_field()); adb("shell","input","keyevent","KEYCODE_MOVE_END",*(["KEYCODE_DEL"]*12)); time.sleep(1)
+    click("‹ Grid"); find("Menu")
+    passed("Required words opened and counted JUKEBOX as 1 of 40")
+
+
+# ---------------------------------------------------------------------------------------------
+# QA build only: what 1.0's device check proved and 1.1 still has, with run-as file reads.
+
+def saved_files():
+    names=adb("shell","run-as",pkg,"ls","files/puzzles").decode().split()
+    return {n:json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+n)) for n in names if re.fullmatch(r"[a-zA-Z0-9-]+\.json",n)}
+
+
+def file_of(marker):
+    found = [(n, p) for n, p in saved_files().items() if marker in str(p.get("title",""))]
+    assert len(found) == 1, (marker, [p.get("title") for p in saved_files().values()])
+    return found[0]
+
 
 def measure_navigation(version):
     # Use the same saved puzzle and physical key pattern on both installed versions.
@@ -304,13 +632,6 @@ def measure_navigation(version):
     evidence.setdefault("navigation",{})[version] = result
     print("NAVIGATION",version,json.dumps(result),flush=True)
 
-def download_folder():
-    nodes = ui()
-    drawer = next((n for n in nodes if n.get("content-desc","").casefold()
-                   in ("show roots","open navigation drawer","show navigation drawer")), None)
-    if drawer is not None:
-        tap(drawer)
-        click("Downloads")
 
 def select_download(filename):
     download_folder()
@@ -322,23 +643,9 @@ def select_download(filename):
     for enter in ("KEYCODE_ENTER","KEYCODE_DPAD_CENTER"):
         key(enter)
         time.sleep(1)
-        if any(n.get("package") == pkg and n.get("text") == "Puzzles" for n in ui()):
+        if any(n.get("package") == pkg and n.get("text") == anchor() for n in ui()):
             return
     raise AssertionError("The system did not open its focused document: " + filename)
-
-
-def export_project(marker):
-    """Export the open project through the system file picker into Downloads and read it back."""
-    adb("shell","rm","-f","/sdcard/Download/*"+marker+"*")
-    menu("Export project")
-    download_folder()
-    click("Save")
-    find("Puzzles")
-    for _ in range(20):
-        names=[n.strip() for n in adb("shell","ls","/sdcard/Download").decode().splitlines() if marker in n and n.strip().endswith(".crossword.json")]
-        if names: return json.loads(adb("exec-out","cat","/sdcard/Download/"+names[0]))
-        time.sleep(.5)
-    raise AssertionError("No exported project containing "+marker)
 
 
 def import_from_provider(data):
@@ -355,7 +662,7 @@ def import_from_provider(data):
                 break
             time.sleep(.25)
         if proc.poll() is None:
-            find("Puzzles")
+            find(anchor())
             menu("Import project / IPUZ / PUZ")
         output = proc.communicate(timeout=72)[0].decode()
     finally:
@@ -368,71 +675,62 @@ def import_from_provider(data):
     return match.group(1)+".json"
 
 
-def edit_and_exchange(file, project_id):
-    versions = "files/history/" + project_id
-    open_history()
-    click("Settings")
-    click("5 min")
-    click("Off")
-    click("Apply")
-    assert any("History is off. Autosave is on." in n.get("text","") and
-               "Draft saved" in n.get("text","") for n in ui())
-    click("Close")
+def qa_checks(seeded):
+    """History off, export and real content-URI import, interrupted-write recovery, save failure,
+    a standard IPUZ through import and export, offline edits checked by the independent witness checker,
+    and the system file picker. Runs offline on the upgraded data."""
+    adb("shell","svc","wifi","disable");adb("shell","svc","data","disable")
+    step("1.1 QA: history off keeps autosave")
+    launch(); open_saved("UpgradeMarker")
+    file, edited0 = file_of("UpgradeMarker")
+    versions = "files/history/" + edited0["id"]
+    open_history(); click("Settings"); click("5 min"); click("Off"); click("Apply")
+    find_containing("· history off"); click("Close")
     before = adb("shell","run-as",pkg,"ls",versions)
-    click("Clues")
+    # The next Across answer has no clue yet; write one in the clue workshop.
+    click("Entry ›"); click("Clues")
+    if not any(n.get("text","") == "Clue workshop" for n in ui()): click("One clue")
     click("Write an original clue…", scroll=True)
-    adb("shell","input","text","SyntheticDraft")
-    click("‹ Grid")
-    menu("Rebus / circle this square")
-    token = next(n for n in ui() if n.get("class") == "android.widget.EditText")
-    tap(token)
-    adb("shell","input","keyevent","KEYCODE_MOVE_END", *(["KEYCODE_DEL"] * 12))
-    adb("shell","input","text","OWL")
-    circle = find("Circle this square")
-    if circle.get("checked") != "true":
-        tap(circle)
-    click("Apply")
-    key("KEYCODE_HOME")
-    time.sleep(.8)
-    _, edited = saved_project()
-    assert any(c["text"] == "SyntheticDraft" for c in edited["clues"].values())
-    assert any(edited["cells"][i] == "OWL" for i in edited["circles"])
-    assert before == adb("shell","run-as",pkg,"ls",versions)
-    passed("History off keeps ordinary autosave for a typed clue, edited rebus and circle; last save is visible")
+    adb("shell","input","text","SyntheticDraft"); click("‹ Grid"); find("Menu")
+    key("KEYCODE_HOME"); time.sleep(.8)
+    _, saved = file_of("UpgradeMarker")
+    assert any(c.get("text") == "SyntheticDraft" for c in saved["clues"].values()), "the typed clue was not autosaved"
+    assert before == adb("shell","run-as",pkg,"ls",versions), "history off wrote a checkpoint"
     launch()
+    passed("History off: a typed clue was autosaved and no checkpoint was written")
+    step("1.1 QA: IPUZ export needs the stale clue reviewed")
     menu("Export IPUZ")
-    find("Review clues whose answers changed",prefix=True)
-    click("OK")
-    passed("IPUZ export requires review of an authored clue after its answer changes")
-    menu("Export project")
-    download_folder()
-    click("Save")
-    find("Puzzles")
-    files = adb("shell","ls","/sdcard/Download").decode().splitlines()
-    project_download = next(f.strip() for f in files if f.startswith("Upgrade-witness.crossword.json"))
-    document = json.loads(adb("exec-out","cat","/sdcard/Download/"+project_download))
+    find("Review clues whose answers changed",prefix=True); click("OK")
+    passed("IPUZ export requires review of the clue whose answer the 1.0 rebus changed")
+    step("1.1 QA: project export and real content-URI import")
+    _, edited = file_of("UpgradeMarker")
+    document = export_project("UpgradeMarker")
     assert document["cells"] == edited["cells"]
+    project_download = next(f.strip() for f in adb("shell","ls","/sdcard/Download").decode().splitlines() if "UpgradeMarker" in f and f.strip().endswith(".crossword.json"))
     copy_file = import_from_provider(document)
     imported = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+copy_file))
-    assert imported["id"] != project_id
-    for field in ("cells","circles","clues","themeWords","email","notes"):
-        assert imported[field] == edited[field], field
-    passed("Android exported the complete draft and its import menu read a real MediaStore content URI into a separate puzzle with retained authoring")
-    # Model the interrupted-write states used by Android's older and newer AtomicFile.
+    assert imported["id"] != edited["id"]
+    for field in ("cells","circles","clues","themeWords","lockTokens","themePlacements"):
+        assert imported.get(field) == edited.get(field), field
+    passed("Android exported the upgraded project and its import menu read a real MediaStore content URI into a separate puzzle with its locks, theme placement and clues")
+    step("1.1 QA: interrupted write recovery")
     adb("shell","am","force-stop",pkg)
     path = "files/puzzles/" + file
     adb("shell","run-as",pkg,"mv",path,path+".bak")
     adb("shell",f"run-as {pkg} sh -c 'cat > {path}.new'",data=b'{"partial":')
     launch()
-    click("Puzzles")
+    menu("Saved puzzles")
     rows = [n.get("text","") for n in ui()]
-    assert sum(t.startswith("Upgrade witness") for t in rows) == 2, rows
+    assert sum(t.startswith("UpgradeMarker") for t in rows) == 2, rows
     recovered = json.loads(adb("exec-out","run-as",pkg,"cat",path))
     assert recovered["cells"] == edited["cells"] and recovered["clues"] == edited["clues"]
-    key("KEYCODE_BACK")
-    passed("A different puzzle with only its AtomicFile backup reappeared after restart with its authored state")
+    key("KEYCODE_BACK"); find("Menu")
+    passed("A puzzle with only its AtomicFile backup reappeared after restart with its letters, clues and locks")
+    step("1.1 QA: an ordinary save failure")
     path = "files/puzzles/" + copy_file
     old = json.loads(adb("exec-out","run-as",pkg,"cat",path))
+    held = {i for k, run in entries(old).items() if k in old.get("lockTokens", {}) for i in run}
+    assert old["selected"] not in held, "the selected square of the copy is locked; typing would ask to unlock"
     letter = "Q" if old["cells"][old["selected"]] != "Q" else "J"
     adb("shell","run-as",pkg,"chmod","500","files/puzzles")
     try:
@@ -443,11 +741,11 @@ def edit_and_exchange(file, project_id):
     finally:
         adb("shell","run-as",pkg,"chmod","700","files/puzzles")
     click("OK")
-    key("KEYCODE_HOME")
-    time.sleep(.8)
-    recovered = json.loads(adb("exec-out","run-as",pkg,"cat",path))
-    assert recovered["cells"][old["selected"]] == letter
-    passed("Ordinary save failure was reported, kept the prior file intact and saved the pending edit on retry")
+    key("KEYCODE_HOME"); time.sleep(.8)
+    retried = json.loads(adb("exec-out","run-as",pkg,"cat",path))
+    assert retried["cells"][old["selected"]] == letter, "the pending edit was saved on retry"
+    passed("An ordinary save failure was reported, kept the prior file intact and saved the pending edit on retry")
+    step("1.1 QA: a standard IPUZ through import and export")
     fixture = json.loads((ROOT/"fixtures/benchmarks/daily15-reviewed.json").read_text())
     solution = [fixture["solution"][i:i+15] for i in range(0,225,15)]
     grid = [["#" if letter == "." else 0 for letter in row] for row in solution]
@@ -463,16 +761,21 @@ def edit_and_exchange(file, project_id):
     menu("Export IPUZ")
     download_folder()
     click("Save")
-    find("Puzzles")
+    find("Menu")
     files = adb("shell","ls","/sdcard/Download").decode().splitlines()
     filename = next(f.strip() for f in files if f.startswith("ReferenceExchange.ipuz"))
     exported = json.loads(adb("exec-out","cat","/sdcard/Download/"+filename))
     assert exported["solution"] == answers
     passed("A separate standard IPUZ traveled through Android import and export with every solution cell intact")
-    find("Every suggested word has been checked.",prefix=True)
+    step("1.1 QA: offline edits and the independent witness checker")
+    wait_fill(150)
     started = time.monotonic()
     adb("shell","input","keyevent","KEYCODE_DPAD_RIGHT","KEYCODE_DPAD_RIGHT","KEYCODE_DEL","KEYCODE_DEL","KEYCODE_DEL")
-    find("Every suggested word has been checked.",prefix=True)
+    for _ in range(10):
+        # The search after the edit may finish before a screen is read; it is then already checked.
+        if not any(n.get("content-desc","").startswith("Checked fill on screen.") for n in ui()): break
+        time.sleep(.5)
+    wait_fill(150)
     evidence["offlineEditToObservedFillMs"] = round((time.monotonic()-started)*1000)
     key("KEYCODE_HOME")
     time.sleep(.8)
@@ -484,66 +787,20 @@ def edit_and_exchange(file, project_id):
     witness.write_text(json.dumps({"size":15,"cells":loaded["cells"],"solution":loaded["cachedSolution"]}))
     checked = subprocess.check_output(["node","engine/tools/verify-phase2.mjs","--device-witness",witness],cwd=ROOT)
     evidence["deviceWitness"] = json.loads(checked)
-    passed("After rapid offline edits Android kept the new manual cells separate and displayed a completion accepted by the independent witness checker")
-    launch()
-    menu("Settings")
-    click("Follow all puzzles (Advanced)")
-    click("Always Standard here")
-    key("KEYCODE_BACK")
-    wait_for_checked_fill(150)
-    key("KEYCODE_HOME")
-    time.sleep(.8)
-    standard = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+active))
-    assert standard.get("fillMode") == "standard" and standard["cells"] == loaded["cells"], standard.get("fillMode")
-    witness.write_text(json.dumps({"size":15,"cells":standard["cells"],"solution":standard["cachedSolution"]}))
-    checked = subprocess.check_output(["node","engine/tools/verify-phase2.mjs","--device-witness",witness],cwd=ROOT)
-    evidence["standardDeviceWitness"] = json.loads(checked)
-    passed("Choosing Always Standard for one imported puzzle used the original Standard fill offline and showed a checked completion")
-    launch()
-    menu("Settings")
-    click("Always Standard here")
-    click("Follow all puzzles (Advanced)")
-    key("KEYCODE_BACK")
-    wait_for_checked_fill(150)
-    key("KEYCODE_HOME")
-    time.sleep(.8)
-    advanced = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+active))
-    assert "fillMode" not in advanced and advanced["cells"] == loaded["cells"], advanced.get("fillMode")
-    witness.write_text(json.dumps({"size":15,"cells":advanced["cells"],"solution":advanced["cachedSolution"]}))
-    checked = subprocess.check_output(["node","engine/tools/verify-phase2.mjs","--device-witness",witness,"--advanced"],cwd=ROOT)
-    evidence["advancedDeviceWitness"] = json.loads(checked)
-    passed("Switching this puzzle from Always Standard to follow the 1.0 default used Advanced fill offline and showed a completion accepted by the independent witness checker")
-    launch()
-    prefs_before = adb("exec-out","run-as",pkg,"cat","shared_prefs/studio.xml")
-    click("Words")
-    choice = find_containing("✓ complete fill checked")
-    rejected = choice.get("text").split()[0]
-    long_press(choice)
-    click("Leave out of this puzzle")
-    find("Puzzles")
-    key("KEYCODE_HOME")
-    time.sleep(.8)
-    after_reject = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+active))
-    assert after_reject["rejected"] == [rejected], after_reject.get("rejected")
-    assert adb("exec-out","run-as",pkg,"cat","shared_prefs/studio.xml") == prefs_before, "a per-puzzle rejection changed the global ratings"
-    launch()
-    menu("Word ratings")
-    find("This puzzle only: 1 word left out")
-    key("KEYCODE_BACK")
-    passed("Leaving "+rejected+" out of one puzzle saved it on that puzzle only and left the global word ratings byte-for-byte unchanged")
-    repair_workshop()
+    passed("After rapid offline edits Android kept the remaining entered cells and displayed a completion accepted by the independent witness checker")
+    step("1.1 QA: the system file picker opens the exported project")
+    known = set(saved_files())
     launch()
     menu("Import project / IPUZ / PUZ")
     select_download(project_download)
-    find("Upgrade witness",prefix=True)
     key("KEYCODE_HOME")
     time.sleep(.8)
-    copies = adb("shell","run-as",pkg,"ls","files/puzzles").decode().splitlines()
-    ids = {file,copy_file,active,"repair-desk.json"}
-    new_file = next(n for n in copies if n.endswith(".json") and n not in ids)
-    chosen = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+new_file))
+    new_files = [n for n in saved_files() if n not in known]
+    assert len(new_files) == 1, new_files
+    chosen = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+new_files[0]))
     assert chosen["cells"] == edited["cells"] and chosen["clues"] == edited["clues"]
-    passed("Selecting the exported draft in the real Android system file picker reopened all its cells and clues")
+    passed("Selecting the exported project in the real Android system file picker reopened all its cells and clues")
+    adb("shell","svc","wifi","enable");adb("shell","svc","data","enable")
 
 
 def main():
@@ -553,204 +810,51 @@ def main():
     adb("shell","input","keyevent","KEYCODE_WAKEUP");adb("shell","wm","dismiss-keyguard")
     for name in ("window_animation_scale","transition_animation_scale","animator_duration_scale"):
         adb("shell","settings","put","global",name,"0")
-    install(args.previous);launch()
-    key("KEYCODE_G")
-    if args.production:
-        menu("Rename / save")
-        field=next(n for n in ui() if n.get("class")=="android.widget.EditText")
-        tap(field)
-        adb("shell","input","keyevent","KEYCODE_MOVE_END");adb("shell","input","text","UpgradeMarker")
-        click("Save")
-        # More authored state through the old version's own controls: a circled rebus square and a draft
-        # clue, then a second project. A release build cannot be read with run-as, so the project is
-        # compared through the app's real export before and after the upgrade.
-        menu("Rebus / circle this square")
-        token=next(n for n in ui() if n.get("class")=="android.widget.EditText");tap(token)
-        adb("shell","input","keyevent","KEYCODE_MOVE_END",*(["KEYCODE_DEL"]*12));adb("shell","input","text","OWL")
-        circle=find("Circle this square")
-        if circle.get("checked")!="true": tap(circle)
-        click("Apply")
-        click("Clues");click("Write an original clue…",scroll=True);adb("shell","input","text","UpgradeDraft");click("‹ Grid")
-        # A per-puzzle fill method and a pinned, named history checkpoint, both set through 0.4.1's own dialogs.
-        click("Menu");click("Fill method",prefix=True,scroll=True);click("Always Standard here",scroll=True);click("Apply")
-        open_history();click("New checkpoint");adb("shell","input","text","UpgradeCheckpoint");click("Pin this checkpoint");click("Save")
-        find("★ UpgradeCheckpoint",prefix=True);click("Close")
-        before=export_project("UpgradeMarker")
-        assert any(before["cells"][i]=="OWL" for i in before["circles"]), before["circles"]
-        assert any(c.get("text")=="UpgradeDraft" for c in before["clues"].values()), before["clues"]
-        assert before.get("fillMode")=="standard", before.get("fillMode")
-        menu("New 15 × 15 puzzle");click("Use this layout",scroll=True);find("Puzzles");key("KEYCODE_Q")
-        menu("Rename / save")
-        field=next(n for n in ui() if n.get("class")=="android.widget.EditText");tap(field)
-        adb("shell","input","keyevent","KEYCODE_MOVE_END");adb("shell","input","text","SecondMarker");click("Save")
-        key("KEYCODE_HOME")
-        for version in [args.intermediate,args.current]:
-            if version is None: continue
-            install(version); launch();click("Puzzles")
-            rows=[n.get("text","") for n in ui()]
-            assert any("UpgradeMarker" in s and re.search(r"\b[1-9]\d* fixed",s) for s in rows), rows
-            assert any("SecondMarker" in s for s in rows), rows
-            key("KEYCODE_BACK");key("KEYCODE_HOME")
-        launch();ratings_migrated()
-        click("Puzzles");tap(find_containing("UpgradeMarker"))
-        find("Puzzles")
-        after=export_project("UpgradeMarker")
-        for field in ("id","title","cells","circles","clues","themeWords","notes","symmetry","rejected","publicationProfile","fillMode"):
-            assert after.get(field)==before.get(field),field
-        open_history();find("★ UpgradeCheckpoint",prefix=True);click("Close")
-        passed("Signed install-over 0.4.1 kept both projects and the pinned checkpoint; the upgraded project's export matched the 0.4.1 export: fixed letters, circled rebus, draft clue, Always Standard here, theme and settings")
-        click("Menu");click("Settings",scroll=True);find("Advanced · recommended");key("KEYCODE_BACK");find("Puzzles")
-        key("KEYCODE_X");click("Undo");adb("shell","am","force-stop",pkg);launch()
-        click("Puzzles");tap(find_containing("UpgradeMarker"));find("Puzzles")
-        restarted=export_project("UpgradeMarker")
-        assert restarted["cells"]==before["cells"],"Undo and restart kept the upgraded letters"
-        passed("After the upgrade Advanced is the default, a typed letter was undone, and the project survived a restart unchanged")
-        key("KEYCODE_HOME")
-        adb("uninstall",pkg);install(args.current);launch();shot("clean-install")
-        click("Menu");click("Settings",scroll=True);find("Advanced · recommended");key("KEYCODE_BACK");find("Puzzles")
-        passed("Clean install of the same signed APK opened with the 1.0 defaults")
-        passed("Historical production signer and package accepted install-over upgrades with saved project, fixed cell and global exclusions as Excluded ratings")
-        return
-    find("Hide keys");key("KEYCODE_HOME");time.sleep(1)
-    file,seed=saved_project()
-    assert "G" in seed["cells"]
-    assert "banned" not in seed and "entryLocks" not in seed, "0.4.1 projects keep ratings globally and carry no entry locks"
-    passed("0.4.1 QA build saved a letter through the native keyboard")
-    # Seed old-format private data after a real edit, including fields difficult to type via ADB.
-    adb("shell","am","force-stop",pkg)
-    open_cells=[i for i,v in enumerate(seed["cells"]) if v!="."]
-    seed.update(title="Upgrade witness",circles=[open_cells[1]],author="Example Constructor",
-                email="tester@example.invalid",address="1 Example Street",themeDescription="Synthetic theme",
-                notes="Preserve my drafts",themeWords=[{"answer":"STAR","revealer":True}],
-                clues={"retained-layout":{"text":"An earlier clue","answer":"STAR","source":"local notebook"}},
-                symmetry=False,publicationProfile="nyt",rejected=["OREO"],fillMode="standard")
-    seed["cells"][open_cells[1]]="STAR"
-    adb("shell",f"run-as {pkg} sh -c 'cat > files/puzzles/{file}'",data=json.dumps(seed).encode())
-    launch();measure_navigation("0.4.1");key("KEYCODE_HOME")
-    install(args.current);launch();find("Upgrade witness",prefix=True)
-    measure_navigation("1.0")
-    key("KEYCODE_HOME");time.sleep(.8)
-    _,after=saved_project()
-    for field in ("id","title","cells","clues","circles","themeWords","email","author","address","notes","symmetry","themeDescription","publicationProfile","rejected","fillMode"):
-        assert after[field]==seed[field],field
-    assert "entryLocks" not in after, "opening a 0.4.1 project must not invent entry locks; its protection comes from the defaults"
-    for field in ("pangramMode","duplicationMode","intensityMode","allowedRepeats","waivers"):
-        assert field not in after, "opening a 0.4.1 project must not write 1.0 overrides: "+field
-    launch();ratings_migrated();key("KEYCODE_HOME")
-    passed("Install-over 0.4.1 retained fixed rebus, circles, draft clues, theme, author, per-puzzle fill method and left-out words, added no entry locks or 1.0 overrides, and kept global Excluded ratings")
-    settings_migrated()
-    adb("shell","svc","wifi","disable");adb("shell","svc","data","disable")
-    launch();find("Hide keys")
-    key("KEYCODE_TAB");key("KEYCODE_DPAD_RIGHT");click("Clues");find("Clue workshop");key("KEYCODE_BACK")
-    open_history();click("New checkpoint")
-    adb("shell","input","text","NativeCheckpoint");click("Pin this checkpoint");click("Save")
-    click("★ NativeCheckpoint",prefix=True)
-    assert any(n.get("content-desc")=="Saved grid preview" for n in ui())
-    click("Back");click("Close");key("KEYCODE_Z");key("KEYCODE_HOME");time.sleep(.8)
-    _,edited=saved_project()
-    assert edited["cells"]!=after["cells"]
-    launch();open_history();click("★ NativeCheckpoint",prefix=True);click("Restore…");click("Restore")
-    find("Puzzles");key("KEYCODE_HOME");time.sleep(.8);adb("shell","am","force-stop",pkg);launch()
-    _,restored=saved_project()
-    assert restored["cells"]==after["cells"] and restored["clues"]==seed["clues"] and restored["circles"]==seed["circles"]
-    open_history();click("Before restore",prefix=True);click("Restore…");click("Restore")
-    key("KEYCODE_HOME");time.sleep(.8)
-    assert saved_project()[1]["cells"]==edited["cells"]
-    passed("Offline named and pinned checkpoint preview, rollback, restart, and reversal through the Android UI")
-    launch();menu("Layout gallery");click("21 × 21");find_containing("layouts · 21 × 21")
-    key("KEYCODE_BACK");menu("Theme workshop / word placement");find("AI theme workshop",scroll=True);key("KEYCODE_BACK")
-    menu("Rebus / circle this square");key("KEYCODE_BACK");menu("Submission suite / PDF / PUZ");find("Submission desk");find("Target day",scroll=True)
-    key("KEYCODE_BACK");find("Puzzles")
-    (OUT/"phone.png").write_bytes(adb("exec-out","screencap","-p"))
-    passed("Gallery, default keyboard, clue workshop, theme/AI entry point, rebus dialog and NYT desk open offline")
-    install(ROOT/".build-tools/pdf-smoke.apk")
-    edit_and_exchange(file,seed["id"])
+    step("install 1.0.0")
+    install(args.previous); launch()
+    seeded = seed_one_point_zero()
+    if not args.production:
+        step("1.0: navigation timing")
+        launch(); measure_navigation("1.0.0"); key("KEYCODE_HOME")
+    for version in [args.intermediate, args.current]:
+        if version is None: continue
+        step("install over: " + version.name)
+        install(version)
+    APP["version"] = "1.1"
     launch()
-    (OUT/"qa-gfxinfo.txt").write_bytes(adb("shell","dumpsys","gfxinfo",pkg))
-    (OUT/"qa-memory.txt").write_bytes(adb("shell","dumpsys","meminfo",pkg))
-    one_point_zero_screens()
-
-
-def layout_count():
-    node=find_containing(" layouts · ")
-    return int(re.match(r"(\d+) layouts",node.get("text")).group(1))
-
-
-def puzzle_files():
-    names=adb("shell","run-as",pkg,"ls","files/puzzles").decode().split()
-    return {n:json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+n)) for n in names if re.fullmatch(r"[a-zA-Z0-9-]+\.json",n)}
-
-
-def one_point_zero_screens():
-    """The 1.0 screens through Android controls, offline: gallery filters, a starter layout, quality,
-    all clues, preview, test solve, improve and the new-layout theme option."""
-    launch();menu("Layout gallery");click("21 × 21")
-    total21=layout_count();assert total21>=100,total21
-    click("Filters and sort");click("Max words");adb("shell","input","text","136");key("KEYCODE_BACK");click("Show layouts")
-    narrowed=layout_count();assert 0<narrowed<total21,(narrowed,total21)
-    shot("gallery-filtered")
-    click("Filters and sort");click("Reset filters",scroll=True);click("Show layouts",scroll=True)
-    assert layout_count()==total21
-    click("15 × 15");total15=layout_count();assert total15>=150,total15
-    click("Filters and sort");click("Only layouts with a checked starter fill",scroll=True);click("Show layouts",scroll=True)
-    starters=layout_count();assert 0<starters<total15,(starters,total15)
-    passed("Layout gallery: "+str(total15)+" daily and "+str(total21)+" Sunday layouts; word-count filter, reset and checked-starter filter narrowed and restored the list")
-    click("Use this layout",prefix=True)
-    wait_for_checked_fill(150)
-    menu("Rename / save")
-    field=next(n for n in ui() if n.get("class")=="android.widget.EditText");tap(field)
-    adb("shell","input","keyevent","KEYCODE_MOVE_END");adb("shell","input","text","OnePointZero");click("Save")
-    time.sleep(1)
-    project=[p for p in puzzle_files().values() if "OnePointZero" in str(p.get("title",""))]
-    assert len(project)==1,[p.get("title") for p in puzzle_files().values()]
-    before=project[0]
-    passed("A checked-starter gallery layout opened as a new puzzle and showed a checked fill")
-    menu("Puzzle quality");find("Puzzle quality");find("Your requirements",scroll=True)
-    shot("quality");key("KEYCODE_BACK");find("Puzzles")
-    passed("Puzzle quality opened offline and listed the fill requirements for the current puzzle")
-    click("Clues");click("All clues",scroll=True);find("Search answers and clues")
-    box=next(n for n in ui() if n.get("class")=="android.widget.EditText" and n.get("text","").startswith("Clue for"))
-    tap(box);adb("shell","input","text","Inline%sclue");time.sleep(.6)
-    shot("all-clues");click("‹ Grid");find("Puzzles");time.sleep(1.2)
-    after=[p for p in puzzle_files().values() if "OnePointZero" in str(p.get("title",""))][0]
-    assert any(c.get("text")=="Inline clue" for c in after.get("clues",{}).values()),after.get("clues")
-    passed("All clues: a clue typed inline was autosaved to the same project clues the individual workshop uses")
-    menu("Submission preview");find("Solver view: no answers are shown. Read only.")
-    shot("preview-solver");click("Editor view");find("Editor view: answers shown. Read only.");key("KEYCODE_BACK");find("Puzzles")
-    passed("Submission preview showed read-only solver and editor views")
-    construction=[p for p in puzzle_files().values() if "OnePointZero" in str(p.get("title",""))][0]
-    menu("Test solve");find("TEST SOLVE · your construction is not changed")
-    key("KEYCODE_Q");key("KEYCODE_X");click("Check");click("This square");click("Reveal");click("This square");shot("test-solve")
-    click("‹ Construction");find("Puzzles");time.sleep(1.2)
-    unchanged=[p for p in puzzle_files().values() if "OnePointZero" in str(p.get("title",""))][0]
-    for field in ("cells","clues","circles","themeWords"):
-        assert unchanged.get(field)==construction.get(field),field
-    passed("Test solve typed, checked and revealed letters without changing the construction's letters or clues")
-    # Improve can finish before the progress window is read, so accept any of its three outcomes.
-    menu("Improve fill");outcome=None
-    for _ in range(40):
-        texts=[n.get("text","") for n in ui()]
-        if "Improving the whole grid" in texts: click("Stop");outcome="stopped on request";break
-        if "No better fill found" in texts: click("OK");outcome="finished with no better fill, nothing changed";break
-        if "Better fills (checked)" in texts: click("Close");outcome="listed better checked fills without applying any";break
-        time.sleep(.25)
-    assert outcome, "Improve fill showed neither progress nor a result"
-    find("Puzzles")
-    unchanged=[p for p in puzzle_files().values() if "OnePointZero" in str(p.get("title",""))][0]
-    assert unchanged.get("cells")==construction.get("cells"), "Improve changed letters without approval"
-    passed("Improve fill ran from the checked fill and "+outcome+"; the typed letters were unchanged")
-    menu("Theme workshop / word placement");click("Preset layouts · new puzzle",scroll=True)
-    click("New layouts built around my theme · new puzzle");find("Search time",scroll=True);shot("theme-new-layouts");key("KEYCODE_BACK")
-    passed("The theme workshop offers new layouts built around the theme with a search-time choice")
+    check_upgrade(seeded)
+    if not args.production:
+        step("1.1: navigation timing")
+        launch(); measure_navigation("1.1.0"); key("KEYCODE_HOME")
+        install(ROOT/".build-tools/pdf-smoke.apk")
+        qa_checks(seeded)
+        launch()
+        (OUT/"qa-gfxinfo.txt").write_bytes(adb("shell","dumpsys","gfxinfo",pkg))
+        (OUT/"qa-memory.txt").write_bytes(adb("shell","dumpsys","meminfo",pkg))
+    clean_install()
+    tour()
+    if args.production:
+        passed("Historical production signer and package accepted the install-over upgrade from the published 1.0.0 with both projects, their locks, settings and ratings")
 
 
 try:
     main()
     evidence["passed"]=True
-except Exception:
-    (OUT/"last-failure.png").write_bytes(adb("exec-out","screencap","-p"))
-    activity_log = adb("logcat","-d","ActivityTaskManager:I","DocumentsUI:D","CrosswordStudio:W","AndroidRuntime:E","*:S")
-    (OUT/"qa-failure-log.txt").write_bytes(b"\n".join(activity_log.splitlines()[-350:]))
+except BaseException as failure:
+    evidence["passed"]=False
+    evidence["failedStep"]=evidence.get("step")
+    evidence["error"]="".join(traceback.format_exception_only(type(failure), failure)).strip()[:4000]
+    lines = ["Failed step: " + str(evidence.get("step")), "App screens: " + APP["version"], "", traceback.format_exc(), ""]
+    for name, action in (("screen", lambda: ui()), ("screenshot", lambda: (OUT/"last-failure.png").write_bytes(adb("exec-out","screencap","-p")))):
+        try: action()
+        except Exception as error: lines.append("Could not save the " + name + ": " + repr(error))
+    try:
+        log = adb("logcat","-d","ActivityTaskManager:I","DocumentsUI:D","CrosswordStudio:W","AndroidRuntime:E","*:S").decode(errors="replace")
+        lines.append("logcat (last 350 lines):"); lines.extend(log.splitlines()[-350:])
+    except Exception as error:
+        lines.append("Could not read logcat: " + repr(error))
+    (OUT/"qa-failure-log.txt").write_text("\n".join(str(line) for line in lines))
+    print("FAILED STEP:", evidence.get("step"), flush=True)
     raise
 finally:
     report.write_text(json.dumps(evidence,indent=2)+"\n")
