@@ -34,6 +34,7 @@ Started: Wed Dec 9 13:36:58 UTC 2026 (`date -u`). Worktree `/home/user/wt/harnes
 - 14:59 to 15:22 UTC. `bash tooling/cloud_session.sh check`, run once to the end: `Session host checks passed.`, exit code 0, 23 min 25 s of wall time on the loaded machine (engine tests: 79 passed, 0 failed). It started on commit 87e967b. The commits after it change only files under `tooling/ui_host/` and this notes file, and no step of the check reads those (its steps: engine build and tests, `tests/run_java.py`, `tests/submission/run.py`, the `tooling/V8*.java` smoke tests, the benchmarks, `tooling/fill_baseline.py`). I did not run it a second time on the last commit: 23 more minutes of a machine at load 20 for a result that cannot differ.
 - 15:16 to 15:22 UTC. The whole default set on commit c14e1f0: `RESULT 11 of 11 scenario(s) passed in 328.3 s`, `ui_shots: 11 of 11 scenario runs passed in 372 s`. Same row counts as before (9 and 5, 14 and 8, 9 and 5, 15 and 9). Looked at `all-clues-keyboard.png`: the first clue field has the focus line and five whole rows sit above the keyboard block.
 - 15:23 to 15:27 UTC (commit 0dda85a). A device sample into the main output folder: `bash tooling/ui_shots.sh grid-21@narrow grid-21@land grid-15@land all-clues@narrow all-clues@bigfont clue@narrow clue@land clue@bigfont settings@narrow menu@land quality@narrow`: 11 of 11 passed in 207 s. `build/ui-shots/` now holds 65 PNG files with their text dumps (32 from the default set on c14e1f0, 33 from this run), plus `clues/`, `grid/` and `quality/` from the other checkouts. Looked at `grid-15-answer-actions.png` ("1 Across · PLANET · protected" with its seven actions), `words.png`, `clue--phone-land.png` and `quality-1--narrow.png` of these last runs.
+- 15:31 to 15:37 UTC. Memory of the whole default run, measured once, on commit 52d093d with a clean tree (`SOURCE.json` of the run says so). A throwaway wrapper (not in the repository) started `bash tooling/ui_shots.sh --out build/ui-shots-mem`, read `VmHWM` of the scenario JVM from `/proc` every 5 s and asked `getrusage(RUSAGE_CHILDREN)` at the end. `RESULT 11 of 11 scenario(s) passed in 298.6 s`, `ui_shots: 11 of 11 scenario runs passed in 336 s`. Peak resident memory of the scenario JVM: 1,128,988 kB (about 1.08 GiB), the V8 engine's native memory included, 27 threads at the last sample. Both readings gave that number, so the JVM was also the largest process of the whole command (the build steps stay below it). Heap limit: the default `-Xmx1500m`. `clue-rows.measure.txt` of this run differs from the earlier one only in its commit line. Looked at `grid-15.png` and `all-clues-keyboard.png` of this run (kept in `build/ui-shots-mem/`): a real 15 x 15 fill (MOBILE, HOUSE, ONETON ...) with the status detail ellipsized (see the findings), and five whole rows above the keyboard block with the cursor in the first clue field.
 
 ## Decisions (nobody could be asked)
 
@@ -83,6 +84,7 @@ Timings seen (the machine is shared by ten helpers, so these are indicative): bu
 - Font scale 1.3, All Clues: "16A LETSPASS" touches its clue field and the search hint is cut ("Search answers anc"; the text checks do not look at hints or text fields, so this one is seen only in the picture). Narrow phone, All Clues: the filter spinner is ellipsized ("All clu…"), flagged by the text dump; on the narrow 21 x 21 main screen the status text is ellipsized too.
 - Landscape, single-clue view without a keyboard: the clue field is cut through the middle of its text by the bottom of the scrolling area (`clue--phone-land.png`).
 - A saved project whose squares are all kept opens with the status "Searching for a complete fill…" and the engine busy for 12 to 27 s. I did not look into why; it is the 1.0 behavior with my project files.
+- Main screen, default phone: the status detail is limited to two lines (`MainActivity` sets `statusDetail.setMaxLines(2)` with an ellipsis), and the longest message does not fit beside the Repair button at 412 dp: "Every suggested word has been checked. All 26 letters. 1 possible repeat to review. Keep any word you like, or edit a square." ends as "or edi…" (TextView 299.4 x 30.5 dp, 12 sp; flagged by the text dump of the 15:31 run). The message depends on the fill found, so the earlier runs, with a shorter message, did not show it.
 
 ## Measured on the clue helper's work in progress (for comparison only)
 
@@ -108,7 +110,7 @@ The README section "What it cannot show" is the list for users. In short: fonts 
 - `--render software` was run for five scenarios, not for all of them.
 - The other devices were run for a sample, not for every scenario on every device: grid-21, all-clues, clue, settings, quality and clue-rows on `narrow`; grid-15, grid-21, menu, clue on `land`; all-clues, clue and clue-rows on `bigfont`; clue on `land+bigfont`. `--all-devices` was run for `clue` only.
 - The text checks do not look at hints, at text fields, or at views cut by a scrolling parent (the landscape letter keys). Those show only in the picture.
-- The V8 runtime's native memory is outside the `-Xmx1500m` heap limit; I did not measure the process's total memory.
+- The V8 runtime's native memory is outside the `-Xmx1500m` heap limit, and nothing in the tool limits the whole process. Measured once for the default set in one JVM: a peak of 1,128,988 kB resident (log, 15:31 UTC). Not measured: other devices, `--root` runs, a JVM per scenario.
 - `waitForFill` depends on the label "Keep word" being enabled while a suggestion is shown.
 
 ## Edits outside my own files
@@ -125,8 +127,9 @@ None. `git diff --stat 48935a5 HEAD` lists only `NOTES-harness.md`, `tooling/ui_
 
 ## Final state
 
-- Branch `wt/harness`, 11 commits after the starting commit 48935a5. The last code and README commit is 0dda85a; the commit after it holds only this file.
+- Branch `wt/harness`, 12 commits after the starting commit 48935a5. The last commit that changed harness code is c14e1f0 and the last that changed the README is 0dda85a; the two commits after it hold only this file.
 - `bash tooling/cloud_session.sh check`: passed (`Session host checks passed.`, exit code 0), run once from 14:59 to 15:22 UTC, started on 87e967b. `git diff --stat 87e967b HEAD -- . ':!tooling/ui_host' ':!NOTES-harness.md'` prints nothing: everything committed after that start is under `tooling/ui_host/` or is this file, and the check reads neither.
-- `bash tooling/ui_shots.sh` (all 11 default scenarios): 11 of 11 passed on c14e1f0, the last commit that changed harness code.
+- `bash tooling/ui_shots.sh` (all 11 default scenarios): 11 of 11 passed on c14e1f0, the last commit that changed harness code, and again on 52d093d (15:31 UTC, the memory run), which differs from the last commit only in this file.
+- Output on disk, not committed (`build/` is ignored): `build/ui-shots/` (the default set from c14e1f0 and the device sample from 0dda85a, 65 PNG files with text dumps), `build/ui-shots/clues`, `grid`, `quality` (other checkouts), `build/ui-shots-mem/` (the default set from 52d093d, 32 PNG files).
 - No process of mine is left running. Scratch logs are in `/tmp/uihost-*.log`; nothing else was written outside the worktree except the jar cache `.build-tools/robolectric/` (the shared tool cache).
 
