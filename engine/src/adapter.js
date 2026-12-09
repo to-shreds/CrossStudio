@@ -107,20 +107,35 @@ function profileGate(args) {
 
 // The Curated profile (CrossStudio 1.1): every Familiar word, the reviewed short words of
 // data/curated-rules.txt, and longer answers with independent evidence that an ordinary solver
-// knows them: a whole word of moderate frequency, an inflection of a common word, a documented
-// phrase, or a phrase made only of common words. The reviewed removals are left out. Each rule
+// knows them: a whole word of moderate frequency, a documented phrase, or a phrase made only of
+// common words. The reviewed removals are left out. A form follows its word (formBase in
+// policy.js, the repeat classifier's reading of plurals and verb forms): out when the word was
+// removed (JUDDS with JUDD), in when the word is in (VEXES with VEX, EPEES with EPEE). Each rule
 // reads the separately licensed frequency and phrase models at run time; no merged list is stored.
-function curatedAccepts(word) {
+function curatedRemoved(word,depth=0) {
+  if(curatedRules.remove.has(word))return true;
+  const base=depth<4?formBase(word):null;
+  return !!base&&curatedRemoved(base,depth+1);
+}
+function curatedAccepts(word,depth=0) {
   if(curatedRules.remove.has(word))return false;
   if(curatedRules.restore.has(word))return true;
+  // Only an answer that begins like a removed answer can be a regular form of one, so only those
+  // are asked for their word here; this keeps the classifier off most of the list.
+  if(curatedRules.stemLengths.some(n=>word.length>n&&curatedRules.stems.has(word.slice(0,n)))){
+    const of=formBase(word);
+    if(of&&curatedRemoved(of))return false;
+  }
   if(familiarWords.has(word)||familiarCorrections.has(word))return true;
+  // Three- and four-letter answers enter only through the reviewed list and Familiar.
   if(word.length<5)return false;
   const zipf=w=>qualityModel.tokenZipf(w)||0;
   // The frequency model lists a word only from Zipf 2.0 up, so "listed at all" is the floor.
   if(zipf(word)>=2)return true;
   const lemma=qualityModel.lemmaParts(word);
   if(lemma&&lemma.every(p=>zipf(p)>=(p.length<=2?3:2.8)))return true;
-  for(const base of inflectionCandidates(word))if(base.length>=4&&zipf(base)>=2)return true;
+  const base=depth<4?formBase(word):null;
+  if(base&&curatedAccepts(base,depth+1))return true;
   if(word.length<6)return false;
   const a=qualityModel.analyze(word);
   if(lemma)return a.zipf>=1.6;
@@ -150,6 +165,10 @@ function parseCuratedRules(text) {
     rules[section].add(line);
   }
   if(!rules.restore.size)throw Error('The Curated vocabulary rules are empty.');
+  // A regular form keeps all but the last letter of its word (LILI, LILIS; a final Y or E may
+  // change), so curatedAccepts looks for forms of removed answers only behind these beginnings.
+  rules.stems=new Set(Array.from(rules.remove,w=>w.slice(0,-1)));
+  rules.stemLengths=Array.from(new Set(Array.from(rules.stems,w=>w.length))).sort((x,y)=>x-y);
   return rules;
 }
 

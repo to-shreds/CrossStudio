@@ -104,6 +104,80 @@ test('repeated-word families on the shipped data: clear repeats, false-positive 
   assert.equal(call({op:'wordFamilies',words:['LEGOSET','ARTSET','SET'],allowedRepeats:['ARTSET']}).families[0].kind,'strict');
   // An incomplete answer (null) is skipped, so a partial grid can be checked.
   assert.deepEqual(call({op:'wordFamilies',words:['LEGOSET',null,'ARTSET']}).families.map(f=>f.indexes),[[0,2]]);
+  // 1.1: the forms the 1.0 classifier missed because it took the first known candidate (the
+  // name CHANG for CHANGED, WINN for WINNING, PASSE for PASSES) and did not follow chains.
+  for(const [a,b,key] of [['CHANGE','CHANGED','CHANGE'],['SERVE','SERVING','SERVE'],['WIN','WINNING','WIN'],['PUT','PUTTING','PUT'],
+    ['PASS','PASSES','PASS'],['CARRY','CARRIES','CARRY'],['MEETING','MEETINGS','MEET'],['SPRING','SPRINGS','SPRING'],['SPEED','SPEEDS','SPEED'],
+    ['USE','USED','USE'],['ICE','ICED','ICE'],['TIE','TIED','TIE'],['MEET','MEETINGS','MEET'],['MAN','MEN','MAN'],['EAT','ATE','EAT']])
+    assert.deepEqual(kinds([a,b]),['strict:'+key],a+'/'+b);
+  // 1.1: look-alikes the 1.0 classifier tied, and its wrong splits (BUY SIN, FIT SIN, PEE PER).
+  for(const pair of [['ARE','ARES'],['MAR','MARS'],['LAO','LAOS'],['VEGA','VEGAS'],['INN','INNING'],['WICK','WICKED'],['RUG','RUGGED'],
+    ['BUYSIN','SIN'],['FITSIN','SIN'],['PEEPER','PEE'],['RIPEST','RIP'],['PARSEC','PAR'],['DECLAW','LAW'],['HAT','HATED'],['HOPE','HOPPED']])
+    assert.deepEqual(kinds(pair),[],pair.join('/'));
+  assert.deepEqual(kinds(['BUYSIN','BUY']),['strict:BUY']);
+  // Three forms of one word are one family, wherever they sit.
+  const forms3=call({op:'wordFamilies',words:['CHANGED','OAK','CHANGE','CHANGING']}).families;
+  assert.deepEqual(forms3.map(f=>[f.kind,f.key,f.reason,f.indexes]),[['strict','CHANGE','forms',[0,2,3]]]);
+  // An uncertain form is worth a look, never a clear repeat: LEAVES is LEAVE plus S, or LEAF.
+  assert.deepEqual(kinds(['LEAF','LEAVES']),['advisory:LEAF']);
+  assert.deepEqual(kinds(['LEAVE','LEAVES']),['strict:LEAVE']);
+});
+
+// ---- The labeled pairs. Every label in fixtures/repeats-1.1/pairs.json was decided by reading
+// the pair; the classifier must meet each one. Pairs marked known_limit are labeled as they
+// should be and are known not to be met yet; they are pinned too, so the list stays true.
+const pairFixture=JSON.parse(fs.readFileSync(new URL('../../fixtures/repeats-1.1/pairs.json',import.meta.url),'utf8'));
+test('labeled answer pairs: clear repeats are reported, coincidences are not, uncertain ones are never clear repeats',()=>{
+  const classes=Object.keys(pairFixture.classes);
+  assert.deepEqual(classes,['strict','none','advisory_at_most']);
+  const seen=new Set(),counts={};
+  for(const p of pairFixture.pairs){
+    assert.ok(/^[A-Z]{3,21}$/.test(p.a)&&/^[A-Z]{3,21}$/.test(p.b)&&p.a!==p.b,'answers '+p.a+'/'+p.b);
+    assert.ok(classes.includes(p.expect),'class of '+p.a+'/'+p.b);
+    assert.ok(typeof p.note==='string'&&p.note.length>3&&typeof p.group==='string','note of '+p.a+'/'+p.b);
+    const id=[p.a,p.b].sort().join('/');assert.ok(!seen.has(id),'listed twice: '+id);seen.add(id);
+    counts[p.expect]=(counts[p.expect]||0)+1;
+  }
+  assert.deepEqual(counts,pairFixture.counts);
+  assert.ok(counts.strict>=1000&&counts.none>=400&&counts.advisory_at_most>=60,'the fixture keeps its breadth');
+  const call=engine(data('wordlist.txt'),{qualityTokens:data('quality-tokens.txt'),phraseLemmas:data('phrase-lemmas.txt'),scoreCorrections:data('score-corrections.txt')});
+  const wrong=[],fixedLimits=[];
+  for(const p of pairFixture.pairs){
+    const r=call({op:'wordFamilies',words:[p.a,p.b]});
+    const clear=r.families.some(f=>f.kind==='strict'&&f.indexes.length===2);
+    const got=clear?'strict':r.families.length?'advisory':'none';
+    const met=p.expect==='strict'?clear:p.expect==='none'?got==='none':!clear;
+    if(p.known_limit){if(met)fixedLimits.push(p.a+'/'+p.b);}
+    else if(!met)wrong.push(p.a+'/'+p.b+' should be '+p.expect+', is '+got);
+    // The solver prunes on shared strict keys, so the two views must agree for every pair.
+    const shared=r.keys[0].strict.some(k=>r.keys[1].strict.includes(k));
+    assert.equal(shared,clear,'strict keys and families disagree on '+p.a+'/'+p.b);
+  }
+  assert.deepEqual(wrong,[]);
+  // A known limit that is now met is good news: take its known_limit mark off in the fixture.
+  assert.deepEqual(fixedLimits,[]);
+});
+
+test('classifier caches follow the loaded data: new quality inputs or a new dictionary change the keys at once',()=>{
+  const strictOf=(call,word)=>call({op:'wordFamilies',words:[word]}).keys[0].strict;
+  // Quality inputs: TEA SET is a documented phrase, then it is not, then it is again.
+  const phrase={qualityTokens:'TEA;50\nSET;56\nJETS;40',phraseLemmas:'TEA SET',scoreCorrections:''};
+  const single={qualityTokens:'TEA;50\nSET;56\nTEASET;30\nJETS;40',phraseLemmas:'ART SET',scoreCorrections:''};
+  const call=engine('TEASET;50\nJET;50\nJETS;50',phrase);
+  assert.deepEqual(strictOf(call,'TEASET'),['SET','TEA','TEASET']);
+  assert.equal(call({op:'loadQuality',...single}).ok,true);
+  assert.deepEqual(strictOf(call,'TEASET'),['TEASET']);
+  assert.equal(call({op:'loadQuality',...phrase}).ok,true);
+  assert.deepEqual(strictOf(call,'TEASET'),['SET','TEA','TEASET']);
+  // Dictionary: JETS is a form of JET only while JET is a known word. (Loading a dictionary
+  // drops the quality inputs, so they are passed again.)
+  assert.deepEqual(strictOf(call,'JETS'),['JET']);
+  assert.equal(call({op:'loadDictionary',text:'TEASET;50\nJETS;50',...phrase}).ok,true);
+  assert.deepEqual(strictOf(call,'JETS'),['JETS']);
+  assert.deepEqual(strictOf(call,'TEASET'),['SET','TEA','TEASET']);
+  assert.equal(call({op:'loadDictionary',text:'TEASET;50\nJET;50\nJETS;50',...single}).ok,true);
+  assert.deepEqual(strictOf(call,'JETS'),['JET']);
+  assert.deepEqual(strictOf(call,'TEASET'),['TEASET']);
 });
 
 test('Require avoidance finds the fill without a repeat; it proves none exists when every fill repeats',()=>{
