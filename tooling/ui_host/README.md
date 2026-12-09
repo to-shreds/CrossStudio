@@ -18,7 +18,9 @@ bash tooling/ui_shots.sh --root /path/to/another/checkout all-clues clue-rows
 
 The first run downloads 28 jars (415 MB) from Maven Central into `.build-tools/robolectric/`.
 `robolectric-lock.json` pins every URL, size and SHA-256; a jar that does not match is fetched again,
-and a wrong download stops the run. Later runs do not use the network.
+and a wrong download stops the run. Later runs do not use the network. When Maven Central or the
+session's proxy answers 429 (too many requests) the tool waits as long as it is told, up to five
+minutes at a time, and goes on; a first run can therefore take several minutes more.
 
 | Option | Meaning |
 | --- | --- |

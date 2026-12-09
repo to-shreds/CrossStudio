@@ -16,6 +16,7 @@ Started by tooling/ui_shots.sh. Steps, each of which stops with a plain message 
 import argparse
 import fcntl
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -24,6 +25,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -65,6 +67,31 @@ def sha256(path):
     return digest.hexdigest()
 
 
+def download(url, dest, tries=6):
+    """One file into dest. A first run asks for 28 files in a row, and Maven Central or the session's
+    proxy may answer 429 (too many requests): that, a busy server and a dropped connection are tried
+    again after a pause. A refusal (403, 404, 407) is not."""
+    pause = 10
+    for attempt in range(1, tries + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=600) as response, open(dest, 'wb') as stream:
+                shutil.copyfileobj(response, stream, 1 << 20)
+            time.sleep(1)  # the next file is not asked for at once
+            return
+        except (OSError, http.client.HTTPException) as error:
+            if isinstance(error, urllib.error.HTTPError):
+                again = error.code in (408, 429, 500, 502, 503, 504)
+            else:
+                again = not re.search(r'Tunnel connection failed: (?!429|503)\d', str(error))
+            if not again or attempt == tries:
+                raise
+            after = (error.headers.get('Retry-After') or '') if isinstance(error, urllib.error.HTTPError) and error.headers else ''
+            wait = min(int(after), 300) if after.isdigit() else pause
+            say('    %s; waiting %d s, then trying again (%d of %d)' % (error, wait, attempt, tries - 1))
+            time.sleep(wait)
+            pause = min(pause * 2, 120)
+
+
 def fetch():
     """Every jar of the lock file is in the cache with its pinned SHA-256, downloading what is missing."""
     lock = json.loads(LOCK.read_text())
@@ -92,13 +119,12 @@ def fetch():
         say('  downloading %s (%.1f MB)' % (name, pin['bytes'] / 1e6))
         pending = dest.with_name(dest.name + '.%d.part' % os.getpid())
         try:
-            with urllib.request.urlopen(pin['url'], timeout=600) as response, open(pending, 'wb') as stream:
-                shutil.copyfileobj(response, stream, 1 << 20)
+            download(pin['url'], pending)
             if pending.stat().st_size != pin['bytes'] or sha256(pending) != pin['sha256']:
                 raise Stop('Pinned SHA-256 mismatch for %s downloaded from %s' % (name, pin['url']))
             pending.replace(dest)
-        except OSError as error:
-            raise Stop('Cannot download %s: %s' % (pin['url'], error))
+        except (OSError, http.client.HTTPException) as error:
+            raise Stop('Cannot download %s: %s\nThe jars already downloaded stay in the cache; run the command again later.' % (pin['url'], error))
         finally:
             if pending.exists():
                 pending.unlink()
