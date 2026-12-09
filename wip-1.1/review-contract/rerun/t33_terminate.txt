@@ -1,0 +1,22 @@
+after 11 ordinary steps: phase repair state filled ; letter counts built so far: {"3":{"words":1353,"countedFirstLetter":1353,"countedLastLetter":1353},"4":{"words":3138,"countedFirstLetter":3138,"countedLastLetter":3138},"5":{"words":6199,"countedFirstLetter":6199,"countedLastLetter":6199},"6":{"words":8551,"countedFirstLetter":8551,"countedLastLetter":8551},"7":{"words":15826,"countedFirstLetter":15826,"countedLastLetter":15826},"8":{"words":15409,"countedFirstLetter":15409,"countedLastLetter":15409},"9":{"words":13348,"countedFirstLetter":13348,"countedLastLetter":13348},"15":{"words":3927,"countedFirstLetter":3927,"countedLastLetter":3927}}
+step terminated: ERR_SCRIPT_EXECUTION_TIMEOUT
+letter counts after the terminated step (words of that length, words counted at the first and last position):
+  length 3 {"words":1353,"countedFirstLetter":1353,"countedLastLetter":1353} complete
+  length 4 {"words":3138,"countedFirstLetter":3138,"countedLastLetter":3138} complete
+  length 5 {"words":6199,"countedFirstLetter":6199,"countedLastLetter":6199} complete
+  length 6 {"words":8551,"countedFirstLetter":8551,"countedLastLetter":8551} complete
+  length 7 {"words":15826,"countedFirstLetter":15826,"countedLastLetter":15826} complete
+  length 8 {"words":15409,"countedFirstLetter":15409,"countedLastLetter":15409} complete
+  length 9 {"words":13348,"countedFirstLetter":13348,"countedLastLetter":13348} complete
+  length 15 {"words":3927,"countedFirstLetter":3927,"countedLastLetter":3927} complete
+next request ran to complete qualified settled missing [] stats {"construct":[1,1,226],"letter":[7,1,440],"polish":[73,8,1298],"prove":[0,0,0],"outcomes":{"build_open":1,"ruled_out_contradiction":38,"ruled_out_no_candidates":2,"region_time":1,"time":17,"found":9,"ruled_out_search":7,"ruled_out_letters":6}}
+letter counts after that whole request:
+  length 3 {"words":1353,"countedFirstLetter":1353,"countedLastLetter":1353} complete
+  length 4 {"words":3138,"countedFirstLetter":3138,"countedLastLetter":3138} complete
+  length 5 {"words":6199,"countedFirstLetter":6199,"countedLastLetter":6199} complete
+  length 6 {"words":8551,"countedFirstLetter":8551,"countedLastLetter":8551} complete
+  length 7 {"words":15826,"countedFirstLetter":15826,"countedLastLetter":15826} complete
+  length 8 {"words":15409,"countedFirstLetter":15409,"countedLastLetter":15409} complete
+  length 9 {"words":13348,"countedFirstLetter":13348,"countedLastLetter":13348} complete
+  length 15 {"words":3927,"countedFirstLetter":3927,"countedLastLetter":3927} complete
+EXIT 0

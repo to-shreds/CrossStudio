@@ -1,0 +1,7 @@
+first search: complete qualified alternatives 6 ; the constructor picks one that is not the current fill
+solver 1 start reply: state complete searching false phase settled solution 225/225 squares equal the chosen fill
+solver 1 at the end:  state complete steps 0 elapsedMs 2 solution 225/225 squares equal the chosen fill
+solver 2 start reply: state searching searching true phase construct solution null
+solver 2 at the end:  state complete steps 242 elapsedMs 6001 solution 109/225 squares equal the chosen fill
+solver 2 with hints + settle: start solution null; end complete, 138/225 squares equal the chosen fill
+EXIT 0
