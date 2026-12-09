@@ -83,7 +83,7 @@ jobs:
         env:
           CROSSSTUDIO_SIGNING_ZIP_B64: ${{ secrets.CROSSSTUDIO_SIGNING_ZIP_B64 }}
         run: python3 tooling/restore_release_identity.py
-      - name: Sign and verify the production APK and install over an original-key 0.4.1 build
+      - name: Sign and verify the production APK and install over an original-key 1.0.0 build
         run: |
           set -euo pipefail
           ./build.sh
@@ -108,6 +108,9 @@ jobs:
             build/device-checks/last-screen.xml
             build/device-checks/last-failure.png
             build/device-checks/qa-failure-log.txt
+            build/device-checks/qa-steps.txt
+            build/device-checks/screen-*.png
+            build/device-checks/emulator.log
           if-no-files-found: warn
           retention-days: 7
   preserve-tested-apk:
@@ -226,6 +229,23 @@ jobs:
             build/submission-pdfs/*.pdf
           if-no-files-found: error
           retention-days: 7
+      - name: Keep the device-check diagnostics of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-tests-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            build/checks/*.txt
+            build/checks/*.tap
+            build/checks/*.json
+            build/device-checks/*.json
+            build/device-checks/*.xml
+            build/device-checks/*.png
+            build/device-checks/qa-*.txt
+            build/device-checks/emulator.log
+            build/pdf-verification/
+          if-no-files-found: warn
+          retention-days: 7
 
   candidate:
     needs: release-tests
@@ -263,7 +283,7 @@ jobs:
         env:
           CROSSSTUDIO_SIGNING_ZIP_B64: ${{ secrets.CROSSSTUDIO_SIGNING_ZIP_B64 }}
         run: python3 tooling/restore_release_identity.py
-      - name: Verify the exact signed APK, its install over the published 0.4.1 and a clean install
+      - name: Verify the exact signed APK, its install over the published 1.0.0 and a clean install
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -271,13 +291,27 @@ jobs:
           ./build.sh
           apk=$(find dist -maxdepth 1 -name 'Crossword-Studio-*.apk' -print -quit)
           python3 tooling/verify_apk.py "$apk" > build/device-checks/release-identity.json
-          gh release download v0.4.1 -R "$GITHUB_REPOSITORY" -p 'Crossword-Studio-0.4.1.apk' -D "$RUNNER_TEMP/previous"
-          echo "c2f3317992f96ef9528551cd3c904dd8816beb2972fa7af11f27b3696fdaecdd  $RUNNER_TEMP/previous/Crossword-Studio-0.4.1.apk" | sha256sum -c -
-          python3 tooling/check_android.py --signed "$apk" --previous "$RUNNER_TEMP/previous/Crossword-Studio-0.4.1.apk"
+          gh release download v1.0.0 -R "$GITHUB_REPOSITORY" -p 'Crossword-Studio-1.0.0.apk' -D "$RUNNER_TEMP/previous"
+          echo "6c6966dc14bf059597bc9f6485d87a686177a26609a5a922191b9bd5cb57ba86  $RUNNER_TEMP/previous/Crossword-Studio-1.0.0.apk" | sha256sum -c -
+          python3 tooling/check_android.py --signed "$apk" --previous "$RUNNER_TEMP/previous/Crossword-Studio-1.0.0.apk"
           python3 tooling/package_source.py
       - name: Remove private signing files
         if: always()
         run: rm -f "$RUNNER_TEMP/crossstudio-release-identity/crossword-studio.p12" "$RUNNER_TEMP/crossstudio-release-identity/password.txt"
+      - name: Keep the signed upgrade diagnostics of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            build/device-checks/release-identity.json
+            build/device-checks/signed-upgrade.json
+            build/device-checks/*.xml
+            build/device-checks/*.png
+            build/device-checks/qa-*.txt
+            build/device-checks/emulator.log
+          if-no-files-found: warn
+          retention-days: 7
       - name: Preserve signed candidate and verify downloaded assets
         env:
           GH_TOKEN: ${{ github.token }}

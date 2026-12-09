@@ -71,5 +71,25 @@
     "source": "fixtures/layout-catalog.json",
     "sha256": "2ce993be306e05645f2188ebd9777cda8853e3cd53a192294d173cb56f58c000",
     "note": "From 1.0 the 48-layout catalog is replaced by the reviewed 288-layout catalog (scripts/data/build_catalog_1_0.py plus fixtures/catalog-1.0/fill-evidence.json). Every other pinned Standard and Advanced input is unchanged."
-  }
+  },
+  "inputs1_1": {
+    "assets/curated-rules.txt": {
+      "source": "data/curated-rules.txt",
+      "sha256": "ef5b143e857410fcb6f9827d2bccc8fdb71b304bd585213ed99697280f2c87e6"
+    },
+    "assets/licenses/CURATED_NOTICE.md": {
+      "source": "data/CURATED_NOTICE.md",
+      "sha256": "bc5b91ba33f65dc5bac9c7004e4cecaabe7fdf1f149c8efb8f6a2b496507cc82"
+    },
+    "assets/layout-audit.json": {
+      "source": "fixtures/layout-audit.json",
+      "sha256": "888a5a32a99575a14028f6687087697b297b59d26dc7bbb6f10139ecd179881f"
+    }
+  },
+  "repeatRules1_1": {
+    "source": "data/repeat-rules.txt",
+    "sha256": "4cd9f10edae7fa5f2f8c01ff6540e0f9a51badbb93937977447aafe8e09bf648",
+    "embeddedIn": "assets/crossword-engine.js"
+  },
+  "inputs1_1Note": "From 1.1 the APK adds the Curated rules, their notice and the gallery audit, and the engine bundle embeds data/repeat-rules.txt (engine/build.mjs, constant REPEAT_RULES_TEXT). Every earlier pin is unchanged. After a change to one of these files, python3 tooling/verify_apk.py --repin recomputes these 1.1 pins from the files and refuses to touch the earlier ones."
 }
