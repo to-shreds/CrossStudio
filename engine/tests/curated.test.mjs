@@ -31,8 +31,12 @@ test('the three profiles have their pinned sizes, and Curated adds its Advanced 
   const size=extra=>shared({op:'eligibility',words:[],banned,...extra}).eligibleEntries;
   assert.equal(size({}),120264);
   assert.equal(size({familiarOnly:true}),64831);
-  assert.equal(size(curated),95783);
-  assert.equal(size({...curated,advanced:true}),95997);
+  // Changed on purpose in 1.1 development (95,783 and 95,997 before): a form now follows its word.
+  // 1,237 forms of Curated words came in (VEXES, EPEES), 47 forms whose word is removed, outside
+  // Curated or no longer read as a form went out (JUDDS, ESTOS), and seven forced entries joined
+  // the [remove] list. The full lists are in tests/evidence/1.1/curated-form-rule-changes.txt.
+  assert.equal(size(curated),96966);
+  assert.equal(size({...curated,advanced:true}),97180);
   assert.equal(size({minScore:40}),183597);
 });
 
@@ -43,6 +47,21 @@ test('Curated leaves out the reviewed removals and unsupported entries, and admi
   for(const w of ['CORA','INA','LILI','YASIR','EPALAB','HASOUT','IMARET','EOLITHS','ASTO','REAIR','ISTUNK','WEGOOD','METHREE'])assert.equal(c[w],false,w+' is left out');
   for(const w of ['OBOE','EON','QUIP','VEX','ZITI','JINX','EPEE','ABATE','ABALONE','LYNX','ZEAL','OREO','TGIF','NBA','FBI','DNA','MRI','GPS','EMT',
     'TOUSLED','SCHLOCK','UPROOTS','MISSALS','HANGSOUT','GETARAISE','INANUTSHELL','ZEBRA','JAZZ'])assert.equal(c[w],true,w+' is admitted');
+  // A form follows its word. Plurals and verb forms of the reviewed short words are in although
+  // the frequency model does not list them; forms of removed answers are out although it does,
+  // and although Familiar admits one of them (EPALABS).
+  const forms=admits(['VEXES','EPEES','QTIPS','ADZES','JETES','JILTS','NIXES','HEXED','JUDDS','KITTS','THEAS','TITOS','EPALABS',
+    'ARIES','BREAD','BREED','LILIES','RAPPED','RAPPING','REESES','ESTOS','AVIAS','AAAS','ARLENES','EDNAS','ERNESTS','HELENES','DIANNES','ACUMENS','STRIFES',
+    'ARLENE','EDNA','ERNEST','ACUMEN','STRIFE'],curated);
+  for(const w of ['VEXES','EPEES','QTIPS','ADZES','JETES','JILTS','NIXES','HEXED'])assert.equal(forms[w],true,w+' follows its word in');
+  for(const w of ['JUDDS','KITTS','THEAS','TITOS','EPALABS'])assert.equal(forms[w],false,w+' follows its removed word out');
+  // Ordinary words that only look like forms of a removed name stay in.
+  for(const w of ['ARIES','BREAD','BREED','LILIES','RAPPED','RAPPING','REESES'])assert.equal(forms[w],true,w+' is a word of its own');
+  // A form whose word is not in Curated is out, and a three- or four-letter form enters only through the reviewed list.
+  for(const w of ['ESTOS','AVIAS','AAAS'])assert.equal(forms[w],false,w+' has no word in Curated to follow');
+  // Seven forced plurals seen in recorded fills are reviewed removals; the words themselves stay.
+  for(const w of ['ARLENES','EDNAS','ERNESTS','HELENES','DIANNES','ACUMENS','STRIFES'])assert.equal(forms[w],false,w+' is a reviewed removal');
+  for(const w of ['ARLENE','EDNA','ERNEST','ACUMEN','STRIFE'])assert.equal(forms[w],true,w+' stays');
   // YAZIR was reported but is not in the pinned source list under any profile.
   assert.equal(admits(['YAZIR'],{minScore:40}).YAZIR,false);
   // The other profiles are what they were: Familiar still drops OBOE and keeps CORA; Clean keeps both.
@@ -56,14 +75,24 @@ test('Curated holds every Familiar word except the reviewed removals, and nothin
   const rules=data('curated-rules.txt').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith('#'));
   const at=rules.indexOf('[restore]');
   const remove=new Set(rules.slice(1,at)),restore=rules.slice(at+1);
-  assert.equal(rules[0],'[remove]');assert.equal(remove.size,123);assert.equal(restore.length,1817);
+  // 130 since seven forced plurals were added in 1.1 development (123 before).
+  assert.equal(rules[0],'[remove]');assert.equal(remove.size,130);assert.equal(restore.length,1817);
   assert.equal(restore.some(w=>remove.has(w)),false,'no word is in both lists');
   assert.ok(restore.every(w=>w.length===3||w.length===4),'the reviewed list holds only three- and four-letter answers');
   const words=data('wordlist.txt').split(/\r?\n/).filter(Boolean).map(l=>l.split(';')).filter(([w,s])=>Number(s)>=50&&!banned.includes(w)).map(([w])=>w);
   const fam=admits(words,{familiarOnly:true}),cur=admits(words,curated);
-  let dropped=0;
-  for(const w of words)if(fam[w]&&!cur[w]){dropped++;assert.ok(remove.has(w),w+' is Familiar, so only a reviewed removal may drop it');}
-  assert.equal(dropped,35);
+  // Changed on purpose in 1.1 development (35 before): a form follows its word, so a Familiar form
+  // of a removed answer is dropped with it. Nothing else may be dropped, and the repeat classifier
+  // must itself call each such answer a form of a removed one.
+  let dropped=0;const followers=[];
+  for(const w of words)if(fam[w]&&!cur[w]){dropped++;if(!remove.has(w))followers.push(w);}
+  assert.deepEqual(followers,['EPALABS']);
+  for(const w of followers){
+    const r=shared({op:'wordFamilies',words:[w,...remove]});
+    assert.equal(r.ok,true,r.error);
+    assert.ok(r.families.some(f=>f.kind==='strict'&&f.reason==='forms'&&f.answers.includes(w)&&f.answers.some(x=>remove.has(x))),w+' is Familiar, so only a reviewed removal or a form of one may drop it');
+  }
+  assert.equal(dropped,36);
   // A restored word below the profile's source score stays out: the rules never raise a score.
   const low=data('wordlist.txt').split(/\r?\n/).filter(Boolean).map(l=>l.split(';')).filter(([w,s])=>Number(s)<50).map(([w])=>w);
   const lowCur=admits(low.slice(0,4000),curated);
@@ -114,7 +143,8 @@ test('every search path fills with Curated words only: both solvers, the candida
     policy:{pangram:'require',duplication:'require',intensity:'quick',budgetMs:6000}});
   let s=call({op:'snapshot'});
   while(s.searching)s=call({op:'step',revision:1,budgetMs:20});
-  assert.equal(s.profile,'curated');assert.equal(s.eligibleEntries,95997);
+  // 97,180 since a form follows its word (95,997 before); see the first test.
+  assert.equal(s.profile,'curated');assert.equal(s.eligibleEntries,97180);
   assert.ok(s.solution);assert.equal(s.validation.valid,true);onlyCurated(s.solution);
   const kept=s.solution;
   // Candidate list for one answer of that grid.

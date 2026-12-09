@@ -96,6 +96,17 @@ EASYGOING EASYGO  # EASY GOING is not EASY GO plus ING
 GOTOSEED GOTOSEE  # GO TO SEED is not GO TO SEE plus D
 HIGHERED HIGHER   # HIGHER ED, short for education
 SCOUTOUTING SCOUTOUT  # a SCOUT OUTING is not SCOUT OUT plus ING
+OPENTOED OPENTO   # OPEN TOED is OPEN TOE plus D, not OPEN TO plus ED
+ATHING ATH        # A THING
+THREED THREE      # THREE D
+SUNDRIED SUNDRY   # SUN DRIED
+SEETHINGS SEETHING  # SEE THINGS, not a plural of SEETHING (seen in recorded fills beside SEETHE)
+THEREDS THERED    # THE REDS, the Cincinnati team
+THERED THERE      # THE RED, not a past of THERE
+SCHED SCH         # short for schedule; SCH abbreviates school
+LORIS LORI        # the animal; LORI is a name
+SACHS SACH        # the name, as in Goldman Sachs
+OCHS OCH          # the name (Adolph Ochs, Phil Ochs); OCH is an interjection
 
 [distinct]
 # Plural-looking words that are not a plural or verb form of the shorter word (an adjective has
@@ -118,6 +129,7 @@ EVENING EVEN      # the time of day; also EVENING the score, a form of EVEN
 SHILLING SHILL    # the coin; also SHILLING for a product, a form of SHILL
 CEILING CEIL      # a noun in its own right, from the rare verb CEIL
 INCOMING INCOME   # IN plus COMING, not INCOME plus ING, but the two share their sense
+MOPED MOPE        # the vehicle, though MOPED is also the past of MOPE; MOPEDS is never a form of MOPE
 
 [forms]
 # Doubled-consonant forms where a more common name or word hides the real base.
@@ -186,6 +198,28 @@ PESETAS PESETA    # a real plural
 TAPAS TAPA        # a real plural
 CALAVERAS CALAVERA  # a real plural
 DORITOS DORITO    # a real plural
+# Forms the spelling rules do not produce, or that a more common word would take.
+SAUTEED SAUTE     # the accented E keeps its own E before ED
+BUSED BUS         # BUS takes one S or two
+BUSING BUS        # BUS takes one S or two
+ONEUPPED ONEUP    # ONE UP doubles its P like UP
+ONEUPPING ONEUP   # ONE UP doubles its P like UP
+REUPPED REUP      # RE UP doubles its P like UP
+DRIVELED DRIVEL   # not DRIVE LED
+LASES LASE        # the verb LASE, not the Spanish LAS
+LAZES LAZE        # the verb LAZE, not the people called LAZ
+FAMED FAME        # the adjective is FAME plus ED though no other verb form is listed
+LORISES LORIS     # the plural of the animal; LORIS is not a plural of LORI
+AIRDRIED AIRDRY   # AIR DRY, not the Scottish town of Airdrie
+# Real forms of a short word that has no other form in the lists to vouch for it.
+REFRIED REFRY     # as in refried beans
+FRACKING FRACK    # the drilling method is the verb's own form
+COZENED COZEN     # a form of the verb COZEN
+FLEERED FLEER     # a form of the verb FLEER
+FUTZED FUTZ       # a form of the verb FUTZ
+VEGGED VEG        # as in vegged out
+SICCED SIC        # SIC doubles its C
+UNDERTAKING UNDERTAKE  # the noun is the verb's own form, like MEETING
 
 [irregular-plurals]
 # Plurals no spelling rule gives. The reason for each plain entry is that the plural is irregular;
@@ -473,3 +507,34 @@ WALESA            # Lech Walesa, not WALES A
 WAYLAY            # to ambush, not WAY LAY
 ENDASH            # EN DASH; EN is not read as a word, and END ASH is wrong
 MOSTEST           # as in the hostess with the mostest, not MOST EST
+# Single words ending in the suffix ATE that the frequency model does not list. Read as two words
+# they would share a key with ATE and so with EAT (LINEATE beside EAT was seen in recorded fills).
+GRADATE           # to shade by degrees, not GRAD ATE
+IMAMATE           # the office of an imam, not IMAM ATE
+KHANATE           # the realm of a khan, not KHAN ATE
+LINEATE           # marked with lines, not LINE ATE
+NEONATE           # a newborn, not NEON ATE
+NOTATE            # to write in notation, not NOT ATE
+OPINIONATE        # to state opinions, not OPINION ATE
+POTENTATE         # a ruler, not POTENT ATE
+PRIORATE          # the office of a prior, not PRIOR ATE
+ROSEATE           # rose colored, not ROSE ATE
+RUINATE           # to ruin, not RUIN ATE
+SENSATE           # able to feel, not SENS ATE
+TESTATE           # having left a will, not TEST ATE
+# Single words ending in the suffix AGE that the frequency model does not list. Read as two words
+# they would share a key with AGE (CARTAGE beside ICE AGE).
+CARTAGE           # hauling by cart, not CART AGE
+COMMONAGE         # the right to use common land, not COMMON AGE
+CORDAGE           # ropes, not CORD AGE
+CORKAGE           # a restaurant's fee for opening a bottle, not CORK AGE
+HERBAGE           # herbs taken together, not HERB AGE
+MILLAGE           # a tax rate, not MILL AGE
+MOORAGE           # a place to moor, not MOOR AGE
+POUNDAGE          # weight in pounds, not POUND AGE
+ROUGHAGE          # fiber in food, not ROUGH AGE
+SINKAGE           # the amount something sinks, not SINK AGE
+SUCKAGE           # slang, not SUCK AGE
+WORDAGE           # the number of words, not WORD AGE
+EVERAGE           # Dame Edna Everage, not EVER AGE
+SPORTAGE          # the Kia model, not SPORT AGE

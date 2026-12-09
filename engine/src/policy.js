@@ -120,13 +120,14 @@ function finalCvc(base) {
 // The regular plural or third person, past and present participle spellings of a base. A form
 // belongs to a base only if it is one of these, so RATED is a form of RATE and never of RAT.
 // A final C takes K (PANICKED) unless the word with K exists (DOCKED is DOCK, not DOC); only after
-// a consonant may the C stand alone (ARCED, SYNCING).
+// a consonant may the C stand alone (ARCED, SYNCING). A hard CH takes a plain S (STOMACHS, EPOCHS,
+// TECHS), and so do names and compounds in Y (TONYS, CAMRYS, STANDBYS).
 function regularForms(base) {
   const n=base.length,last=base[n-1],prev=base[n-2]||'A',cvc=finalCvc(base);
   const consonantY=last==='Y'&&!'AEIOU'.includes(prev);
   const s=[],ed=[],ing=[];
-  if(/(S|X|Z|CH|SH)$/.test(base)){s.push(base+'ES');if(cvc&&(last==='S'||last==='Z'))s.push(base+last+'ES');}
-  else if(consonantY)s.push(base.slice(0,-1)+'IES');
+  if(/(S|X|Z|CH|SH)$/.test(base)){s.push(base+'ES');if(cvc&&(last==='S'||last==='Z'))s.push(base+last+'ES');if(base.endsWith('CH'))s.push(base+'S');}
+  else if(consonantY){s.push(base.slice(0,-1)+'IES');s.push(base+'S');}
   else{s.push(base+'S');if(last==='O')s.push(base+'ES');}
   if(last==='E')ed.push(base+'D');
   else if(consonantY)ed.push(base.slice(0,-1)+'IED');
@@ -168,7 +169,11 @@ function formEvidence(word,base,kind) {
   const forms=regularForms(base),mine=regularForms(word);
   const any=list=>list.some(x=>x!==word&&knownWord(x));
   const irregular=repeatRules.irregularVerbs.has(base);
-  if(kind==='ed'&&(any(mine.ed)||any(mine.ing)))return 0;
+  // Forms that belong to the word with a final E are not the word's own: STAMPEDED and STAMPEDING
+  // are forms of STAMPEDE, so STAMPED is still STAMP + ED.
+  const withE=knownWord(word+'E')?regularForms(word+'E'):null;
+  const ownForm=list=>list.some(x=>x!==word&&knownWord(x)&&!(withE&&(withE.ed.includes(x)||withE.ing.includes(x))));
+  if(kind==='ed'&&(ownForm(mine.ed)||ownForm(mine.ing)))return 0;
   if(kind==='ed'?any(forms.ing):irregular||any(forms.ed))return 2;
   // An S form of the word itself marks a noun. The frequency model drops apostrophes, so a token
   // far rarer than the word is only its possessive (DECEASEDS) and does not count.
@@ -177,7 +182,12 @@ function formEvidence(word,base,kind) {
   if((!viaS||/[EO]R$/.test(base))&&tokenZipfOf(word)===undefined&&qualityModel){
     if(qualityModel.isLemma(word)&&qualityModel.analyze(word).kind==='phrase')return 0;
     const split=segmentAnswer(word);
-    if(split&&split.cost<9-evidenceZipf(base)+SPLIT_STEP+FORM_STEP)return 0;
+    if(split&&split.cost<9-evidenceZipf(base)+SPLIT_STEP+FORM_STEP){
+      // Unless the base is that same run with its last word unformed (MIS DATED and MISDATE, AURA
+      // FARMING and AURA FARM): then the run and the form are one reading, and the form stands.
+      const run=segmentAnswer(base),k=split.parts.length-1;
+      if(!(run&&run.parts.length===k+1&&run.parts.every((p,i)=>i<k?p===split.parts[i]:lemmaInfo(p).lemma===lemmaInfo(split.parts[k]).lemma)))return 0;
+    }
   }
   return 1;
 }
@@ -206,8 +216,9 @@ function reduceStepRaw(word) {
   const n=word.length,strict=[];
   const not=repeatRules.notForms.get(word),distinct=repeatRules.distinct.get(word);
   const consider=(base,kind)=>{
-    // A base needs a vowel besides a final E (SLING is not SLE + ING, though SLED exists).
-    if(base.length<3||!/[AEIOUY]/.test(base.endsWith('E')?base.slice(0,-1):base)||FUNCTION_WORDS.has(base)||(not&&not.has(base))||!knownWord(base))return;
+    // A base in E needs another vowel (SLING is not SLE + ING, though SLED exists). A base with no
+    // vowel at all is an abbreviation or a sound, and takes endings like any word (VCRS, RSVPED, TSKS).
+    if(base.length<3||(base.endsWith('E')&&!/[AEIOUY]/.test(base.slice(0,-1)))||FUNCTION_WORDS.has(base)||(not&&not.has(base))||!knownWord(base))return;
     if(advisory.includes(base)||strict.some(c=>c.base===base)||!regularForms(base)[kind].includes(word))return;
     const level=formEvidence(word,base,kind);
     if(!level)return;
@@ -279,6 +290,12 @@ function lemmaInfo(word) {
 function lemmaOf(word) {
   repeatCachesCurrent();
   return lemmaInfo(word).lemma;
+}
+// The word an answer is directly a form of, or null (MEETINGS: MEETING; MEETING: MEET; MEET: null).
+function formBase(word) {
+  repeatCachesCurrent();
+  const base=reduceStep(word).base;
+  return base&&base!==word?base:null;
 }
 
 // Suffixes and prefixes that make one word out of another (RIPEST, PEEPER, DECLAW). An unlisted
@@ -444,24 +461,6 @@ function familyKeys(word) {
   if(familyCache.size>=250000)familyCache.clear();
   familyCache.set(word,f);
   return f;
-}
-
-// Plural and verb endings with a known shorter form. Returns null for a base word.
-// The base forms an inflected word could come from, most likely first (JETS: JET; TRIED: TRY).
-function inflectionCandidates(word) {
-  const n=word.length;
-  if(n<4)return [];
-  const tries=[];
-  if(word.endsWith('S')&&!/(SS|US|IS)$/.test(word))tries.push(word.slice(0,-1));
-  if(/(S|X|Z|CH|SH)ES$/.test(word))tries.push(word.slice(0,-2));
-  if(word.endsWith('IES')&&n>=5)tries.push(word.slice(0,-3)+'Y');
-  if(word.endsWith('IED')&&n>=5)tries.push(word.slice(0,-3)+'Y');
-  // A stem ending consonant-vowel-consonant doubles its last letter before -ED and -ING (RAT,
-  // RATTED), so an undoubled form belongs to the word with a final E (RATE, RATED).
-  const stems=s=>/[^AEIOU][AEIOU][^AEIOUWXY]$/.test(s)?[s+'E',s]:[s,s+'E'];
-  if(word.endsWith('ED')&&n>=5){const s=word.slice(0,-2);tries.push(...stems(s));if(/(.)\1$/.test(s))tries.push(s.slice(0,-1));}
-  if(word.endsWith('ING')&&n>=6){const s=word.slice(0,-3);tries.push(...stems(s));if(/(.)\1$/.test(s))tries.push(s.slice(0,-1));}
-  return tries.filter(base=>base.length>=3);
 }
 
 // Longest common substring (answers are at most 21 letters, so this stays small; cached by pair).

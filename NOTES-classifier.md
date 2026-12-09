@@ -12,9 +12,13 @@ before and after comparisons, and the scan scripts named below.
 
 - [x] Part 1 code: repeat classifier (`engine/src/policy.js`, `data/repeat-rules.txt`)
 - [x] Part 1 fixture and tests (`fixtures/repeats-1.1/pairs.json`, `engine/tests/policy.test.mjs`)
-- [ ] Part 1 measurements on recorded fills and speed (in progress)
-- [ ] Part 2: Curated gate (`engine/src/adapter.js`: `curatedAccepts`, `curatedSet`, `parseCuratedRules`)
-- [ ] Full host suite (`bash tooling/cloud_session.sh check`)
+- [x] Part 1 measurements on recorded fills and speed (numbers being written up below)
+- [x] Part 1 follow-up after the first commit (a2d9e34): plain S plurals, compound verb forms,
+      STAMPED, and the classes seen in recorded fills (see "After the first Part 1 commit")
+- [x] Part 2: Curated gate (`engine/src/adapter.js`: `curatedAccepts`, `curatedRemoved`,
+      `parseCuratedRules`), `data/curated-rules.txt`, `data/CURATED_NOTICE.md`, the pins in
+      `engine/tests/curated.test.mjs`, `tests/evidence/1.1/curated-form-rule-changes.txt`
+- [ ] Full host suite (`bash tooling/cloud_session.sh check`), running on the commit after this one
 
 ## Read before starting
 
