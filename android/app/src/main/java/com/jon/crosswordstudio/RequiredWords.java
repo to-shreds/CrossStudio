@@ -541,7 +541,10 @@ public final class RequiredWords {
         /** Optional limits the engine names as standing in the way, each once. */
         public final List<Relax> relaxations;
 
+        private final JSONObject source; private final Basis basis;
+
         Snapshot(JSONObject a, Basis basis) {
+            source = a; this.basis = basis;
             state = a.optString("state", "error"); reason = a.isNull("reason") ? "" : a.optString("reason");
             error = a.optBoolean("ok", !"error".equals(state)) && !"error".equals(state) ? "" : a.optString("error", a.optString("message", "The search failed."));
             searching = a.optBoolean("searching"); elapsedMs = a.optLong("elapsedMs"); budgetMs = a.optLong("budgetMs");
@@ -570,6 +573,18 @@ public final class RequiredWords {
         /** The list or the grid was refused before any search. */
         public boolean refused() { return "invalid_input".equals(state) || "invalid_grid".equals(state) || !error.isEmpty(); }
         public boolean cancelled() { return "cancelled".equals(state); }
+        /**
+         * The constructor stopped the search (Cancel, or the app went to the background): the same
+         * answer as a search that is over, with the fills found so far. A search that had ended is
+         * returned as it is.
+         */
+        public Snapshot stopped() {
+            if (!searching) return this;
+            try { return new Snapshot(new JSONObject(source.toString()).put("state", "cancelled").put("searching", false), basis); }
+            catch (Exception impossible) { return this; }
+        }
+        /** True when these fills were searched for the list and, on the current grid, the letters and locks as they are now. */
+        public boolean current(Puzzle p) { return basis.matches(p); }
 
         /** The state in a few words: "Searching 0:07 · 2 fills", "3 fills · 0:12", "× Proved impossible", "? No fill in 0:45 · not a proof". */
         public String headline() {
