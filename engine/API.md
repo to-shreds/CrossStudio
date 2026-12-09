@@ -343,6 +343,7 @@ With no current grid, `validate`, `policyReport` and `candidates` are refused (`
 
 ### Required Words
 
+Required words in a fill request, the list reader, and the planner operations (`requiredCheck`, `requiredStart`, `requiredStep`, `requiredSnapshot`, `requiredCancel`) are described in the section "Required Words" at the end of this file.
 
 ## Phase 2 verification and observed limits
 

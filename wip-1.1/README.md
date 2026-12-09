@@ -4,6 +4,8 @@ Paused December 9, 2026 (about 08:00 UTC) at Jon's request, so the job can resum
 
 **Update, December 9, 13:01 UTC: work resumed.** S1 to S3 of section 5 are fixed (commit 0cc70c1, with `engine/tests/fill2-brute.test.mjs`). Wave 1 was started again as ten assignments; they are written out in `briefs/` (`00-common.md`, then one file per helper) and supersede section 4 where they differ. `engine/tools/bench.mjs --clock cpu` exists for comparisons on a busy machine. The rest of this file is the record as written at the pause.
 
+**Update, December 9, 17:45 UTC: wave 1 is merged.** The patches of section 2 are deleted (their work is in the branch). The helpers' notes are in `notes/`, the wave 2 assignments in `briefs/20-common-wave2.md` and `briefs/21` to `25`. Sections 1, 2 and 4 are history; section 3 (decisions D1 to D15) and section 5 (the review findings, all assigned and worked in wave 1) remain useful background.
+
 This folder is temporary. It holds what would otherwise exist only in the paused session: the design decisions taken so far, the assignment given to each helper agent, the unfinished work each one left, and the defects two interrupted reviews had already found. Delete the folder in the commit that finishes integrating this work, and in any case before a pull request to main. `tooling/package_source.py` ignores it (it is outside the source allowlist).
 
 Read in this order: `HANDOFF.md` (phase table at the top), `docs/PLAN-1.1.md` (controls), `to-shreds/ProjectStatus/projects/crossword-studio/STATUS.md`, then this file.
