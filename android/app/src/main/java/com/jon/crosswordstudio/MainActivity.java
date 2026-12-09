@@ -44,10 +44,8 @@ public final class MainActivity extends Activity {
     private final EditHistory edits = new EditHistory();
     /** What each engine answer does to the grid: the two background stages, New fill, Deep search, proposals. */
     private final FillFlow flow = new FillFlow();
-    /** The background request this puzzle state was last searched or chosen for; the same state is only checked again, not searched again. */
-    private String restKey = "";
-    /** True when the constructor chose the fill now on screen, so the next background request leaves it alone. */
-    private boolean chosen;
+    /** This puzzle's fill options for each kind of search. */
+    private final FillFlow.Options fillOptions = kind -> kind == FillRequest.Kind.DEEP ? fill().deepOptions(this.puzzle, this.ratings) : fill().engineOptions(this.puzzle, this.ratings);
     private Puzzle puzzle;
     private ProjectStore store;
     private PuzzleHistory history;
@@ -273,7 +271,8 @@ public final class MainActivity extends Activity {
     /** Keep word: the shown letters become entered letters. It never locks and never rates. */
     private void keepWord() {
         Puzzle.Entry entry = puzzle.selectedEntry();
-        if (entry == null || puzzle.suggestion == null) return;
+        // Nothing to keep when the answer is locked or every letter of it is already entered.
+        if (entry == null || puzzle.suggestion == null || puzzle.locked(entry) || puzzle.enteredWord(entry) != null) return;
         remember();
         puzzle.keep(entry); refreshed();
     }
@@ -349,30 +348,13 @@ public final class MainActivity extends Activity {
             showStatus(); refreshSelection(); return;
         }
         try { refreshOverused(); } catch (Exception error) { puzzle.overused.clear(); }
-        try {
-            JSONObject command = FillRequest.start(puzzle, fill().engineOptions(puzzle, ratings), FillRequest.Kind.STAGE1, true);
-            String key = FillRequest.key(command);
-            if (chosen) restKey = key;
-            chosen = false;
-            flow.begin(puzzle, FillRequest.Kind.STAGE1, command.optBoolean("settle"), key.equals(restKey));
-            revision = engine.submit(command, FillRequest.limitMs(command));
-        }
+        try { send(flow.background(puzzle, fillOptions)); }
         catch (Exception error) { showError("The fill settings could not be prepared. " + error.getMessage()); }
         showStatus(); refreshSelection();
     }
 
-    /** Sends the next request of the running flow: a search without settle, the second stage, or an explicit search. */
-    private void submit(FillRequest.Kind kind, boolean settle) throws Exception {
-        FillSettings settings = fill();
-        JSONObject command = kind == FillRequest.Kind.DEEP ? FillRequest.deep(puzzle, settings, ratings, settle)
-            : FillRequest.start(puzzle, settings.engineOptions(puzzle, ratings), kind, settle);
-        revision = engine.submit(command, FillRequest.limitMs(command));
-    }
-
-    /** The key of the background request for the puzzle as it is now. */
-    private String backgroundKey() throws Exception {
-        return FillRequest.key(FillRequest.start(puzzle, fill().engineOptions(puzzle, ratings), FillRequest.Kind.STAGE1, false));
-    }
+    /** Sends a fill request of the flow. It replaces any search still running. */
+    private void send(JSONObject command) throws Exception { revision = engine.submit(command, FillRequest.limitMs(command)); }
 
     /** New fill: every unlocked letter may change. Nothing on screen changes until a checked fill arrives. */
     private void newFill() { explicitSearch(FillRequest.Kind.NEW_FILL); }
@@ -384,13 +366,7 @@ public final class MainActivity extends Activity {
         if (engine == null || destroyed || background || !screen.equals("grid")) return;
         if (puzzle.structuralIssue() != null) { requestFill(); return; }
         try { refreshOverused(); } catch (Exception error) { puzzle.overused.clear(); }
-        try {
-            // Deep first asks for the fill on screen as measured with only the locks held, so that
-            // it replaces that fill only with a better one.
-            boolean settle = kind == FillRequest.Kind.DEEP;
-            flow.begin(puzzle, kind, settle, false); chosen = false;
-            submit(kind, settle);
-        }
+        try { send(flow.explicit(puzzle, fillOptions, kind)); }
         catch (Exception error) { showError("The fill settings could not be prepared. " + error.getMessage()); }
         showStatus(); refreshSelection();
     }
@@ -401,7 +377,7 @@ public final class MainActivity extends Activity {
     private void stopSearch() {
         if (engine == null) return;
         engine.pause(); flow.stop(puzzle);
-        chosen = flow.applied();
+        if (flow.applied()) flow.choose();
         requestFill();
     }
 
@@ -415,11 +391,7 @@ public final class MainActivity extends Activity {
             if (explicit) puzzle.modified = System.currentTimeMillis();
             handler.removeCallbacks(saveLater); handler.postDelayed(saveLater, 350);
         }
-        try {
-            if (next == FillFlow.Next.SEARCH_ON) { flow.searchOn(); submit(flow.kind(), false); }
-            else if (next == FillFlow.Next.STAGE2) { flow.stage2(); submit(FillRequest.Kind.STAGE2, false); }
-            else if (next == FillFlow.Next.DONE && flow.kind() != FillRequest.Kind.ALTERNATIVES && flow.mode() != FillFlow.Mode.ERROR && (!explicit || flow.applied())) restKey = backgroundKey();
-        }
+        try { JSONObject following = flow.follow(puzzle, fillOptions, next); if (following != null) send(following); }
         catch (Exception error) { showError("The fill settings could not be prepared. " + error.getMessage()); }
         showStatus(); refreshSelection();
         if (flow.kind() == FillRequest.Kind.ALTERNATIVES) alternativesProgress(next == FillFlow.Next.DONE);
@@ -548,7 +520,7 @@ public final class MainActivity extends Activity {
         // A search that already held only the locks has its checked fills ready.
         if (!flow.busy() && flow.alternatives() > 1 && flow.kind() != FillRequest.Kind.STAGE1) { listAlternatives(); return; }
         try { refreshOverused(); } catch (Exception error) { puzzle.overused.clear(); }
-        try { flow.begin(puzzle, FillRequest.Kind.ALTERNATIVES, false, false); submit(FillRequest.Kind.ALTERNATIVES, false); }
+        try { send(flow.explicit(puzzle, fillOptions, FillRequest.Kind.ALTERNATIVES)); }
         catch (Exception error) { showError("The fill settings could not be prepared. " + error.getMessage()); return; }
         alternativesText = text("Searching…", 14, INK); alternativesText.setPadding(dp(22), dp(8), dp(22), 0);
         alternativesDialog = new AlertDialog.Builder(this).setTitle("Alternative fills").setView(alternativesText).setCancelable(false)
@@ -606,7 +578,7 @@ public final class MainActivity extends Activity {
         final Puzzle base = puzzle.copy();
         TextView progress = text("Starting…", 14, INK); progress.setPadding(dp(22), dp(8), dp(22), 0);
         final AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Improving " + scope).setView(progress).setCancelable(false)
-            .setNegativeButton("Stop", (d, w) -> { improveRevision = -1; engine.pause(); chosen = true; requestFill(); }).show();
+            .setNegativeButton("Stop", (d, w) -> { improveRevision = -1; engine.pause(); flow.choose(); requestFill(); }).show();
         final long[] mine = new long[1];
         mine[0] = improveRevision = engine.submitImprove(spec, (rev, result) -> {
             if (rev != improveRevision || rev != mine[0]) return;
@@ -618,7 +590,7 @@ public final class MainActivity extends Activity {
             }
             improveRevision = -1; dialog.dismiss();
             // The fill on screen stays exactly as it is while the proposals are open.
-            chosen = true; requestFill();
+            flow.choose(); requestFill();
             showImprovements(result, base);
         });
     }
@@ -692,9 +664,10 @@ public final class MainActivity extends Activity {
                 if (!fill.replacedCells.isEmpty() && !beforeChange("Before applying a fill")) return;
                 remember(); fill.apply(puzzle);
                 // The constructor chose this fill, so the background leaves it as it is.
-                chosen = true; refreshed();
+                flow.choose(); refreshed();
             });
-        if (back != null) dialog.setNegativeButton("Back", (d, w) -> back.run()); else dialog.setNegativeButton("Close", null);
+        // Leaving the preview any other way also goes back to the list it came from.
+        if (back != null) dialog.setNegativeButton("Back", (d, w) -> back.run()).setOnCancelListener(d -> back.run()); else dialog.setNegativeButton("Close", null);
         dialog.show();
     }
 
@@ -753,7 +726,7 @@ public final class MainActivity extends Activity {
         entryLabel.setText(e == null ? "Black square" : e.label() + " · " + e.cells.length + " squares");
         directionButton.setText(puzzle.across ? "Across ⇄" : "Down ⇄");
         boolean locked = puzzle.locked(e), lockable = puzzle.lockable(e);
-        enable(keepButton, e != null && puzzle.suggestion != null && !locked);
+        enable(keepButton, e != null && puzzle.suggestion != null && !locked && puzzle.enteredWord(e) == null);
         enable(deleteButton, e != null && (locked || puzzle.deletable(e) > 0));
         enable(undoButton, edits.canUndo()); enable(redoButton, edits.canRedo());
         // The padlock shows the selected answer's state and is disabled, with the reason, while the answer is incomplete.
@@ -890,7 +863,7 @@ public final class MainActivity extends Activity {
             puzzle.keepAll();
             if (report != null) puzzle.waivers.addAll(report.waivers());
             // The constructor accepted this fill as it is, so the background does not offer to change it.
-            chosen = true; refreshed();
+            flow.choose(); refreshed();
         }).show();
     }
 
@@ -1119,7 +1092,7 @@ public final class MainActivity extends Activity {
             if (current && !beforeChange("Before applying theme plan")) return;
             if (current) remember(); else { edits.clear(); }
             // The constructor chose this checked fill, so the background leaves it as it is.
-            next.selectFirstOpen(); puzzle = next; flow.edited(); chosen = true; metadataChanged(); saveNow(false); buildUi(); requestFill();
+            next.selectFirstOpen(); puzzle = next; flow.edited(); flow.choose(); metadataChanged(); saveNow(false); buildUi(); requestFill();
         } catch (Exception error) { showError(error.getMessage() == null ? "The checked plan could not be applied." : error.getMessage()); }
     }
 
@@ -1401,7 +1374,7 @@ public final class MainActivity extends Activity {
                     if (solution == null || !Arrays.equals(puzzle.cells(), base)) { toast("The grid changed after this search. Search again."); return; }
                     String[] cells = new String[solution.length()]; for (int i = 0; i < cells.length; i++) cells[i] = solution.optString(i);
                     if (!puzzle.acceptsWitness(cells)) { toast("That fill no longer matches the grid."); return; }
-                    puzzle.setWitness(cells); chosen = true; refreshed();
+                    puzzle.setWitness(cells); flow.choose(); refreshed();
                 }).show();
             return;
         }
@@ -1520,7 +1493,7 @@ public final class MainActivity extends Activity {
         p.legacyBans.clear();
         p.suggestion = null;
         // Nothing found for the previous puzzle applies to this one.
-        flow.edited(); restKey = ""; chosen = false;
+        flow.reset();
     }
 
     private WordRatings loadRatings() {
@@ -1646,21 +1619,23 @@ public final class MainActivity extends Activity {
     }
 
     private void help() {
-        String text = "The keyboard opens by default. Select a square and type. Hide keys gives the full grid more room. Dark letters are yours and remain fixed. Gray letters belong to a verified complete fill and can change whenever you edit. Tap the same square twice to switch direction. Long-press a square for answer actions: keep, protect or unprotect, replace, clear, leave out of this puzzle, rate for every puzzle, or write the clue.\n\n"
-            + "Keep word fixes the selected suggestion. Words opens pattern matches; a check mark means that word occurs in an actual verified completion. Long-press a word in that list to leave it out of this puzzle or to give it a rating for every puzzle. New fill searches for another complete arrangement.\n\n"
-            + "REPAIR. The Repair button beside the status line opens the repair workshop at any time. It stays muted while a checked fill exists and turns amber (Repair ●) when no fill has been found yet, or red (Repair !) when no completion exists with your letters. It never opens or searches by itself. The workshop looks for the smallest change to letters you have not protected, one answer at a time before two together, shows each repair with its checked complete fill and changes nothing until you apply one. Undo reverses it.\n\n"
+        String text = "The keyboard opens by default. Select a square and type. Hide keys gives the full grid more room. Dark letters are entered: typed, chosen or kept. Background fill completes the grid around them. Gray letters belong to a checked complete fill and can change whenever you edit. Tap the same square twice to switch direction. Long-press a square for answer actions: keep, lock or unlock, words, delete, leave out of this puzzle, rate for every puzzle, or write the clue.\n\n"
+            + "LOCKS. The padlock locks the selected answer once it is complete. Only locked answers are held by every search; New fill, Deep search, Improve and alternatives may replace any other letter, entered or not. Changing a locked answer asks you to unlock it first. Theme answers placed by the workshop start locked.\n\n"
+            + "Keep word turns the selected suggestion into entered letters; it does not lock. Delete word, or a long press on the delete key, clears the selected answer and keeps that word out of the next fills until you close the puzzle. Words opens pattern matches; a check mark means that word occurs in an actual verified completion. Long-press a word in that list to leave it out of this puzzle or to give it a rating for every puzzle. New fill searches for another complete fill with only the locked answers held; Undo brings the earlier one back.\n\n"
+            + "STATUS. The row above the grid shows the fill, Pangram (letters used of 26) and Repeats (repeated words). Tap one for details. When background fill cannot complete the grid around your entered letters, it may offer a fill that changes some of them; nothing changes until you apply it.\n\n"
+            + "REPAIR. The Repair button in the status row opens the repair workshop at any time. It stays muted while a checked fill exists and turns amber (Repair ●) when no fill has been found yet, or red (Repair !) when no completion exists with your letters. It never opens or searches by itself. The workshop looks for the smallest change to entered letters that are not locked, one answer at a time before two together, shows each repair with its checked complete fill and changes nothing until you apply one. Undo reverses it.\n\n"
             + "MENU. Menu has six groups: Puzzles, Construction, Fill & repair, Review & submission, Import & export, and Settings & help.\n\n"
-            + "SETTINGS. Settings has real controls, grouped by subject, with the setting for all puzzles separate from this puzzle's own choice. Advanced fill is the default in 1.0; a Standard choice you saved earlier is kept, and Standard is always one tap away. Search intensity (Quick, Balanced, Best quality) and your personal requirements (pangram and repeated words, each Off, Prefer or Require) are separate controls. Legacy / fast restores the 0.4.1 behavior.\n\n"
-            + "IMPROVE. Fill & repair also offers Improve fill (look for a better complete fill while keeping your letters), Improve around this square (only the nearby answers) and Alternative fills (compare other checked fills before choosing). The current fill stays until you accept another, and the best fill found so far never gets worse.\n\n"
+            + "SETTINGS. Settings has real controls, grouped by subject, with the setting for all puzzles separate from this puzzle's own choice. Advanced fill is the default in 1.0; a Standard choice you saved earlier is kept, and Standard is always one tap away. Search intensity (Quick, Balanced, Best quality) and your personal requirements (pangram and repeated words, each Off, Prefer or Require) are separate controls. Each puzzle has its own vocabulary: Curated, Familiar, Clean or Broader. Legacy / fast restores the 0.4.1 search.\n\n"
+            + "IMPROVE. Fill & repair also offers Improve fill (look for a better complete fill while keeping your locked answers), Improve around this square (only the nearby answers), Alternative fills (compare other checked fills before choosing) and Deep search (several minutes, with Stop). The current fill stays until you accept another, and the best fill found so far never gets worse.\n\n"
             + "LAYOUTS. Puzzles > Layout gallery lists about 300 original layouts. Filters and sort narrow them by size, publisher, themed or themeless, target day, word and block counts, long-answer room and favorites. Publisher limits come from the same rules the submission desk uses; counts that need an editor's exception are hidden unless you include them.\n\n"
             + "THEMES. Construction > Theme workshop / word placement places your theme answers in preset layouts, in the current grid, or in new layouts built around them (both sizes, revealer in the middle or bottom right, Across or either direction, [STAR] for a rebus square). New layouts are tested with the real fill engine; only checked fills are offered, provisional ones say which requirement they miss, and a new layout opens as a new puzzle only when you choose it.\n\n"
             + "REVIEW. Review & submission has Puzzle quality (requirements, fill advisories, clue checks and publisher rules, each labeled as a fact, requirement or heuristic), Submission preview (solver and editor views) and Test solve. Test solve uses a separate copy: your letters, clues and history are never changed, and its progress is kept apart.\n\n"
             + "CLUES. Clues opens one answer at a time or All clues, a compact list where every clue can be edited in place, filtered and searched. Both views edit the same saved clues.\n\n"
             + "VOCABULARY. Optional tracking (Settings) counts how many of your saved puzzles use each automatically filled answer, so overused fill can be discouraged gently. It stays on this device, can be cleared at any time, and any puzzle can be left out.\n\n"
-            + "Word ratings apply to automatic fill in every puzzle. Preferred answers are tried first, Discouraged answers are used only when the grid needs them, and Excluded answers are never filled automatically. Anything you type yourself is kept and never flagged.\n\n"
-            + "Use ■ / □ to change blocks. Rotational symmetry starts on. Zoom magnifies the grid around your selection; drag to move and pinch to adjust. Both 15 × 15 and 21 × 21 puzzles are available from Puzzles.\n\n"
-            + "Changes save automatically. Puzzle history lets you preview, pin and restore checkpoints. Undo and redo preserve your edits during this session. Project export preserves fixed letters and preferences. IPUZ can export the answer grid. Clues opens a separate autosaving workshop. If an answer changes, its old clue is kept for review. Publisher checks guide PUZ, text, and PDF exports.\n\n"
-            + "A search that has not found a completion is reported honestly. The app never quietly switches to weaker vocabulary. Search longer gives a difficult grid more time.\n\n"
+            + "Word ratings apply to automatic fill in every puzzle. Preferred answers are tried first, Discouraged answers are used only when the grid needs them, and Excluded answers are never filled automatically. Ratings never apply to answers you enter yourself.\n\n"
+            + "Use ■ / □ to change blocks. Rotational symmetry starts on. Zoom magnifies the grid around your selection; drag to move and pinch to adjust. Both 15 × 15 and 21 × 21 puzzles are available from Menu > Puzzles.\n\n"
+            + "Changes save automatically. Puzzle history lets you preview, pin and restore checkpoints. Undo and redo cover letters, blocks, locks and applied fills during this session. Project export preserves entered letters, locks and preferences. IPUZ can export the answer grid. Clues opens a separate autosaving workshop. If an answer changes, its old clue is kept for review. Publisher checks guide PUZ, text, and PDF exports.\n\n"
+            + "A search that has not found a completion is reported honestly. The app never quietly switches to weaker vocabulary. Deep search gives a difficult grid more time.\n\n"
             + "This is the " + versionName() + " construction app. Phone performance must be tested on your device.\n\n"
             + "Filling works offline. Clue-history requests and optional managed AI use the internet only when requested. AI generates theme proposals; the exact solver checks their placement and fill. Credits and licenses are in About / credits.";
         ScrollView scroll = new ScrollView(this); TextView body = text(text, 14, INK); body.setPadding(dp(20),dp(8),dp(20),dp(12)); scroll.addView(body);
@@ -1679,6 +1654,7 @@ public final class MainActivity extends Activity {
             + "WORDLIST\nSpread the Word(list) by Brooke Husic and Enrique Henestroza Anguiano, used under CC BY-NC-SA 4.0, July 2026 snapshot. Its authors do not endorse Crossword Studio. The original long-phrase supplement and starter exclusions are dedicated to CC0 1.0.\n\n"
             + "FAMILIAR FILL\nA token model derived from wordfreq 3.1.1 by Robyn Speer, CC BY-SA 4.0, with original exceptions dedicated to CC0 1.0. wordfreq credits SUBTLEX word-frequency data by Marc Brysbaert and colleagues, Google Books Ngrams, the University of Leeds Internet Corpus, Wikipedia, ParaCrawl and OPUS OpenSubtitles 2018 (opensubtitles.org). The wordfreq software is Apache 2.0.\n\n"
             + "ADVANCED FILL\nWord-quality frequencies derived from wordfreq 3.1.1 by Robyn Speer, CC BY-SA 4.0, with the same source credits. Phrase word breaks from WordNet 3.0: WordNet 3.0 Copyright 2006 by Princeton University. All rights reserved. Used under the WordNet 3.0 license, which disclaims all warranties. Score corrections restate selected Spread the Word(list) entries with a corrected score, CC BY-NC-SA 4.0; the selection itself is dedicated to CC0 1.0. These sources are combined only in memory on your device.\n\n"
+            + "CURATED VOCABULARY\nComputed on your device from the sources above and an original list of removed and restored answers, dedicated to CC0 1.0. No merged word list is distributed.\n\n"
             + "RUNTIME\nJavet, Apache 2.0. V8, copyright the V8 project authors, BSD 3-Clause.\n\n"
             + "Scores and frequencies are editorial aids, not guarantees of familiarity. Full Notices shows every bundled license and notice.";
         ScrollView scroll = new ScrollView(this); TextView body = text(text, 14, INK); body.setPadding(dp(20),dp(8),dp(20),dp(12)); scroll.addView(body);

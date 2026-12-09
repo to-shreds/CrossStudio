@@ -7,14 +7,20 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * The CrossStudio 1.1 answer-lock model: three kinds of letters, exact lock tokens, shared
  * crossings, theme placements, migration of projects saved by 1.0.0, persistence, applying a
- * fill, Delete word, Keep word and the vocabulary profile. Both grid sizes.
+ * fill, Delete word, Keep word and the vocabulary profile; the engine request of every search path
+ * (FillRequest), the fill options per profile and intensity, stale proposals (FillProposal) and
+ * theme plans (ThemePlans). Both grid sizes. What each engine answer does to the grid is in
+ * FillFlowTest.
  *
  * The migration fixtures under tests/fixtures/lock-migration were written by the model classes of
  * the tag v1.0.0 (see Generate100.java there), so they are project files exactly as the published
@@ -48,6 +54,18 @@ public final class LockModelTest {
     }
     /** A grid with one short answer (row 0, squares 0 to 4) and long answers elsewhere. */
     static Puzzle grid(int size) { Puzzle p = new Puzzle(size); p.symmetry = false; p.blocks[5] = true; return p; }
+    /** A complete fill that keeps only what every search must keep (blocks, locks, entered rebus squares); every other square, entered or not, gets a letter from its position. */
+    static String[] open(Puzzle p, int seed) {
+        String[] out = p.hardCells();
+        for (int i = 0; i < out.length; i++) if (out[i].equals(" ")) out[i] = Character.toString((char) ('A' + (i * 11 + seed) % 26));
+        return out;
+    }
+    static TreeSet<String> keys(JSONObject o) { TreeSet<String> k = new TreeSet<>(); for (Iterator<String> it = o.keys(); it.hasNext();) k.add(it.next()); return k; }
+    static String[] strings(JSONArray a) { String[] out = new String[a.length()]; for (int i = 0; i < out.length; i++) out[i] = a.optString(i, null); return out; }
+    static Map<String, Object> prefs(Object... pairs) { Map<String, Object> m = new HashMap<>(); for (int i = 0; i < pairs.length; i += 2) m.put((String) pairs[i], pairs[i + 1]); return m; }
+    static final Map<String, Object> LEGACY = prefs("advancedFill", false, "pangramPolicy", "off", "duplicationPolicy", "off", "searchIntensity", "balanced");
+    /** The same command for two puzzles, whatever order the keys are in. */
+    static boolean same(JSONObject a, JSONObject b) { return a.similar(b); }
 
     private static void locks(int size) {
         Puzzle p = grid(size);
@@ -472,10 +490,292 @@ public final class LockModelTest {
         check(Puzzle.profileName(Puzzle.CURATED).equals("Curated") && Puzzle.profileName(Puzzle.CLEAN).equals("Clean") && Puzzle.profileName(Puzzle.BROADER).equals("Broader") && Puzzle.profileName(Puzzle.FAMILIAR).equals("Familiar"), "Profiles have their names");
     }
 
+    /** The engine request of every search path: what holds, what is only a hint, and nothing about who entered a letter. */
+    private static void requests(int size) throws Exception {
+        Puzzle p = grid(size); Puzzle.Entry locked = entry(p, true, 0), typed = entry(p, true, size * 2);
+        type(p, locked, "HELLO"); p.lock(locked); type(p, typed, pad("ORDINARY", size)); p.setManualToken(size * 8 + 2, "STAR");
+        p.setWitness(fill(p, 1)); p.rejected.add("LEFTOUT"); p.declined.add("DECLINED"); p.allowedRepeats.add("SET");
+        WordRatings ratings = new WordRatings(Arrays.asList("LIKED"), Arrays.asList("WEAK"), Arrays.asList("NEVER"));
+        FillSettings normal = FillSettings.from(prefs());
+        JSONObject options = normal.engineOptions(p, ratings);
+        String[] entered = p.cells(), hard = p.hardCells(), shown = p.shownCells();
+        check(entered[typed.cells[0]].equals("O") && hard[typed.cells[0]].equals(" ") && hard[0].equals("H") && hard[size * 8 + 2].equals("STAR") && shown[typed.cells[0]].equals("O"), "The fixture: a locked answer, an entered answer that is not locked, an entered rebus and a fill on screen");
+        TreeSet<String> optionKeys = keys(options);
+        check(optionKeys.equals(new TreeSet<>(Arrays.asList("advanced", "banned", "familiarOnly", "minScore", "policy", "ratings", "solver"))) && options.getInt("solver") == 2, "The fill options: vocabulary, exclusions, ratings, requirements, and the 1.1 solver with every policy");
+        check(Arrays.equals(strings(options.getJSONArray("banned")), new String[] { "DECLINED", "LEFTOUT", "NEVER" }), "Excluded ratings, this puzzle's exclusions and the words declined this session all reach the engine as banned");
+        check(keys(options.getJSONObject("policy")).equals(new TreeSet<>(Arrays.asList("allowedRepeats", "budgetMs", "duplication", "intensity", "pangram", "rareLetters", "rareTarget"))), "The policy carries the requirements and the search allowance and nothing about the origin of a letter");
+
+        // Stage 1: locked and entered letters hold; the fill on screen is the hint; the engine is asked to settle.
+        JSONObject s1 = FillRequest.start(p, options, FillRequest.Kind.STAGE1, true);
+        check(s1.getInt("solver") == 2 && s1.has("policy") && s1.getInt("width") == size && s1.getInt("height") == size, "Stage 1 runs the 1.1 solver on this grid");
+        check(Arrays.equals(strings(s1.getJSONArray("cells")), entered), "Stage 1 holds the locked and the entered letters");
+        check(Arrays.equals(strings(s1.getJSONArray("hints")), shown) && s1.getBoolean("settle") && !s1.has("reroll") && !s1.has("warmSolution"), "Stage 1 sends the fill on screen as hints and asks the engine to settle");
+        check(!FillRequest.start(p, options, FillRequest.Kind.STAGE1, false).has("settle") && FillRequest.key(s1).equals(FillRequest.key(FillRequest.start(p, options, FillRequest.Kind.STAGE1, false))), "The search that follows a settled answer is the same request without settle");
+        TreeSet<String> added = keys(s1); added.removeAll(optionKeys);
+        check(added.equals(new TreeSet<>(Arrays.asList("cells", "height", "hints", "settle", "width"))), "Stage 1 adds only the grid, the letters that hold, the hints and settle");
+        check(FillRequest.limitMs(s1) == 33000, "The controller's limit is the search allowance plus a margin");
+
+        // Stage 2, alternatives: only the locks (and the rebus) hold; every other letter on screen is a hint.
+        for (FillRequest.Kind kind : new FillRequest.Kind[] { FillRequest.Kind.STAGE2, FillRequest.Kind.ALTERNATIVES }) {
+            JSONObject s2 = FillRequest.start(p, options, kind, false);
+            check(Arrays.equals(strings(s2.getJSONArray("cells")), hard) && Arrays.equals(strings(s2.getJSONArray("hints")), shown) && s2.getInt("solver") == 2, kind + " holds only the locked letters; entered letters travel as hints");
+            check(!s2.has("settle") && !s2.has("reroll") && !s2.has("warmSolution") && same(s2.getJSONObject("policy"), options.getJSONObject("policy")), kind + " searches with the same requirements");
+        }
+        // New fill: only the locks hold and the fill on screen is ignored.
+        JSONObject fresh = FillRequest.start(p, options, FillRequest.Kind.NEW_FILL, true);
+        check(Arrays.equals(strings(fresh.getJSONArray("cells")), hard) && fresh.getBoolean("reroll") && !fresh.has("hints") && !fresh.has("settle") && !fresh.has("warmSolution") && fresh.getInt("solver") == 2, "New fill holds only the locks and sends no hint");
+        // Deep search: only the locks hold, the fill on screen is the starting point, intensity deep with its own allowance.
+        JSONObject deep = FillRequest.deep(p, normal, ratings, true);
+        JSONObject deepPolicy = deep.getJSONObject("policy");
+        check(Arrays.equals(strings(deep.getJSONArray("cells")), hard) && Arrays.equals(strings(deep.getJSONArray("hints")), shown) && deep.getBoolean("settle") && deep.getInt("solver") == 2, "Deep search holds only the locks and starts from the fill on screen");
+        check(deepPolicy.getString("intensity").equals("deep") && deepPolicy.getLong("budgetMs") == (size > 15 ? 300000 : 180000) && deepPolicy.getString("pangram").equals("require") && deepPolicy.getString("duplication").equals("require"), "Deep search keeps the puzzle's requirements and has its own allowance");
+        check(FillRequest.limitMs(deep) == (size > 15 ? 303000 : 183000) && !FillRequest.deep(p, normal, ratings, false).has("settle"), "Deep search runs for its whole allowance");
+        check(same(FillRequest.start(p, normal.deepOptions(p, ratings), FillRequest.Kind.DEEP, true), deep), "The Deep request is the start request with the Deep options");
+
+        // Improve fill and Improve around: the locks hold, the fill on screen is the starting solution.
+        List<Integer> region = new ArrayList<>(); for (int i : typed.cells) region.add(i);
+        JSONObject improve = FillRequest.improve(p, normal, ratings, null), around = FillRequest.improve(p, normal, ratings, region);
+        check(Arrays.equals(strings(improve.getJSONArray("cells")), hard) && Arrays.equals(strings(improve.getJSONArray("solution")), shown) && improve.getInt("solver") == 2 && !improve.has("region"), "Improve fill holds only the locks and starts from the fill on screen");
+        check(around.getJSONArray("region").length() == typed.cells.length && around.getJSONArray("region").getInt(0) == typed.cells[0] && Arrays.equals(strings(around.getJSONArray("cells")), hard), "Improve around adds the region as a temporary boundary");
+        Puzzle quick = p.copy(); quick.intensityMode = "quick";
+        check(FillRequest.improve(quick, normal, ratings, null).getJSONObject("policy").getString("intensity").equals("balanced") && FillRequest.improve(p, FillSettings.from(LEGACY), ratings, null).getInt("solver") == 2, "Improve always carries a policy and the 1.1 solver, and never the stop-at-first-fill intensity");
+
+        // Repair: the entered letters as the grid, the locked squares as the ones it may not change.
+        RepairPlan.Settings repairSettings = new RepairPlan.Settings();
+        JSONObject repair = FillRequest.repair(p, repairSettings, options, true);
+        JSONArray kept = repair.getJSONArray("protectedCells"); TreeSet<Integer> protectedSquares = new TreeSet<>(); for (int i = 0; i < kept.length(); i++) protectedSquares.add(kept.getInt(i));
+        check(Arrays.equals(strings(repair.getJSONArray("cells")), entered) && protectedSquares.equals(set(locked.cells)) && repair.getBoolean("skipAsIs") && repair.getInt("solver") == 2, "Repair sends every entered letter and protects exactly the locked squares");
+        check(same(repair, RepairPlan.request(p, repairSettings, options, true)) && !protectedSquares.contains(typed.cells[0]) && !protectedSquares.contains(size * 8 + 2), "An entered answer that is not locked is changeable for repair, whoever entered it");
+
+        // The Words list: an unlocked answer is matched against every entered letter; a locked answer against the other locks only.
+        check(Arrays.equals(FillRequest.candidateCells(p, typed, true), entered) && Arrays.equals(FillRequest.candidateCells(p, typed, false), hard), "Words for an unlocked answer match the entered letters, or only the locks when asked");
+        String[] forLocked = FillRequest.candidateCells(p, locked, false);
+        check(forLocked[0].equals(" ") && forLocked[4].equals(" ") && forLocked[size * 8 + 2].equals("STAR") && p.locked(locked), "Words for a locked answer leave its own squares open, and asking does not unlock it");
+        Puzzle crossed = p.copy(); Puzzle.Entry down = entry(crossed, false, 0); type(crossed, down, pad("HDOWNWORD", down.cells.length)); crossed.lock(down);
+        String[] forCrossed = FillRequest.candidateCells(crossed, entry(crossed, true, 0), false);
+        check(forCrossed[0].equals("H") && forCrossed[1].equals(" ") && forCrossed[size].equals("D"), "A square that a crossing lock also holds still counts for the Words list");
+
+        // The theme workshop's current-grid search: only the locks hold; the puzzle's fill options are laid over the request.
+        JSONObject layout = FillRequest.themeLayout(p);
+        check(layout.getString("id").equals("current") && Arrays.equals(strings(layout.getJSONArray("cells")), hard) && Arrays.equals(strings(layout.getJSONArray("warmSolution")), shown), "The theme workshop searches the current grid with only the locks held");
+        check(FillRequest.themeLayout(grid(size)).isNull("warmSolution"), "A grid that never had a fill sends no hint to the theme workshop");
+        JSONObject theme = FillRequest.theme(new JSONObject().put("answers", new JSONArray().put("THEMEWORD")).put("layouts", new JSONArray().put(layout)), options);
+        check(theme.getInt("solver") == 2 && theme.has("policy") && theme.getJSONArray("banned").similar(options.getJSONArray("banned")) && theme.getJSONArray("answers").length() == 1, "The theme search carries the vocabulary, the exclusions and the requirements of every other search");
+
+        // Legacy / fast: no policy, no solver field, the exact 0.4.1 command shape; only the content of its cells follows the lock model.
+        FillSettings legacy = FillSettings.from(LEGACY); WordRatings none = new WordRatings(null, null, null);
+        Puzzle plain = p.copy(); plain.rejected.clear(); plain.declined.clear();
+        JSONObject legacyOptions = legacy.engineOptions(plain, none);
+        TreeSet<String> shape = new TreeSet<>(Arrays.asList("banned", "cells", "familiarOnly", "height", "minScore", "reroll", "warmSolution", "width"));
+        JSONObject l1 = FillRequest.start(plain, legacyOptions, FillRequest.Kind.STAGE1, true);
+        check(keys(l1).equals(shape) && !l1.getBoolean("reroll") && Arrays.equals(strings(l1.getJSONArray("cells")), entered) && Arrays.equals(strings(l1.getJSONArray("warmSolution")), plain.warmSolution), "Legacy / fast background fill is the 0.4.1 command: cells, warmSolution, reroll");
+        check(FillRequest.limitMs(l1) == 30000, "Legacy / fast keeps the 30 second limit");
+        JSONObject l2 = FillRequest.start(plain, legacyOptions, FillRequest.Kind.STAGE2, false), l3 = FillRequest.start(plain, legacyOptions, FillRequest.Kind.NEW_FILL, false);
+        check(keys(l2).equals(shape) && !l2.getBoolean("reroll") && Arrays.equals(strings(l2.getJSONArray("cells")), hard) && Arrays.equals(strings(l2.getJSONArray("warmSolution")), shown), "Legacy / fast stage 2 has the same shape with only the locks held");
+        check(keys(l3).equals(shape) && l3.getBoolean("reroll") && Arrays.equals(strings(l3.getJSONArray("cells")), hard), "Legacy / fast New fill is the 0.4.1 reroll with only the locks held");
+        Puzzle never = grid(size);
+        check(!FillRequest.start(never, legacy.engineOptions(never, none), FillRequest.Kind.STAGE1, true).has("warmSolution") && !FillRequest.start(never, legacy.engineOptions(never, none), FillRequest.Kind.NEW_FILL, true).has("warmSolution"), "Without an earlier fill the legacy command has no warmSolution, as in 0.4.1");
+
+        // No origin-based term anywhere: the same fill reached by typing, by keeping and by suggestion alone
+        // gives the same request for every search that holds only the locks.
+        Puzzle base = grid(size); Puzzle.Entry top = entry(base, true, 0); type(base, top, "HELLO"); base.lock(top);
+        String[] fill = fill(base, 3); Puzzle.Entry row = entry(base, true, size * 4);
+        Puzzle suggested = base.copy(); suggested.setWitness(fill);
+        Puzzle byHand = base.copy(); for (int i : row.cells) byHand.setManualToken(i, fill[i]); byHand.setWitness(fill);
+        Puzzle keptOne = base.copy(); keptOne.setWitness(fill); keptOne.keep(entry(keptOne, true, size * 4));
+        Puzzle keptAll = base.copy(); keptAll.setWitness(fill); keptAll.keepAll();
+        for (Puzzle other : new Puzzle[] { byHand, keptOne, keptAll }) {
+            for (FillRequest.Kind kind : new FillRequest.Kind[] { FillRequest.Kind.STAGE2, FillRequest.Kind.NEW_FILL, FillRequest.Kind.ALTERNATIVES })
+                check(same(FillRequest.start(other, normal.engineOptions(other, ratings), kind, false), FillRequest.start(suggested, normal.engineOptions(suggested, ratings), kind, false)), kind + " is the same request whether a letter was typed, kept or suggested");
+            check(same(FillRequest.deep(other, normal, ratings, true), FillRequest.deep(suggested, normal, ratings, true)), "Deep search is the same request whether a letter was typed, kept or suggested");
+            check(same(FillRequest.improve(other, normal, ratings, null), FillRequest.improve(suggested, normal, ratings, null)), "Improve is the same request whether a letter was typed, kept or suggested");
+            check(same(FillRequest.start(other, legacyOptionsOf(legacy, other, none), FillRequest.Kind.NEW_FILL, false), FillRequest.start(suggested, legacyOptionsOf(legacy, suggested, none), FillRequest.Kind.NEW_FILL, false)), "Legacy / fast New fill is the same request too");
+            check(same(FillRequest.themeLayout(other), FillRequest.themeLayout(suggested)), "The theme workshop's current-grid layout is the same too");
+        }
+        check(same(FillRequest.start(byHand, normal.engineOptions(byHand, ratings), FillRequest.Kind.STAGE1, true), FillRequest.start(keptOne, normal.engineOptions(keptOne, ratings), FillRequest.Kind.STAGE1, true)), "Typed and kept letters are the same in stage 1");
+        check(!same(FillRequest.start(byHand, normal.engineOptions(byHand, ratings), FillRequest.Kind.STAGE1, true), FillRequest.start(suggested, normal.engineOptions(suggested, ratings), FillRequest.Kind.STAGE1, true)), "Only stage 1, the temporary background scope, tells entered letters from suggestions");
+
+        // Engine answers are read tolerantly, and only a checked fill is ever taken.
+        JSONObject answer = new JSONObject().put("state", "complete").put("phase", "settled").put("solution", new JSONArray(shown)).put("validation", new JSONObject().put("valid", true));
+        check(FillRequest.settled(answer) && Arrays.equals(FillRequest.solution(answer), shown), "A settled answer carries the checked fill");
+        check(FillRequest.solution(new JSONObject(answer.toString()).put("validation", new JSONObject().put("valid", false))) == null && FillRequest.solution(new JSONObject().put("solution", new JSONArray(shown))) == null && FillRequest.solution(new JSONObject()) == null, "A fill that did not pass the engine's separate check is never taken");
+        check(!FillRequest.settled(new JSONObject(answer.toString()).put("phase", "search")) && !FillRequest.settled(new JSONObject(answer.toString()).put("state", "searching")), "Only a complete settled answer counts as settled");
+        JSONObject trouble = new JSONObject().put("diagnostics", new JSONArray()
+            .put(new JSONObject().put("type", "exhaustive_contradiction").put("message", "No word fits 12 Across with the locked letters around it.").put("number", 12).put("direction", 0).put("cells", new JSONArray().put(30).put(31).put(32)).put("detail", new JSONObject().put("slot", 7)))
+            .put(new JSONObject().put("type", "exhaustive_contradiction").put("area", true).put("cells", new JSONArray().put(32).put(47)).put("message", "No words from the selected word list fit this area."))
+            .put(new JSONObject().put("type", "exhaustive_contradiction").put("required", true).put("message", "No fill of this grid holds every required word.")).put("not an object"));
+        check(FillRequest.troubleCells(trouble).equals(set(30, 31, 32, 47)) && FillRequest.troubleCells(new JSONObject()).isEmpty(), "The squares of every diagnostic are collected; a diagnostic without squares adds none");
+        JSONObject first = trouble.getJSONArray("diagnostics").getJSONObject(0);
+        check(FillRequest.message(first, FillRequest.Kind.STAGE2).equals("No word fits 12 Across with the locked letters around it.") && FillRequest.message(first, FillRequest.Kind.STAGE1).equals("No word fits 12 Across with the entered letters around it.") && FillRequest.message(null, FillRequest.Kind.STAGE1).isEmpty(),
+            "The engine's short message is shown as it is, except that stage 1 also held entered letters and says so");
+        check(FillRequest.improveNote(new JSONObject().put("state", "nothing_to_change")).equals("Every square there is locked, so nothing can change."), "Improve says when every square is locked");
+        check(FillRequest.improveNote(new JSONObject().put("state", "no_fill").put("diagnostics", new JSONArray().put(new JSONObject().put("type", "no_checked_fill").put("message", "The fill is not valid.").put("details", new JSONArray().put("ineligible:ZZTOP").put("ineligible:AAAA"))))).equals("AAAA, ZZTOP are not in this puzzle's vocabulary. Lock the answer to keep it, or use New fill."), "Improve names the answers that keep it from starting");
+        check(FillRequest.improveNote(new JSONObject().put("state", "no_improvement").put("diagnostics", new JSONArray().put(new JSONObject().put("message", "No better fill was found.")))).equals("No better fill was found.") && FillRequest.improveNote(new JSONObject()).isEmpty(), "Otherwise Improve passes the planner's last message on");
+        check(same(FillRequest.alternatives(), new JSONObject().put("op", "alternatives")), "The list of checked fills is asked for with one op");
+
+        // Background fill goes on to stage 2 only without a qualifying fill and with an entered letter that is not locked.
+        FillReport met = FillReport.of(new JSONObject().put("qualifies", true)), unmet = FillReport.of(new JSONObject().put("qualifies", false));
+        Puzzle onlyLocks = base.copy(); onlyLocks.setWitness(fill);
+        check(FillRequest.needsStage2(p, unmet) && !FillRequest.needsStage2(p, met) && !FillRequest.needsStage2(p, null), "Stage 2 follows a fill that misses the requirements when an entered letter is not locked");
+        check(!FillRequest.needsStage2(onlyLocks, unmet), "With every entered letter locked there is no second stage: it would be the same search");
+        Puzzle noFill = p.copy(); noFill.suggestion = null; Puzzle noFillLocks = onlyLocks.copy(); noFillLocks.suggestion = null;
+        check(FillRequest.needsStage2(noFill, null) && !FillRequest.needsStage2(noFillLocks, null), "Stage 2 follows a stage 1 without any fill, again only when an entered letter is not locked");
+    }
+
+    private static JSONObject legacyOptionsOf(FillSettings legacy, Puzzle p, WordRatings ratings) throws Exception { return legacy.engineOptions(p, ratings); }
+
+    /** The fill options for every profile and intensity, and for the Deep search. */
+    private static void engineOptions(int size) throws Exception {
+        WordRatings ratings = new WordRatings(null, null, null);
+        for (String profile : new String[] { Puzzle.FAMILIAR, Puzzle.CURATED, Puzzle.CLEAN, Puzzle.BROADER }) {
+            for (String intensity : new String[] { FillSettings.QUICK, FillSettings.BALANCED, FillSettings.BEST }) {
+                Puzzle p = new Puzzle(size); p.setProfile(profile);
+                FillSettings settings = FillSettings.from(prefs("searchIntensity", intensity));
+                JSONObject options = settings.engineOptions(p, ratings); String name = profile + " " + intensity;
+                check(options.getInt("minScore") == (profile.equals(Puzzle.BROADER) ? 40 : 50) && options.getBoolean("familiarOnly") == (profile.equals(Puzzle.FAMILIAR) || profile.equals(Puzzle.CURATED)), "The vocabulary fields follow the profile: " + name);
+                check(profile.equals(Puzzle.CURATED) ? Puzzle.CURATED.equals(options.optString("profile")) : !options.has("profile"), "Only Curated sends the profile field: " + name);
+                JSONObject policy = options.getJSONObject("policy");
+                check(options.getInt("solver") == 2 && policy.getString("intensity").equals(intensity) && policy.getLong("budgetMs") == (intensity.equals(FillSettings.QUICK) ? 20000 : intensity.equals(FillSettings.BEST) ? 60000 : 30000), "Every request with a policy runs the 1.1 solver with the intensity's allowance: " + name);
+                check(policy.getString("pangram").equals("require") && policy.getString("duplication").equals("require"), "The default requirements travel with every profile: " + name);
+                check(EngineController.needsQuality(options), "Repeated-word checks and Curated read the word-quality inputs: " + name);
+                JSONObject deep = settings.deepOptions(p, ratings);
+                check(deep.getInt("solver") == 2 && deep.getJSONObject("policy").getString("intensity").equals("deep") && deep.getJSONObject("policy").getLong("budgetMs") == FillSettings.deepSeconds(size) * 1000L && deep.optString("profile").equals(options.optString("profile")) && deep.getInt("minScore") == options.getInt("minScore"), "Deep search uses the puzzle's vocabulary: " + name);
+                // The per-puzzle intensity override wins, and the choice survives the request builder.
+                JSONObject start = FillRequest.start(p, options, FillRequest.Kind.STAGE1, true);
+                check(start.optString("profile").equals(options.optString("profile")) && start.getInt("minScore") == options.getInt("minScore") && start.getBoolean("familiarOnly") == options.getBoolean("familiarOnly") && start.getInt("solver") == 2, "The profile reaches the request unchanged: " + name);
+                // Legacy / fast with this profile: no policy and no solver, and Curated still names its profile.
+                JSONObject legacy = FillSettings.from(LEGACY).engineOptions(p, ratings);
+                check(!legacy.has("policy") && !legacy.has("solver") && legacy.has("profile") == profile.equals(Puzzle.CURATED) && EngineController.needsQuality(legacy) == profile.equals(Puzzle.CURATED), "Legacy / fast sends no policy for any profile: " + name);
+            }
+            Puzzle own = new Puzzle(size); own.setProfile(profile); own.intensityMode = "best"; own.pangramMode = "off"; own.duplicationMode = "prefer";
+            JSONObject policy = FillSettings.from(prefs("searchIntensity", "quick")).engineOptions(own, ratings).getJSONObject("policy");
+            check(policy.getString("intensity").equals("best") && policy.getString("pangram").equals("off") && policy.getString("duplication").equals("prefer"), "This puzzle's own choices win over the settings for all puzzles: " + profile);
+        }
+        // A request with requirements off and Quick still has a policy, and therefore the 1.1 solver.
+        Puzzle p = new Puzzle(size);
+        JSONObject quickOff = FillSettings.from(prefs("pangramPolicy", "off", "duplicationPolicy", "off", "searchIntensity", "quick")).engineOptions(p, ratings);
+        check(quickOff.has("policy") && quickOff.getInt("solver") == 2 && !EngineController.needsQuality(new JSONObject(quickOff.toString()).put("advanced", false)), "Every request that carries a policy carries solver 2, whatever the policy says");
+        check(FillSettings.deepSeconds(15) == 180 && FillSettings.deepSeconds(21) == 300, "Deep search allowance: 3 minutes at 15 x 15 and 5 minutes at 21 x 21");
+    }
+
+    /** A checked fill that is offered: its change list, and that it can only be applied to the grid it was found for. */
+    private static void proposals(int size) throws Exception {
+        Puzzle p = grid(size); Puzzle.Entry locked = entry(p, true, 0), typed = entry(p, true, size * 2), other = entry(p, true, size * 6);
+        type(p, locked, "HELLO"); p.lock(locked); type(p, typed, pad("ORDINARY", size)); p.setManualToken(size * 8 + 2, "STAR");
+        p.setWitness(fill(p, 1));
+        p.setClue(typed, "A clue for the typed answer", p.displayedWord(typed)); p.setClue(other, "A clue for an untouched answer", p.displayedWord(other));
+        String[] next = p.shownCells().clone();
+        next[typed.cells[0]] = "Z"; next[typed.cells[1]] = "Z"; next[size * 10 + 4] = next[size * 10 + 4].equals("W") ? "V" : "W";
+        FillReport report = FillReport.of(new JSONObject().put("qualifies", true).put("pangram", new JSONObject().put("mode", "require").put("missing", new JSONArray())).put("duplication", new JSONObject().put("mode", "require")));
+        FillProposal offer = new FillProposal(p, next, report);
+        check(offer.replacedCells.equals(set(typed.cells[0], typed.cells[1])) && offer.changedCells.equals(set(typed.cells[0], typed.cells[1], size * 10 + 4)), "A proposal knows the entered letters it would replace and every square it would change");
+        check(offer.changes.size() == 5 && offer.enteredAnswers == 3 && offer.cluesToReview == 1, "It lists every answer that would show a different word, and counts those that lose an entered letter and the clues to review");
+        FillProposal.Change firstChange = null; for (FillProposal.Change change : offer.changes) if (change.entry.key().equals(typed.key())) firstChange = change;
+        check(firstChange != null && firstChange.entered && firstChange.from.equals(p.displayedWord(typed)) && firstChange.to.startsWith("ZZ") && firstChange.line().equals(typed.label() + "  " + firstChange.from + " → " + firstChange.to), "Each change names the answer, the word now and the word offered");
+        check(offer.countsLine().equals("5 answers change · 3 with entered letters") && offer.indicator().equals("Fill · changes 3 answers") && offer.indicator(1).equals("Fill · changes 3") && offer.indicator(0).equals("Fill · 3"), "The compact indicator counts the answers with entered letters, in three lengths");
+        check(offer.summary().equals("✓ Pangram 26/26 · Repeats 0"), "The summary line reports the requirements");
+        String[] suggestionsOnly = p.shownCells().clone(); suggestionsOnly[size * 10 + 4] = next[size * 10 + 4];
+        FillProposal gentle = new FillProposal(p, suggestionsOnly, null);
+        check(gentle.enteredAnswers == 0 && gentle.replacedCells.isEmpty() && gentle.changes.size() == 2 && gentle.indicator().equals("Fill found") && gentle.countsLine().equals("2 answers change") && gentle.summary().isEmpty(), "A proposal that changes only suggestions says so");
+        String[] breaksLock = next.clone(); breaksLock[0] = "J";
+        check(refuses(() -> new FillProposal(p, breaksLock, null), IllegalArgumentException.class), "A fill that changes a locked letter is never a proposal");
+
+        // Not stale while nothing changed; applying it is the same as applyFill.
+        check(!offer.stale(p) && !offer.stale(p.copy()), "A proposal stays valid while the grid, the locks and the fill on screen are as they were");
+        Puzzle applied = p.copy(); EditHistory history = new EditHistory(); history.remember(applied);
+        check(offer.apply(applied) == 2 && Arrays.equals(applied.shownCells(), next) && applied.manual[typed.cells[0]] == ' ' && applied.manual[typed.cells[2]] != ' ' && applied.locked(entry(applied, true, 0)), "Applying replaces the entered letters that differ, keeps the others entered and leaves the lock alone");
+        check(applied.clueNeedsReview(typed) && !applied.clueNeedsReview(other) && offer.stale(applied), "The clue of a changed answer needs review, and the proposal cannot be applied twice");
+        check(Arrays.equals(history.restore(applied, false).cells(), p.cells()), "One Undo restores the letters");
+
+        // Stale after any edit: a letter, a lock, an unlock, a block, another fill on screen, a deleted word.
+        Puzzle a = p.copy(); a.setManualToken(size * 12 + 3, "Q");
+        Puzzle b = p.copy(); b.lock(entry(b, true, size * 2));
+        Puzzle c = p.copy(); c.unlock(entry(c, true, 0));
+        Puzzle d = p.copy(); d.setBlock(size * 13 + 7, true);
+        Puzzle e = p.copy(); e.setWitness(fill(e, 9));
+        Puzzle f = p.copy(); f.deleteWord(entry(f, true, size * 6));
+        Puzzle g = p.copy(); g.keep(entry(g, true, size * 6));
+        Puzzle h = p.copy(); h.suggestion = null;
+        int at = 0;
+        for (Puzzle changed : new Puzzle[] { a, b, c, d, e, f, g, h }) {
+            String[] cellsBefore = changed.cells(), shownBefore = changed.shownCells(); at++;
+            check(offer.stale(changed) && refuses(() -> offer.apply(changed), IllegalStateException.class), "A proposal is stale after edit " + at + " and is refused");
+            check(Arrays.equals(changed.cells(), cellsBefore) && Arrays.equals(changed.shownCells(), shownBefore), "A refused proposal changes nothing (edit " + at + ")");
+        }
+        // A changed clue or title is not an edit of the grid.
+        Puzzle clued = p.copy(); clued.setClue(other, "Another clue", clued.displayedWord(other)); clued.title = "Renamed";
+        check(!offer.stale(clued), "Writing a clue does not end a proposal");
+    }
+
+    /** Theme plans under the lock model: placements are recorded and locked by default; a planning-list word alone locks nothing. */
+    private static void themePlans(int size) throws Exception {
+        String theme = pad("THEMEONE", size), revealer = pad("REVEALER", size);
+        // A plan for a new puzzle: the layout's blocks, the theme letters as entered letters, the checked fill, the placements.
+        Puzzle shape = grid(size); Puzzle.Entry r4 = entry(shape, true, size * 4), r10 = entry(shape, true, size * 10);
+        type(shape, r4, theme); type(shape, r10, revealer);
+        String[] solution = fill(shape, 2);
+        JSONObject plan = new JSONObject().put("layoutId", "themed-1").put("width", size).put("height", size).put("manualCells", new JSONArray(shape.cells())).put("solution", new JSONArray(solution))
+            .put("placements", new JSONArray().put(placement(theme, r4)).put(placement(revealer, r10)));
+        Puzzle fresh = new Puzzle(size); fresh.themeWords.add(new Puzzle.ThemeWord(theme, false)); fresh.themeWords.add(new Puzzle.ThemeWord(revealer, true));
+        check(ThemePlans.apply(fresh, plan, false) == 0 && fresh.blocks[5] && Arrays.equals(fresh.shownCells(), solution) && fresh.manualCount() == 2 * size, "A plan for a new puzzle sets the blocks, enters the theme letters and shows the checked fill");
+        Puzzle.Entry f4 = entry(fresh, true, size * 4), f10 = entry(fresh, true, size * 10);
+        check(fresh.locked(f4) && fresh.locked(f10) && theme.equals(fresh.themePlacements.get(f4.key())) && "theme".equals(RepairPlan.protection(fresh, f4)) && !fresh.entryLocks.containsKey(f4.key()), "Each placed theme answer is recorded and locked by default");
+        check(fresh.lockTokens.size() == 2 && fresh.hardCells()[f4.cells[0]].equals(theme.substring(0, 1)) && fresh.hardCells()[size * 6].equals(" "), "Nothing else is locked");
+
+        // A plan for the current grid: found with only the locks held, so it may replace entered letters that are not locked.
+        Puzzle current = grid(size); Puzzle.Entry top = entry(current, true, 0), typed = entry(current, true, size * 2);
+        type(current, top, "HELLO"); current.lock(top); type(current, typed, pad("ORDINARY", size)); current.setWitness(fill(current, 1));
+        current.themeWords.add(new Puzzle.ThemeWord(theme, false));
+        String[] held = current.hardCells(); Puzzle.Entry c4 = entry(current, true, size * 4);
+        String[] planCells = held.clone(); for (int k = 0; k < c4.cells.length; k++) planCells[c4.cells[k]] = theme.substring(k, k + 1);
+        String[] planFill = open(current, 5); for (int k = 0; k < c4.cells.length; k++) planFill[c4.cells[k]] = theme.substring(k, k + 1);
+        JSONObject here = new JSONObject().put("layoutId", "current").put("width", size).put("height", size).put("manualCells", new JSONArray(planCells)).put("solution", new JSONArray(planFill)).put("placements", new JSONArray().put(placement(theme, c4)));
+        String[] untouched = current.cells();
+        Puzzle target = current.copy(); int replaced = ThemePlans.apply(target, here, true);
+        check(replaced == target.size - countSame(planFill, current, typed) && replaced > 0 && Arrays.equals(target.shownCells(), planFill), "A plan for the current grid may replace entered letters that are not locked, and says how many");
+        check(target.locked(entry(target, true, 0)) && target.fixedToken(0).equals("H") && target.locked(entry(target, true, size * 4)) && theme.equals(target.enteredWord(entry(target, true, size * 4))) && target.themePlacements.size() == 1, "The existing lock is untouched and the placed theme answer is locked by default");
+        check(Arrays.equals(current.cells(), untouched) && !current.locked(c4) && current.themePlacements.isEmpty(), "The plan is applied to a copy: the puzzle on screen is unchanged until the copy replaces it");
+        // An explicit unlock of the same placement stays in force when the plan is applied again.
+        Puzzle unlocked = target.copy(); unlocked.unlock(entry(unlocked, true, size * 4));
+        ThemePlans.apply(unlocked, new JSONObject(here.toString()).put("manualCells", new JSONArray(unlocked.hardCells())), true);
+        check(!unlocked.locked(entry(unlocked, true, size * 4)) && unlocked.themeUnlocked(entry(unlocked, true, size * 4)), "Applying a plan never undoes an explicit unlock of the same placement");
+
+        // Plans that do not fit are refused with a short reason and change nothing they should not.
+        Puzzle moved = current.copy(); moved.setBlock(size * 13 + 7, true);
+        check(refusesPlan(moved, here, true, "The grid changed. Search again before using this plan."), "A plan is refused after the blocks changed");
+        Puzzle relocked = current.copy(); relocked.unlock(entry(relocked, true, 0)); relocked.setManualToken(0, "J"); relocked.lock(entry(relocked, true, 0));
+        check(refusesPlan(relocked, here, true, "The locked letters changed. Search again before using this plan."), "A plan is refused after a locked letter changed");
+        check(refusesPlan(new Puzzle(size == 15 ? 21 : 15), plan, false, "Incomplete plan data."), "A plan of another size is refused");
+        check(refusesPlan(new Puzzle(size), new JSONObject(plan.toString()).put("manualCells", new JSONArray(shape.cells()).put(3, "a1")), false, "Invalid square in theme plan."), "A plan with an invalid square is refused");
+        String[] wrongFill = solution.clone(); wrongFill[r4.cells[0]] = wrongFill[r4.cells[0]].equals("A") ? "B" : "A";
+        check(refusesPlan(new Puzzle(size), new JSONObject(plan.toString()).put("solution", new JSONArray(wrongFill)), false, "The fill does not match the required entries."), "A plan whose fill disagrees with its theme letters is refused");
+        JSONObject misplaced = new JSONObject(plan.toString()); misplaced.getJSONArray("placements").getJSONObject(0).put("cells", new JSONArray().put(r4.cells[0]).put(r4.cells[1]));
+        check(refusesPlan(new Puzzle(size), misplaced, false, "A theme answer is not where the plan placed it."), "A placement that is not a whole answer is refused");
+        Puzzle listed = new Puzzle(size); listed.themeWords.add(new Puzzle.ThemeWord("NOTINTHEPLAN", false));
+        check(refusesPlan(listed, plan, false, "A required theme answer is missing from the plan."), "A plan that leaves out a planning-list answer is refused");
+
+        // A generated layout opened without a fill: each fully entered run is a placement, locked by default.
+        Puzzle generated = grid(size); Puzzle.Entry g4 = entry(generated, true, size * 4), g10 = entry(generated, true, size * 10), g6 = entry(generated, true, size * 6);
+        type(generated, g4, theme); type(generated, g10, revealer); generated.setManualToken(g6.cells[0], "A");
+        check(ThemePlans.place(generated, new int[][] { g4.cells, g10.cells, g6.cells, null, { 3 }, { g4.cells[0], g4.cells[1] } }) == 2, "Only runs that are whole, fully entered answers become placements");
+        check(generated.locked(g4) && generated.locked(g10) && !generated.locked(g6) && generated.themePlacements.size() == 2 && generated.suggestion == null && ThemePlans.place(generated, null) == 0, "They are locked by default, and nothing else is");
+    }
+
+    private static JSONObject placement(String answer, Puzzle.Entry e) throws Exception {
+        JSONArray cells = new JSONArray(); for (int i : e.cells) cells.put(i);
+        return new JSONObject().put("answer", answer).put("number", e.number).put("direction", e.across ? 0 : 1).put("cells", cells);
+    }
+    private static int countSame(String[] fill, Puzzle p, Puzzle.Entry e) { int n = 0; for (int i : e.cells) if (fill[i].equals(p.fixedToken(i))) n++; return n; }
+    private static boolean refusesPlan(Puzzle p, JSONObject plan, boolean current, String reason) {
+        try { ThemePlans.apply(p, plan, current); } catch (IllegalArgumentException error) { return reason.equals(error.getMessage()); } catch (Exception error) { return false; }
+        return false;
+    }
+
     public static void main(String[] args) throws Exception {
         String root = args.length > 0 ? args[0] : ".";
         for (int size : new int[] { 15, 21 }) {
             locks(size); provenance(size); undo(size); themes(size); migration(root, size); persistence(size); applyFill(size); deleteWord(size); profiles(size);
+            requests(size); engineOptions(size); proposals(size); themePlans(size);
         }
         System.out.println("PASS LockModelTest: " + assertions + " assertions, both 15x15 and 21x21.");
     }

@@ -22,7 +22,8 @@ import java.util.TreeSet;
  *
  * New fill and Deep search are explicit: every unlocked letter is replaceable at once. Their first
  * checked fill is applied as one Undo step and later improvements of the same search join that
- * step; nothing changes when nothing is found. No answer of any search is applied unless it passed
+ * step, each applied to the letters as they were before the search; nothing changes when nothing
+ * is found. No answer of any search is applied unless it passed
  * the engine's separate check and matches the puzzle as it is now.
  */
 public final class FillFlow {
@@ -55,12 +56,24 @@ public final class FillFlow {
         DONE
     }
 
+    /** The fill options for one kind of search: FillSettings.deepOptions for a Deep search, engineOptions for every other kind. */
+    public interface Options { JSONObject of(FillRequest.Kind kind) throws Exception; }
+
     private FillRequest.Kind kind = FillRequest.Kind.STAGE1;
     private Mode mode = Mode.SEARCHING;
-    private boolean busy, rest, awaitingSettle, applied, changed;
+    private boolean busy, rest, restAll, awaitingSettle, applied, changed, chosen;
+    /**
+     * The state that was last searched to the end or chosen: the stage 1 request (letters, hints,
+     * options) and the locked squares, which are the scope of stage 2.
+     */
+    private String restKey = "", restHard = "";
     private String message = "";
     private final Set<Integer> trouble = new TreeSet<>();
     private FillReport shown, base;
+    /** The entered letters as they were before an explicit search applied its first fill. */
+    private String[] origin;
+    /** The fill the report in shown describes; a report never outlives its fill on screen. */
+    private String[] shownFor;
     private FillProposal proposal;
     private long elapsedMs, budgetMs;
     private int alternatives;
@@ -87,32 +100,100 @@ public final class FillFlow {
     public int alternatives() { return alternatives; }
 
     /**
-     * A request of this kind is about to be sent. settle: it asks the engine to keep the shown fill.
-     * rest: this exact state was already searched or chosen, so a settled answer ends the matter.
+     * The constructor chose the fill now on screen (applied a proposal, an alternative or an
+     * improvement, kept the entire fill, stopped a search that had applied one): the background
+     * checks it again and leaves it as it is, even when it misses a requirement.
      */
-    public void begin(Puzzle p, FillRequest.Kind kind, boolean settle, boolean rest) {
-        this.kind = kind; this.rest = rest; awaitingSettle = settle; applied = false; changed = false; base = null;
+    public void choose() { chosen = true; }
+
+    /**
+     * Background fill for the puzzle as it is now: the stage 1 command. It asks the engine to keep
+     * a complete fill that is already on screen. A state that was searched to the end, or that the
+     * constructor chose, is only checked again and not searched again.
+     */
+    public JSONObject background(Puzzle p, Options options) throws Exception {
+        JSONObject command = FillRequest.start(p, options.of(FillRequest.Kind.STAGE1), FillRequest.Kind.STAGE1, true);
+        String key = FillRequest.key(command), hard = hardKey(p);
+        if (chosen) { restKey = key; restHard = hard; }
+        chosen = false;
+        boolean searched = key.equals(restKey);
+        begin(p, FillRequest.Kind.STAGE1, command.optBoolean("settle"), searched, searched && hard.equals(restHard));
+        return command;
+    }
+
+    private static String hardKey(Puzzle p) { return String.join(",", p.hardCells()); }
+
+    /**
+     * New fill, Deep search or alternatives: the command of a search that holds only the locks.
+     * Deep first asks for the fill on screen as measured with only the locks held, so that it
+     * replaces that fill only with a better one.
+     */
+    public JSONObject explicit(Puzzle p, Options options, FillRequest.Kind kind) throws Exception {
+        JSONObject command = FillRequest.start(p, options.of(kind), kind, kind == FillRequest.Kind.DEEP);
+        chosen = false;
+        begin(p, kind, command.optBoolean("settle"), false, false);
+        return command;
+    }
+
+    /**
+     * The request that follows an answer: the same search without settle, or the second background
+     * stage. Null when nothing more runs; the state on screen is then remembered as searched, unless
+     * the search was only a list of alternatives, failed, or was an explicit one that applied nothing.
+     */
+    public JSONObject follow(Puzzle p, Options options, Next next) throws Exception {
+        if (next == Next.SEARCH_ON) { searchOn(); return FillRequest.start(p, options.of(kind), kind, false); }
+        if (next == Next.STAGE2) { stage2(); return FillRequest.start(p, options.of(FillRequest.Kind.STAGE2), FillRequest.Kind.STAGE2, false); }
+        boolean explicit = kind == FillRequest.Kind.NEW_FILL || kind == FillRequest.Kind.DEEP;
+        if (next == Next.DONE && kind != FillRequest.Kind.ALTERNATIVES && mode != Mode.ERROR && (!explicit || applied)) {
+            restKey = FillRequest.key(FillRequest.start(p, options.of(FillRequest.Kind.STAGE1), FillRequest.Kind.STAGE1, false));
+            restHard = hardKey(p);
+        }
+        return null;
+    }
+
+    /** True when the puzzle as it is now, letters and locks, was already searched to the end or chosen. */
+    public boolean rested(Puzzle p, Options options) throws Exception {
+        return restKey.equals(FillRequest.key(FillRequest.start(p, options.of(FillRequest.Kind.STAGE1), FillRequest.Kind.STAGE1, false))) && restHard.equals(hardKey(p));
+    }
+
+    /** A new puzzle is on screen: nothing known about the old one applies. */
+    public void reset() {
+        proposal = null; show(null, null); base = null; origin = null; restKey = ""; restHard = ""; chosen = false; rest = false; restAll = false; busy = false; applied = false; changed = false;
+        message = ""; trouble.clear(); mode = Mode.SEARCHING; kind = FillRequest.Kind.STAGE1; alternatives = 0; elapsedMs = 0; budgetMs = 0;
+    }
+
+    /**
+     * A request of this kind is about to be sent. settle: it asks the engine to keep the shown fill.
+     * rest: these letters, hints and options were already searched to the end in stage 1, or the
+     * fill was chosen. restAll: the locks are the same as well, so a settled answer ends the matter.
+     */
+    private void begin(Puzzle p, FillRequest.Kind kind, boolean settle, boolean rest, boolean restAll) {
+        this.kind = kind; this.rest = rest; this.restAll = restAll; awaitingSettle = settle; applied = false; changed = false; base = null; origin = null;
         busy = true; elapsedMs = 0; budgetMs = 0; alternatives = 0; message = ""; trouble.clear();
-        if (p.suggestion == null) shown = null;
-        boolean keeps = kind == FillRequest.Kind.ALTERNATIVES || kind == FillRequest.Kind.STAGE1 && rest;
+        // The numbers on the status row describe the fill on screen and nothing else: after Undo, an
+        // applied proposal or a new puzzle the old report is dropped until the engine reports again.
+        if (p.suggestion == null || shownFor == null || !Arrays.equals(shownFor, p.shownCells())) show(null, null);
+        boolean keeps = kind == FillRequest.Kind.ALTERNATIVES || kind == FillRequest.Kind.STAGE1 && restAll;
         if (!keeps || proposal != null && proposal.stale(p)) proposal = null;
         mode = Mode.SEARCHING; screen(p);
     }
 
     /** The same kind of request goes out again without settle. */
-    public void searchOn() { awaitingSettle = false; busy = true; }
+    private void searchOn() { awaitingSettle = false; busy = true; }
 
     /** The second background stage starts. What stage 1 found stays on the status row. */
-    public void stage2() { kind = FillRequest.Kind.STAGE2; awaitingSettle = false; busy = true; }
+    private void stage2() { kind = FillRequest.Kind.STAGE2; awaitingSettle = false; busy = true; }
 
     /** Any edit ends a proposal: it was found for the grid as it was. */
     public void edited() { proposal = null; }
 
     /** The grid has a structural problem the app found before asking the engine. */
-    public void invalid(String issue) { mode = Mode.INVALID; message = issue == null ? "" : issue; busy = false; proposal = null; shown = null; trouble.clear(); }
+    public void invalid(String issue) { mode = Mode.INVALID; message = issue == null ? "" : issue; busy = false; proposal = null; show(null, null); trouble.clear(); }
 
     /** The constructor stopped the running search. What is on screen stays. */
     public void stop(Puzzle p) { busy = false; message = ""; if (p.suggestion == null) mode = Mode.STUCK; else screen(p); }
+
+    private void show(FillReport report, String[] cells) { shown = report; shownFor = report == null ? null : cells; }
 
     private void screen(Puzzle p) { if (p.suggestion != null) mode = shown == null || shown.qualifies ? Mode.FILL : Mode.UNMET; }
 
@@ -134,15 +215,21 @@ public final class FillFlow {
 
         if (kind == FillRequest.Kind.STAGE1) {
             // A fill on screen that did not pass this request's check is no longer shown as checked.
-            if (first && !settled && p.suggestion != null) { p.suggestion = null; shown = null; changed = true; same = false; }
+            if (first && !settled && p.suggestion != null) { p.suggestion = null; show(null, null); changed = true; same = false; }
             if (cells != null && p.acceptsWitness(cells)) {
-                if (same) { if (report != null) shown = report; }
-                else if (p.suggestion == null || report == null || shown == null || report.beats(shown)) { p.setWitness(cells); shown = report; changed = true; }
+                if (same) { if (report != null) show(report, cells); }
+                else if (p.suggestion == null || report == null || shown == null || report.beats(shown)) { p.setWitness(cells); show(report, cells); changed = true; }
             }
             status(p, answer, state, paused);
             if (searching) return Next.WAIT;
             busy = false;
-            if (settled) return rest || shown == null || shown.qualifies ? Next.DONE : Next.SEARCH_ON;
+            if (settled) {
+                if (shown == null || shown.qualifies) return Next.DONE;
+                // The fill on screen misses a requirement. Search for a better one, unless this state
+                // was already searched: then only a change of the locks opens the second stage again.
+                if (!rest) return Next.SEARCH_ON;
+                return restAll || !FillRequest.needsStage2(p, shown) ? Next.DONE : Next.STAGE2;
+            }
             boolean ended = paused || "complete".equals(state) || "impossible".equals(state) || "no_completion_found".equals(state);
             return ended && FillRequest.needsStage2(p, shown) ? Next.STAGE2 : Next.DONE;
         }
@@ -152,7 +239,7 @@ public final class FillFlow {
                 if (p.changedCells(cells).isEmpty() && p.acceptsWitness(cells)) {
                     // It keeps every entered letter, so it is a fill the first stage could have shown.
                     if (p.suggestion == null || report == null || shown == null || report.clearlyBeats(shown)) {
-                        p.setWitness(cells); shown = report; proposal = null; changed = true; message = ""; trouble.clear(); screen(p);
+                        p.setWitness(cells); show(report, cells); proposal = null; changed = true; message = ""; trouble.clear(); screen(p);
                     }
                 } else if ((p.suggestion == null || shown != null && report != null && report.clearlyBeats(shown))
                         && (proposal == null || !Arrays.equals(proposal.values, cells) && (report == null || report.beats(proposal.report)))) {
@@ -176,8 +263,12 @@ public final class FillFlow {
         if (cells != null && p.acceptsFill(cells)) {
             if (kind == FillRequest.Kind.DEEP && settled) base = report;   // the fill on screen, measured with only the locks held
             else if (!same && (kind == FillRequest.Kind.NEW_FILL || base == null || report == null || report.beats(base))) {
-                if (!applied) { history.remember(p); applied = true; }
-                p.applyFill(cells); shown = report; base = report; changed = true;
+                if (!applied) { history.remember(p); applied = true; origin = p.cells(); }
+                // A later improvement is applied to the letters as they were before the search, so the
+                // result is that of its best fill alone: an entered letter that an earlier fill of this
+                // search replaced is entered again when the better fill agrees with it.
+                else for (int i = 0; i < origin.length; i++) if (!p.blocks[i] && p.manual[i] == ' ' && !" ".equals(origin[i])) p.setManualToken(i, origin[i]);
+                p.applyFill(cells); show(report, cells); base = report; changed = true;
             }
         }
         if (p.suggestion != null) { screen(p); message = ""; trouble.clear(); }

@@ -22,6 +22,8 @@ for source, target in [
     ('data/quality-tokens.txt', 'quality-tokens.txt'),
     ('data/phrase-lemmas.txt', 'phrase-lemmas.txt'),
     ('data/score-corrections.txt', 'score-corrections.txt'),
+    ('data/curated-rules.txt', 'curated-rules.txt'),
+    ('data/CURATED_NOTICE.md', 'licenses/CURATED_NOTICE.md'),
     ('data/quality-metadata.json', 'quality-metadata.json'),
     ('data/QUALITY_NOTICE.md', 'licenses/QUALITY_NOTICE.md'),
     ('data/WORDNET-LICENSE.txt', 'licenses/WORDNET-LICENSE.txt'),

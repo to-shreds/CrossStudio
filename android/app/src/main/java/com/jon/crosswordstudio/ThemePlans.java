@@ -26,14 +26,18 @@ public final class ThemePlans {
         JSONArray manual = plan.getJSONArray("manualCells"), solution = plan.getJSONArray("solution");
         if (plan.getInt("width") != p.size || manual.length() != n || solution.length() != n) throw new IllegalArgumentException("Incomplete plan data.");
         String[] witness = new String[n], tokens = new String[n], hard = current ? p.hardCells() : null;
+        // Everything is checked before anything changes.
         for (int i = 0; i < n; i++) {
             String token = tokens[i] = manual.getString(i); witness[i] = solution.getString(i);
             if (!token.equals(".") && !token.equals(" ") && !token.matches("[A-Z]{1,12}")) throw new IllegalArgumentException("Invalid square in theme plan.");
-            if (!current) { p.blocks[i] = token.equals("."); continue; }
+            if (!current) continue;
             // The plan was found for this layout and these locked letters.
             if (p.blocks[i] != token.equals(".")) throw new IllegalArgumentException("The grid changed. Search again before using this plan.");
             if (!hard[i].equals(".") && !hard[i].equals(" ") && !hard[i].equals(token)) throw new IllegalArgumentException("The locked letters changed. Search again before using this plan.");
         }
+        // The plan's own fill holds every letter the plan fixed: blocks, locks and theme letters.
+        for (int i = 0; i < n; i++) if (!tokens[i].equals(" ") && !tokens[i].equals(witness[i]) && !(tokens[i].equals(".") && witness[i].equals("#"))) throw new IllegalArgumentException("The fill does not match the required entries.");
+        if (!current) for (int i = 0; i < n; i++) p.blocks[i] = tokens[i].equals(".");
         // Everything the plan fixed beyond the locks is a theme letter: it becomes an entered letter.
         for (int i = 0; i < n; i++) if (!p.blocks[i] && !tokens[i].equals(" ") && !tokens[i].equals(p.fixedToken(i))) p.setManualToken(i, tokens[i]);
         if (!p.acceptsFill(witness)) throw new IllegalArgumentException("The fill does not match the required entries.");
