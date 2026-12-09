@@ -815,8 +815,11 @@ test('diagnostics: required_no_slot, pangram_impossible, requirements_impossible
   let call=engine(dictionary(fillA),synthQuality);
   let s=call({op:'start',solver:2,revision:1,width:6,height:3,cells:open36(),seed:1,required:['ABCDEFG'],policy:dup('off')});
   assert.equal(s.state,'impossible');assert.equal(s.searching,false);assert.equal(s.diagnostics.length,1);
-  assert.deepEqual(keys(s.diagnostics[0]),['message','type','word']);
+  // The fields the app reads. This entry is written by the Required Words work, which adds a field
+  // that says why (`because`, pinned in its own tests); nothing else may appear.
+  assert.deepEqual(keys(s.diagnostics[0]).filter(k=>k!=='because'),['message','type','word']);
   assert.equal(s.diagnostics[0].type,'required_no_slot');assert.equal(s.diagnostics[0].word,'ABCDEFG');
+  assert.ok(s.diagnostics[0].message.includes('ABCDEFG'),'the message names the word');
   // Letters no answer can hold: the requirement is proved impossible, and the fill is still shown.
   const squareC=['STU','VWX','YZA','SVY','TWZ','UXA'];
   const pangram={pangram:'require',duplication:'off',intensity:'balanced',budgetMs:4000};
@@ -1137,7 +1140,7 @@ test('shipped list: every reply carries the check and the report of the fill it 
   // How it ended says the same thing as the report.
   assert.ok(['settled','settled_unmet','budget','budget_unmet'].includes(s.policyReason),s.policyReason);
   assert.equal(['settled','budget'].includes(s.policyReason),s.policy.qualifies);
-  // Not asserted, because it depends on the route the search takes: with this build 21 replies show
-  // a fill that falls short (first K, Q, X and Z are missing, then X) before one that qualifies.
+  // How many replies show a fill that falls short is printed, not asserted: it depends on the
+  // route the search takes, and a search that reaches a qualifying fill at once shows none.
   t.diagnostic('fills shown: '+shown+'; replies showing a fill that falls short while searching: '+short);
 });
