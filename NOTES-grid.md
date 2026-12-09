@@ -19,7 +19,8 @@ Assignment: `wip-1.1/briefs/09-grid.md`, rules `wip-1.1/briefs/00-common.md`.
   renderer, fixed what it showed (see "What the renders showed"), added the rule between letter size and number
   size, the higher baseline for a rebus over a corner mark, `Appearance.held` and `Appearance.clueTint`, and wrote
   the integration edits out below. `python3 tests/run_java.py`: 13 suites pass (AppearanceTest 102,800 assertions).
-- Whole host check: see "Verified" at the end.
+- Whole host check: passed on the stage 3 commit, see "Verified". The commit after it adds only the check result
+  and the final report to this file.
 
 ## Files
 
@@ -266,4 +267,106 @@ Other:
 - `bash tooling/cloud_session.sh compile`: "Compiled 50 sources." (stage 3 sources).
 - `python3 tests/run_java.py`: 13 suites pass; AppearanceTest 102,800 assertions.
 - `grep -c` for U+2014 in every file I changed: 0.
-- `bash tooling/cloud_session.sh check`: not run yet at the time of this commit; the result is added below.
+- `bash tooling/cloud_session.sh check`, run once, on commit e74e5c0 (stage 3) with a clean tree, 15:17 to 15:39 UTC
+  (the machine was shared with other helpers' test runs): exit code 0, last line "Session host checks passed.";
+  engine tests "# tests 79, # pass 79, # fail 0"; "PASS AppearanceTest: 102800 assertions" in its model step. Its
+  phase 2 verifier printed one unresolved benchmark (21 x 21 rebus, cold, still searching at 20 s); the script
+  does not count that as a failure and it does not involve my files.
+
+## Final report
+
+Paths are under `/home/user/wt/grid`; Java sources are in `android/app/src/main/java/com/jon/crosswordstudio/`.
+
+### 1. What I did, by file
+
+- `GridLook.java` (new, pure Java, no Android class). The state of a square as ten bits (block, cursor, answer,
+  entered, locked, strict, advisory, trouble, protected, circle); `fill(state, appearance)` and `marks(state)`,
+  which are the precedence function the brief asks for; `ink` and `bold` for entered against suggested; every
+  geometry factor as a named constant; the baselines of a number and a letter at a custom size; `sizesFit`;
+  `describe(...)` for the content description.
+- `GridView.java` (rewritten). Draws what GridLook decides with the colors and sizes of an `Appearance`. One
+  helper per mark: `drawProtected`, `drawRing`, `drawFlag`, `drawRepeat`, `drawLock`, `drawLines`, `drawCursor`.
+  `bind`, `showTrouble`, `showProtected`, `resetZoom`, `toggleZoom` and `Listener` are as they were. New:
+  `showRepeats(Set<Integer> strictCells, Set<Integer> advisoryCells)`, `clearRepeats()`,
+  `setAppearance(Appearance)`, `appearance()`, `showWindow(column, row, columns, rows)`. Entered against
+  suggested is still `puzzle.manual[i] != ' '`. Locks are read once per frame with `puzzle.lockedTokens()`,
+  which is what `puzzle.lockedCell(i)` reads on every call; the content description uses `lockedCell`.
+- `Appearance.java` (new, pure Java). 20 stored settings over the "studio" preferences snapshot: 13 grid colors,
+  letter and number size, key height, spacing and letter size, clue background and text. Each key is listed
+  with type, standard value, range and meaning in the class comment. Strict `#RRGGBB` parsing, WCAG contrast,
+  CIE76 color difference, 43 color rules and one size rule with short reasons, presets Standard and High
+  contrast, `change`, `presetChange`, `resetChange(group)`, `resetAllChange`, `from` (always usable), `unchecked`
+  (for the screen's sample), `held`, `clueTint`, and the four All clues list keys read the way ClueAppearance
+  reads them.
+- `AppearanceScreen.java` (new). Header (back to Settings, Undo after a preset or reset, Reset all); a sample
+  drawn by the real GridView with two clue rows and three keys; a one-line status; presets; Grid, Keyboard and
+  Clues groups, each with its Reset; color chips; steppers; a docked color editor (hex field and three sliders).
+  The sample sits beside the choices when the screen is wider than tall.
+- `tests/AppearanceTest.java` (new host suite, 102,800 assertions): the standard look against every 1.0 constant;
+  storage round trips; bad stored values; every color rule refused and accepted at its threshold; the size rule
+  for every pair of sizes; presets; resets; the clue list keys; clue tints; the fill and marks of all 1,024
+  combinations of square states; where every mark sits, at every allowed size; the content description.
+- Wiring: item 4. This file holds decisions, measurements, render findings and the integration edits.
+
+### 2. What I verified and how; what I did not
+
+- `bash tooling/cloud_session.sh compile`: "Compiled 50 sources."
+- `python3 tests/run_java.py`: all 13 suites pass; "PASS AppearanceTest: 102800 assertions".
+- `grep -c` for U+2014 in every file I changed: 0.
+- `bash tooling/cloud_session.sh check`: passed, once, on e74e5c0 (see "Verified" above).
+- Host renders, not a device: the scratch copy of the HARNESS helper's renderer described under "What the
+  renders showed". Every scenario of the last runs passed and every Appearance snapshot has 0 check findings.
+- Not verified: anything on a device or emulator; TalkBack; a real soft keyboard; system bars; touch (sliders,
+  taps on the small sample); frame time; an APK build; instrumented tests (I wrote none). The typeface figures
+  the geometry assertions use were measured in the host renderer, not on a device.
+
+### 3. What is not done, and known defects
+
+- Keyboard sizes and clue colors are stored and previewed but not applied in the real keyboard or the clue and
+  review views. That is integration work by the brief; the exact edits are under "Integration edits", including
+  `SolveScreen`, which has its own keys and grid.
+- Nothing calls `showRepeats` yet; the grid only draws what it is given.
+- Preview grids (fill preview, repair preview, History) do not receive the appearance; they keep the standard
+  colors. Their captions name colors ("Red squares change. Blue squares are protected").
+- No shortcut into Appearance from the screens it affects; only the Settings row.
+- The limits listed under "Known limits" (the tail of a Q and the repeat bar; the gap under a letter at 110
+  percent; a held-back choice is dropped on leaving).
+- System Back from Appearance goes to the grid, not to Settings (the on-screen button goes to Settings).
+- On a 360 x 640 dp screen with the keyboard up, two of the three sliders are under the keyboard (the hex field
+  and the sample stay in view).
+- Seen in passing, not mine: three subtitles of fill rows on the Settings screen are cut at 412 dp wide.
+
+### 4. Every edit outside my own files
+
+The section "Edits outside my files" above: `tests/run_java.py` (one word), `SettingsScreen.java` (one Host method,
+one row), `MainActivity.java` (one call in `buildUi`, one Host method, one new method). Nothing else. I did not
+touch `HANDOFF.md`, `wip-1.1/`, another worktree, the shared cache or another repository, and I pushed nothing.
+ProjectStatus was not updated; by the rules that is the coordinator's.
+
+### 5. Decisions to confirm, and what other work must match
+
+Decisions: 1 (fill precedence), 2 (the trouble flag), 16 (sizes and their rule), 11 (holding a set back), 12 (Undo),
+5 (five derived colors), 7 (three new standard colors), 10 (one spacing value for the keys), 15 (system Back).
+
+Names, keys and shapes:
+
+- Preference keys in "studio": `gridCanvas`, `gridLight`, `gridBlock`, `gridLine`, `gridEntered`, `gridSuggested`,
+  `gridNumber`, `gridSelected`, `gridAnswer`, `gridTrouble`, `gridStrict`, `gridAdvisory`, `gridLock` (Strings
+  "#RRGGBB"); `gridLetterPct`, `gridNumberPct`, `keyHeightDp`, `keyGapDp`, `keyTextSp` (Integers);
+  `clueBackground`, `clueText` (Strings).
+- Shared with the CLUES helper: `clueDensity` ("dense", "normal", "roomy"), `clueFontSp` 11..24, `clueRowPadDp`
+  0..16, `clueRowHeightDp` 20..72, presets {14, 3, 24}, {15, 8, 34}, {16, 12, 48}, and the 1.0 key
+  `clueListCompact`, read while no density is stored. I copied these from `ClueAppearance.java` in
+  `/home/user/wt/clues` as it was when I read it; if that file changed since, `Appearance.cluePreset`,
+  `clueDensity` and the `CLUE_*` bounds must follow.
+- Views read `Appearance.from(prefs.getAll())`. Only the Appearance screen uses `Appearance.unchecked`.
+- `GridView.showRepeats(strict, advisory)` takes every square of every answer in each family.
+- `SettingsScreen.Host` has a new method `appearance()`; any other implementer of that interface must add it.
+- `MainActivity.screen` takes the new value "appearance".
+- Possible merge contact: `SettingsScreen.render()` (my row and the CLUES helper's section), `MainActivity.buildUi`
+  near the grid's creation, and the Host object in `showSettings`.
+
+### 6. Last commit and the whole check
+
+The whole check passed on e74e5c0 (stage 3). The last commit on the branch is the one after it; it changes only
+this file (the check result and this report), so the checked sources are the sources of the branch tip.
