@@ -14,7 +14,7 @@ Assignment: `wip-1.1/briefs/10-gallery.md` (audit tool, compact audit output, `L
 - [x] Gallery (`LayoutPicker.java`, `LayoutFilter.java`, `showLayouts`, `fromTemplate`)
 - [x] `tooling/prepare_assets.py` line
 - [x] Pilot (12 daily, 4 Sunday, Curated, `--clock cpu`), records in `tests/evidence/1.1/gallery-pilot/`
-- [ ] Full host check: started 14:47:35 UTC on commit 7f1a302, still running when this line was written (result at the end of Measurements)
+- [x] Full host check: passed on commit 7f1a302 (details at the end of Measurements). After it I added one assertion to `tests/LayoutAuditTest.java`; the check's result on that last code commit is also at the end of Measurements.
 
 Not done, on purpose: the full audit of 288 layouts in three profiles (the coordinator runs it after the engine is frozen; commands below). Not possible here: seeing any screen.
 
@@ -49,6 +49,8 @@ Not done, on purpose: the full audit of 288 layouts in three profiles (the coord
 18. Fallback when the audit has nothing current for a layout: a catalog starter counts as "fills" and is marked `✓ Starter fill`; otherwise "not tested". The catalog's reference rows are always the last-resort warm start, as in 1.0.
 19. `--export` without `--pilot` refuses records that do not cover every layout under all three profiles, and refuses a file of 500 KB or more.
 20. `LayoutPicker` has one constructor, with the audit and the profile. I did not keep the old four-argument one: a caller that forgot the audit would silently show the fallback view.
+21. Order. "Verified first, both requirements before that" is the order of the default sort (Recommended) and the tie-break of Favorites first. A sort the user picks by name (fewest words, most black squares and so on) keeps its own order within what is shown, because the brief says the existing sorts keep working. "Fastest host fill" still orders by the catalog's 1.0 host times (`fillEvidence`); the compact file carries no times. Whether that sort should stay, be renamed or get times from the full audit is the coordinator's call.
+22. A card's fill line is now the mark alone. The 1.0 sentence about the host test (`LayoutFilter.fillLabel`) is no longer shown on the card; the method stays because `OnePointZeroTest` checks it.
 
 ## Measurements
 
@@ -75,7 +77,10 @@ Host Node/V8 24.22.3 on a shared four-core machine (load average 3 to 13 while I
   - 1.0 path, as this branch sends it (`warmSolution`, no `"solver":2`): `open-15-2` with its audit starter: the fill is in the reply to `start` (32 ms), equal to the starter, and stays (185 of 185 squares).
   - `"solver":2` in this branch's engine, starter as `warmSolution` or `hints`: not kept. First fill after 0.4 to 1.2 s, final fill shares about 20 of 185 squares with the starter. The 1.1 search uses a hint only when the hinted word happens to be among the words it samples.
   - `"solver":2` with FOUNDATION's `settle` (their bundle read from `/home/user/wt/locks/engine/dist/crossword-engine.js`, SHA-256 beginning db48b85b, a branch still changing; starter as `hints` with `"settle":true`, which is what their `FillFlow.background` sends): in the reply to `start` (9 to 12 ms), equal to the starter, for `open-15-2`, `themeless-15-017` (a starter that misses letters) and `original-21-4`. With one word of the starter excluded (SENSEI) the starter is not kept and the final fill does not contain the word.
-- Host check (`bash tooling/cloud_session.sh check` on commit 7f1a302, output in `/tmp/gallery-scratch/check.log`): started 14:47:35 UTC, not finished when this line was written. Until this line is replaced by a result, the check has NOT been seen to pass on this branch.
+- The reader against the tool, on the packaged file (a scratch Java program outside the repository, then made part of `LayoutAuditTest.shipped`): the states `LayoutAudit.verdict` gives for all 288 layouts are exactly the tool's `counts` (Familiar 26 qualified, 81 filled, 181 not tested; Curated 25, 47, 1 unfilled, 215; Clean 38, 76, 174; Broader as Clean). Starters offered: Familiar 107, Curated 114, Clean 114, Broader 114 (the catalog's reference fill is the last resort, as in 1.0). The new assertion fails on two doctored copies of the file (a wrong count in the header; a stored fill that no longer fits its layout) and passes on an untouched copy. `python3 tests/run_java.py` after the change: every suite passes, `PASS LayoutAuditTest: 118483 assertions`.
+- The full-run commands below, tried exactly as written but with `--minutes 0.001` and the output in `/tmp`: each shard starts, reports "0 of 864 searches done" and stops; run again with `--resume` it says the same; `--summary` of the two files reports 0 of 1728 searches (INCOMPLETE); `--export` of them is refused ("These records do not cover every layout under every profile.").
+- Host check, first run (`bash tooling/cloud_session.sh check` on commit 7f1a302, 14:47 to 15:10 UTC, load average 17 to 22): exit code 0, "Session host checks passed." Engine tests: 93 tests, 93 pass, 0 fail (the 14 tests of the tool are numbers 47 to 60); every Java suite passes (`PASS LayoutAuditTest: 118463 assertions`, `PASS OnePointZeroTest: 6960 assertions`); export checks pass (75, 4 PUZ exports, 10 imports); the six Javet harnesses pass; the benchmarks and the frozen 0.3.0 traces pass (46 cases, 39 verified fills, no failures). The phase-two benchmark lists one unresolved case (21 x 21 rebus, cold, still searching at its 20 s limit); the committed baseline `tests/evidence/0.3.0/baseline/phase2-independent.json` lists the same case, so it is not new. The check left no tracked file changed; the engine bundle is still 12f77f74.
+- Host check, second run (on the last code commit, the one that adds the assertion to `LayoutAuditTest`): NOT finished when this line was written. Until this line is replaced by a result, the check has been seen to pass only on 7f1a302.
 
 ## The full run (for the coordinator, after the engine and the classifier are frozen)
 
@@ -104,12 +109,12 @@ python3 tests/run_java.py
 
 Estimate, from the pilot's Curated rates applied to all three profiles (Familiar and Clean were not piloted, so this is an extrapolation):
 
-- One seed: 486 daily searches at 11.4 s and 378 Sunday searches at 26.3 s: about 4.3 CPU-hours.
-- Seeds 1 and 2 with `--stop-when-qualified` (the command above): about 7.3 CPU-hours.
+- One seed: 486 daily searches at 11.2 s and 378 Sunday searches at 26.3 s: about 4.3 CPU-hours.
+- Seeds 1 and 2 with `--stop-when-qualified` (the command above; at most 1728 searches, 864 per shard): about 7.3 CPU-hours (every first search, and a second one where the first did not qualify: 25% of the pilot's daily layouts, 50% of its Sunday layouts).
 - Seeds 1 and 2 for every layout: about 8.5 CPU-hours.
-- Ceiling for one seed if no search qualified (21 s and 46 s per search): about 7.7 CPU-hours.
+- Ceiling for one seed if no search qualified (20.6 s and 45.0 s per search): about 7.5 CPU-hours.
 
-On two cores with nothing else running that is about 2.2 hours (one seed), 3.7 hours (the command above) or 4.3 hours, so 6, 10 or 12 chunks of 22 minutes. On a machine as busy as today's, wall time was up to 3.2 times the CPU time; each chunk still ends on time and there are more of them. Two processes need about 2 GB.
+On two cores with nothing else running that is about 2.2 hours (one seed), 3.7 hours (the command above) or 4.3 hours of wall time, so about 7, 11 or 13 chunks with `--minutes 20` (a chunk ends after the search that is running when the 20 minutes are up, so well inside 25 minutes). On a machine as busy as today's, wall time was up to 3.2 times the CPU time; each chunk still ends on time and there are more of them. Two processes need about 2 GB.
 
 Leaving out `--stop-when-qualified` gives a second chance at a better starter for layouts that already qualify. A change of engine, data, catalog, allowance, intensity or clock is refused by `--resume`: start new files.
 
@@ -130,7 +135,8 @@ Leaving out `--stop-when-qualified` gives a second chance at a better starter fo
 5. `tooling/android_smoke.py` (device, not run here): the gallery now opens on verified layouts, so the totals it asserts (`total21>=100`, `total15>=150`) need one `click("Show all")` after `menu("Layout gallery")`. With that the rest of that flow should hold as written (the count line still starts with "N layouts · ", Show all survives "Reset filters", and the starter checkbox still narrows the list). Not verified on a device.
 6. `tooling/verify_apk.py` and `tooling/apk-validation.json`: the new asset `layout-audit.json` is not pinned; the coordinator pins the final file.
 7. `ThemePlannerView` (not edited). To prefer verified layouts it needs the `LayoutAudit` and the active profile (two constructor arguments, as `LayoutPicker` now has), should send the preset layouts in the order of `LayoutFilter.tier(audit.verdict(t, profile).state)` (verified first, proved impossible last or left out), and should pass `audit.starter(t, profile)` as `warmSolution` where it now passes `referenceSolutionRows`.
-8. Texts that describe the old gallery: the "LAYOUTS." paragraph of the in-app help in `MainActivity.java`, `docs/QUICK-START.md` ("A card says whether it includes a checked starter fill; 107 layouts do"), and `engine/API.md` has no section on `layout-audit.json` yet.
+8. Texts that describe the old gallery: the "LAYOUTS." paragraph of the in-app help in `MainActivity.java`, `docs/QUICK-START.md` ("A card says whether it includes a checked starter fill; 107 layouts do"), `README.md` (the "288 layouts" bullet, "107 include checked starter fills"), and `engine/API.md` has no section on `layout-audit.json` yet.
+9. Size of the final file. None of the pilot's 15 Curated fills is valid for Familiar (each uses words outside the Familiar list), so expect the full audit to store about two fills for most layouts (one for Familiar, one for Curated and Clean): about 280 KB. `--export` prints the size and refuses 500 KB or more.
 
 ## The compact file, for whoever documents it
 

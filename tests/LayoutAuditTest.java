@@ -277,6 +277,20 @@ public final class LayoutAuditTest {
             }
         }
         check(verified > 0 && qualified > 0, "the file holds verified layouts");
+        // The reader and the tool agree: the states read here are the ones the tool counted when it wrote
+        // the file. Broader reads Clean's checked fills and knows nothing else.
+        JSONObject counts = new JSONObject(text).getJSONObject("counts");
+        LayoutAudit.State[] states = {LayoutAudit.State.QUALIFIED, LayoutAudit.State.FILLED, LayoutAudit.State.UNFILLED, LayoutAudit.State.IMPOSSIBLE, LayoutAudit.State.UNCHECKED};
+        String[] letters = {"q", "f", "u", "i", "-"};
+        for (String profile : profiles) {
+            int[] n = new int[states.length];
+            for (int i = 0; i < catalog.length(); i++) { LayoutAudit.State s = a.verdict(catalog.getJSONObject(i), profile).state; for (int k = 0; k < states.length; k++) if (states[k] == s) n[k]++; }
+            JSONObject told = counts.getJSONObject(profile.equals("broader") ? "clean" : profile);
+            for (int k = 0; k < states.length; k++) {
+                if (profile.equals("broader")) same(n[k], k < 2 ? told.getInt(letters[k]) : k < 4 ? 0 : told.getInt("u") + told.getInt("i") + told.getInt("-"), "Broader reads Clean's fills: " + states[k]);
+                else same(n[k], told.getInt(letters[k]), "the reader's count of " + states[k] + " under " + profile + " is the tool's");
+            }
+        }
         // The gallery opens on a list that is not empty, and Show all returns every layout of the size.
         for (int size : sizes) for (String profile : profiles) {
             LayoutFilter f = new LayoutFilter(); f.size = size; LayoutFilter.Listing d = f.list(catalog, a, profile);
