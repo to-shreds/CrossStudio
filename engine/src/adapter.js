@@ -94,9 +94,20 @@ function normalizeCells(cells,width,height) {
 
 const normalizeWords = list => Array.from(new Set((list||[]).map(w=>String(w).toUpperCase().replace(/[^A-Z]/g,'')).filter(Boolean))).sort();
 
+// What building a vocabulary cost, counted since the engine started: word values computed, words
+// examined for the Curated list and, of those, words that needed the form classifier; with the
+// quality model's own counts (pieces looked up and search states of its segmentation). The
+// profileStats operation reports it as `work`, and engine/tests/startup.test.mjs bounds what a cold
+// start may spend, in these counts and not in milliseconds.
+const startWork={qualityComputed:0,curatedExamined:0,curatedForms:0};
+Object.defineProperty(profileStats,'work',{enumerable:true,get:()=>({...startWork,...(qualityModel&&qualityModel.work?qualityModel.work:{})})});
+
 function qualityOf(word) {
   let q=qualityCache.get(word);
-  if(q===undefined){q=qualityModel(word,allWords.has(word)?allWords.get(word):corrections.get(word)||0);qualityCache.set(word,q);}
+  if(q===undefined){
+    const score=allWords.get(word);
+    q=qualityModel(word,score!==undefined?score:corrections.get(word)||0);qualityCache.set(word,q);startWork.qualityComputed++;
+  }
   return q;
 }
 
@@ -117,12 +128,22 @@ function curatedRemoved(word,depth=0) {
   const base=depth<4?formBase(word):null;
   return !!base&&curatedRemoved(base,depth+1);
 }
+// Whether the answer begins like a removed answer less its last letter. Every such beginning
+// starts with one of a few letter groups of the shortest beginning's length, so one lookup
+// settles most of the list.
+function curatedStemmed(word) {
+  const rules=curatedRules;
+  if(!rules.stemLengths.length)return false;
+  if(!rules.stemHeads)rules.stemHeads=new Set(Array.from(rules.stems,w=>w.slice(0,rules.stemLengths[0])));
+  if(!rules.stemHeads.has(word.slice(0,rules.stemLengths[0])))return false;
+  return rules.stemLengths.some(n=>word.length>n&&rules.stems.has(word.slice(0,n)));
+}
 function curatedAccepts(word,depth=0) {
   if(curatedRules.remove.has(word))return false;
   if(curatedRules.restore.has(word))return true;
   // Only an answer that begins like a removed answer can be a regular form of one, so only those
   // are asked for their word here; this keeps the classifier off most of the list.
-  if(curatedRules.stemLengths.some(n=>word.length>n&&curatedRules.stems.has(word.slice(0,n)))){
+  if(curatedStemmed(word)){
     const of=formBase(word);
     if(of&&curatedRemoved(of))return false;
   }
@@ -134,23 +155,41 @@ function curatedAccepts(word,depth=0) {
   if(zipf(word)>=2)return true;
   const lemma=qualityModel.lemmaParts(word);
   if(lemma&&lemma.every(p=>zipf(p)>=(p.length<=2?3:2.8)))return true;
-  const base=depth<4?formBase(word):null;
-  if(base&&curatedAccepts(base,depth+1))return true;
-  if(word.length<6)return false;
-  const a=qualityModel.analyze(word);
-  if(lemma)return a.zipf>=1.6;
-  return a.kind==='segmented'&&!!a.parts&&a.parts.length<=4&&a.parts.every(p=>zipf(p)>=(p.length<=2?4.5:3.5));
+  // Two ways in remain, and either is enough: the answer's own evidence (six letters or more), or
+  // being a form of an admitted word. Neither changes anything the other reads, so the order is
+  // free, and the answer's own evidence is asked first because the form classifier costs more.
+  if(word.length>=6){
+    const a=qualityModel.analyze(word);
+    if(lemma?a.zipf>=1.6:a.kind==='segmented'&&!!a.parts&&a.parts.length<=4&&a.parts.every(p=>zipf(p)>=(p.length<=2?4.5:3.5)))return true;
+  }
+  if(depth>=4)return false;
+  startWork.curatedForms++;
+  const base=formBase(word);
+  return !!base&&curatedAccepts(base,depth+1);
 }
 
+// The Curated list, asked word by word. A word of the source list or the corrections is examined
+// the first time it is asked for and the answer is kept, so building a profile examines only the
+// words that pass its minimum score and bans, and a later profile finds the earlier answers.
+// A whole build walks the source list in order and keeps its answers by place in that list
+// (places: 0 not asked yet, 1 admitted, 2 not), which needs no lookup by name; has(word) serves
+// everything else. The answers depend only on the loaded data; loadDictionary and loadQuality
+// drop them (curatedWords=null) as they dropped the whole set that was built here before.
 function curatedSet() {
   if(curatedWords)return curatedWords;
   if(!curatedRules)throw Error('The Curated vocabulary rules have not been loaded.');
   if(!familiarityLoaded||familiarWords.size===0)throw Error('The familiar vocabulary list has not been loaded.');
   if(!qualityInputs)throw Error('The Curated vocabulary needs the word-quality inputs, which have not been loaded.');
   if(!qualityModel)qualityModel=createQualityModel(qualityInputs.tokens,qualityInputs.lemmas);
-  curatedWords=new Set();
-  for(const word of allWords.keys())if(curatedAccepts(word))curatedWords.add(word);
-  for(const word of corrections.keys())if(curatedAccepts(word))curatedWords.add(word);
+  const known=new Map();
+  curatedWords={places:new Uint8Array(allWords.size),has(word){
+    let admitted=known.get(word);
+    if(admitted===undefined){
+      admitted=curatedAccepts(word)&&(allWords.has(word)||corrections.has(word));
+      known.set(word,admitted);startWork.curatedExamined++;
+    }
+    return admitted;
+  }};
   return curatedWords;
 }
 
@@ -206,7 +245,7 @@ function indexLength(L,sorted,bandFor) {
   const maps=new Array(26*L);
   for(let k=0;k<maps.length;k++)maps[k]=[0];
   for(let i=0;i<words.length;i++){
-    const word=words[i][0],chunk=Math.floor(i/30),bit=1<<(i%30);
+    const word=words[i][0],chunk=(i/30)|0,bit=1<<(i%30);
     for(let p=0;p<L;p++){const m=maps[(word.charCodeAt(p)-65)*L+p];while(m.length<=chunk)m.push(0);m[chunk]|=bit;}
   }
   return {words,maps};
@@ -239,14 +278,27 @@ function nearestProfile(p,accept) {
   return near;
 }
 
+// The eligible words of one length, highest first, from the list a whole build kept in the order
+// it admitted them. That is the order of wordUniverse filtered by the profile: the words of one
+// length are distinct, so their descending order is one sequence however it is reached. A source
+// list in alphabetical order needs no sorting; the corrections come after it and are sorted in.
+function highestFirst(list) {
+  if(!list)return [];
+  if(!list.ascending)list.words.sort();
+  return list.words.reverse();
+}
+
 // A profile's index is made of one part per word length. Only the lengths at which the profile
 // differs from a kept one are built; the rest are shared with it (nothing ever writes to a part).
 function buildIndex(p) {
   const all=wordUniverse();
   const near=nearestProfile(p,q=>!!q.parts);
+  // A whole build left its words by length (profileFor); they are used once, here.
+  const lists=near?null:p.lists;
+  p.lists=null;
   p.parts=near?new Map(near.profile.parts):new Map();
   for(const L of near?near.lengths:all.keys()){
-    const sorted=(all.get(L)||[]).filter(word=>p.eligible.has(word));
+    const sorted=lists?highestFirst(lists[L]):(all.get(L)||[]).filter(word=>p.eligible.has(word));
     if(sorted.length){p.parts.set(L,indexLength(L,sorted,p.bandOf));profileStats.lengthsBuilt++;}else p.parts.delete(L);
   }
   if(near)profileStats.lengthsShared+=Array.from(p.parts.keys()).filter(L=>!near.lengths.has(L)).length;
@@ -320,7 +372,7 @@ function profileFor(minScore,banned,gate=false,advanced=false,ratings=null) {
   const admits=curated?word=>curated.has(word):gate?word=>familiarWords.has(word):null;
   const admitsCorrection=curated?word=>curated.has(word):gate?word=>familiarCorrections.has(word):null;
   const p={key,serial:++profilesMade,minScore,gate,advanced,usesQuality:advanced||gate==='curated',banned:bannedSet,preferred:up,discouraged:down,
-    eligible:null,ordering:null,bandOf:null,parts:null,index:null,lexicon:null};
+    eligible:null,ordering:null,bandOf:null,lists:null,parts:null,index:null,lexicon:null};
   let near=null,nearBans=null;
   for(const q of profileCache.values()){
     if(!sameFamily(p,q))continue;
@@ -329,7 +381,7 @@ function profileFor(minScore,banned,gate=false,advanced=false,ratings=null) {
     for(const word of q.banned)if(!bannedSet.has(word))bans.push(word);
     if(!near||bans.length<nearBans.length){near=q;nearBans=bans;}
   }
-  let map;
+  let map,lists=null;
   if(near){
     // The same list, except for the words whose ban differs: each is tested as the whole build tests it.
     map=near.eligible;
@@ -345,11 +397,33 @@ function profileFor(minScore,banned,gate=false,advanced=false,ratings=null) {
     profileStats.derived++;
   }else{
     map=new Map();
-    for(const [word,score] of allWords)if(score>=minScore&&!bannedSet.has(word)&&(!admits||admits(word)))map.set(word,score);
-    if(advanced)for(const [word,score] of corrections)if(!map.has(word)&&score>=minScore&&!bannedSet.has(word)&&(!admitsCorrection||admitsCorrection(word)))map.set(word,score);
+    // The admitted words are also kept by length, in the order they are admitted, with a note of
+    // whether that order is ascending: buildIndex makes the index from these lists without asking
+    // the profile about every word of the dictionary again.
+    lists=[];
+    const admit=(word,score)=>{
+      map.set(word,score);
+      const list=lists[word.length]||(lists[word.length]={words:[],ascending:true});
+      if(list.ascending&&list.words.length&&!(list.words[list.words.length-1]<word))list.ascending=false;
+      list.words.push(word);
+    };
+    if(curated&&curated.places&&curated.places.length===allWords.size){
+      // The same test as below, with the Curated answer read and kept by the word's place in the list.
+      const places=curated.places;
+      let place=0;
+      for(const [word,score] of allWords){
+        if(score>=minScore&&!bannedSet.has(word)){
+          let answer=places[place];
+          if(answer===0){answer=places[place]=curatedAccepts(word)?1:2;startWork.curatedExamined++;}
+          if(answer===1)admit(word,score);
+        }
+        place++;
+      }
+    }else for(const [word,score] of allWords)if(score>=minScore&&!bannedSet.has(word)&&(!admits||admits(word)))admit(word,score);
+    if(advanced)for(const [word,score] of corrections)if(!map.has(word)&&score>=minScore&&!bannedSet.has(word)&&(!admitsCorrection||admitsCorrection(word)))admit(word,score);
     profileStats.built++;
   }
-  p.eligible=map;
+  p.eligible=map;p.lists=lists;
   if(!personal){
     p.bandOf=word=>band(map.get(word));
   }else{
