@@ -13,15 +13,26 @@ The session was continued twice from a summary (context ran out at about 14:35 U
 - [x] Stage 5: measurements (see Measurements)
 - [x] Stage 6: full host check (`bash tooling/cloud_session.sh check`): passed, see below
 
-Commits: cce7db3, f138bd8, 33dc8b7, 32df4b4, eb742ea, a30b1b0, 36b9d2d, and one closing commit after 36b9d2d (the commit that holds this sentence; `git log -1` on `wt/required` names it). The last engine source change is in 32df4b4. The closing commit changes this file, rewords two sentences of `engine/API.md` and adds one evidence file; see the Verification record.
+Commits: cce7db3, f138bd8, 33dc8b7, 32df4b4, eb742ea, a30b1b0, 36b9d2d, 76ce7b4, aadfc71, and one closing commit after aadfc71 (the commit that holds this sentence; `git log -1` on `wt/required` names it). The last engine source change is in aadfc71 (three lines in `generateWork`, one of them code); the one before it is in 32df4b4. The closing commit changes this file, one line of `engine/API.md` and adds evidence files; it touches no source, test, tool or build file.
 
 ## Verification record
 
-- `node --test --test-isolation=none engine/tests/required.test.mjs`: 9 tests, 9 pass, 0 fail, on the final file and the final bundle (SHA-256 2be0b7aa...9666), at 15:41 UTC, about 91 s under load (42 s of CPU).
-- `bash tooling/cloud_session.sh check`, started 15:13 UTC on the clean tree of commit eb742ea, finished 15:44 UTC with "Session host checks passed." and exit status 0. In it: engine tests 88 of 88 pass, 0 fail (mine are numbers 80 to 88; the older required-word tests in the fill2 files pass too); the Java model tests, the export tests and the six Javet V8 harnesses pass; the frozen traces report `"passed": true, "failures": [], "cases": 46` for candidate engine 2be0b7aa...9666.
-- No engine source changed after eb742ea (`git diff eb742ea HEAD -- engine/src engine/build.mjs` is empty), so the bundle the check built is the final bundle. After the check started I added two things to `engine/tests/required.test.mjs` (the mirror and no-symmetry assertions, and the step-length assertion for forty words); the whole file was then run as above.
-- Because of those later test additions I ran `bash tooling/cloud_session.sh check` a second time, on the clean tree of commit 36b9d2d, from 15:45 to 16:04 UTC: "Session host checks passed.", exit status 0, engine tests 88 of 88 pass, 0 fail, the frozen traces again `"passed": true, "failures": [], "cases": 46` for candidate engine 2be0b7aa...9666. The one commit after 36b9d2d changes this notes file, rewords two sentences in the Required Words section of `engine/API.md` (the rule for a variation of a generated layout, and that a free attempt is not tried again) and adds `tests/evidence/1.1/required/constrained-counted-part3.json`. It touches no source, test, tool or build file (`git diff 36b9d2d HEAD --stat` lists those three paths only), so the host check was not run a third time.
-- 16:16 UTC, after both host checks: one more engine change, in `engine/src/required.js` `generateWork` only (a `yield` after each try of the layout generator, so the end of one try and the start of the next are separate pieces of work; found by measuring generated layouts at 21 x 21, where the longest step was 83 and 86 ms of CPU before and 59 ms after). New bundle SHA-256 ec989e7d870a84eef97aebda25f68bb37201d5aaf3d4a07ec788edc028bc23a3. `node --test --test-isolation=none engine/tests/required.test.mjs` on it at 16:17 UTC: 9 tests, 9 pass, 0 fail (33 s). The host check has to be run again for this bundle; its result is recorded below when it ends. Until then the last host check that passed is the one on 36b9d2d (bundle 2be0b7aa...9666).
+Final state: the engine source of commit aadfc71, bundle SHA-256 ec989e7d870a84eef97aebda25f68bb37201d5aaf3d4a07ec788edc028bc23a3 (349580 bytes).
+
+- `node --test --test-isolation=none engine/tests/required.test.mjs` on that bundle at 16:17 UTC: 9 tests, 9 pass, 0 fail (33 s).
+- `bash tooling/cloud_session.sh check` on the clean tree of commit aadfc71, 16:19 to 16:29 UTC: "Session host checks passed.", exit status 0. In it: engine tests 88 of 88 pass, 0 fail; the Java model tests (among them `OnePointZeroTest`, 6960 assertions), the export tests and the six Javet V8 harnesses pass; the frozen traces report `"passed": true, "failures": [], "cases": 46` for candidate engine ec989e7d...23a3. This is the check that counts for the final engine.
+- The closing commit after aadfc71 changes only this notes file, one line of `engine/API.md` (what is said about the length of a step) and evidence JSON files (`git diff aadfc71 HEAD --stat` lists nothing else), so the check was not run again for it.
+
+Earlier runs, on the bundle of commits 32df4b4 to 76ce7b4 (SHA-256 2be0b7aa...9666). The final bundle differs from it by the three lines added to `generateWork` in aadfc71.
+
+- `engine/tests/required.test.mjs`: 9 of 9 at 15:41 UTC (about 91 s under load, 42 s of CPU).
+- `bash tooling/cloud_session.sh check` on the clean tree of commit eb742ea, 15:13 to 15:44 UTC: "Session host checks passed.", exit status 0. In it: engine tests 88 of 88 pass, 0 fail (mine are numbers 80 to 88; the older required-word tests in the fill2 files pass too); the Java model tests, the export tests and the six Javet V8 harnesses pass; the frozen traces report `"passed": true, "failures": [], "cases": 46` for candidate engine 2be0b7aa...9666.
+- After that check had started I added two things to `engine/tests/required.test.mjs` (the mirror and no-symmetry assertions, and the step-length assertion for forty words), so I ran the check a second time, on the clean tree of commit 36b9d2d, 15:45 to 16:04 UTC: "Session host checks passed.", exit status 0, engine tests 88 of 88 pass, 0 fail, the frozen traces again `"passed": true, "failures": [], "cases": 46` for candidate engine 2be0b7aa...9666.
+- Commit 76ce7b4 changed only this notes file, two sentences of `engine/API.md` and one evidence file.
+- 16:16 UTC: the last engine change (commit aadfc71), a `yield` after each try of the layout generator in `generateWork`, so the end of one try and what follows it are separate pieces of work. It came from measuring generated layouts at 21 x 21 (see Measurements). Only a search with scope `generate` reaches that code.
+
+Also:
+
 - At stage 1 (14:13 to 14:18 UTC), after the C3 change: `engine/tests/fill2.test.mjs` 13 of 13 and `engine/tests/fill2-brute.test.mjs` 7 of 7.
 - No em dash: `grep -c` of U+2014 is 0 in every file I wrote or changed.
 
@@ -81,9 +92,9 @@ Planner:
 
 ## Measurements
 
-All on the session host (Node 24.22.3, four cores shared by ten helpers, load average 12 to 20 throughout). Times are milliseconds on the clock named; none is a phone timing. The result files are in `tests/evidence/1.1/required/`.
+All on the session host (Node 24.22.3, four cores shared by ten helpers, load average between 5 and 20). Times are milliseconds on the clock named; none is a phone timing. The result files are in `tests/evidence/1.1/required/`.
 
-Engine bundles: before = built from e07e80e (SHA-256 12f77f74...b8b69, 280298 bytes); after (constrained CPU run) = my bundle at 14:25 UTC (bf1eeef9...9bc0f); final = the bundle of commit 32df4b4 and later (2be0b7aa...9666). The bundle of the constrained CPU run and the final bundle differ only inside `engine/src/required.js` (checked by comparing the bundle text before and after that source), and there only in planner code and in the `too_long` bound.
+Engine bundles: before = built from e07e80e (SHA-256 12f77f74...b8b69, 280298 bytes); after (constrained CPU run) = my bundle at 14:25 UTC (bf1eeef9...9bc0f); measured = the bundle of commits 32df4b4 to 76ce7b4 (2be0b7aa...9666), on which the counted comparison (parts 2 and 3) and every gallery run below were made; final = the bundle of commit aadfc71 (ec989e7d...23a3). The bundle of the constrained CPU run and the measured bundle differ only inside `engine/src/required.js` (checked by comparing the bundle text before and after that source), and there only in planner code and in the `too_long` bound. The final bundle differs from the measured one by three lines in `generateWork` (one `yield`), which only a search with scope `generate` reaches; I did not repeat the gallery and constrained runs on it.
 
 ### Constrained set, required cases, before and after (item 14)
 
@@ -136,8 +147,8 @@ Engine bundles: before = built from e07e80e (SHA-256 12f77f74...b8b69, 280298 by
    All 15 required cases were compared and all 15 are identical (same state, same fill or none, same counted time, same number of steps), among them all three that differed on the CPU clock. Three files hold them:
 
    - `constrained-counted-part1.json`: required-15-1 to required-15-5. That run was stopped after five cases to free a process for the gallery runs; during it the working bundle was rebuilt once (planner code only), and the tool now reads each bundle once.
-   - `constrained-counted-part2.json`: required-known-15-1 and required-known-21-1, on the final bundle, with `--ids required-known-15-1,required-known-21-1 --budget21 2000`.
-   - `constrained-counted-part3.json`: the other eight, on the final bundle, with `--ids required-15-6,required-21-1,required-21-2,required-21-3,required-known-15-2,required-known-15-3,required-known-15-4,required-known-21-2 --budget21 2000` (finished 16:10 UTC, "8 of 8 cases identical under the counted clock").
+   - `constrained-counted-part2.json`: required-known-15-1 and required-known-21-1, on the measured bundle, with `--ids required-known-15-1,required-known-21-1 --budget21 2000`.
+   - `constrained-counted-part3.json`: the other eight, on the measured bundle, with `--ids required-15-6,required-21-1,required-21-2,required-21-3,required-known-15-2,required-known-15-3,required-known-15-4,required-known-21-2 --budget21 2000` (finished 16:10 UTC, "8 of 8 cases identical under the counted clock").
 
    What this comparison is and is not: one seed, the Familiar profile, and an allowance of 2000 counted ms for every case (parts 2 and 3 set `--budget21 2000`; part 1 held only 15 x 15 cases). Three cases that the CPU runs above end as `impossible` (required-15-2, required-15-4 and required-15-6, after 3299 to 7397 ms in all, of which 1153 to 1821 ms was the `start` call) end here as no completion found, in both engines alike; I take it that 2000 counted ms end before the solver reaches those proofs, but I did not run them with a longer counted allowance to see it. None of the 15 cases gives a word a direction or an answer limit, so none of them exercises the C3 change itself; they show that requests without limits search exactly as before.
 
@@ -145,7 +156,7 @@ Engine bundles: before = built from e07e80e (SHA-256 12f77f74...b8b69, 280298 by
 
 ### Gallery layouts, Curated, sets of three to six words from real fills (item 14)
 
-`node engine/tools/required-measure.mjs --engine <final bundle> --sizes 15 --per 6 --sets mixed --out gallery-15-mixed.json` and `--sizes 21 --per 4 --sets mixed --out gallery-21-mixed.json`
+`node engine/tools/required-measure.mjs --engine <measured bundle> --sizes 15 --per 6 --sets mixed --out gallery-15-mixed.json` and `--sizes 21 --per 4 --sets mixed --out gallery-21-mixed.json`
 
 Thread CPU clock. Curated, Advanced values, default exclusions, pangram and repeats required, seed 1, three results asked, the planner's default allowances (45 s and 5 s per attempt at 15 x 15; 90 s and 12 s at 21 x 21). Each layout has a recorded 1.0.0 fill; the words are answers of that fill that are in Curated, one per length (the longest first), so a fill holding them is known to exist with the Familiar list. Every result was checked by the tool apart from the engine (blocks kept, every answer eligible or required, no answer twice, every required word present): 0 check failures in every run.
 
@@ -189,6 +200,12 @@ Gallery layouts in scope (`--sizes 15 --per 2 --scope gallery --gallery 24 --mod
 - TOKENING, NICEJOB, FROZEN: three results from three different layouts in each mode (first result at 332, 121 and 9868 ms; all three by 5430, 14256 and 17783 ms; 3, 2 and 2 of them qualify). Worst step 51 ms.
 - NEEDLEANDTHREAD, CALENDARS, AREWENOT, READILY (from a layout that is not among the 24): `impossible` in about 2100 ms, with a proof for every one of the 24 layouts. 21 lack an answer of 15 or 9 letters (`required_no_slot`), two have no arrangement with agreeing letters (`no_arrangement`), and for one (themed-daily-15-002, 17 arrangements) the solver's own proof from a free attempt is passed on. I checked the last three apart from the planner (scratch script, not in the repository): an enumeration that uses no engine code finds 0 assignments with agreeing letters on the two `no_arrangement` layouts and 17 on the third, and with each of those 17 locked into the grid the plain solver answers `impossible` 17 times, never a fill.
 
+The same at 21 x 21 with the first 12 gallery layouts and one word set (`--sizes 21 --per 1 --scope gallery --gallery 12 --modes anywhere,prefer`, file `galleryscope-21-mixed.json`, run at 16:13 UTC), CLUSTERED, ENDTOEND, CARTRIP:
+
+- Anywhere: two results from two layouts, both qualifying, the first at 589 ms. The search then used its whole 90 s (ten free attempts, eight of them ended with neither a fill nor a proof) and ended `complete` with reason `allowance`. Worst step 47 ms.
+- Symmetric prefer: three results from three layouts, all qualifying, the first at 13410 ms and all by 34768 ms (six pinned attempts: three filled, one proved impossible, two ran out). Worst step 40 ms.
+- 0 check failures. One word set only: it says nothing general about free against pinned attempts at this size.
+
 A list at the bound (`--sizes 15,21 --per 1 --sets forty --modes anywhere,prefer --budget 30000 --results 1`, file `forty-words.json`): the forty longest Curated answers of a recorded fill.
 
 - 21 x 21 (original-21-4): one checked fill in each mode, provisional, at 12572 and 10199 ms. Worst step 35 ms.
@@ -196,27 +213,54 @@ A list at the bound (`--sizes 15,21 --per 1 --sets forty --modes anywhere,prefer
 
 So the worst step with forty words was 35 ms for a 20 ms request, which is what `maxWordsReason` claims.
 
-Generated layouts (scratch run on the bundle before commit 32df4b4, thread CPU clock, Curated, both requirements, TOKENING, STEPONTO, MEDICAL at 15 x 15, default allowance): three results from three new layouts, two qualifying; first result at 16254 ms (3092 ms of that was the first use of the vocabulary), all three by 29381 ms; 64 generator tries for 3 layouts; worst step 57 ms. Only this one case was measured; 21 x 21 generation was not.
+Generated layouts. Scratch scripts, not in the repository: `requiredStart` with scope `generate`, then `requiredStep` with `budgetMs` 20 until the search ends; thread CPU clock, Curated, Advanced values, both requirements, seed 1, three results asked, default allowances. One word set per size. The result files say how each step was classed.
 
-`requiredCheck` (thread CPU, mean of repeated calls, scratch script): 1.6 ms for five words on a 15 x 15 grid, 1.9 ms for four words on 21 x 21, 3.7 ms for forty words, 11 ms for 24 layouts, 69 ms for all 162 daily layouts.
+15 x 15, TOKENING, STEPONTO, MEDICAL:
+
+| Run | Bundle | Ended | Results (qualifying) | First result, total | Steps | Worst step |
+|---|---|---|---|---|---|---|
+| 1 | before 32df4b4 | `enough_results` | 3 (2) | 16254, 29381 | not kept | 57 |
+| 2, alone | final | `enough_results` | 3 (2) | 16837, 28876 | 1118 | 44 |
+| 3, beside the host check (`generate-15-steps.json`) | final | `enough_results` | 3 (1) | 14048, 27749 | 1064 | 50 |
+
+64 generator tries for 3 layouts in each run (61 refused by the generator's own rules). In run 3 the median step was 22 ms, 145 of 1064 steps took over 30 ms, 7 over 40 ms, none over 60 ms.
+
+21 x 21, HAROLDRAMIS, EGALITARIAN, BANANASEAT, PINENEEDLE:
+
+| Run | Bundle | Ended | Results (qualifying) | First result, total | Steps | Worst step | Steps over 60, 40, 30 ms |
+|---|---|---|---|---|---|---|---|
+| 1, beside one other run of mine | measured (before the `yield`) | `enough_results` | 3 (1) | 3617, 34992 | 1374 | 83 | 1, not counted, not counted |
+| 2, beside the same other run for most of it | measured | `enough_results` | 3 | not kept, 36268 | 1380 | 86 | 5, 121, 230 |
+| 3, alone | final | `enough_results` | 3 | not kept, 35981 | 1397 | 59 | 0, 108, 175 |
+| 4, beside the host check (`generate-21.json`) | final | `allowance` | 2 (1) | 3966, 90006 | 3525 | 76 | 4, 282, 508 |
+| 5, beside the host check (`generate-21-steps.json`) | final | `allowance` | 2 (1) | 3459, 90013 | 3595 | 81 | 8, 214, 480 |
+
+What the runs at 21 x 21 show:
+
+- Steps are long while the generator works. Run 5 classed every step: 2865 steps in which the solver was filling (median 20 ms, nine in ten within 24 ms, worst 48 ms, none over 60 ms); 699 steps in which the generator was building a layout (median 32 ms, nine in ten within 47 ms, worst 71 ms); 31 steps in which the generator began a new try (median 47 ms, worst 81 ms). The piece of work is the generator's own: `attempt` in `engine/src/generate.js` gives control back every 200 moves of its search, and at 21 x 21 one such piece is longer than a 20 ms step. A step runs pieces until its time is used and cannot stop inside one, so the worst step is about 20 ms plus the longest piece. The theme planner drives the same generator. At 15 x 15 the same classes read 20, 28 and 28 ms at the median and 33, 50 and 41 ms at the worst (run 3 above).
+- The `yield` of aadfc71 removes one cause (the end of a try and the start of the next ran as one piece of work). Whether it shortens the worst step is not shown by these runs: in run 2 the five longest steps, 65 to 86 ms, were all steps in which a try began, and in run 3 none passed 60 ms, but runs 1 and 2 had another measurement of mine beside them and run 3 had none, and runs 4 and 5, made while the host check was running, read 76 and 81 ms again. The thread CPU clock also counts what sharing cores and caches costs. The change adds one point per try at which a step may end and alters nothing else.
+- Generation at 21 x 21 is uneven. In runs 1 to 3 three layouts were filled within 36 s. In runs 4 and 5 the first two layouts filled as before, then of the next six layouts five ended with no fill within the allowance (12 s per attempt) and one was refused by the quick proof, so the 90 s ended with two results (7 attempts, 31 generator tries, 8 layouts in both runs). Same request and seed as runs 1 to 3; I take the difference to be how much work fits into an attempt's allowance when the machine is busier, but I did not test that.
+
+`requiredCheck` (thread CPU, mean of repeated calls, scratch script, measured bundle): 1.6 ms for five words on a 15 x 15 grid, 1.9 ms for four words on 21 x 21, 3.7 ms for forty words, 11 ms for 24 layouts, 69 ms for all 162 daily layouts.
 
 ## Known limits
 
 - A list that takes every answer of one size (for example 22 six-letter words on a layout with 22 six-letter answers) can leave the placement search without a single arrangement inside its bound (60017 nodes in the forty-word case measured). A request without tying rules is then filled by a free attempt, where the solver chooses the homes (the forty-word test does this). With exact symmetry, avoided intersections, kept order, a `last` revealer or a rebus square to write, no free attempt is possible and such a list ends as `budget_exhausted`.
-- When no arrangement is listed and the free attempt runs out of its allowance, nothing is left to try and the search ends as `budget_exhausted` (reason `all_tried`) before the whole allowance is used. Seen with forty Curated words at 15 x 15: ended after about 5.5 s of 30 s. A retry of the free attempt with another seed would be the fix; I left it out because it came up after the host check had started.
+- When no arrangement is listed and the free attempt runs out of its allowance, nothing is left to try and the search ends as `budget_exhausted` (reason `all_tried`) before the whole allowance is used. Seen with forty Curated words at 15 x 15: ended after about 5.5 s of 30 s. A retry of the free attempt with another seed would be the fix. I left it out: it came up late, and unlike the `yield` of aadfc71 it changes what a search does, so it needs tests and measurements of its own.
 - The count behind `relaxations` runs after the search has ended and is bounded by nodes (3000 per count), not by time. With one or two limits on one grid it took 0 to 4 ms in the runs above; with every limit on and twelve grids it could add a few seconds past the allowance.
 - A fill that does not meet the requirements is returned only when its attempt's allowance ends (5 s, or 12 s at 21 x 21), so a first result can take that long even though the solver had a complete fill earlier.
 - In `start`, a rebus square of a required word must already be locked in `cells`; only the planner writes rebus squares.
-- Scope `generate` is slow: the generator needs many tries per layout (48 tries for 2 layouts, 64 for 3 in the cases run).
+- Scope `generate` is slow and uneven: the generator needs many tries per layout at 15 x 15 (48 tries for 2 layouts, 64 for 3 in the cases run), and at 21 x 21 most layouts after the first two found no fill inside one attempt's 12 s when the machine was busy (see Measurements).
+- While layouts are generated, a step runs well past its `budgetMs`, most of all at 21 x 21: median 32 ms and up to 81 ms of CPU for a 20 ms request on the development host. The cause is the size of the generator's own pieces of work (`engine/src/generate.js` `attempt`, 200 moves between two points where it gives control back), which is not my file. Two remedies, neither done: give control back more often there (it would help the theme planner as well), or have the planner end a step early when the next generator piece is unlikely to fit, as it already does before a solver start.
 
 ## Not verified
 
 - Nothing was run on a phone or in the Android app. The new ops were exercised in Node's `vm` only. The host suite's six Javet V8 harnesses load the bundle that contains this code and pass, but they do not call the new ops.
-- Counted-clock comparison of the constrained set: all 15 required cases were compared (15 of 15 identical), but with one seed, one profile and a 2000 counted ms allowance; see the Measurements section. The CPU-clock runs of the same set are single runs.
-- Scope `generate`: one word set at 15 x 15 measured, one in the tests; 21 x 21 generation not run at all.
-- Scope `layouts`: measured at 15 x 15 with 24 layouts and two word sets; not at 21 x 21, and not with all 162 layouts in one request (only `requiredCheck` was timed on 162).
+- Counted-clock comparison of the constrained set: all 15 required cases were compared (15 of 15 identical), but with one seed, one profile and a 2000 counted ms allowance; see the Measurements section. The CPU-clock runs of the same set are single runs. Neither was repeated on the final bundle (it differs only in scope `generate`); the host check's 46 frozen traces were.
+- Scope `generate`: one word set at 15 x 15 and one at 21 x 21 measured (scratch scripts, three and five runs), one small case in the tests. No other word set, no symmetry or spread preference with it, nothing at 21 x 21 in the tests.
+- Scope `layouts`: measured at 15 x 15 with 24 layouts and two word sets and at 21 x 21 with 12 layouts and one word set; not with all 162 layouts in one request (only `requiredCheck` was timed on 162).
 - Symmetric placement was searched under `rotate180` and, by request, `mirrorLeftRight`. `mirrorTopBottom` is only detected in a test; `diagonal` and `antidiagonal` are not exercised. A grid with no symmetry is only detected in a test, not searched.
-- Step lengths are thread-CPU readings on a loaded host (worst 51 ms for a 20 ms request in the gallery runs, 57 ms in the one generated-layouts run). No wall-clock or device figure exists.
+- Step lengths are thread-CPU readings on a loaded host (worst 51 ms for a 20 ms request in the gallery runs; 44 to 50 ms while generating at 15 x 15 and 59 to 81 ms at 21 x 21 on the final bundle). No wall-clock or device figure exists.
 - How this branch merges with the other helpers' edits to `adapter.js`, `fill2.js`, `fillrun.js` and `policy.js` is untested.
 - The solver's own `impossible` answers are passed on as proofs. I cross-checked one such answer (see Measurements) and did not audit the solver's proof code.
 
@@ -234,6 +278,8 @@ Generated layouts (scratch run on the bundle before commit 32df4b4, thread CPU c
 10. Step answers are light while searching; `"full":true` gives everything.
 11. `engine/tests/support/brute.mjs` still lets an entirely locked answer satisfy `requiredSlots`; the engine no longer does (C3). No test depends on the difference. Whoever owns that file may want to bring it in line.
 12. New files outside my list: `engine/tools/required-measure.mjs` and `tests/evidence/1.1/required/*.json`.
+13. Step length while layouts are generated (see Known limits): whether the layout generator should give control back more often at 21 x 21 (`engine/src/generate.js` `attempt`, not my file; the theme planner would gain too), or the planner should end a step early before a generator piece.
+14. A free attempt that runs out while no arrangement is listed is not tried again (see Known limits): whether to add the retry.
 
 ## What other helpers' work must match
 

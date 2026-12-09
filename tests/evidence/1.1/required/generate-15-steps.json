@@ -1,0 +1,156 @@
+{
+ "tool": "scratch script (not in the repository): requiredStart with scope generate, then requiredStep with budgetMs 20 until the search ends; thread CPU clock in place of Date; each step is classed by what the search was doing (see stepMs)",
+ "node": "v24.22.3",
+ "engine": "/tmp/req/final3-engine.js",
+ "engineSha256": "ec989e7d870a84eef97aebda25f68bb37201d5aaf3d4a07ec788edc028bc23a3",
+ "clock": "cpu",
+ "request": {
+  "op": "requiredStart",
+  "revision": 1,
+  "scope": "generate",
+  "width": 15,
+  "height": 15,
+  "profile": "curated",
+  "advanced": true,
+  "banned": "data/default-exclusions.txt (123 entries)",
+  "minScore": 50,
+  "policy": {
+   "pangram": "require",
+   "duplication": "require"
+  },
+  "seed": 1,
+  "words": [
+   "TOKENING",
+   "STEPONTO",
+   "MEDICAL"
+  ],
+  "maxResults": 3
+ },
+ "state": "complete",
+ "reason": "enough_results",
+ "startMs": 2021,
+ "firstResultMs": 14048,
+ "totalMs": 27749,
+ "steps": 1064,
+ "stepMs": {
+  "asked": 20,
+  "all": {
+   "steps": 1064,
+   "median": 22,
+   "p90": 32,
+   "worst": 50,
+   "over30": 145,
+   "over40": 7,
+   "over60": 0
+  },
+  "boundary": {
+   "what": "steps in which the generator began a new try",
+   "steps": 64,
+   "median": 28,
+   "p90": 36,
+   "worst": 41,
+   "over30": 25,
+   "over40": 1,
+   "over60": 0
+  },
+  "building": {
+   "what": "steps between the start of a try and the start of a fill attempt: the generator at work, then the quick proof",
+   "steps": 508,
+   "median": 28,
+   "p90": 33,
+   "worst": 50,
+   "over30": 118,
+   "over40": 6,
+   "over60": 0
+  },
+  "filling": {
+   "what": "steps from the start of a fill attempt to the next try: the solver at work",
+   "steps": 492,
+   "median": 20,
+   "p90": 23,
+   "worst": 33,
+   "over30": 2,
+   "over40": 0,
+   "over60": 0
+  }
+ },
+ "results": [
+  {
+   "layoutId": "generated-15-1",
+   "kind": "plan",
+   "qualifies": true,
+   "unmet": [],
+   "placements": [
+    "TOKENING@36D",
+    "STEPONTO@9D",
+    "MEDICAL@24D"
+   ]
+  },
+  {
+   "layoutId": "generated-15-3",
+   "kind": "plan",
+   "qualifies": false,
+   "unmet": [
+    {
+     "criterion": "pangram",
+     "missing": [
+      "Q"
+     ]
+    }
+   ],
+   "placements": [
+    "TOKENING@15A",
+    "STEPONTO@56A",
+    "MEDICAL@35A"
+   ]
+  },
+  {
+   "layoutId": "generated-15-2",
+   "kind": "plan",
+   "qualifies": false,
+   "unmet": [
+    {
+     "criterion": "pangram",
+     "missing": [
+      "Q"
+     ]
+    }
+   ],
+   "placements": [
+    "TOKENING@3D",
+    "STEPONTO@37D",
+    "MEDICAL@24D"
+   ]
+  }
+ ],
+ "tried": {
+  "attempts": 3,
+  "pinned": 3,
+  "free": 0,
+  "refuted": 0,
+  "filled": 3,
+  "provenImpossible": 0,
+  "unresolved": 0,
+  "discarded": 0,
+  "duplicates": 0,
+  "arrangements": 0,
+  "nodes": 0
+ },
+ "generation": {
+  "layouts": 3,
+  "tries": 64,
+  "rejected": {
+   "a crossing answer would have no word in the list": 5,
+   "some answers would be shorter than three letters": 18,
+   "black-square bars longer than three": 12,
+   "too many black squares": 20,
+   "long open runs remain": 6
+  },
+  "wordRange": [
+   68,
+   78
+  ],
+  "unfillable": 0,
+  "similar": 0
+ }
+}

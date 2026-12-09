@@ -1,0 +1,163 @@
+{
+ "tool": "engine/tools/required-measure.mjs",
+ "node": "v24.22.3",
+ "engine": "/tmp/req/final2-engine.js",
+ "clock": "cpu",
+ "scope": "gallery",
+ "sets": "mixed",
+ "seed": 1,
+ "maxResults": 3,
+ "profile": "curated",
+ "advanced": true,
+ "policy": {
+  "pangram": "require",
+  "duplication": "require"
+ },
+ "runs": [
+  {
+   "size": 21,
+   "layout": "original-21-4",
+   "scope": "gallery",
+   "sets": "mixed",
+   "mode": "anywhere",
+   "words": [
+    "CLUSTERED",
+    "ENDTOEND",
+    "CARTRIP"
+   ],
+   "lengths": [
+    9,
+    8,
+    7
+   ],
+   "state": "complete",
+   "reason": "allowance",
+   "results": 2,
+   "qualifying": 2,
+   "provisional": 0,
+   "startMs": 148,
+   "firstMs": 589,
+   "totalMs": 90013,
+   "steps": 4112,
+   "maxStepMs": 47,
+   "tried": {
+    "attempts": 10,
+    "pinned": 0,
+    "free": 10,
+    "refuted": 0,
+    "filled": 2,
+    "provenImpossible": 0,
+    "unresolved": 8,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 1147,
+    "nodes": 1379
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "original-21-4",
+     "kind": "free",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "1/3",
+     "spread": 0.684,
+     "score": 65.5,
+     "average": 65.5,
+     "at": "CLUSTERED@70A ENDTOEND@11D CARTRIP@92D"
+    },
+    {
+     "layoutId": "sunday-manual-practice",
+     "kind": "free",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "1/3",
+     "spread": 0.684,
+     "score": 62.6,
+     "average": 62.6,
+     "at": "CLUSTERED@70A ENDTOEND@11D CARTRIP@92D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "original-21-4",
+   "scope": "gallery",
+   "sets": "mixed",
+   "mode": "prefer",
+   "words": [
+    "CLUSTERED",
+    "ENDTOEND",
+    "CARTRIP"
+   ],
+   "lengths": [
+    9,
+    8,
+    7
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 15,
+   "firstMs": 13410,
+   "totalMs": 34768,
+   "steps": 1614,
+   "maxStepMs": 40,
+   "tried": {
+    "attempts": 6,
+    "pinned": 6,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 1,
+    "unresolved": 2,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 1117,
+    "nodes": 1379
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "original-21-4",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "1/3",
+     "spread": 0.662,
+     "score": 97.5,
+     "average": 64.2,
+     "at": "CLUSTERED@46D ENDTOEND@11D CARTRIP@92D"
+    },
+    {
+     "layoutId": "original-21-2",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "1/3",
+     "spread": 0.661,
+     "score": 95.7,
+     "average": 62.4,
+     "at": "CLUSTERED@69A ENDTOEND@78A CARTRIP@57A"
+    },
+    {
+     "layoutId": "original-21-6",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "1/3",
+     "spread": 0.671,
+     "score": 94.2,
+     "average": 60.9,
+     "at": "CLUSTERED@65A ENDTOEND@60D CARTRIP@25D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  }
+ ]
+}
