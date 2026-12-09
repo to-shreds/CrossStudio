@@ -1,0 +1,70 @@
+{
+ "tool": "engine/tools/required-measure.mjs --constrained",
+ "node": "v24.22.3",
+ "before": "/tmp/req/base/engine/dist/crossword-engine.js",
+ "after": "/tmp/req/final2-engine.js",
+ "clock": "counted",
+ "cases": [
+  {
+   "id": "required-known-15-1",
+   "required": [
+    "RAPTURE",
+    "MENISCI",
+    "IWASHAD",
+    "SHUTOUT"
+   ],
+   "same": true,
+   "before": {
+    "state": "no_completion_found",
+    "policyState": "not_found",
+    "firstCounted": null,
+    "totalCounted": 2001,
+    "steps": 96,
+    "cpuMs": 31676,
+    "solution": null,
+    "diagnostics": []
+   },
+   "after": {
+    "state": "no_completion_found",
+    "policyState": "not_found",
+    "firstCounted": null,
+    "totalCounted": 2001,
+    "steps": 96,
+    "cpuMs": 34985,
+    "solution": null,
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "required-known-21-1",
+   "required": [
+    "DEADEST",
+    "DONTHATE",
+    "BITESIZE",
+    "MONEYMEN",
+    "TORNADO"
+   ],
+   "same": true,
+   "before": {
+    "state": "complete",
+    "policyState": "qualified",
+    "firstCounted": 293,
+    "totalCounted": 2000,
+    "steps": 96,
+    "cpuMs": 25985,
+    "solution": "BLACK.FRET..STAB..SADBIBLE.ANTI.OPERAS.TRIQUIETPLACE.DISTRIBUTE..TOOLS..DIDNT.CREDITRAM..SEAMOSS.ABA.TEESALOFT..DONTHATE.TIN..JUROR.CAM..OLEG.HTTPSAMERICA.MODEL.ATEALOT...MOON.AWE.WINORLOSE.GPS.CAN.NAMES.RELATECUE.COLOREDITIONS.NAPAIRMAN.LADEN.SZA.ASL.UNPOPULAR.SCI.ODOR...SEENOTE.ENTER.NOSEBAGEATEN.ABLE..EVE.HAITI..RYE.KEYARENA..ASTONBEAM.ASA.RODENTS..EPAEXTEND.THING..ROLES..STONEMASON.ITSALIVINGERR.TIMING.NOUN.MAZDATAS..NATE..GOES.ONEAL",
+    "diagnostics": []
+   },
+   "after": {
+    "state": "complete",
+    "policyState": "qualified",
+    "firstCounted": 293,
+    "totalCounted": 2000,
+    "steps": 96,
+    "cpuMs": 25605,
+    "solution": "BLACK.FRET..STAB..SADBIBLE.ANTI.OPERAS.TRIQUIETPLACE.DISTRIBUTE..TOOLS..DIDNT.CREDITRAM..SEAMOSS.ABA.TEESALOFT..DONTHATE.TIN..JUROR.CAM..OLEG.HTTPSAMERICA.MODEL.ATEALOT...MOON.AWE.WINORLOSE.GPS.CAN.NAMES.RELATECUE.COLOREDITIONS.NAPAIRMAN.LADEN.SZA.ASL.UNPOPULAR.SCI.ODOR...SEENOTE.ENTER.NOSEBAGEATEN.ABLE..EVE.HAITI..RYE.KEYARENA..ASTONBEAM.ASA.RODENTS..EPAEXTEND.THING..ROLES..STONEMASON.ITSALIVINGERR.TIMING.NOUN.MAZDATAS..NATE..GOES.ONEAL",
+    "diagnostics": []
+   }
+  }
+ ]
+}

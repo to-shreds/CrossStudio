@@ -1,0 +1,1393 @@
+{
+ "tool": "engine/tools/required-measure.mjs",
+ "node": "v24.22.3",
+ "engine": "/tmp/req/final2-engine.js",
+ "clock": "cpu",
+ "scope": "current",
+ "sets": "paired",
+ "seed": 1,
+ "maxResults": 3,
+ "profile": "curated",
+ "advanced": true,
+ "policy": {
+  "pangram": "require",
+  "duplication": "require"
+ },
+ "runs": [
+  {
+   "size": 15,
+   "layout": "open-15-2",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "anywhere",
+   "words": [
+    "TOKENING",
+    "STEPONTO",
+    "MEDICAL"
+   ],
+   "lengths": [
+    8,
+    8,
+    7
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 148,
+   "firstMs": 309,
+   "totalMs": 478,
+   "steps": 17,
+   "maxStepMs": 32,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 4,
+    "nodes": 9
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.753,
+     "score": 64.7,
+     "average": 64.7,
+     "at": "TOKENING@16A STEPONTO@61A MEDICAL@27D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.785,
+     "score": 63.8,
+     "average": 63.8,
+     "at": "TOKENING@16A STEPONTO@61A MEDICAL@39A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.785,
+     "score": 62.6,
+     "average": 62.6,
+     "at": "TOKENING@61A STEPONTO@16A MEDICAL@39A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "open-15-2",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "prefer",
+   "words": [
+    "TOKENING",
+    "STEPONTO",
+    "MEDICAL"
+   ],
+   "lengths": [
+    8,
+    8,
+    7
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 0,
+   "firstMs": 79,
+   "totalMs": 267,
+   "steps": 14,
+   "maxStepMs": 25,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 4,
+    "nodes": 9
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.753,
+     "score": 165.3,
+     "average": 65.3,
+     "at": "TOKENING@16A STEPONTO@61A MEDICAL@27D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.785,
+     "score": 163.8,
+     "average": 63.8,
+     "at": "TOKENING@16A STEPONTO@61A MEDICAL@39A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.785,
+     "score": 163,
+     "average": 63,
+     "at": "TOKENING@61A STEPONTO@16A MEDICAL@39A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "open-15-2",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "exact",
+   "words": [
+    "TOKENING",
+    "STEPONTO",
+    "MEDICAL"
+   ],
+   "lengths": [
+    8,
+    8,
+    7
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 2,
+   "firstMs": 50,
+   "totalMs": 188,
+   "steps": 11,
+   "maxStepMs": 22,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 4,
+    "nodes": 7
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.753,
+     "score": 64.7,
+     "average": 64.7,
+     "at": "TOKENING@16A STEPONTO@61A MEDICAL@27D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.785,
+     "score": 63.8,
+     "average": 63.8,
+     "at": "TOKENING@16A STEPONTO@61A MEDICAL@39A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.785,
+     "score": 63,
+     "average": 63,
+     "at": "TOKENING@61A STEPONTO@16A MEDICAL@39A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "open-15-2",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "spread",
+   "words": [
+    "TOKENING",
+    "STEPONTO",
+    "MEDICAL"
+   ],
+   "lengths": [
+    8,
+    8,
+    7
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 1,
+   "firstMs": 55,
+   "totalMs": 215,
+   "steps": 12,
+   "maxStepMs": 24,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 4,
+    "nodes": 9
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.785,
+     "score": 148.4,
+     "average": 69.9,
+     "at": "TOKENING@16A STEPONTO@61A MEDICAL@39A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.785,
+     "score": 144,
+     "average": 65.5,
+     "at": "TOKENING@61A STEPONTO@16A MEDICAL@39A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.753,
+     "score": 137.7,
+     "average": 62.4,
+     "at": "TOKENING@61A STEPONTO@16A MEDICAL@27D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "themed-daily-15-019",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "anywhere",
+   "words": [
+    "RAISEAGLASS",
+    "STARCLUSTER",
+    "YOUAREHERE",
+    "SANTAMARIA"
+   ],
+   "lengths": [
+    11,
+    11,
+    10,
+    10
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 0,
+   "firstMs": 50,
+   "totalMs": 588,
+   "steps": 28,
+   "maxStepMs": 24,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 1,
+    "nodes": 7
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.75,
+     "score": 60.8,
+     "average": 60.8,
+     "at": "RAISEAGLASS@20A STARCLUSTER@55A YOUAREHERE@9D SANTAMARIA@26D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "refill",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.75,
+     "score": 59.9,
+     "average": 59.9,
+     "at": "RAISEAGLASS@20A STARCLUSTER@55A YOUAREHERE@9D SANTAMARIA@26D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "refill",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.75,
+     "score": 59.2,
+     "average": 59.2,
+     "at": "RAISEAGLASS@20A STARCLUSTER@55A YOUAREHERE@9D SANTAMARIA@26D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "themed-daily-15-019",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "prefer",
+   "words": [
+    "RAISEAGLASS",
+    "STARCLUSTER",
+    "YOUAREHERE",
+    "SANTAMARIA"
+   ],
+   "lengths": [
+    11,
+    11,
+    10,
+    10
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 0,
+   "firstMs": 52,
+   "totalMs": 198,
+   "steps": 10,
+   "maxStepMs": 25,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 1,
+    "nodes": 7
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "refill",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.75,
+     "score": 160.9,
+     "average": 60.9,
+     "at": "RAISEAGLASS@20A STARCLUSTER@55A YOUAREHERE@9D SANTAMARIA@26D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.75,
+     "score": 160.8,
+     "average": 60.8,
+     "at": "RAISEAGLASS@20A STARCLUSTER@55A YOUAREHERE@9D SANTAMARIA@26D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "refill",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.75,
+     "score": 159.2,
+     "average": 59.2,
+     "at": "RAISEAGLASS@20A STARCLUSTER@55A YOUAREHERE@9D SANTAMARIA@26D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "themed-daily-15-019",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "exact",
+   "words": [
+    "RAISEAGLASS",
+    "STARCLUSTER",
+    "YOUAREHERE",
+    "SANTAMARIA"
+   ],
+   "lengths": [
+    11,
+    11,
+    10,
+    10
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 1,
+   "firstMs": 44,
+   "totalMs": 939,
+   "steps": 45,
+   "maxStepMs": 25,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 1,
+    "nodes": 4
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "refill",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.75,
+     "score": 61.1,
+     "average": 61.1,
+     "at": "RAISEAGLASS@20A STARCLUSTER@55A YOUAREHERE@9D SANTAMARIA@26D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.75,
+     "score": 60.8,
+     "average": 60.8,
+     "at": "RAISEAGLASS@20A STARCLUSTER@55A YOUAREHERE@9D SANTAMARIA@26D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "refill",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.75,
+     "score": 60,
+     "average": 60,
+     "at": "RAISEAGLASS@20A STARCLUSTER@55A YOUAREHERE@9D SANTAMARIA@26D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "themed-daily-15-019",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "spread",
+   "words": [
+    "RAISEAGLASS",
+    "STARCLUSTER",
+    "YOUAREHERE",
+    "SANTAMARIA"
+   ],
+   "lengths": [
+    11,
+    11,
+    10,
+    10
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 0,
+   "firstMs": 54,
+   "totalMs": 203,
+   "steps": 10,
+   "maxStepMs": 23,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 1,
+    "nodes": 7
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.75,
+     "score": 135.8,
+     "average": 60.8,
+     "at": "RAISEAGLASS@20A STARCLUSTER@55A YOUAREHERE@9D SANTAMARIA@26D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "refill",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.75,
+     "score": 135.6,
+     "average": 60.6,
+     "at": "RAISEAGLASS@20A STARCLUSTER@55A YOUAREHERE@9D SANTAMARIA@26D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "refill",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.75,
+     "score": 134.2,
+     "average": 59.2,
+     "at": "RAISEAGLASS@20A STARCLUSTER@55A YOUAREHERE@9D SANTAMARIA@26D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "themed-daily-15-053",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "anywhere",
+   "words": [
+    "SEQUENCE",
+    "EUROZONE",
+    "MOSTEST",
+    "PENSETS",
+    "CALENDARS"
+   ],
+   "lengths": [
+    8,
+    8,
+    7,
+    7,
+    9
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 2,
+   "provisional": 1,
+   "startMs": 0,
+   "firstMs": 234,
+   "totalMs": 5348,
+   "steps": 251,
+   "maxStepMs": 35,
+   "tried": {
+    "attempts": 3,
+    "pinned": 2,
+    "free": 1,
+    "refuted": 5,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 323,
+    "nodes": 405
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/5",
+     "spread": 0.711,
+     "score": 60.4,
+     "average": 60.4,
+     "at": "SEQUENCE@3D EUROZONE@35D MOSTEST@61A PENSETS@17A CALENDARS@19D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "free",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/5",
+     "spread": 0.873,
+     "score": 58.5,
+     "average": 58.5,
+     "at": "SEQUENCE@35D EUROZONE@3D MOSTEST@17A PENSETS@58A CALENDARS@19D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "pangram",
+       "missing": [
+        "J",
+        "X"
+       ]
+      }
+     ],
+     "paired": "5/5",
+     "spread": 0.889,
+     "score": 60.4,
+     "average": 60.4,
+     "at": "SEQUENCE@36D EUROZONE@2D MOSTEST@58A PENSETS@15A CALENDARS@19D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "themed-daily-15-053",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "prefer",
+   "words": [
+    "SEQUENCE",
+    "EUROZONE",
+    "MOSTEST",
+    "PENSETS",
+    "CALENDARS"
+   ],
+   "lengths": [
+    8,
+    8,
+    7,
+    7,
+    9
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 2,
+   "provisional": 1,
+   "startMs": 2,
+   "firstMs": 79,
+   "totalMs": 5251,
+   "steps": 243,
+   "maxStepMs": 35,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 323,
+    "nodes": 405
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/5",
+     "spread": 0.725,
+     "score": 162.2,
+     "average": 62.2,
+     "at": "SEQUENCE@3D EUROZONE@35D MOSTEST@1A PENSETS@61A CALENDARS@19D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/5",
+     "spread": 0.878,
+     "score": 160.2,
+     "average": 60.2,
+     "at": "SEQUENCE@35D EUROZONE@3D MOSTEST@15A PENSETS@58A CALENDARS@19D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "pangram",
+       "missing": [
+        "X"
+       ]
+      }
+     ],
+     "paired": "5/5",
+     "spread": 0.883,
+     "score": 159.9,
+     "average": 59.9,
+     "at": "SEQUENCE@36D EUROZONE@2D MOSTEST@55A PENSETS@17A CALENDARS@19D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "themed-daily-15-053",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "exact",
+   "words": [
+    "SEQUENCE",
+    "EUROZONE",
+    "MOSTEST",
+    "PENSETS",
+    "CALENDARS"
+   ],
+   "lengths": [
+    8,
+    8,
+    7,
+    7,
+    9
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 2,
+   "provisional": 1,
+   "startMs": 1,
+   "firstMs": 94,
+   "totalMs": 6251,
+   "steps": 288,
+   "maxStepMs": 33,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 17,
+    "nodes": 23
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/5",
+     "spread": 0.725,
+     "score": 62.2,
+     "average": 62.2,
+     "at": "SEQUENCE@3D EUROZONE@35D MOSTEST@1A PENSETS@61A CALENDARS@19D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/5",
+     "spread": 0.878,
+     "score": 60.5,
+     "average": 60.5,
+     "at": "SEQUENCE@35D EUROZONE@3D MOSTEST@15A PENSETS@58A CALENDARS@19D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "pangram",
+       "missing": [
+        "X"
+       ]
+      }
+     ],
+     "paired": "5/5",
+     "spread": 0.883,
+     "score": 60.8,
+     "average": 60.8,
+     "at": "SEQUENCE@36D EUROZONE@2D MOSTEST@55A PENSETS@17A CALENDARS@19D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "themed-daily-15-053",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "spread",
+   "words": [
+    "SEQUENCE",
+    "EUROZONE",
+    "MOSTEST",
+    "PENSETS",
+    "CALENDARS"
+   ],
+   "lengths": [
+    8,
+    8,
+    7,
+    7,
+    9
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 2,
+   "provisional": 1,
+   "startMs": 1,
+   "firstMs": 4282,
+   "totalMs": 9384,
+   "steps": 434,
+   "maxStepMs": 42,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 323,
+    "nodes": 405
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/5",
+     "spread": 0.88,
+     "score": 149.6,
+     "average": 61.6,
+     "at": "SEQUENCE@3D EUROZONE@35D MOSTEST@55A PENSETS@17A CALENDARS@19D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/5",
+     "spread": 0.889,
+     "score": 149,
+     "average": 60.1,
+     "at": "SEQUENCE@36D EUROZONE@2D MOSTEST@15A PENSETS@58A CALENDARS@19D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "pangram",
+       "missing": [
+        "J"
+       ]
+      }
+     ],
+     "paired": "5/5",
+     "spread": 0.889,
+     "score": 151.5,
+     "average": 62.6,
+     "at": "SEQUENCE@2D EUROZONE@36D MOSTEST@58A PENSETS@15A CALENDARS@19D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "open-daily-15-013",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "anywhere",
+   "words": [
+    "MORELATER",
+    "CONNECTED",
+    "IMANAGE",
+    "LEARNED",
+    "UNREST",
+    "HALTED"
+   ],
+   "lengths": [
+    9,
+    9,
+    7,
+    7,
+    6,
+    6
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 1,
+   "provisional": 2,
+   "startMs": 0,
+   "firstMs": 1214,
+   "totalMs": 11231,
+   "steps": 528,
+   "maxStepMs": 32,
+   "tried": {
+    "attempts": 3,
+    "pinned": 2,
+    "free": 1,
+    "refuted": 3,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 756,
+    "nodes": 1061
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "free",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/6",
+     "spread": 0.671,
+     "score": 62.6,
+     "average": 62.6,
+     "at": "MORELATER@10D CONNECTED@34D IMANAGE@25D LEARNED@42D UNREST@19A HALTED@57A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "pangram",
+       "missing": [
+        "Q"
+       ]
+      }
+     ],
+     "paired": "4/6",
+     "spread": 0.79,
+     "score": 60.5,
+     "average": 60.5,
+     "at": "MORELATER@17A CONNECTED@59A IMANAGE@29A LEARNED@44D UNREST@35A HALTED@41A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "pangram",
+       "missing": [
+        "Q"
+       ]
+      }
+     ],
+     "paired": "0/6",
+     "spread": 0.761,
+     "score": 59,
+     "average": 59,
+     "at": "MORELATER@59A CONNECTED@10D IMANAGE@44D LEARNED@31D UNREST@41A HALTED@19A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "open-daily-15-013",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "prefer",
+   "words": [
+    "MORELATER",
+    "CONNECTED",
+    "IMANAGE",
+    "LEARNED",
+    "UNREST",
+    "HALTED"
+   ],
+   "lengths": [
+    9,
+    9,
+    7,
+    7,
+    6,
+    6
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 2,
+   "provisional": 1,
+   "startMs": 2,
+   "firstMs": 58,
+   "totalMs": 5267,
+   "steps": 250,
+   "maxStepMs": 29,
+   "tried": {
+    "attempts": 3,
+    "pinned": 2,
+    "free": 1,
+    "refuted": 5,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 716,
+    "nodes": 1067
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "6/6",
+     "spread": 0.706,
+     "score": 161.3,
+     "average": 61.3,
+     "at": "MORELATER@34D CONNECTED@10D IMANAGE@3D LEARNED@44D UNREST@41A HALTED@35A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "free",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/6",
+     "spread": 0.671,
+     "score": 145.6,
+     "average": 62.3,
+     "at": "MORELATER@10D CONNECTED@34D IMANAGE@25D LEARNED@42D UNREST@19A HALTED@57A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "pangram",
+       "missing": [
+        "Q",
+        "Z"
+       ]
+      }
+     ],
+     "paired": "6/6",
+     "spread": 0.817,
+     "score": 163,
+     "average": 63,
+     "at": "MORELATER@17A CONNECTED@59A IMANAGE@44D LEARNED@3D UNREST@35A HALTED@41A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "open-daily-15-013",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "exact",
+   "words": [
+    "MORELATER",
+    "CONNECTED",
+    "IMANAGE",
+    "LEARNED",
+    "UNREST",
+    "HALTED"
+   ],
+   "lengths": [
+    9,
+    9,
+    7,
+    7,
+    6,
+    6
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 1,
+   "provisional": 2,
+   "startMs": 0,
+   "firstMs": 1400,
+   "totalMs": 11410,
+   "steps": 534,
+   "maxStepMs": 31,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 12,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 93,
+    "nodes": 152
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "6/6",
+     "spread": 0.706,
+     "score": 65.2,
+     "average": 65.2,
+     "at": "MORELATER@34D CONNECTED@10D IMANAGE@3D LEARNED@44D UNREST@41A HALTED@35A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "pangram",
+       "missing": [
+        "Q"
+       ]
+      }
+     ],
+     "paired": "6/6",
+     "spread": 0.684,
+     "score": 60.8,
+     "average": 60.8,
+     "at": "MORELATER@10D CONNECTED@34D IMANAGE@9D LEARNED@42D UNREST@19A HALTED@57A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "pangram",
+       "missing": [
+        "Q"
+       ]
+      }
+     ],
+     "paired": "6/6",
+     "spread": 0.725,
+     "score": 60.5,
+     "average": 60.5,
+     "at": "MORELATER@59A CONNECTED@17A IMANAGE@33A LEARNED@43A UNREST@35A HALTED@41A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "open-daily-15-013",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "spread",
+   "words": [
+    "MORELATER",
+    "CONNECTED",
+    "IMANAGE",
+    "LEARNED",
+    "UNREST",
+    "HALTED"
+   ],
+   "lengths": [
+    9,
+    9,
+    7,
+    7,
+    6,
+    6
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 1,
+   "provisional": 2,
+   "startMs": 0,
+   "firstMs": 5076,
+   "totalMs": 10588,
+   "steps": 501,
+   "maxStepMs": 31,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 13,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 706,
+    "nodes": 1071
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "1/6",
+     "spread": 0.789,
+     "score": 139.1,
+     "average": 60.2,
+     "at": "MORELATER@10D CONNECTED@59A IMANAGE@44D LEARNED@38A UNREST@19A HALTED@41A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "pangram",
+       "missing": [
+        "Q"
+       ]
+      }
+     ],
+     "paired": "6/6",
+     "spread": 0.819,
+     "score": 144.6,
+     "average": 62.7,
+     "at": "MORELATER@10D CONNECTED@34D IMANAGE@3D LEARNED@44D UNREST@7D HALTED@47D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "pangram",
+       "missing": [
+        "Q"
+       ]
+      }
+     ],
+     "paired": "6/6",
+     "spread": 0.777,
+     "score": 137,
+     "average": 59.3,
+     "at": "MORELATER@59A CONNECTED@17A IMANAGE@43A LEARNED@33A UNREST@19A HALTED@57A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  }
+ ]
+}

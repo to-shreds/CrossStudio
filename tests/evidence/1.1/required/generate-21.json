@@ -1,0 +1,173 @@
+{
+ "tool": "scratch script (not in the repository): requiredStart with scope generate, then requiredStep with budgetMs 20 until the search ends; thread CPU clock in place of Date",
+ "node": "v24.22.3",
+ "engine": "/tmp/req/final3-engine.js",
+ "engineSha256": "ec989e7d870a84eef97aebda25f68bb37201d5aaf3d4a07ec788edc028bc23a3",
+ "clock": "cpu",
+ "request": {
+  "op": "requiredStart",
+  "revision": 1,
+  "scope": "generate",
+  "width": 21,
+  "height": 21,
+  "profile": "curated",
+  "advanced": true,
+  "banned": "data/default-exclusions.txt (123 entries)",
+  "minScore": 50,
+  "policy": {
+   "pangram": "require",
+   "duplication": "require"
+  },
+  "seed": 1,
+  "words": [
+   "HAROLDRAMIS",
+   "EGALITARIAN",
+   "BANANASEAT",
+   "PINENEEDLE"
+  ],
+  "maxResults": 3
+ },
+ "state": "complete",
+ "reason": "allowance",
+ "startMs": 2883,
+ "firstResultMs": 3966,
+ "totalMs": 90006,
+ "steps": 3525,
+ "stepMs": {
+  "asked": 20,
+  "worst": 76,
+  "longestTen": [
+   76,
+   68,
+   63,
+   62,
+   58,
+   56,
+   56,
+   56,
+   55,
+   55
+  ],
+  "over30": 508,
+  "over40": 282,
+  "over60": 4,
+  "worstWhenATryBegan": 76
+ },
+ "results": [
+  {
+   "layoutId": "generated-21-1",
+   "kind": "plan",
+   "qualifies": true,
+   "unmet": [],
+   "placements": [
+    "HAROLDRAMIS@46A",
+    "EGALITARIAN@76A",
+    "BANANASEAT@20A",
+    "PINENEEDLE@99A"
+   ]
+  },
+  {
+   "layoutId": "generated-21-2",
+   "kind": "plan",
+   "qualifies": false,
+   "unmet": [
+    {
+     "criterion": "pangram",
+     "missing": [
+      "Q",
+      "X"
+     ]
+    }
+   ],
+   "placements": [
+    "HAROLDRAMIS@15D",
+    "EGALITARIAN@60D",
+    "BANANASEAT@21D",
+    "PINENEEDLE@58D"
+   ]
+  }
+ ],
+ "wordsCheckedInPlace": {
+  "failures": 0,
+  "resultKeys": [
+   "id",
+   "attempt",
+   "layoutId",
+   "name",
+   "width",
+   "height",
+   "generated",
+   "rows",
+   "cells",
+   "solution",
+   "validation",
+   "policy",
+   "qualifies",
+   "provisional",
+   "unmet",
+   "placements",
+   "pairing",
+   "spread",
+   "intersections",
+   "quality",
+   "score",
+   "kind",
+   "verified"
+  ],
+  "placementKeys": [
+   "index",
+   "word",
+   "text",
+   "slot",
+   "number",
+   "direction",
+   "cells",
+   "cellTokens",
+   "revealer",
+   "custom",
+   "paired",
+   "pairedWith",
+   "selfSymmetric"
+  ]
+ },
+ "tried": {
+  "attempts": 7,
+  "pinned": 7,
+  "free": 0,
+  "refuted": 0,
+  "filled": 2,
+  "provenImpossible": 0,
+  "unresolved": 5,
+  "discarded": 0,
+  "duplicates": 0,
+  "arrangements": 0,
+  "nodes": 0
+ },
+ "generation": {
+  "layouts": 8,
+  "tries": 31,
+  "rejected": {
+   "black-square bars longer than three": 8,
+   "long open runs remain": 4,
+   "some answers would be shorter than three letters": 7,
+   "too many black squares": 3,
+   "a crossing answer would have no word in the list": 1
+  },
+  "wordRange": [
+   130,
+   140
+  ],
+  "unfillable": 1,
+  "similar": 0
+ },
+ "layoutOutcomes": [
+  "generated-21-1: filled",
+  "generated-21-2: filled",
+  "generated-21-3: no fill within the allowance",
+  "generated-21-4: no fill within the allowance",
+  "generated-21-5: no fill within the allowance",
+  "generated-21-6: no fill within the allowance",
+  "generated-21-7: rejected: no fill exists (quick proof)",
+  "generated-21-8: no fill within the allowance"
+ ]
+}

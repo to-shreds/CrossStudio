@@ -146,7 +146,7 @@ class FillRunner {
     const validation=validateWitness(solution,ctx,ctx.slots);
     if(!validation.valid){this.diagnostics.push({type:'invalid_result',message:'A search result failed validation and was discarded.',details:validation.failures.slice(0,6)});return false;}
     for(const r of this.required){
-      if(!ctx.slots.some(s=>s.cells.map(i=>solution[i]).join('')===r.word)){this.diagnostics.push({type:'invalid_result',message:'A search result lost a required word and was discarded.'});return false;}
+      if(!r.slots.some(a=>ctx.slots[a].cells.map(i=>solution[i]).join('')===r.word)){this.diagnostics.push({type:'invalid_result',message:'A search result lost a required word and was discarded.'});return false;}
     }
     const report=evaluatePolicy(solution,ctx);
     this.lastReport=report;

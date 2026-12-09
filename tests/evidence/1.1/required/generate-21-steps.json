@@ -1,0 +1,144 @@
+{
+ "tool": "scratch script (not in the repository): requiredStart with scope generate, then requiredStep with budgetMs 20 until the search ends; thread CPU clock in place of Date; each step is classed by what the search was doing (see stepMs)",
+ "node": "v24.22.3",
+ "engine": "/tmp/req/final3-engine.js",
+ "engineSha256": "ec989e7d870a84eef97aebda25f68bb37201d5aaf3d4a07ec788edc028bc23a3",
+ "clock": "cpu",
+ "request": {
+  "op": "requiredStart",
+  "revision": 1,
+  "scope": "generate",
+  "width": 21,
+  "height": 21,
+  "profile": "curated",
+  "advanced": true,
+  "banned": "data/default-exclusions.txt (123 entries)",
+  "minScore": 50,
+  "policy": {
+   "pangram": "require",
+   "duplication": "require"
+  },
+  "seed": 1,
+  "words": [
+   "HAROLDRAMIS",
+   "EGALITARIAN",
+   "BANANASEAT",
+   "PINENEEDLE"
+  ],
+  "maxResults": 3
+ },
+ "state": "complete",
+ "reason": "allowance",
+ "startMs": 2295,
+ "firstResultMs": 3459,
+ "totalMs": 90013,
+ "steps": 3595,
+ "stepMs": {
+  "asked": 20,
+  "all": {
+   "steps": 3595,
+   "median": 21,
+   "p90": 33,
+   "worst": 81,
+   "over30": 480,
+   "over40": 214,
+   "over60": 8
+  },
+  "boundary": {
+   "what": "steps in which the generator began a new try",
+   "steps": 31,
+   "median": 47,
+   "p90": 76,
+   "worst": 81,
+   "over30": 29,
+   "over40": 20,
+   "over60": 5
+  },
+  "building": {
+   "what": "steps between the start of a try and the start of a fill attempt: the generator at work, then the quick proof",
+   "steps": 699,
+   "median": 32,
+   "p90": 47,
+   "worst": 71,
+   "over30": 399,
+   "over40": 191,
+   "over60": 3
+  },
+  "filling": {
+   "what": "steps from the start of a fill attempt to the next try: the solver at work",
+   "steps": 2865,
+   "median": 20,
+   "p90": 24,
+   "worst": 48,
+   "over30": 52,
+   "over40": 3,
+   "over60": 0
+  }
+ },
+ "results": [
+  {
+   "layoutId": "generated-21-1",
+   "kind": "plan",
+   "qualifies": true,
+   "unmet": [],
+   "placements": [
+    "HAROLDRAMIS@46A",
+    "EGALITARIAN@76A",
+    "BANANASEAT@20A",
+    "PINENEEDLE@99A"
+   ]
+  },
+  {
+   "layoutId": "generated-21-2",
+   "kind": "plan",
+   "qualifies": false,
+   "unmet": [
+    {
+     "criterion": "pangram",
+     "missing": [
+      "J",
+      "K",
+      "Q",
+      "Z"
+     ]
+    }
+   ],
+   "placements": [
+    "HAROLDRAMIS@15D",
+    "EGALITARIAN@60D",
+    "BANANASEAT@21D",
+    "PINENEEDLE@58D"
+   ]
+  }
+ ],
+ "tried": {
+  "attempts": 7,
+  "pinned": 7,
+  "free": 0,
+  "refuted": 0,
+  "filled": 2,
+  "provenImpossible": 0,
+  "unresolved": 5,
+  "discarded": 0,
+  "duplicates": 0,
+  "arrangements": 0,
+  "nodes": 0
+ },
+ "generation": {
+  "layouts": 8,
+  "tries": 31,
+  "rejected": {
+   "black-square bars longer than three": 8,
+   "long open runs remain": 4,
+   "some answers would be shorter than three letters": 7,
+   "too many black squares": 3,
+   "a crossing answer would have no word in the list": 1
+  },
+  "wordRange": [
+   130,
+   140
+  ],
+  "unfillable": 1,
+  "similar": 0
+ }
+}

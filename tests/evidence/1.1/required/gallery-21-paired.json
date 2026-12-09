@@ -1,0 +1,1412 @@
+{
+ "tool": "engine/tools/required-measure.mjs",
+ "node": "v24.22.3",
+ "engine": "/tmp/req/final2-engine.js",
+ "clock": "cpu",
+ "scope": "current",
+ "sets": "paired",
+ "seed": 1,
+ "maxResults": 3,
+ "profile": "curated",
+ "advanced": true,
+ "policy": {
+  "pangram": "require",
+  "duplication": "require"
+ },
+ "runs": [
+  {
+   "size": 21,
+   "layout": "original-21-4",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "anywhere",
+   "words": [
+    "CLUSTERED",
+    "JUICEBARS",
+    "LARGESODA"
+   ],
+   "lengths": [
+    9,
+    9,
+    9
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 142,
+   "firstMs": 419,
+   "totalMs": 1233,
+   "steps": 52,
+   "maxStepMs": 36,
+   "tried": {
+    "attempts": 3,
+    "pinned": 2,
+    "free": 1,
+    "refuted": 2,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 16,
+    "nodes": 31
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "2/3",
+     "spread": 0.447,
+     "score": 64.1,
+     "average": 64.1,
+     "at": "CLUSTERED@67A JUICEBARS@46D LARGESODA@70A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.671,
+     "score": 64,
+     "average": 64,
+     "at": "CLUSTERED@73A JUICEBARS@67A LARGESODA@46D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "free",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.671,
+     "score": 63.6,
+     "average": 63.6,
+     "at": "CLUSTERED@46D JUICEBARS@73A LARGESODA@67A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "original-21-4",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "prefer",
+   "words": [
+    "CLUSTERED",
+    "JUICEBARS",
+    "LARGESODA"
+   ],
+   "lengths": [
+    9,
+    9,
+    9
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 2,
+   "firstMs": 139,
+   "totalMs": 382,
+   "steps": 17,
+   "maxStepMs": 28,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 16,
+    "nodes": 31
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.628,
+     "score": 166.8,
+     "average": 66.8,
+     "at": "CLUSTERED@67A JUICEBARS@73A LARGESODA@70A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.671,
+     "score": 163.7,
+     "average": 63.7,
+     "at": "CLUSTERED@46D JUICEBARS@67A LARGESODA@73A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.671,
+     "score": 163.4,
+     "average": 63.4,
+     "at": "CLUSTERED@73A JUICEBARS@46D LARGESODA@67A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "original-21-4",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "exact",
+   "words": [
+    "CLUSTERED",
+    "JUICEBARS",
+    "LARGESODA"
+   ],
+   "lengths": [
+    9,
+    9,
+    9
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 13,
+   "firstMs": 150,
+   "totalMs": 439,
+   "steps": 21,
+   "maxStepMs": 27,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 12,
+    "nodes": 19
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.628,
+     "score": 66.8,
+     "average": 66.8,
+     "at": "CLUSTERED@67A JUICEBARS@73A LARGESODA@70A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.671,
+     "score": 63.7,
+     "average": 63.7,
+     "at": "CLUSTERED@46D JUICEBARS@67A LARGESODA@73A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.671,
+     "score": 63.4,
+     "average": 63.4,
+     "at": "CLUSTERED@73A JUICEBARS@46D LARGESODA@67A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "original-21-4",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "spread",
+   "words": [
+    "CLUSTERED",
+    "JUICEBARS",
+    "LARGESODA"
+   ],
+   "lengths": [
+    9,
+    9,
+    9
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 3,
+   "firstMs": 310,
+   "totalMs": 557,
+   "steps": 28,
+   "maxStepMs": 26,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 16,
+    "nodes": 31
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.671,
+     "score": 132.3,
+     "average": 65.2,
+     "at": "CLUSTERED@67A JUICEBARS@73A LARGESODA@46D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.671,
+     "score": 131.4,
+     "average": 64.3,
+     "at": "CLUSTERED@46D JUICEBARS@67A LARGESODA@73A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "3/3",
+     "spread": 0.671,
+     "score": 130.5,
+     "average": 63.4,
+     "at": "CLUSTERED@73A JUICEBARS@46D LARGESODA@67A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-005",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "anywhere",
+   "words": [
+    "HAROLDRAMIS",
+    "EGALITARIAN",
+    "BANANASEAT",
+    "PINENEEDLE"
+   ],
+   "lengths": [
+    11,
+    11,
+    10,
+    10
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 1,
+   "firstMs": 355,
+   "totalMs": 2008,
+   "steps": 97,
+   "maxStepMs": 28,
+   "tried": {
+    "attempts": 3,
+    "pinned": 2,
+    "free": 1,
+    "refuted": 9,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 24,
+    "nodes": 37
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.527,
+     "score": 63.8,
+     "average": 63.8,
+     "at": "HAROLDRAMIS@24A EGALITARIAN@117A BANANASEAT@29A PINENEEDLE@110A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "free",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.857,
+     "score": 63.6,
+     "average": 63.6,
+     "at": "HAROLDRAMIS@117A EGALITARIAN@24A BANANASEAT@3D PINENEEDLE@77D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "2/4",
+     "spread": 0.509,
+     "score": 60,
+     "average": 60,
+     "at": "HAROLDRAMIS@24A EGALITARIAN@117A BANANASEAT@110A PINENEEDLE@3D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-005",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "prefer",
+   "words": [
+    "HAROLDRAMIS",
+    "EGALITARIAN",
+    "BANANASEAT",
+    "PINENEEDLE"
+   ],
+   "lengths": [
+    11,
+    11,
+    10,
+    10
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 0,
+   "firstMs": 320,
+   "totalMs": 505,
+   "steps": 25,
+   "maxStepMs": 28,
+   "tried": {
+    "attempts": 3,
+    "pinned": 2,
+    "free": 1,
+    "refuted": 3,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 24,
+    "nodes": 37
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.527,
+     "score": 165.7,
+     "average": 65.7,
+     "at": "HAROLDRAMIS@24A EGALITARIAN@117A BANANASEAT@29A PINENEEDLE@110A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.857,
+     "score": 163.8,
+     "average": 63.8,
+     "at": "HAROLDRAMIS@117A EGALITARIAN@24A BANANASEAT@77D PINENEEDLE@3D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "free",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.857,
+     "score": 161.3,
+     "average": 61.3,
+     "at": "HAROLDRAMIS@117A EGALITARIAN@24A BANANASEAT@3D PINENEEDLE@77D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-005",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "exact",
+   "words": [
+    "HAROLDRAMIS",
+    "EGALITARIAN",
+    "BANANASEAT",
+    "PINENEEDLE"
+   ],
+   "lengths": [
+    11,
+    11,
+    10,
+    10
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 0,
+   "firstMs": 111,
+   "totalMs": 508,
+   "steps": 25,
+   "maxStepMs": 29,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 3,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 8,
+    "nodes": 11
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.857,
+     "score": 63.9,
+     "average": 63.9,
+     "at": "HAROLDRAMIS@117A EGALITARIAN@24A BANANASEAT@77D PINENEEDLE@3D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.527,
+     "score": 61.7,
+     "average": 61.7,
+     "at": "HAROLDRAMIS@24A EGALITARIAN@117A BANANASEAT@29A PINENEEDLE@110A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.857,
+     "score": 59.4,
+     "average": 59.4,
+     "at": "HAROLDRAMIS@117A EGALITARIAN@24A BANANASEAT@3D PINENEEDLE@77D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-005",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "spread",
+   "words": [
+    "HAROLDRAMIS",
+    "EGALITARIAN",
+    "BANANASEAT",
+    "PINENEEDLE"
+   ],
+   "lengths": [
+    11,
+    11,
+    10,
+    10
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 1,
+   "firstMs": 343,
+   "totalMs": 996,
+   "steps": 48,
+   "maxStepMs": 28,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 24,
+    "nodes": 37
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.857,
+     "score": 149.2,
+     "average": 63.5,
+     "at": "HAROLDRAMIS@117A EGALITARIAN@24A BANANASEAT@3D PINENEEDLE@77D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.857,
+     "score": 148.4,
+     "average": 62.7,
+     "at": "HAROLDRAMIS@117A EGALITARIAN@24A BANANASEAT@77D PINENEEDLE@3D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "4/4",
+     "spread": 0.857,
+     "score": 148,
+     "average": 62.3,
+     "at": "HAROLDRAMIS@24A EGALITARIAN@117A BANANASEAT@77D PINENEEDLE@3D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-012",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "anywhere",
+   "words": [
+    "SPECIALISSUE",
+    "BEATREPORTER",
+    "THEMADONNA",
+    "DRESSSHIRT",
+    "PRINCECHARLES"
+   ],
+   "lengths": [
+    12,
+    12,
+    10,
+    10,
+    13
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 0,
+   "firstMs": 2721,
+   "totalMs": 7489,
+   "steps": 346,
+   "maxStepMs": 31,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 4,
+    "nodes": 14
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/5",
+     "spread": 0.887,
+     "score": 61.3,
+     "average": 61.3,
+     "at": "SPECIALISSUE@62D BEATREPORTER@14D THEMADONNA@22A DRESSSHIRT@118A PRINCECHARLES@69A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/5",
+     "spread": 0.887,
+     "score": 60.3,
+     "average": 60.3,
+     "at": "SPECIALISSUE@14D BEATREPORTER@62D THEMADONNA@22A DRESSSHIRT@118A PRINCECHARLES@69A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/5",
+     "spread": 0.887,
+     "score": 59.2,
+     "average": 59.2,
+     "at": "SPECIALISSUE@62D BEATREPORTER@14D THEMADONNA@118A DRESSSHIRT@22A PRINCECHARLES@69A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-012",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "prefer",
+   "words": [
+    "SPECIALISSUE",
+    "BEATREPORTER",
+    "THEMADONNA",
+    "DRESSSHIRT",
+    "PRINCECHARLES"
+   ],
+   "lengths": [
+    12,
+    12,
+    10,
+    10,
+    13
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 0,
+   "firstMs": 1318,
+   "totalMs": 3349,
+   "steps": 158,
+   "maxStepMs": 28,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 4,
+    "nodes": 14
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/5",
+     "spread": 0.887,
+     "score": 160.9,
+     "average": 60.9,
+     "at": "SPECIALISSUE@14D BEATREPORTER@62D THEMADONNA@22A DRESSSHIRT@118A PRINCECHARLES@69A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/5",
+     "spread": 0.887,
+     "score": 159.8,
+     "average": 59.8,
+     "at": "SPECIALISSUE@62D BEATREPORTER@14D THEMADONNA@22A DRESSSHIRT@118A PRINCECHARLES@69A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/5",
+     "spread": 0.887,
+     "score": 159,
+     "average": 59,
+     "at": "SPECIALISSUE@62D BEATREPORTER@14D THEMADONNA@118A DRESSSHIRT@22A PRINCECHARLES@69A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-012",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "exact",
+   "words": [
+    "SPECIALISSUE",
+    "BEATREPORTER",
+    "THEMADONNA",
+    "DRESSSHIRT",
+    "PRINCECHARLES"
+   ],
+   "lengths": [
+    12,
+    12,
+    10,
+    10,
+    13
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 0,
+   "firstMs": 1773,
+   "totalMs": 4570,
+   "steps": 213,
+   "maxStepMs": 28,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 4,
+    "nodes": 8
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/5",
+     "spread": 0.887,
+     "score": 63.1,
+     "average": 63.1,
+     "at": "SPECIALISSUE@14D BEATREPORTER@62D THEMADONNA@22A DRESSSHIRT@118A PRINCECHARLES@69A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/5",
+     "spread": 0.887,
+     "score": 59.6,
+     "average": 59.6,
+     "at": "SPECIALISSUE@62D BEATREPORTER@14D THEMADONNA@22A DRESSSHIRT@118A PRINCECHARLES@69A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/5",
+     "spread": 0.887,
+     "score": 59.1,
+     "average": 59.1,
+     "at": "SPECIALISSUE@62D BEATREPORTER@14D THEMADONNA@118A DRESSSHIRT@22A PRINCECHARLES@69A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-012",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "spread",
+   "words": [
+    "SPECIALISSUE",
+    "BEATREPORTER",
+    "THEMADONNA",
+    "DRESSSHIRT",
+    "PRINCECHARLES"
+   ],
+   "lengths": [
+    12,
+    12,
+    10,
+    10,
+    13
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 0,
+   "firstMs": 626,
+   "totalMs": 3675,
+   "steps": 171,
+   "maxStepMs": 28,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 4,
+    "nodes": 14
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/5",
+     "spread": 0.887,
+     "score": 149.1,
+     "average": 60.4,
+     "at": "SPECIALISSUE@14D BEATREPORTER@62D THEMADONNA@22A DRESSSHIRT@118A PRINCECHARLES@69A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/5",
+     "spread": 0.887,
+     "score": 148.2,
+     "average": 59.5,
+     "at": "SPECIALISSUE@62D BEATREPORTER@14D THEMADONNA@22A DRESSSHIRT@118A PRINCECHARLES@69A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "5/5",
+     "spread": 0.887,
+     "score": 146.9,
+     "average": 58.2,
+     "at": "SPECIALISSUE@62D BEATREPORTER@14D THEMADONNA@118A DRESSSHIRT@22A PRINCECHARLES@69A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-020",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "anywhere",
+   "words": [
+    "ECHOLOCATE",
+    "EVERGREENS",
+    "LATESTART",
+    "STARTHERE",
+    "TOPSPEED",
+    "RHODESIA"
+   ],
+   "lengths": [
+    10,
+    10,
+    9,
+    9,
+    8,
+    8
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 0,
+   "provisional": 3,
+   "startMs": 0,
+   "firstMs": 6161,
+   "totalMs": 22891,
+   "steps": 1051,
+   "maxStepMs": 33,
+   "tried": {
+    "attempts": 3,
+    "pinned": 2,
+    "free": 1,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 744,
+    "nodes": 1001
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "free",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 1,
+       "keys": [
+        "START"
+       ]
+      }
+     ],
+     "paired": "6/6",
+     "spread": 0.774,
+     "score": 66.5,
+     "average": 66.5,
+     "at": "ECHOLOCATE@21A EVERGREENS@128A LATESTART@53A STARTHERE@92A TOPSPEED@41D RHODESIA@58D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 1,
+       "keys": [
+        "START"
+       ]
+      }
+     ],
+     "paired": "4/6",
+     "spread": 0.69,
+     "score": 66.1,
+     "average": 66.1,
+     "at": "ECHOLOCATE@75D EVERGREENS@23A LATESTART@53A STARTHERE@92A TOPSPEED@58D RHODESIA@41D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 1,
+       "keys": [
+        "START"
+       ]
+      }
+     ],
+     "paired": "4/6",
+     "spread": 0.718,
+     "score": 64.4,
+     "average": 64.4,
+     "at": "ECHOLOCATE@128A EVERGREENS@17D LATESTART@92A STARTHERE@53A TOPSPEED@58D RHODESIA@41D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-020",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "prefer",
+   "words": [
+    "ECHOLOCATE",
+    "EVERGREENS",
+    "LATESTART",
+    "STARTHERE",
+    "TOPSPEED",
+    "RHODESIA"
+   ],
+   "lengths": [
+    10,
+    10,
+    9,
+    9,
+    8,
+    8
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 0,
+   "provisional": 3,
+   "startMs": 1,
+   "firstMs": 8215,
+   "totalMs": 27714,
+   "steps": 1294,
+   "maxStepMs": 41,
+   "tried": {
+    "attempts": 4,
+    "pinned": 4,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 1,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 727,
+    "nodes": 1001
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 1,
+       "keys": [
+        "START"
+       ]
+      }
+     ],
+     "paired": "6/6",
+     "spread": 0.727,
+     "score": 165.4,
+     "average": 65.4,
+     "at": "ECHOLOCATE@17D EVERGREENS@75D LATESTART@92A STARTHERE@53A TOPSPEED@58D RHODESIA@41D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 1,
+       "keys": [
+        "START"
+       ]
+      }
+     ],
+     "paired": "6/6",
+     "spread": 0.727,
+     "score": 161.6,
+     "average": 61.6,
+     "at": "ECHOLOCATE@75D EVERGREENS@17D LATESTART@53A STARTHERE@92A TOPSPEED@41D RHODESIA@58D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 2,
+       "keys": [
+        "START",
+        "SEA"
+       ]
+      }
+     ],
+     "paired": "6/6",
+     "spread": 0.795,
+     "score": 162.7,
+     "average": 62.7,
+     "at": "ECHOLOCATE@126A EVERGREENS@23A LATESTART@53A STARTHERE@92A TOPSPEED@58D RHODESIA@41D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-020",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "exact",
+   "words": [
+    "ECHOLOCATE",
+    "EVERGREENS",
+    "LATESTART",
+    "STARTHERE",
+    "TOPSPEED",
+    "RHODESIA"
+   ],
+   "lengths": [
+    10,
+    10,
+    9,
+    9,
+    8,
+    8
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 0,
+   "provisional": 3,
+   "startMs": 1,
+   "firstMs": 3906,
+   "totalMs": 15061,
+   "steps": 693,
+   "maxStepMs": 37,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 80,
+    "nodes": 91
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 1,
+       "keys": [
+        "START"
+       ]
+      }
+     ],
+     "paired": "6/6",
+     "spread": 0.727,
+     "score": 64.5,
+     "average": 64.5,
+     "at": "ECHOLOCATE@75D EVERGREENS@17D LATESTART@53A STARTHERE@92A TOPSPEED@41D RHODESIA@58D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 1,
+       "keys": [
+        "START"
+       ]
+      }
+     ],
+     "paired": "6/6",
+     "spread": 0.795,
+     "score": 62.8,
+     "average": 62.8,
+     "at": "ECHOLOCATE@126A EVERGREENS@23A LATESTART@53A STARTHERE@92A TOPSPEED@58D RHODESIA@41D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 2,
+       "keys": [
+        "TOP",
+        "START"
+       ]
+      }
+     ],
+     "paired": "6/6",
+     "spread": 0.774,
+     "score": 64.6,
+     "average": 64.6,
+     "at": "ECHOLOCATE@21A EVERGREENS@128A LATESTART@92A STARTHERE@53A TOPSPEED@58D RHODESIA@41D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-020",
+   "scope": "current",
+   "sets": "paired",
+   "mode": "spread",
+   "words": [
+    "ECHOLOCATE",
+    "EVERGREENS",
+    "LATESTART",
+    "STARTHERE",
+    "TOPSPEED",
+    "RHODESIA"
+   ],
+   "lengths": [
+    10,
+    10,
+    9,
+    9,
+    8,
+    8
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 0,
+   "provisional": 3,
+   "startMs": 2,
+   "firstMs": 3803,
+   "totalMs": 21314,
+   "steps": 976,
+   "maxStepMs": 36,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 727,
+    "nodes": 1001
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 1,
+       "keys": [
+        "START"
+       ]
+      }
+     ],
+     "paired": "6/6",
+     "spread": 0.795,
+     "score": 143.9,
+     "average": 64.4,
+     "at": "ECHOLOCATE@126A EVERGREENS@23A LATESTART@53A STARTHERE@92A TOPSPEED@41D RHODESIA@58D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 1,
+       "keys": [
+        "START"
+       ]
+      }
+     ],
+     "paired": "6/6",
+     "spread": 0.801,
+     "score": 142.5,
+     "average": 62.4,
+     "at": "ECHOLOCATE@128A EVERGREENS@21A LATESTART@92A STARTHERE@53A TOPSPEED@69D RHODESIA@32D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 1,
+       "keys": [
+        "START"
+       ]
+      }
+     ],
+     "paired": "6/6",
+     "spread": 0.805,
+     "score": 141,
+     "average": 60.5,
+     "at": "ECHOLOCATE@25A EVERGREENS@123A LATESTART@53A STARTHERE@92A TOPSPEED@69D RHODESIA@32D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  }
+ ]
+}

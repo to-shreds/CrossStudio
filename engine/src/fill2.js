@@ -496,6 +496,19 @@ const Fill2=(()=>{
     prepareRoot(){
       this.rootReady=true;
       if(this.infeasible)return false;
+      // A required word may stand only in an answer its limits allow. It is taken out of every
+      // other open answer, and a locked answer outside its list that spells it leaves no valid
+      // fill, because no fill holds the same answer twice.
+      for(const r of this.required){
+        for(let b=0;b<this.S;b++){
+          if(this.len[b]!==r.word.length||r.slots.includes(b))continue;
+          if(this.fixed[b]){if(this.fixedWord[b]===r.word){this.failReason={type:'required_misplaced',word:r.word,slot:b};return false;}continue;}
+          const id=this.data[b]?this.data[b].index.get(r.word):undefined;
+          if(id===undefined||!this.hasBit(b,id))continue;
+          this.dom[this.domOff[b]+(id>>>5)]&=~(1<<(id&31));this.cnt[b]--;this.version[b]++;
+          if(this.cnt[b]===0){this.failReason={type:'required_excluded',word:r.word,slot:b};return false;}
+        }
+      }
       for(let a=0;a<this.S;a++)if(!this.fixed[a])this.push(a);
       this.failSlot=-1;
       // On a contradiction, `slot` is the answer whose last candidate went: where to look in the grid.

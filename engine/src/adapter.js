@@ -522,7 +522,11 @@ function validateWitness(solution,request,slots) {
     }
   }
   // Every required word must be a complete answer of the fill.
-  for(const r of requiredWords)if(!used.has(r.word))failures.push('required-missing:'+r.word);
+  // It counts only in an answer its limits allow; a locked copy elsewhere does not stand in for it.
+  for(const r of requiredWords){
+    if(!used.has(r.word))failures.push('required-missing:'+r.word);
+    else if(Array.isArray(r.slots)&&!r.slots.some(a=>slots[a]&&slots[a].cells.map(i=>solution[i]).join('')===r.word))failures.push('required-misplaced:'+r.word);
+  }
   const result={valid:failures.length===0,failures,minWordScore:scored?minWordScore:null,
     averageWordScore:scored?Math.round(totalScore/scored*10)/10:null,manualExceptions,entryCount:slots.length,
     ...(requiredWords.length?{requiredWords:requiredWords.length,requiredExceptions}:{}),
@@ -673,6 +677,8 @@ function start(args,fromTheme=false) {
   const familiarOnly=profileGate(args);
   if(!Number.isFinite(minScore)||minScore<0||minScore>100)throw Error('Invalid minimum score.');
   const cells=normalizeCells(args.cells,width,height);
+  // Required words are read once, before anything changes: a malformed entry refuses the request.
+  const requiredEntries=Number(args.solver)===2?requiredForStart(args.required,width,height):[];
   const previous=current;
   stopSearch();revision=Number(args.revision);
   if(!Number.isSafeInteger(revision)||revision<0)throw Error('A nonnegative integer revision is required.');
@@ -702,7 +708,7 @@ function start(args,fromTheme=false) {
   const fixed=new Map();
   // A required word from outside the wordlist is a word for this request (solver 2), so an answer
   // it fits is not out of words.
-  const customRequired=solver===2&&Array.isArray(args.required)?args.required.map(requiredWord).filter(w=>w&&!eligible.has(w)):[];
+  const customRequired=requiredEntries.map(e=>e.word).filter(w=>!eligible.has(w));
   const customFits=s=>customRequired.some(w=>w.length===s.expandedLength&&Array.from(s.pattern).every((c,i)=>c===' '||c===w[i]));
   for(const s of slots) {
     if(!s.pattern.includes(' ')) {
@@ -737,7 +743,7 @@ function start(args,fromTheme=false) {
     }
   }
   if(current.diagnostics.length){current.state='impossible';return snapshot();}
-  if(current.solver===2)return startFill2(args);
+  if(current.solver===2)return startFill2(args,requiredEntries);
   let warm=args.warmSolution;
   if(!warm&&previous&&previous.width===width&&previous.height===height)warm=previous.solution;
   if(warm&&!args.reroll) {
@@ -755,31 +761,20 @@ function start(args,fromTheme=false) {
   return snapshot();
 }
 
-// One item of a request's `required` list as an answer: letters only, upper case.
-function requiredWord(item) {
-  return String(item&&item.word!==undefined?item.word:item).toUpperCase().replace(/[^A-Z]/g,'');
-}
-
 // CrossStudio 1.1 fill: one runner builds the fill, repairs missing letters and polishes it.
 // cells holds only what is locked; hints (optional, same shape) holds the letters now shown,
 // which the search may keep or replace. required lists words that must appear as whole answers.
-function startFill2(args) {
-  const slots=current.slots;
+function startFill2(args,entries) {
   const required=[];
-  for(const item of Array.isArray(args.required)?args.required:[]){
-    const word=requiredWord(item);
-    if(!word)continue;
-    if(required.some(r=>r.word===word))continue;
-    const direction=item&&item.direction!==undefined&&item.direction!==null?Number(item.direction):null;
-    const numbers=item&&Array.isArray(item.slots)?item.slots.map(Number):null;
-    const fits=slots.filter(s=>s.expandedLength===word.length&&(direction===null||s.direction===direction)&&(!numbers||numbers.includes(s.index)));
-    if(!fits.length&&!slots.some(s=>s.pattern===word)){
-      current.diagnostics.push({type:'required_no_slot',message:word+' has no answer of '+word.length+' letters to go in.',word});
-      continue;
-    }
-    required.push({word,slots:fits.map(s=>s.index),custom:!eligible.has(word)});
+  // Each required word (read by normalizeRequired) with the answers its limits allow. A word with
+  // no home, or locked where its limits exclude it, has no valid fill: say so instead of searching.
+  for(const entry of entries||[]){
+    const found=requiredHomes(entry,current,{entries});
+    const problem=requiredHomeDiagnostic(entry,found,current);
+    if(problem){current.diagnostics.push(problem);continue;}
+    required.push({word:entry.word,slots:found.homes,custom:!eligible.has(entry.word)});
   }
-  if(current.diagnostics.length){current.state='impossible';current.proof={type:'required_no_slot'};return snapshot();}
+  if(current.diagnostics.length){current.state='impossible';current.proof={type:current.diagnostics[0].type};return snapshot();}
   current.required=required;
   let hints=Array.isArray(args.hints)&&args.hints.length===current.cells.length?args.hints.map(t=>t===null||t===''?' ':String(t).toUpperCase()):null;
   if(!hints&&Array.isArray(args.warmSolution)&&args.warmSolution.length===current.cells.length)hints=args.warmSolution.map(String);
@@ -965,7 +960,19 @@ function candidates(args) {
 function dispatch(args) {
   // Every operation runs under the vocabulary profile of its own request (see opProfile).
   if(args.op!=='loadDictionary')useProfile(opProfile(args));
+  // A required-word search ends when another search or grid begins.
+  if(requiredPlanner&&REQUIRED_ENDED_BY.has(args.op))requiredPlanner=null;
   switch(args.op) {
+    case 'requiredCheck':return requiredCheck(args);
+    case 'requiredStart':
+      stopSearch();themePlanner=null;repairPlanner=null;improvePlanner=null;requiredPlanner=null;revision=Number(args.revision);
+      requiredPlanner=new RequiredPlanner(args);return requiredPlanner.snapshot();
+    case 'requiredStep':if(!requiredPlanner)throw Error('No required-word search is active.');return requiredPlanner.step(args);
+    case 'requiredSnapshot':if(!requiredPlanner)throw Error('No required-word search is active.');return requiredPlanner.snapshot();
+    case 'requiredCancel':
+      if(!requiredPlanner)throw Error('No required-word search is active.');
+      if(args.revision!==undefined&&Number(args.revision)!==requiredPlanner.revision)return requiredPlanner.snapshot({stale:true});
+      return requiredPlanner.cancel();
     case 'loadDictionary':return loadDictionary(args);
     case 'themeStart':
       stopSearch();themePlanner=null;repairPlanner=null;improvePlanner=null;revision=Number(args.revision);
@@ -1041,6 +1048,7 @@ function dispatch(args) {
       if(themePlanner&&(args.revision===undefined||Number(args.revision)===themePlanner.revision))return themePlanner.cancel();
       if(repairPlanner&&(args.revision===undefined||Number(args.revision)===repairPlanner.revision))return repairPlanner.cancel();
       if(improvePlanner&&(args.revision===undefined||Number(args.revision)===improvePlanner.revision))return improvePlanner.cancel();
+      if(requiredPlanner&&(args.revision===undefined||Number(args.revision)===requiredPlanner.revision))return requiredPlanner.cancel();
       if(current&&(args.revision===undefined||Number(args.revision)===current.revision)){
         // A 1.1 request that has already ended keeps its outcome: a late cancel must not relabel a
         // finished fill or a proof as a cancellation. (A 1.0 request is marked cancelled as before.)

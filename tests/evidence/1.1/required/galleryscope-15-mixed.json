@@ -1,0 +1,498 @@
+{
+ "tool": "engine/tools/required-measure.mjs",
+ "node": "v24.22.3",
+ "engine": "/tmp/req/final2-engine.js",
+ "clock": "cpu",
+ "scope": "gallery",
+ "sets": "mixed",
+ "seed": 1,
+ "maxResults": 3,
+ "profile": "curated",
+ "advanced": true,
+ "policy": {
+  "pangram": "require",
+  "duplication": "require"
+ },
+ "runs": [
+  {
+   "size": 15,
+   "layout": "open-15-2",
+   "scope": "gallery",
+   "sets": "mixed",
+   "mode": "anywhere",
+   "words": [
+    "TOKENING",
+    "NICEJOB",
+    "FROZEN"
+   ],
+   "lengths": [
+    8,
+    7,
+    6
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 186,
+   "firstMs": 332,
+   "totalMs": 5430,
+   "steps": 239,
+   "maxStepMs": 35,
+   "tried": {
+    "attempts": 3,
+    "pinned": 0,
+    "free": 3,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 1741,
+    "nodes": 2263
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "open-15-2",
+     "kind": "free",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "1/3",
+     "spread": 0.698,
+     "score": 63.9,
+     "average": 63.9,
+     "at": "TOKENING@16A NICEJOB@39A FROZEN@67A"
+    },
+    {
+     "layoutId": "original-15-1",
+     "kind": "free",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/3",
+     "spread": 0.664,
+     "score": 61,
+     "average": 61,
+     "at": "TOKENING@39A NICEJOB@1D FROZEN@8D"
+    },
+    {
+     "layoutId": "original-15-2",
+     "kind": "free",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/3",
+     "spread": 0.624,
+     "score": 53.6,
+     "average": 53.6,
+     "at": "TOKENING@40A NICEJOB@1D FROZEN@44A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "open-15-2",
+   "scope": "gallery",
+   "sets": "mixed",
+   "mode": "prefer",
+   "words": [
+    "TOKENING",
+    "NICEJOB",
+    "FROZEN"
+   ],
+   "lengths": [
+    8,
+    7,
+    6
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 2,
+   "provisional": 1,
+   "startMs": 15,
+   "firstMs": 121,
+   "totalMs": 14256,
+   "steps": 637,
+   "maxStepMs": 51,
+   "tried": {
+    "attempts": 5,
+    "pinned": 5,
+    "free": 0,
+    "refuted": 3,
+    "filled": 3,
+    "provenImpossible": 2,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 1740,
+    "nodes": 2263
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "open-15-2",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "1/3",
+     "spread": 0.633,
+     "score": 100.2,
+     "average": 66.9,
+     "at": "TOKENING@16A NICEJOB@27D FROZEN@47D"
+    },
+    {
+     "layoutId": "theme-rails-15-1-down",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/3",
+     "spread": 0.603,
+     "score": 61.6,
+     "average": 61.6,
+     "at": "TOKENING@34A NICEJOB@56A FROZEN@29D"
+    },
+    {
+     "layoutId": "original-15-6",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "pangram",
+       "missing": [
+        "Q",
+        "X"
+       ]
+      }
+     ],
+     "paired": "0/3",
+     "spread": 0.354,
+     "score": 58,
+     "average": 58,
+     "at": "TOKENING@43A NICEJOB@40D FROZEN@42A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "open-15-2",
+   "scope": "gallery",
+   "sets": "mixed",
+   "mode": "spread",
+   "words": [
+    "TOKENING",
+    "NICEJOB",
+    "FROZEN"
+   ],
+   "lengths": [
+    8,
+    7,
+    6
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 2,
+   "provisional": 1,
+   "startMs": 17,
+   "firstMs": 9868,
+   "totalMs": 17783,
+   "steps": 779,
+   "maxStepMs": 42,
+   "tried": {
+    "attempts": 5,
+    "pinned": 5,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 1,
+    "unresolved": 1,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 1741,
+    "nodes": 2260
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "original-15-3",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/3",
+     "spread": 0.768,
+     "score": 138.6,
+     "average": 61.8,
+     "at": "TOKENING@36D NICEJOB@23D FROZEN@14D"
+    },
+    {
+     "layoutId": "original-15-2",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/3",
+     "spread": 0.76,
+     "score": 136.3,
+     "average": 60.3,
+     "at": "TOKENING@33A NICEJOB@27D FROZEN@61A"
+    },
+    {
+     "layoutId": "original-15-6",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "pangram",
+       "missing": [
+        "Q"
+       ]
+      }
+     ],
+     "paired": "0/3",
+     "spread": 0.761,
+     "score": 135.8,
+     "average": 59.7,
+     "at": "TOKENING@43A NICEJOB@17A FROZEN@23D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "themed-daily-15-053",
+   "scope": "gallery",
+   "sets": "mixed",
+   "mode": "anywhere",
+   "words": [
+    "NEEDLEANDTHREAD",
+    "CALENDARS",
+    "AREWENOT",
+    "READILY"
+   ],
+   "lengths": [
+    15,
+    9,
+    8,
+    7
+   ],
+   "state": "impossible",
+   "reason": "proof",
+   "results": 0,
+   "qualifying": 0,
+   "provisional": 0,
+   "startMs": 17,
+   "firstMs": null,
+   "totalMs": 2098,
+   "steps": 89,
+   "maxStepMs": 32,
+   "tried": {
+    "attempts": 1,
+    "pinned": 0,
+    "free": 1,
+    "refuted": 0,
+    "filled": 0,
+    "provenImpossible": 1,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 17,
+    "nodes": 39
+   },
+   "checkFailures": [],
+   "placements": [],
+   "diagnostics": [
+    {
+     "type": "required_no_slot",
+     "message": "NEEDLEANDTHREAD has no answer of 15 letters to go in.",
+     "layoutId": "open-15-2"
+    },
+    {
+     "type": "required_no_slot",
+     "message": "CALENDARS has no answer of 9 letters to go in.",
+     "layoutId": "open-15-2"
+    },
+    {
+     "type": "required_no_slot",
+     "message": "NEEDLEANDTHREAD has no answer of 15 letters to go in.",
+     "layoutId": "open-15-4"
+    },
+    {
+     "type": "required_no_slot",
+     "message": "CALENDARS has no answer of 9 letters to go in.",
+     "layoutId": "open-15-4"
+    },
+    {
+     "type": "required_no_slot",
+     "message": "AREWENOT has no answer of 8 letters to go in.",
+     "layoutId": "open-15-4"
+    },
+    {
+     "type": "required_no_slot",
+     "message": "NEEDLEANDTHREAD has no answer of 15 letters to go in.",
+     "layoutId": "original-15-1"
+    }
+   ],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "themed-daily-15-053",
+   "scope": "gallery",
+   "sets": "mixed",
+   "mode": "prefer",
+   "words": [
+    "NEEDLEANDTHREAD",
+    "CALENDARS",
+    "AREWENOT",
+    "READILY"
+   ],
+   "lengths": [
+    15,
+    9,
+    8,
+    7
+   ],
+   "state": "impossible",
+   "reason": "proof",
+   "results": 0,
+   "qualifying": 0,
+   "provisional": 0,
+   "startMs": 11,
+   "firstMs": null,
+   "totalMs": 2121,
+   "steps": 91,
+   "maxStepMs": 35,
+   "tried": {
+    "attempts": 1,
+    "pinned": 0,
+    "free": 1,
+    "refuted": 3,
+    "filled": 0,
+    "provenImpossible": 1,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 17,
+    "nodes": 39
+   },
+   "checkFailures": [],
+   "placements": [],
+   "diagnostics": [
+    {
+     "type": "required_no_slot",
+     "message": "NEEDLEANDTHREAD has no answer of 15 letters to go in.",
+     "layoutId": "open-15-2"
+    },
+    {
+     "type": "required_no_slot",
+     "message": "CALENDARS has no answer of 9 letters to go in.",
+     "layoutId": "open-15-2"
+    },
+    {
+     "type": "required_no_slot",
+     "message": "NEEDLEANDTHREAD has no answer of 15 letters to go in.",
+     "layoutId": "open-15-4"
+    },
+    {
+     "type": "required_no_slot",
+     "message": "CALENDARS has no answer of 9 letters to go in.",
+     "layoutId": "open-15-4"
+    },
+    {
+     "type": "required_no_slot",
+     "message": "AREWENOT has no answer of 8 letters to go in.",
+     "layoutId": "open-15-4"
+    },
+    {
+     "type": "required_no_slot",
+     "message": "NEEDLEANDTHREAD has no answer of 15 letters to go in.",
+     "layoutId": "original-15-1"
+    }
+   ],
+   "relaxations": []
+  },
+  {
+   "size": 15,
+   "layout": "themed-daily-15-053",
+   "scope": "gallery",
+   "sets": "mixed",
+   "mode": "spread",
+   "words": [
+    "NEEDLEANDTHREAD",
+    "CALENDARS",
+    "AREWENOT",
+    "READILY"
+   ],
+   "lengths": [
+    15,
+    9,
+    8,
+    7
+   ],
+   "state": "impossible",
+   "reason": "proof",
+   "results": 0,
+   "qualifying": 0,
+   "provisional": 0,
+   "startMs": 10,
+   "firstMs": null,
+   "totalMs": 2136,
+   "steps": 94,
+   "maxStepMs": 30,
+   "tried": {
+    "attempts": 1,
+    "pinned": 0,
+    "free": 1,
+    "refuted": 3,
+    "filled": 0,
+    "provenImpossible": 1,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 17,
+    "nodes": 39
+   },
+   "checkFailures": [],
+   "placements": [],
+   "diagnostics": [
+    {
+     "type": "required_no_slot",
+     "message": "NEEDLEANDTHREAD has no answer of 15 letters to go in.",
+     "layoutId": "open-15-2"
+    },
+    {
+     "type": "required_no_slot",
+     "message": "CALENDARS has no answer of 9 letters to go in.",
+     "layoutId": "open-15-2"
+    },
+    {
+     "type": "required_no_slot",
+     "message": "NEEDLEANDTHREAD has no answer of 15 letters to go in.",
+     "layoutId": "open-15-4"
+    },
+    {
+     "type": "required_no_slot",
+     "message": "CALENDARS has no answer of 9 letters to go in.",
+     "layoutId": "open-15-4"
+    },
+    {
+     "type": "required_no_slot",
+     "message": "AREWENOT has no answer of 8 letters to go in.",
+     "layoutId": "open-15-4"
+    },
+    {
+     "type": "required_no_slot",
+     "message": "NEEDLEANDTHREAD has no answer of 15 letters to go in.",
+     "layoutId": "original-15-1"
+    }
+   ],
+   "relaxations": []
+  }
+ ]
+}
