@@ -84,6 +84,10 @@ public final class Puzzle {
     public final Set<String> dismissed = new java.util.TreeSet<>();
     /** Transient, never saved: answers vocabulary tracking marks as overused in other saved puzzles. */
     public final Set<String> overused = new java.util.TreeSet<>();
+    /** Required words (1.1): the list as typed, the lines the engine read as answers, and the screen's choices. See RequiredWords. */
+    public String requiredText = "";
+    public final List<RequiredWords.Word> required = new ArrayList<>();
+    public final RequiredWords.Options requiredOptions = new RequiredWords.Options();
 
     public Puzzle(int size) {
         if (size != 15 && size != 21) throw new IllegalArgumentException("Choose a 15 × 15 or 21 × 21 grid.");
@@ -117,6 +121,7 @@ public final class Puzzle {
         for (ThemeWord w : themeWords) p.themeWords.add(new ThemeWord(w.answer, w.revealer));
         p.revealerPosition = revealerPosition; p.themesAcrossOnly = themesAcrossOnly; p.themeSymmetry = themeSymmetry; p.aiAssisted = aiAssisted; p.themeless = themeless;
         p.targetDay=targetDay; p.difficulty=difficulty; p.fileSurname=fileSurname;
+        RequiredWords.copy(this, p);
         return p;
     }
 
@@ -147,6 +152,7 @@ public final class Puzzle {
         clues.clear(); for (Map.Entry<String,Clue> clue : latest.clues.entrySet()) clues.put(clue.getKey(), clue.getValue().copy());
         themeWords.clear(); for (ThemeWord word : latest.themeWords) themeWords.add(new ThemeWord(word.answer, word.revealer));
         dismissed.clear(); dismissed.addAll(latest.dismissed);
+        RequiredWords.copy(latest, this);
     }
 
     public String fixedToken(int cell) {

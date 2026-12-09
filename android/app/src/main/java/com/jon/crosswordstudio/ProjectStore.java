@@ -97,6 +97,8 @@ public final class ProjectStore {
         }
         if (!p.themePlacements.isEmpty()) { JSONObject placed = new JSONObject(); for (java.util.Map.Entry<String,String> e : p.themePlacements.entrySet()) placed.put(e.getKey(), e.getValue()); data.put("themePlacements", placed); }
         if (p.curated) data.put("profile", Puzzle.CURATED);
+        // 1.1: the required words. Written only when the puzzle has a list.
+        RequiredWords.encode(p, data);
         data.put("targetDay",p.targetDay).put("difficulty",p.difficulty).put("fileSurname",p.fileSurname);
         data.put("author", p.author).put("email", p.email).put("phone", p.phone).put("address", p.address)
             .put("copyright", p.copyright).put("notes", p.notes).put("themeDescription", p.themeDescription).put("publicationProfile", p.publicationProfile)
@@ -158,6 +160,7 @@ public final class ProjectStore {
             // A lock whose tokens no longer match the saved letters cannot hold; letters never change here.
             p.reconcileLocks();
         } else p.migrateLocks();
+        RequiredWords.decode(data, p);
         JSONArray cached = data.optJSONArray("cachedSolution"); if (cached != null && cached.length() == p.manual.length) {
             String[] witness = new String[cached.length()]; boolean valid = true;
             for (int i = 0; i < witness.length; i++) { witness[i] = cached.optString(i, ""); if (!witness[i].matches("[A-Z]{1,12}|[.#]")) valid = false; }
@@ -275,6 +278,7 @@ public final class ProjectStore {
             for (Map.Entry<String,String[]> lock : embedded.lockTokens.entrySet()) p.lockTokens.put(lock.getKey(), lock.getValue().clone());
             p.themePlacements.putAll(embedded.themePlacements); p.reconcileLocks();
             for (Puzzle.ThemeWord word : embedded.themeWords) p.themeWords.add(new Puzzle.ThemeWord(word.answer, word.revealer));
+            RequiredWords.copy(embedded, p);
             visibleMetadata(data, p, embedded);
             for (Map.Entry<String,Puzzle.Clue> c : p.clues.entrySet()) {
                 Puzzle.Clue old = embedded.clues.get(c.getKey());

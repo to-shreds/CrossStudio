@@ -1,0 +1,17 @@
+# NOTES-requiredui (REQUIRED helper, wave 2)
+
+Started: Wed Dec 9 17:40:59 UTC 2026 (`date -u`). Worktree `/home/user/wt/requiredui`, branch `wt/requiredui`, base 72b31b0.
+
+Assignment: `wip-1.1/briefs/22-required.md` with `00-common.md` and `20-common-wave2.md`.
+
+## Status
+
+- [x] Stage 0: read the briefs, plan section 6, HANDOFF section, API.md "Required Words", NOTES-required, NOTES-foundation, NOTES-quality (what other work must match), `tooling/ui_host/README.md`.
+- [x] Baseline before any change (17:50 UTC): `node engine/build.mjs` (bundle 426111 bytes), `bash tooling/cloud_session.sh compile` "Compiled 71 sources.", `python3 tests/run_java.py` 19 suites pass.
+- [x] Stage 1 (18:10 UTC): model `RequiredWords.java`, `Puzzle` and `ProjectStore` fields, `FillRequest` required field. Compile "Compiled 72 sources.", `python3 tests/run_java.py` 19 suites pass (an empty list changes no request, so the recorded `FillFlowTest` exchange replays as before).
+- [ ] Stage 2: recorder with the real engine, `tests/RequiredWordsTest.java`
+- [ ] Stage 3: `EngineController` planner calls, `RequiredWordsScreen.java`, `MainActivity` hooks
+- [ ] Stage 4: host scenario `required`, pictures on `phone` and `narrow`
+- [ ] Stage 5: final verification and report
+
+(The sections below are filled in as the work goes on.)
