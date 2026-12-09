@@ -224,9 +224,13 @@ public final class LayoutAuditTest {
         // Default: verified to fill, those meeting both requirements first; the rest are counted, not listed.
         LayoutFilter.Listing d = f.list(catalog, a, "curated");
         same(ids(d.shown), "a,q,f", "default list"); same(d.hidden, 3, "hidden count");
+        // The count line says how many are shown and how many are held back. It still begins as in 1.0
+        // ("N layouts · 15 × 15"), which the device smoke script reads.
+        same(f.countLine(d, "curated"), "3 layouts · 15 × 15 · 3 hidden · Curated list · sorted by recommended", "count line, default view");
         // Show all: everything comes back, impossible layouts last; nothing is ever removed.
         f.showAll = true; LayoutFilter.Listing all = f.list(catalog, a, "curated");
         same(ids(all.shown), "a,q,f,n,u,i", "show all, recommended order"); same(all.hidden, 0, "nothing hidden");
+        same(f.countLine(all, "curated"), "6 layouts · 15 × 15 · 0 hidden · Curated list · sorted by recommended", "count line, show all");
         same(all.shown.size(), f.apply(catalog).size(), "show all lists what the filters alone match");
         // The list follows the active profile.
         f.showAll = false; same(ids(f.list(catalog, a, "clean").shown), "a,i,q,f", "under Clean the fifth layout has a qualifying fill");
@@ -240,7 +244,9 @@ public final class LayoutAuditTest {
         // Other filters still decide first: a layout they exclude is neither shown nor counted as hidden.
         f.maxWords = 73; d = f.list(catalog, a, "curated"); same(ids(d.shown), "f", "word filter"); same(d.hidden, 2, "hidden within the filter"); f.maxWords = 0;
         f.publisher = 1; f.kind = 2; d = f.list(catalog, a, "curated"); same(ids(d.shown), "f", "NYT themeless keeps 72 words or fewer"); same(d.hidden, 2, "hidden within the publisher limit");
-        f.publisher = 0; f.kind = 0; f.size = 21; d = f.list(catalog, a, "curated"); same(d.shown.size() + d.hidden, 0, "another size"); f.size = 15;
+        same(f.countLine(d, "curated"), "1 layout · 15 × 15 · 2 hidden · Curated list · New York Times · themeless · sorted by recommended", "count line with a publisher and a type");
+        f.publisher = 0; f.kind = 0; f.size = 21; d = f.list(catalog, a, "curated"); same(d.shown.size() + d.hidden, 0, "another size");
+        same(f.countLine(d, "familiar"), "0 layouts · 21 × 21 · 0 hidden · Familiar list · sorted by recommended", "count line of an empty list"); f.size = 15;
         // The starter filter keeps layouts with a checked fill for the profile, also under Show all.
         f.showAll = true; f.starterOnly = true; d = f.list(catalog, a, "curated"); same(ids(d.shown), "a,q,f", "starter only"); same(d.hidden, 0, "filtered out, not hidden"); f.starterOnly = false;
         // The choice is saved with the filters, and an old saved filter opens on the default. Reset clears

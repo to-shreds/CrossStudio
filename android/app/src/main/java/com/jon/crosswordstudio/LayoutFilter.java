@@ -130,6 +130,20 @@ public final class LayoutFilter {
         return new Listing(out, hidden);
     }
 
+    /**
+     * The gallery's count line: how many layouts are shown, the size, how many are held back, the word
+     * list and the choices in force. It begins as in 1.0 ("N layouts · 15 × 15").
+     */
+    public String countLine(Listing listing, String profile) {
+        int n = listing.shown.size();
+        StringBuilder s = new StringBuilder();
+        s.append(n).append(n == 1 ? " layout" : " layouts").append(" · ").append(size).append(" × ").append(size).append(" · ").append(listing.hidden).append(" hidden")
+            .append(" · ").append(LayoutAudit.label(profile)).append(" list");
+        if (publisher > 0) s.append(" · ").append(PUBLISHERS[publisher]);
+        if (kind > 0) s.append(" · ").append(KINDS[kind].toLowerCase(Locale.ROOT));
+        return s.append(" · sorted by ").append(SORTS[sort].toLowerCase(Locale.ROOT)).toString();
+    }
+
     /** Ties always fall back to the stable layout identifier, so the order is reproducible. */
     public Comparator<JSONObject> comparator() { return comparator(null); }
 

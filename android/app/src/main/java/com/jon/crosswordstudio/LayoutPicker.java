@@ -55,7 +55,7 @@ public final class LayoutPicker extends LinearLayout {
         sizes.addView(size15, new LayoutParams(0, dp(44), 1)); sizes.addView(size21, new LayoutParams(0, dp(44), 1));
         filtersButton = button("Filters and sort", this::toggleFilters); sizes.addView(filtersButton, new LayoutParams(0, dp(44), 1)); addView(sizes);
         LinearLayout counts = row(); count = text("", 13); counts.addView(count, new LayoutParams(0, -2, 1));
-        showAll = button("Show all", () -> { filter.showAll = !filter.showAll; changed(); }); counts.addView(showAll, new LayoutParams(dp(112), dp(40))); addView(counts);
+        showAll = button("Show all", () -> { filter.showAll = !filter.showAll; changed(); }); counts.addView(showAll, new LayoutParams(dp(112), dp(44))); addView(counts);
         panel = new ScrollView(context); panel.addView(buildPanel()); panel.setVisibility(GONE); addView(panel, new LayoutParams(-1, 0, 1));
         list = new ListView(context); list.setAdapter(adapter); list.setDividerHeight(dp(1)); addView(list, new LayoutParams(-1, 0, 1));
         render();
@@ -119,12 +119,7 @@ public final class LayoutPicker extends LinearLayout {
         size15.setEnabled(filter.size != 15); size21.setEnabled(filter.size != 21);
         showAll.setText(filter.showAll ? "Verified only" : "Show all");
         showAll.setContentDescription(filter.showAll ? "Show only layouts verified to fill" : "Show all layouts, " + listing.hidden + " hidden");
-        StringBuilder s = new StringBuilder();
-        s.append(shown.size()).append(shown.size() == 1 ? " layout" : " layouts").append(" · ").append(listing.hidden).append(" hidden")
-            .append(" · ").append(filter.size).append(" × ").append(filter.size).append(" · ").append(LayoutAudit.label(profile)).append(" list");
-        if (filter.publisher > 0) s.append(" · ").append(LayoutFilter.PUBLISHERS[filter.publisher]);
-        if (filter.kind > 0) s.append(" · ").append(LayoutFilter.KINDS[filter.kind].toLowerCase(java.util.Locale.ROOT));
-        s.append(" · sorted by ").append(LayoutFilter.SORTS[filter.sort].toLowerCase(java.util.Locale.ROOT));
+        StringBuilder s = new StringBuilder(filter.countLine(listing, profile));
         if (shown.isEmpty() && listing.hidden == 0) s.append("\nNo layout matches. Reset or widen the filters, or start a blank grid.");
         count.setText(s); adapter.notifyDataSetChanged();
     }
