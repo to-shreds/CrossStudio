@@ -74,6 +74,8 @@ public final class RequiredWordsScreen extends LinearLayout {
     private RequiredWords.Basis basis;
     private RequiredWords.Search lastSearch, pendingSearch;
     private boolean searching, more, loading, pendingCheck;
+    /** The screen was taken off the window: an answer that arrives afterwards is for nobody. */
+    private boolean left;
     private int checkSerial, searchSerial;
     private long lastRender;
     private String renderedCards = "";
@@ -155,7 +157,7 @@ public final class RequiredWordsScreen extends LinearLayout {
     }
 
     private void checked(String text, RequiredWords.Check answer) {
-        if (!text.equals(host.puzzle().requiredText)) return;
+        if (left || !text.equals(host.puzzle().requiredText)) return;
         check = answer; checkedFor = key();
         renderList(); if (more) renderMore();
         RequiredWords.Search next = pendingSearch; pendingSearch = null;
@@ -360,8 +362,11 @@ public final class RequiredWordsScreen extends LinearLayout {
     }
 
     /** Leaving the screen: a list that was just typed is still read, so that later fills carry it. */
+    @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); left = false; }
+
     @Override protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        left = true;
         if (searching) { searchSerial++; searching = false; host.cancel(); }
         if (pendingCheck) { removeCallbacks(checkLater); pendingCheck = false; host.check(new Checked() { public void result(String text, RequiredWords.Check answer) { } }); }
     }

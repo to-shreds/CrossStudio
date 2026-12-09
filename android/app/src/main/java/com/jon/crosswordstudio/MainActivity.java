@@ -1194,7 +1194,7 @@ public final class MainActivity extends Activity {
      * whichever screen the answer arrives, so a list typed just before leaving is in the next fill.
      */
     private void checkRequiredWords(RequiredWordsScreen.Checked done) {
-        final String text = puzzle.requiredText, id = puzzle.id; final RequiredWordsScreen view = requiredView;
+        final String text = puzzle.requiredText, id = puzzle.id;
         JSONObject command = null;
         try { if (engine != null && !destroyed) command = requiredCommand(RequiredWords.Search.anywhere()); } catch (Exception error) { android.util.Log.w("CrosswordStudio", "Required words check skipped", error); }
         if (command == null) { done.result(text, RequiredWords.check(null)); return; }
@@ -1202,7 +1202,8 @@ public final class MainActivity extends Activity {
             if (destroyed || !puzzle.id.equals(id)) return;
             RequiredWords.Check check = RequiredWords.check(result);
             if (RequiredWords.accept(puzzle, text, check)) { metadataChanged(); if (screen.equals("grid")) { flow.edited(); requestFill(); } }
-            if (screen.equals("required") && requiredView == view) done.result(text, check);
+            // The screen that asked takes the answer only while it is shown (it may ask while it is being built).
+            if (screen.equals("required")) done.result(text, check);
         });
     }
 

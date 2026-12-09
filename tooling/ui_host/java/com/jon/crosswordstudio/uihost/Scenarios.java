@@ -100,7 +100,7 @@ public final class Scenarios {
             ui.waitForEngine(ENGINE_MS).settle();
             ui.snapshotPages("quality", 12);
         });
-        add("required", "Required words for the saved 15 x 15 project: the empty screen, a pasted list with a line to fix, the fills of an Anywhere search, More, a proof with the engine's suggestion, and the grid after Apply", ui -> {
+        add("required", "Required words for the saved 15 x 15 project: the empty screen, a pasted list with a line to fix, the fills of an Anywhere search, More, a proof with the engine's suggestion, the grid after Apply, the rows in Puzzle Quality, and the saved list after a restart with Legacy / fast set", ui -> {
             ui.project("daily-15-noclues").launch().settle();
             ui.menu("Required words");
             ui.snapshot("required-empty");
@@ -126,6 +126,21 @@ public final class Scenarios {
             ui.scrollTo("Apply fill 1").tap("Apply fill 1");
             ui.waitForEngine(ENGINE_MS).settle();
             ui.snapshot("required-applied");
+            // Puzzle Quality then names each required word with its place.
+            ui.menu("Puzzle quality");
+            ui.waitForEngine(ENGINE_MS).settle();
+            ui.tap(ui.findContaining("Theme and Required Words")).settle();
+            // A word that is in the grid is a passed row, and those open with one more tap.
+            ui.tap(ui.findContaining("Show passed checks")).settle();
+            android.view.View row = ui.findContaining("JUKEBOX · ");
+            row.requestRectangleOnScreen(new android.graphics.Rect(0, 0, row.getWidth(), row.getHeight()), true);
+            ui.settle().snapshot("required-quality");
+            // After closing the app the list is still there, and with Legacy / fast set the screen says what that fill does not do.
+            ui.pref("studio", "pangramPolicy", "off").pref("studio", "duplicationPolicy", "off").pref("studio", "searchIntensity", "balanced");
+            ui.relaunch().settle();
+            ui.menu("Required words");
+            ui.waitFor("the engine's reading of the saved list", ENGINE_MS, () -> shows(ui, "4 of 40"));
+            ui.settle().snapshot("required-legacy");
         });
         add("clue-rows", "Measurement: rows of All Clues that are fully visible, with and without a 300 dp keyboard, for each density", ui -> {
             // Each line: what is set in the "studio" preferences before the app starts. clueListCompact is
