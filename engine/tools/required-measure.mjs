@@ -14,9 +14,12 @@
 //
 // Usage: node engine/tools/required-measure.mjs [--engine engine/dist/crossword-engine.js]
 //          [--sizes 15,21] [--per 6] [--modes anywhere,prefer,exact,spread] [--scope current|gallery]
-//          [--gallery 24] [--sets mixed|paired] [--clock cpu|wall] [--seed 1] [--results 3] [--out file.json]
+//          [--gallery 24] [--sets mixed|paired|forty] [--clock cpu|wall] [--seed 1] [--results 3]
+//          [--budget ms] [--out file.json]
 // --sets mixed (the default) takes answers of different lengths, which Symmetric exact can rarely
-// pair; --sets paired takes answers that stand in symmetric pairs in the real fill.
+// pair; --sets paired takes answers that stand in symmetric pairs in the real fill; --sets forty
+// takes the forty longest answers of the real fill (the bound on a list), to measure step length.
+// --budget sets the planner's whole allowance (its default otherwise).
 // --clock cpu (the default) replaces the engine's clock with the CPU time of this thread, so the
 // allowances and the times do not depend on what else the machine is doing.
 import fs from 'node:fs';
@@ -166,6 +169,14 @@ function pairedSet(id,rows,count,random){
   return chosen;
 }
 
+// The forty longest answers of the real fill that are in the vocabulary (the bound on a list).
+function fortySet(id,rows){
+  const fill=fills.get(id),flat=fill.join('');
+  let answers=Array.from(new Set(slotsOf(rows).map(cells=>cells.map(i=>flat[i]).join(''))));
+  const out=new Set(eligibleAll(answers));answers=answers.filter(a=>!out.has(a));
+  return answers.map((a,k)=>[a,k]).sort((x,y)=>y[0].length-x[0].length||x[1]-y[1]).slice(0,40).map(x=>x[0]);
+}
+
 const MODES={anywhere:{},prefer:{symmetric:'prefer'},exact:{symmetric:'exact'},spread:{spread:'prefer'}};
 const sizes=arg('sizes','15,21').split(',').map(Number),per=Number(arg('per','6')),modes=arg('modes','anywhere,prefer,exact,spread').split(',');
 const scope=arg('scope','current'),galleryCount=Number(arg('gallery','24')),seed=Number(arg('seed','1')),maxResults=Number(arg('results','3'));
@@ -177,10 +188,10 @@ for(const size of sizes){
   const gallery=catalog.filter(l=>l.width===size&&l.height===size).slice(0,galleryCount).map(l=>({id:l.id,name:l.name,width:size,height:size,rows:l.rows}));
   for(let k=0;k<per;k++){
     const layout=pool[Math.floor(k*pool.length/per)],random=mulberry(seed*1000+size*10+k);
-    const words=(sets==='paired'?pairedSet:wordSet)(layout.id,layout.rows,3+k%4,random);
+    const words=sets==='forty'?fortySet(layout.id,layout.rows):(sets==='paired'?pairedSet:wordSet)(layout.id,layout.rows,3+k%4,random);
     if(words.length<2){console.log([size,layout.id,'no word set of this kind'].join(' | '));continue;}
     for(const mode of modes){
-      const args={revision:++revision,words,...profile,policy,seed,maxResults,...MODES[mode],
+      const args={revision:++revision,words,...profile,policy,seed,maxResults,...MODES[mode],...(arg('budget',null)?{budgetMs:Number(arg('budget'))}:{}),
         ...(scope==='gallery'?{layouts:gallery}:{width:size,height:size,cells:layout.rows.flatMap(r=>r.split('').map(c=>c==='#'?'.':' '))})};
       const began=now();
       let s=call({op:'requiredStart',...args});
@@ -202,7 +213,7 @@ for(const size of sizes){
         diagnostics:s.diagnostics.map(d=>({type:d.type,message:d.message,...(d.lengths?{lengths:d.lengths}:{}),...(d.layoutId?{layoutId:d.layoutId}:{})})).slice(0,6),
         relaxations:s.relaxations};
       runs.push(run);
-      console.log([size,layout.id,mode,words.join('+'),s.state,'results '+run.results+' ('+run.qualifying+' qualify)','first '+firstMs,'total '+totalMs,'maxStep '+maxStepMs,
+      console.log([size,layout.id,mode,words.length>8?words.length+' words':words.join('+'),s.state,'results '+run.results+' ('+run.qualifying+' qualify)','first '+firstMs,'total '+totalMs,'maxStep '+maxStepMs,
         run.checkFailures.length?'CHECK FAILED '+run.checkFailures.slice(0,3).join(','):'checked',run.diagnostics.length?run.diagnostics[0].type:''].join(' | '));
       if(out)fs.writeFileSync(out,JSON.stringify({tool:'engine/tools/required-measure.mjs',node:process.version,engine:enginePath,clock,scope,sets,seed,maxResults,profile:'curated',advanced:true,policy,runs},null,1)+'\n');
     }

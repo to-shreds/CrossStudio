@@ -70,11 +70,115 @@ Planner:
 
 ## Measurements
 
-(filled in below as the runs finish)
+All on the session host (Node 24.22.3, four cores shared by ten helpers, load average 12 to 20 throughout). Times are milliseconds on the clock named; none is a phone timing. The result files are in `tests/evidence/1.1/required/`.
+
+Engine bundles: before = built from e07e80e (SHA-256 12f77f74...b8b69, 280298 bytes); after (constrained CPU run) = my bundle at 14:25 UTC (bf1eeef9...9bc0f); final = the bundle of commit 32df4b4 and later (2be0b7aa...9666). The bundle of the constrained CPU run and the final bundle differ only inside `engine/src/required.js` (checked by comparing the bundle text before and after that source), and there only in planner code and in the `too_long` bound.
+
+### Constrained set, required cases, before and after (item 14)
+
+1. Thread CPU clock, the 15 cases of kind `required` in `fixtures/bench-1.1/constrained.json`, Familiar, Advanced, pangram and repeats required, Quick, 15 s and 40 s, seed 1:
+
+   `node engine/tools/bench.mjs --engine <bundle> --set fixtures/bench-1.1/constrained.json --config '{"profile":"familiar","scoring":"advanced","policy":{"pangram":"require","duplication":"require","intensity":"quick"},"budget":{"15":15000,"21":40000},"extra":{"solver":2}}' --ids <the 15 ids> --clock cpu --out <file>`
+
+   | Case | Before: state, first fill, total | After: state, first fill, total |
+   |---|---|---|
+   | required-15-1 | complete and qualified, 917, 2488 | complete and qualified, 1681, 3276 |
+   | required-15-2 | impossible, 7397 | impossible, 7351 |
+   | required-15-3 | no completion found, 16009 | no completion found, 16240 |
+   | required-15-4 | impossible, 3350 | impossible, 3299 |
+   | required-15-5 | complete and qualified, 1399, 4118 | complete, not qualified, 1423, 16125 |
+   | required-15-6 | impossible, 3923 | impossible, 3723 |
+   | required-21-1 | impossible, 2524 | impossible, 2624 |
+   | required-21-2 | impossible, 1257 | impossible, 1391 |
+   | required-21-3 | impossible, 2601 | impossible, 2521 |
+   | required-known-15-1 | complete, not qualified, 16232, 16303 | no completion found, 16038 |
+   | required-known-15-2 | complete and qualified, 1563, 13022 | complete and qualified, 1583, 8752 |
+   | required-known-15-3 | complete, not qualified, 2742, 16388 | complete, not qualified, 3847, 16186 |
+   | required-known-15-4 | complete, not qualified, 1365, 16077 | complete, not qualified, 1522, 16302 |
+   | required-known-21-1 | complete, not qualified, 38168, 41270 | no completion found, 41400 |
+   | required-known-21-2 | no completion found, 41006 | no completion found, 40895 |
+
+   Twelve of 15 end in the same state. The three that differ (15-5, known-15-1, known-21-1) are single runs of a time-sliced search on a busy machine: the two "before" fills that are missing "after" arrived at 16232 ms of a 15000 ms allowance and at 38168 ms of 40000 ms. One seed on a CPU clock cannot tell a change from this noise, so the counted clock below is the real comparison. The six "impossible" answers are the solver's own proofs, the same before and after.
+
+2. Counted clock (every clock read advances time by 1/8 ms, so a run repeats exactly and two engines that search alike give the same fill at the same counted time):
+
+   `node engine/tools/required-measure.mjs --constrained /tmp/req/base/engine/dist/crossword-engine.js --out <file>` (allowances 2000 and 4000 counted ms)
+
+   | Case | Before | After | Verdict |
+   |---|---|---|---|
+   | required-15-1 | complete and qualified, first 21, total 1569 | the same | identical (state, fill, counted time, steps) |
+   | required-15-2 | no completion found at 2001 | the same | identical |
+   | required-15-3 | no completion found at 2001 | the same | identical |
+   | required-15-4 | no completion found at 2001 | the same | identical |
+   | required-15-5 | complete and qualified, first 21, total 2000 | the same | identical |
+
+   Five of five identical, including required-15-5, which differed on the CPU clock. I stopped this run after five cases (each of the long ones took over a minute of CPU per engine) to free a process for the gallery runs. During it the working bundle was rebuilt once (planner code only); the tool now reads each bundle once. Cases still to compare are listed under "not verified" unless a later entry here says otherwise.
+
+   This is what one expects from the change: for a required word without limits, the allowed list is every answer it fits, so the new block in `prepareRoot` removes nothing and the search is the same.
+
+### Gallery layouts, Curated, sets of three to six words from real fills (item 14)
+
+`node engine/tools/required-measure.mjs --engine <final bundle> --sizes 15 --per 6 --sets mixed --out gallery-15-mixed.json` and `--sizes 21 --per 4 --sets mixed --out gallery-21-mixed.json`
+
+Thread CPU clock. Curated, Advanced values, default exclusions, pangram and repeats required, seed 1, three results asked, the planner's default allowances (45 s and 5 s per attempt at 15 x 15; 90 s and 12 s at 21 x 21). Each layout has a recorded 1.0.0 fill; the words are answers of that fill that are in Curated, one per length (the longest first), so a fill holding them is known to exist with the Familiar list. Every result was checked by the tool apart from the engine (blocks kept, every answer eligible or required, no answer twice, every required word present): 0 check failures in every run.
+
+| Size | Mode | Requests with a checked fill | First result, median and worst | All three results, median and worst | Results, of which qualifying | Worst step (20 ms asked) |
+|---|---|---|---|---|---|---|
+| 15 x 15 | Anywhere | 6 of 6 | 1725, 5006 | 8157, 11856 | 18, 13 | 39 |
+| 15 x 15 | Symmetric prefer | 6 of 6 | 708, 5017 | 11338, 19184 | 18, 14 | 34 |
+| 15 x 15 | Symmetric exact | 0 of 6: all six proved impossible before any search | (proof in 0 to 4 ms) | | 0 | 2 |
+| 15 x 15 | Spread out | 6 of 6 | 2204, 5020 | 5571, 9670 | 18, 16 | 39 |
+| 21 x 21 | Anywhere | 4 of 4 | 1886, 3657 | 13813, 16883 | 12, 9 | 50 |
+| 21 x 21 | Symmetric prefer | 4 of 4 | 2254, 12016 | 21725, 25662 | 12, 9 | 41 |
+| 21 x 21 | Symmetric exact | 0 of 4: all four proved impossible before any search | (proof in 0 to 4 ms) | | 0 | 2 |
+| 21 x 21 | Spread out | 4 of 4 | 1027, 7441 | 2411, 14990 | 12, 9 | 46 |
+
+What fails, and why:
+
+- Symmetric exact fails on every mixed-length set, as it must: with one word of a length, that word needs an answer that is its own image, and only a middle answer of odd length is one. The answer is `impossible` with `symmetry_unpairable`, naming the lengths without a partner, and `relaxations` says `symmetric` to `prefer` would open arrangements (`determined:true`). The paired sets below are the fair test of exact symmetry.
+- No request ended without a fill in the other three modes. Not every fill qualifies: 43 of 54 results at 15 x 15 and 27 of 36 at 21 x 21 meet both requirements; the others are returned as provisional and say which letters are missing. All three results of sunday-144-21-012 are provisional in each mode.
+- A first result at about 5000 ms (or 12000 at 21 x 21) is a provisional fill handed back when its attempt's allowance ended: the solver had a fill earlier but kept working toward the pangram.
+- Symmetric prefer on mixed-length sets can pair only a word in a self-image answer (1 of 3 to 2 of 6 words paired in these results).
+
+An earlier run of the same command on the bundle before commit 32df4b4 (no step of its own for a solver start) gave the same counts and a worst step of 59 ms at 15 x 15.
+
+Paired sets (`--sets paired --per 4`, files `gallery-15-paired.json`, `gallery-21-paired.json`): answers taken in pairs that are each other's image under a half-turn in the real fill (plus a self-image answer when the count is odd), so exact symmetry can be met. Same settings as above; 0 check failures.
+
+| Size | Mode | Requests with a checked fill | First result, median and worst | All three results, median and worst | Results, of which qualifying | Words paired in the results | Worst step |
+|---|---|---|---|---|---|---|---|
+| 15 x 15 | Anywhere | 4 of 4 | 309, 1214 | 5348, 11231 | 12, 9 | | 35 |
+| 15 x 15 | Symmetric prefer | 4 of 4 | 79, 79 | 5251, 5267 | 12, 10 | every word in 11 of 12 results, 5 of 6 in one | 35 |
+| 15 x 15 | Symmetric exact | 4 of 4 | 94, 1400 | 6251, 11410 | 12, 9 | every word in 12 of 12 | 33 |
+| 15 x 15 | Spread out | 4 of 4 | 4282, 5076 | 9384, 10588 | 12, 9 | | 42 |
+| 21 x 21 | Anywhere | 4 of 4 | 2721, 6161 | 7489, 22891 | 12, 9 | | 36 |
+| 21 x 21 | Symmetric prefer | 4 of 4 | 1318, 8215 | 3349, 27714 | 12, 9 | every word in 12 of 12 | 41 |
+| 21 x 21 | Symmetric exact | 4 of 4 | 1773, 3906 | 4570, 15061 | 12, 9 | every word in 12 of 12 | 37 |
+| 21 x 21 | Spread out | 4 of 4 | 626, 3803 | 3675, 21314 | 12, 9 | | 36 |
+
+Spread out is the slowest to a first result at 15 x 15 here: it tries the widest placement first, pinned, and where that fill cannot meet the requirements the first result is the provisional fill returned when the attempt's 5 s end.
+
+Gallery layouts in scope (`--sizes 15 --per 2 --scope gallery --gallery 24 --modes anywhere,prefer,spread`, file `galleryscope-15-mixed.json`): the same kind of word set offered the first 24 gallery layouts of 15 x 15 at once.
+
+- TOKENING, NICEJOB, FROZEN: three results from three different layouts in each mode (first result at 332, 121 and 9868 ms; all three by 5430, 14256 and 17783 ms; 3, 2 and 2 of them qualify). Worst step 51 ms.
+- NEEDLEANDTHREAD, CALENDARS, AREWENOT, READILY (from a layout that is not among the 24): `impossible` in about 2100 ms, with a proof for every one of the 24 layouts. 21 lack an answer of 15 or 9 letters (`required_no_slot`), two have no arrangement with agreeing letters (`no_arrangement`), and for one (themed-daily-15-002, 17 arrangements) the solver's own proof from a free attempt is passed on. I checked the last three apart from the planner (scratch script, not in the repository): an enumeration that uses no engine code finds 0 assignments with agreeing letters on the two `no_arrangement` layouts and 17 on the third, and with each of those 17 locked into the grid the plain solver answers `impossible` 17 times, never a fill.
+
+A list at the bound (`--sizes 15,21 --per 1 --sets forty --modes anywhere,prefer --budget 30000 --results 1`, file `forty-words.json`): the forty longest Curated answers of a recorded fill.
+
+- 21 x 21 (original-21-4): one checked fill in each mode, provisional, at 12572 and 10199 ms. Worst step 35 ms.
+- 15 x 15 (open-15-2): `budget_exhausted` after about 5500 ms in each mode, worst step 34 ms. No fill with those forty words is known to exist in Curated (the recorded fill used the Familiar list; with Familiar the test finds one). The search ended early because the one free attempt ran out and no arrangement had been listed: see Known limits.
+
+So the worst step with forty words was 35 ms for a 20 ms request, which is what `maxWordsReason` claims.
+
+Generated layouts (scratch run on the bundle before commit 32df4b4, thread CPU clock, Curated, both requirements, TOKENING, STEPONTO, MEDICAL at 15 x 15, default allowance): three results from three new layouts, two qualifying; first result at 16254 ms (3092 ms of that was the first use of the vocabulary), all three by 29381 ms; 64 generator tries for 3 layouts; worst step 57 ms. Only this one case was measured; 21 x 21 generation was not.
+
+`requiredCheck` (thread CPU, mean of repeated calls, scratch script): 1.6 ms for five words on a 15 x 15 grid, 1.9 ms for four words on 21 x 21, 3.7 ms for forty words, 11 ms for 24 layouts, 69 ms for all 162 daily layouts.
 
 ## Known limits
 
 - A list that takes every answer of one size (for example 22 six-letter words on a layout with 22 six-letter answers) can leave the placement search without a single arrangement inside its bound (60017 nodes in the forty-word case measured). A request without tying rules is then filled by a free attempt, where the solver chooses the homes (the forty-word test does this). With exact symmetry, avoided intersections, kept order, a `last` revealer or a rebus square to write, no free attempt is possible and such a list ends as `budget_exhausted`.
+- When no arrangement is listed and the free attempt runs out of its allowance, nothing is left to try and the search ends as `budget_exhausted` (reason `all_tried`) before the whole allowance is used. Seen with forty Curated words at 15 x 15: ended after about 5.5 s of 30 s. A retry of the free attempt with another seed would be the fix; I left it out because it came up after the host check had started.
+- The count behind `relaxations` runs after the search has ended and is bounded by nodes (3000 per count), not by time. With one or two limits on one grid it took 0 to 4 ms in the runs above; with every limit on and twelve grids it could add a few seconds past the allowance.
+- A fill that does not meet the requirements is returned only when its attempt's allowance ends (5 s, or 12 s at 21 x 21), so a first result can take that long even though the solver had a complete fill earlier.
 - In `start`, a rebus square of a required word must already be locked in `cells`; only the planner writes rebus squares.
 - Scope `generate` is slow: the generator needs many tries per layout (48 tries for 2 layouts, 64 for 3 in the cases run).
 

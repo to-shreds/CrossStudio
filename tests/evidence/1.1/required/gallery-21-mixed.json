@@ -1,0 +1,1437 @@
+{
+ "tool": "engine/tools/required-measure.mjs",
+ "node": "v24.22.3",
+ "engine": "/tmp/req/final2-engine.js",
+ "clock": "cpu",
+ "scope": "current",
+ "sets": "mixed",
+ "seed": 1,
+ "maxResults": 3,
+ "profile": "curated",
+ "advanced": true,
+ "policy": {
+  "pangram": "require",
+  "duplication": "require"
+ },
+ "runs": [
+  {
+   "size": 21,
+   "layout": "original-21-4",
+   "scope": "current",
+   "sets": "mixed",
+   "mode": "anywhere",
+   "words": [
+    "CLUSTERED",
+    "ENDTOEND",
+    "CARTRIP"
+   ],
+   "lengths": [
+    9,
+    8,
+    7
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 189,
+   "firstMs": 633,
+   "totalMs": 2893,
+   "steps": 118,
+   "maxStepMs": 50,
+   "tried": {
+    "attempts": 3,
+    "pinned": 2,
+    "free": 1,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 526,
+    "nodes": 570
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "free",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "1/3",
+     "spread": 0.684,
+     "score": 65.5,
+     "average": 65.5,
+     "at": "CLUSTERED@70A ENDTOEND@11D CARTRIP@92D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "1/3",
+     "spread": 0.685,
+     "score": 62.8,
+     "average": 62.8,
+     "at": "CLUSTERED@46D ENDTOEND@81A CARTRIP@53A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/3",
+     "spread": 0.515,
+     "score": 62.5,
+     "average": 62.5,
+     "at": "CLUSTERED@67A ENDTOEND@125A CARTRIP@92A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "original-21-4",
+   "scope": "current",
+   "sets": "mixed",
+   "mode": "prefer",
+   "words": [
+    "CLUSTERED",
+    "ENDTOEND",
+    "CARTRIP"
+   ],
+   "lengths": [
+    9,
+    8,
+    7
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 4,
+   "firstMs": 255,
+   "totalMs": 600,
+   "steps": 28,
+   "maxStepMs": 30,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 526,
+    "nodes": 570
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "1/3",
+     "spread": 0.549,
+     "score": 96.7,
+     "average": 63.4,
+     "at": "CLUSTERED@70A ENDTOEND@81A CARTRIP@92D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "1/3",
+     "spread": 0.585,
+     "score": 95.6,
+     "average": 62.3,
+     "at": "CLUSTERED@46D ENDTOEND@125A CARTRIP@92D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "1/3",
+     "spread": 0.597,
+     "score": 93.7,
+     "average": 60.4,
+     "at": "CLUSTERED@70A ENDTOEND@11D CARTRIP@92A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "original-21-4",
+   "scope": "current",
+   "sets": "mixed",
+   "mode": "exact",
+   "words": [
+    "CLUSTERED",
+    "ENDTOEND",
+    "CARTRIP"
+   ],
+   "lengths": [
+    9,
+    8,
+    7
+   ],
+   "state": "impossible",
+   "reason": "proof",
+   "results": 0,
+   "qualifying": 0,
+   "provisional": 0,
+   "startMs": 4,
+   "firstMs": null,
+   "totalMs": 4,
+   "steps": 1,
+   "maxStepMs": 0,
+   "tried": {
+    "attempts": 0,
+    "pinned": 0,
+    "free": 0,
+    "refuted": 0,
+    "filled": 0,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 0,
+    "nodes": 0
+   },
+   "checkFailures": [],
+   "placements": [],
+   "diagnostics": [
+    {
+     "type": "symmetry_unpairable",
+     "message": "Exact symmetry needs a partner of the same length for every word. No partner for: 8 squares (ENDTOEND); 7 squares (CARTRIP).",
+     "lengths": [
+      {
+       "length": 8,
+       "count": 1,
+       "words": [
+        "ENDTOEND"
+       ]
+      },
+      {
+       "length": 7,
+       "count": 1,
+       "words": [
+        "CARTRIP"
+       ]
+      }
+     ]
+    }
+   ],
+   "relaxations": [
+    {
+     "constraint": "symmetric",
+     "to": "prefer",
+     "arrangements": 20,
+     "baseline": 0,
+     "layouts": 1,
+     "determined": true
+    }
+   ]
+  },
+  {
+   "size": 21,
+   "layout": "original-21-4",
+   "scope": "current",
+   "sets": "mixed",
+   "mode": "spread",
+   "words": [
+    "CLUSTERED",
+    "ENDTOEND",
+    "CARTRIP"
+   ],
+   "lengths": [
+    9,
+    8,
+    7
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 0,
+   "firstMs": 157,
+   "totalMs": 614,
+   "steps": 28,
+   "maxStepMs": 32,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 526,
+    "nodes": 570
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/3",
+     "spread": 0.765,
+     "score": 143.2,
+     "average": 66.7,
+     "at": "CLUSTERED@73A ENDTOEND@121A CARTRIP@29A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/3",
+     "spread": 0.765,
+     "score": 141.7,
+     "average": 65.2,
+     "at": "CLUSTERED@67A ENDTOEND@23A CARTRIP@112A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "1/3",
+     "spread": 0.761,
+     "score": 138.1,
+     "average": 62,
+     "at": "CLUSTERED@70A ENDTOEND@125A CARTRIP@1A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-005",
+   "scope": "current",
+   "sets": "mixed",
+   "mode": "anywhere",
+   "words": [
+    "HAROLDRAMIS",
+    "PINENEEDLE",
+    "DISPARATE",
+    "CABLEACE"
+   ],
+   "lengths": [
+    11,
+    10,
+    9,
+    8
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 0,
+   "firstMs": 1486,
+   "totalMs": 1864,
+   "steps": 89,
+   "maxStepMs": 28,
+   "tried": {
+    "attempts": 3,
+    "pinned": 2,
+    "free": 1,
+    "refuted": 6,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 41,
+    "nodes": 53
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/4",
+     "spread": 0.613,
+     "score": 62,
+     "average": 62,
+     "at": "HAROLDRAMIS@24A PINENEEDLE@110A DISPARATE@36A CABLEACE@87D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/4",
+     "spread": 0.757,
+     "score": 61.6,
+     "average": 61.6,
+     "at": "HAROLDRAMIS@117A PINENEEDLE@77D DISPARATE@23A CABLEACE@10D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "free",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/4",
+     "spread": 0.757,
+     "score": 60.2,
+     "average": 60.2,
+     "at": "HAROLDRAMIS@24A PINENEEDLE@3D DISPARATE@119A CABLEACE@87D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-005",
+   "scope": "current",
+   "sets": "mixed",
+   "mode": "prefer",
+   "words": [
+    "HAROLDRAMIS",
+    "PINENEEDLE",
+    "DISPARATE",
+    "CABLEACE"
+   ],
+   "lengths": [
+    11,
+    10,
+    9,
+    8
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 0,
+   "firstMs": 274,
+   "totalMs": 1045,
+   "steps": 51,
+   "maxStepMs": 26,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 8,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 41,
+    "nodes": 53
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/4",
+     "spread": 0.613,
+     "score": 64.2,
+     "average": 64.2,
+     "at": "HAROLDRAMIS@24A PINENEEDLE@110A DISPARATE@36A CABLEACE@87D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/4",
+     "spread": 0.757,
+     "score": 62.7,
+     "average": 62.7,
+     "at": "HAROLDRAMIS@24A PINENEEDLE@3D DISPARATE@119A CABLEACE@87D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/4",
+     "spread": 0.769,
+     "score": 61.4,
+     "average": 61.4,
+     "at": "HAROLDRAMIS@117A PINENEEDLE@3D DISPARATE@119A CABLEACE@10D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-005",
+   "scope": "current",
+   "sets": "mixed",
+   "mode": "exact",
+   "words": [
+    "HAROLDRAMIS",
+    "PINENEEDLE",
+    "DISPARATE",
+    "CABLEACE"
+   ],
+   "lengths": [
+    11,
+    10,
+    9,
+    8
+   ],
+   "state": "impossible",
+   "reason": "proof",
+   "results": 0,
+   "qualifying": 0,
+   "provisional": 0,
+   "startMs": 0,
+   "firstMs": null,
+   "totalMs": 0,
+   "steps": 1,
+   "maxStepMs": 0,
+   "tried": {
+    "attempts": 0,
+    "pinned": 0,
+    "free": 0,
+    "refuted": 0,
+    "filled": 0,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 0,
+    "nodes": 0
+   },
+   "checkFailures": [],
+   "placements": [],
+   "diagnostics": [
+    {
+     "type": "symmetry_unpairable",
+     "message": "Exact symmetry needs a partner of the same length for every word. No partner for: 11 squares (HAROLDRAMIS); 10 squares (PINENEEDLE); 9 squares (DISPARATE); 8 squares (CABLEACE).",
+     "lengths": [
+      {
+       "length": 11,
+       "count": 1,
+       "words": [
+        "HAROLDRAMIS"
+       ]
+      },
+      {
+       "length": 10,
+       "count": 1,
+       "words": [
+        "PINENEEDLE"
+       ]
+      },
+      {
+       "length": 9,
+       "count": 1,
+       "words": [
+        "DISPARATE"
+       ]
+      },
+      {
+       "length": 8,
+       "count": 1,
+       "words": [
+        "CABLEACE"
+       ]
+      }
+     ]
+    }
+   ],
+   "relaxations": [
+    {
+     "constraint": "symmetric",
+     "to": "prefer",
+     "arrangements": 20,
+     "baseline": 0,
+     "layouts": 1,
+     "determined": true
+    }
+   ]
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-005",
+   "scope": "current",
+   "sets": "mixed",
+   "mode": "spread",
+   "words": [
+    "HAROLDRAMIS",
+    "PINENEEDLE",
+    "DISPARATE",
+    "CABLEACE"
+   ],
+   "lengths": [
+    11,
+    10,
+    9,
+    8
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 0,
+   "firstMs": 845,
+   "totalMs": 1078,
+   "steps": 51,
+   "maxStepMs": 26,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 41,
+    "nodes": 53
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/4",
+     "spread": 0.769,
+     "score": 141,
+     "average": 64.1,
+     "at": "HAROLDRAMIS@24A PINENEEDLE@77D DISPARATE@23A CABLEACE@87D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/4",
+     "spread": 0.762,
+     "score": 139.5,
+     "average": 63.3,
+     "at": "HAROLDRAMIS@24A PINENEEDLE@3D DISPARATE@123A CABLEACE@87D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/4",
+     "spread": 0.769,
+     "score": 138.1,
+     "average": 61.2,
+     "at": "HAROLDRAMIS@117A PINENEEDLE@3D DISPARATE@119A CABLEACE@10D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-012",
+   "scope": "current",
+   "sets": "mixed",
+   "mode": "anywhere",
+   "words": [
+    "PRINCECHARLES",
+    "SPECIALISSUE",
+    "ARTSTUDENT",
+    "ARTEDITOR",
+    "SAYSAMEN"
+   ],
+   "lengths": [
+    13,
+    12,
+    10,
+    9,
+    8
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 0,
+   "provisional": 3,
+   "startMs": 0,
+   "firstMs": 3657,
+   "totalMs": 16883,
+   "steps": 764,
+   "maxStepMs": 45,
+   "tried": {
+    "attempts": 3,
+    "pinned": 2,
+    "free": 1,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 30,
+    "nodes": 43
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 1,
+       "keys": [
+        "ART"
+       ]
+      }
+     ],
+     "paired": "1/5",
+     "spread": 0.737,
+     "score": 67.8,
+     "average": 67.8,
+     "at": "PRINCECHARLES@69A SPECIALISSUE@62D ARTSTUDENT@24A ARTEDITOR@59A SAYSAMEN@98A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 1,
+       "keys": [
+        "ART"
+       ]
+      }
+     ],
+     "paired": "1/5",
+     "spread": 0.656,
+     "score": 64.7,
+     "average": 64.7,
+     "at": "PRINCECHARLES@69A SPECIALISSUE@14D ARTSTUDENT@24A ARTEDITOR@78A SAYSAMEN@98A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "free",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 1,
+       "keys": [
+        "ART"
+       ]
+      }
+     ],
+     "paired": "1/5",
+     "spread": 0.737,
+     "score": 64.4,
+     "average": 64.4,
+     "at": "PRINCECHARLES@69A SPECIALISSUE@14D ARTSTUDENT@116A ARTEDITOR@78A SAYSAMEN@41A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-012",
+   "scope": "current",
+   "sets": "mixed",
+   "mode": "prefer",
+   "words": [
+    "PRINCECHARLES",
+    "SPECIALISSUE",
+    "ARTSTUDENT",
+    "ARTEDITOR",
+    "SAYSAMEN"
+   ],
+   "lengths": [
+    13,
+    12,
+    10,
+    9,
+    8
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 0,
+   "provisional": 3,
+   "startMs": 0,
+   "firstMs": 12016,
+   "totalMs": 25662,
+   "steps": 1160,
+   "maxStepMs": 41,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 30,
+    "nodes": 43
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 1,
+       "keys": [
+        "ART"
+       ]
+      }
+     ],
+     "paired": "1/5",
+     "spread": 0.659,
+     "score": 86.9,
+     "average": 66.9,
+     "at": "PRINCECHARLES@69A SPECIALISSUE@62D ARTSTUDENT@118A ARTEDITOR@59A SAYSAMEN@98A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 1,
+       "keys": [
+        "ART"
+       ]
+      }
+     ],
+     "paired": "1/5",
+     "spread": 0.68,
+     "score": 86.2,
+     "average": 66.2,
+     "at": "PRINCECHARLES@69A SPECIALISSUE@62D ARTSTUDENT@24A ARTEDITOR@59A SAYSAMEN@41A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "pangram",
+       "missing": [
+        "F",
+        "J",
+        "Q",
+        "V",
+        "X",
+        "Z"
+       ]
+      },
+      {
+       "criterion": "repeats",
+       "count": 8,
+       "keys": [
+        "CAR",
+        "EAT",
+        "SPA",
+        "REP",
+        "ART",
+        "ANTI",
+        "SALE",
+        "SEA"
+       ]
+      }
+     ],
+     "paired": "1/5",
+     "spread": 0.611,
+     "score": 83.8,
+     "average": 63.8,
+     "at": "PRINCECHARLES@69A SPECIALISSUE@14D ARTSTUDENT@24A ARTEDITOR@78A SAYSAMEN@41A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-012",
+   "scope": "current",
+   "sets": "mixed",
+   "mode": "exact",
+   "words": [
+    "PRINCECHARLES",
+    "SPECIALISSUE",
+    "ARTSTUDENT",
+    "ARTEDITOR",
+    "SAYSAMEN"
+   ],
+   "lengths": [
+    13,
+    12,
+    10,
+    9,
+    8
+   ],
+   "state": "impossible",
+   "reason": "proof",
+   "results": 0,
+   "qualifying": 0,
+   "provisional": 0,
+   "startMs": 0,
+   "firstMs": null,
+   "totalMs": 0,
+   "steps": 1,
+   "maxStepMs": 0,
+   "tried": {
+    "attempts": 0,
+    "pinned": 0,
+    "free": 0,
+    "refuted": 0,
+    "filled": 0,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 0,
+    "nodes": 0
+   },
+   "checkFailures": [],
+   "placements": [],
+   "diagnostics": [
+    {
+     "type": "symmetry_unpairable",
+     "message": "Exact symmetry needs a partner of the same length for every word. No partner for: 12 squares (SPECIALISSUE); 10 squares (ARTSTUDENT); 9 squares (ARTEDITOR); 8 squares (SAYSAMEN).",
+     "lengths": [
+      {
+       "length": 12,
+       "count": 1,
+       "words": [
+        "SPECIALISSUE"
+       ]
+      },
+      {
+       "length": 10,
+       "count": 1,
+       "words": [
+        "ARTSTUDENT"
+       ]
+      },
+      {
+       "length": 9,
+       "count": 1,
+       "words": [
+        "ARTEDITOR"
+       ]
+      },
+      {
+       "length": 8,
+       "count": 1,
+       "words": [
+        "SAYSAMEN"
+       ]
+      }
+     ]
+    }
+   ],
+   "relaxations": [
+    {
+     "constraint": "symmetric",
+     "to": "prefer",
+     "arrangements": 20,
+     "baseline": 0,
+     "layouts": 1,
+     "determined": true
+    }
+   ]
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-012",
+   "scope": "current",
+   "sets": "mixed",
+   "mode": "spread",
+   "words": [
+    "PRINCECHARLES",
+    "SPECIALISSUE",
+    "ARTSTUDENT",
+    "ARTEDITOR",
+    "SAYSAMEN"
+   ],
+   "lengths": [
+    13,
+    12,
+    10,
+    9,
+    8
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 0,
+   "provisional": 3,
+   "startMs": 1,
+   "firstMs": 7441,
+   "totalMs": 14990,
+   "steps": 678,
+   "maxStepMs": 36,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 30,
+    "nodes": 43
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 1,
+       "keys": [
+        "ART"
+       ]
+      }
+     ],
+     "paired": "1/5",
+     "spread": 0.766,
+     "score": 143.9,
+     "average": 67.3,
+     "at": "PRINCECHARLES@69A SPECIALISSUE@14D ARTSTUDENT@118A ARTEDITOR@78A SAYSAMEN@3D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 1,
+       "keys": [
+        "ART"
+       ]
+      }
+     ],
+     "paired": "1/5",
+     "spread": 0.766,
+     "score": 142.2,
+     "average": 65.6,
+     "at": "PRINCECHARLES@69A SPECIALISSUE@62D ARTSTUDENT@22A ARTEDITOR@59A SAYSAMEN@88D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": false,
+     "unmet": [
+      {
+       "criterion": "repeats",
+       "count": 1,
+       "keys": [
+        "ART"
+       ]
+      }
+     ],
+     "paired": "1/5",
+     "spread": 0.737,
+     "score": 138.9,
+     "average": 65.2,
+     "at": "PRINCECHARLES@69A SPECIALISSUE@14D ARTSTUDENT@116A ARTEDITOR@78A SAYSAMEN@41A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-020",
+   "scope": "current",
+   "sets": "mixed",
+   "mode": "anywhere",
+   "words": [
+    "WHITEWATER",
+    "LATESTART",
+    "HASHTAGS",
+    "STRIPES",
+    "ROTARY",
+    "SEARS"
+   ],
+   "lengths": [
+    10,
+    9,
+    8,
+    7,
+    6,
+    5
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 0,
+   "firstMs": 1886,
+   "totalMs": 13813,
+   "steps": 621,
+   "maxStepMs": 36,
+   "tried": {
+    "attempts": 3,
+    "pinned": 2,
+    "free": 1,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 792,
+    "nodes": 916
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/6",
+     "spread": 0.589,
+     "score": 62.9,
+     "average": 62.9,
+     "at": "WHITEWATER@76D LATESTART@53A HASHTAGS@94D STRIPES@68A ROTARY@97D SEARS@28D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/6",
+     "spread": 0.739,
+     "score": 60.9,
+     "average": 60.9,
+     "at": "WHITEWATER@21A LATESTART@92A HASHTAGS@58D STRIPES@68A ROTARY@103D SEARS@133A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "free",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/6",
+     "spread": 0.731,
+     "score": 60.5,
+     "average": 60.5,
+     "at": "WHITEWATER@123A LATESTART@53A HASHTAGS@32D STRIPES@120A ROTARY@40A SEARS@18D"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-020",
+   "scope": "current",
+   "sets": "mixed",
+   "mode": "prefer",
+   "words": [
+    "WHITEWATER",
+    "LATESTART",
+    "HASHTAGS",
+    "STRIPES",
+    "ROTARY",
+    "SEARS"
+   ],
+   "lengths": [
+    10,
+    9,
+    8,
+    7,
+    6,
+    5
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 1,
+   "firstMs": 2254,
+   "totalMs": 21725,
+   "steps": 975,
+   "maxStepMs": 38,
+   "tried": {
+    "attempts": 4,
+    "pinned": 4,
+    "free": 0,
+    "refuted": 1,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 1,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 792,
+    "nodes": 916
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "1/6",
+     "spread": 0.595,
+     "score": 78.3,
+     "average": 61.6,
+     "at": "WHITEWATER@21A LATESTART@92A HASHTAGS@9D STRIPES@100D ROTARY@60A SEARS@72A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "1/6",
+     "spread": 0.68,
+     "score": 78.1,
+     "average": 61.4,
+     "at": "WHITEWATER@25A LATESTART@53A HASHTAGS@32D STRIPES@120A ROTARY@102A SEARS@72A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "1/6",
+     "spread": 0.647,
+     "score": 77.5,
+     "average": 60.8,
+     "at": "WHITEWATER@76D LATESTART@53A HASHTAGS@94D STRIPES@68A ROTARY@40A SEARS@72A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-020",
+   "scope": "current",
+   "sets": "mixed",
+   "mode": "exact",
+   "words": [
+    "WHITEWATER",
+    "LATESTART",
+    "HASHTAGS",
+    "STRIPES",
+    "ROTARY",
+    "SEARS"
+   ],
+   "lengths": [
+    10,
+    9,
+    8,
+    7,
+    6,
+    5
+   ],
+   "state": "impossible",
+   "reason": "proof",
+   "results": 0,
+   "qualifying": 0,
+   "provisional": 0,
+   "startMs": 0,
+   "firstMs": null,
+   "totalMs": 2,
+   "steps": 1,
+   "maxStepMs": 2,
+   "tried": {
+    "attempts": 0,
+    "pinned": 0,
+    "free": 0,
+    "refuted": 0,
+    "filled": 0,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 0,
+    "nodes": 0
+   },
+   "checkFailures": [],
+   "placements": [],
+   "diagnostics": [
+    {
+     "type": "symmetry_unpairable",
+     "message": "Exact symmetry needs a partner of the same length for every word. No partner for: 10 squares (WHITEWATER); 9 squares (LATESTART); 8 squares (HASHTAGS); 7 squares (STRIPES); 6 squares (ROTARY).",
+     "lengths": [
+      {
+       "length": 10,
+       "count": 1,
+       "words": [
+        "WHITEWATER"
+       ]
+      },
+      {
+       "length": 9,
+       "count": 1,
+       "words": [
+        "LATESTART"
+       ]
+      },
+      {
+       "length": 8,
+       "count": 1,
+       "words": [
+        "HASHTAGS"
+       ]
+      },
+      {
+       "length": 7,
+       "count": 1,
+       "words": [
+        "STRIPES"
+       ]
+      },
+      {
+       "length": 6,
+       "count": 1,
+       "words": [
+        "ROTARY"
+       ]
+      }
+     ]
+    }
+   ],
+   "relaxations": [
+    {
+     "constraint": "symmetric",
+     "to": "prefer",
+     "arrangements": 20,
+     "baseline": 0,
+     "layouts": 1,
+     "determined": true
+    }
+   ]
+  },
+  {
+   "size": 21,
+   "layout": "sunday-144-21-020",
+   "scope": "current",
+   "sets": "mixed",
+   "mode": "spread",
+   "words": [
+    "WHITEWATER",
+    "LATESTART",
+    "HASHTAGS",
+    "STRIPES",
+    "ROTARY",
+    "SEARS"
+   ],
+   "lengths": [
+    10,
+    9,
+    8,
+    7,
+    6,
+    5
+   ],
+   "state": "complete",
+   "reason": "enough_results",
+   "results": 3,
+   "qualifying": 3,
+   "provisional": 0,
+   "startMs": 1,
+   "firstMs": 1027,
+   "totalMs": 2411,
+   "steps": 110,
+   "maxStepMs": 46,
+   "tried": {
+    "attempts": 3,
+    "pinned": 3,
+    "free": 0,
+    "refuted": 0,
+    "filled": 3,
+    "provenImpossible": 0,
+    "unresolved": 0,
+    "discarded": 0,
+    "duplicates": 0,
+    "arrangements": 792,
+    "nodes": 916
+   },
+   "checkFailures": [],
+   "placements": [
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/6",
+     "spread": 0.808,
+     "score": 142.2,
+     "average": 61.4,
+     "at": "WHITEWATER@16D LATESTART@53A HASHTAGS@58D STRIPES@120A ROTARY@31A SEARS@131A"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/6",
+     "spread": 0.783,
+     "score": 138.8,
+     "average": 60.5,
+     "at": "WHITEWATER@21A LATESTART@53A HASHTAGS@94D STRIPES@75A ROTARY@80A SEARS@108D"
+    },
+    {
+     "layoutId": "current",
+     "kind": "pinned",
+     "qualifies": true,
+     "unmet": [],
+     "paired": "0/6",
+     "spread": 0.778,
+     "score": 138.3,
+     "average": 60.5,
+     "at": "WHITEWATER@75D LATESTART@92A HASHTAGS@32D STRIPES@68A ROTARY@114A SEARS@14A"
+    }
+   ],
+   "diagnostics": [],
+   "relaxations": []
+  }
+ ]
+}

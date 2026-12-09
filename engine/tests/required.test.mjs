@@ -371,6 +371,31 @@ test('symmetric placement on the 7 x 7 grid: exact pairs every word, prefer pair
   expected=compareB(s,words,{exact:true});
   assert.ok(expected.length>0);
   assert.deepEqual(s.results[0].pairing.selfSymmetric,[2]);
+  // Another symmetry of the grid can be asked for. Under a left-right mirror each 7-letter row is
+  // its own image, so the lone 7-letter word that a half-turn could not pair (above) is exact here.
+  words=['SEEALSO','RAGAS'];
+  // (The block at row 1, column 3 has no block at row 3, column 1, so the grid has no diagonal symmetry.)
+  assert.deepEqual(s.layouts[0].symmetry.all,['rotate180','mirrorLeftRight','mirrorTopBottom']);
+  s=plan(call,{revision:6,...baseB,words,symmetric:'exact',symmetryKind:'mirrorLeftRight'});
+  const mirror=i=>Math.floor(i/7)*7+(6-i%7);
+  const pairedLR=at=>at.every(x=>{const image=x.cells.map(mirror);return sameCells(image,x.cells)||at.some(o=>o!==x&&sameCells(image,o.cells));});
+  const exactLR=allB().filter(f=>{const at=placed(f.answers,slotsB,words);return !!at&&pairedLR(at);}).map(f=>f.solution.join('|'));
+  assert.ok(exactLR.length>0,'brute force knows fills that are exact under the mirror');
+  assert.equal(s.state,'complete',JSON.stringify(s.diagnostics));
+  for(const r of s.results){
+    assert.ok(exactLR.includes(r.solution.join('|')),'brute force knows this fill');
+    assert.deepEqual(checkFill(r.solution,7,7,cellsB,wordsB,{required:words}),[]);
+    assert.deepEqual([r.pairing.symmetry,r.pairing.gridSymmetric,r.pairing.unpaired,r.pairing.selfSymmetric],['mirrorLeftRight',true,[],[0,1]]);
+  }
+  assert.match(call({op:'requiredStart',revision:7,...baseB,words,symmetryKind:'spiral'}).error,/for symmetryKind/);
+  // A grid with no symmetry of its own (6 x 5 with one corner block) is still judged by half-turn,
+  // and says that the grid itself is not symmetric. One more block in the middle row of the 7 x 7
+  // grid leaves only the top-bottom mirror, and that is then the symmetry used.
+  const corner=new Array(30).fill(' ');corner[29]='.';
+  const odd=call({op:'requiredCheck',width:6,height:5,cells:corner,words:['RAGAS']});
+  assert.deepEqual([odd.state,odd.layouts[0].symmetry],['ready',{kind:'rotate180',grid:false,all:[]}]);
+  const lop=cellsB.slice();lop[3*7+1]='.';
+  assert.deepEqual(call({op:'requiredCheck',width:7,height:7,cells:lop,words:['ASS']}).layouts[0].symmetry,{kind:'mirrorTopBottom',grid:true,all:['mirrorTopBottom']});
 });
 
 test('spread, directions, pins, intersections, order and the revealer on the 7 x 7 grid, against brute force', () => {
@@ -672,4 +697,5 @@ test('the shipped word list: gallery layouts, generated layouts, forty words, an
   assert.deepEqual([s.entries.length,s.maxWords,s.results.length,s.results[0].placements.length],[40,40,1,40]);
   checkReal(s,()=>open,forty,familiar);
   assert.equal(s.results[0].validation.requiredWords,40);
+  assert.ok(s.worstStepMs<=60,'a list at the bound keeps each step short: '+s.worstStepMs);
 });

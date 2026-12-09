@@ -293,11 +293,13 @@ It returns `ok`, `mode:"requiredCheck"`, `state`, `valid` (the list and the grid
 | `policy` | The fill requirements, as for `start`. Each fill attempt runs at Quick within `perAttemptMs`. Without a policy nothing is required of a fill and every checked fill qualifies. |
 | `seed` | Default 1. With the same seed and the same clock readings a search repeats exactly. |
 | `maxResults` | 1 to 8, default 3. |
-| `budgetMs` | The whole allowance, 200 to 600000. Default 45000, or 90000 when a grid has more than 300 squares. |
+| `budgetMs` | The whole allowance, 200 to 600000. Default 45000, or 90000 when a grid has more than 300 squares (or the generated size is 21). |
 | `perAttemptMs` | One fill attempt, 100 to 60000. Default 5000, or 12000 for the larger grids. |
 | `maxAttempts` | Fill attempts, 1 to 2000, default 60. Placements refuted at once do not count. |
 
 All controls combine. An unknown value of a control is an error (`ok:false`).
+
+`requiredStart` selects the vocabulary and builds the solver's word list for it, as `start` does, so that no step pays for it (on first use of a vocabulary this is the longest single call).
 
 The bound on a list is `maxWords`, 40. It replaces the theme screen's 12, which had no engine reason. Each required word needs an answer of its own; the search over placements is bounded by time, not by the size of the list, and 40 keeps every step short on a 21 × 21 grid. A list over the bound is refused with `required_too_many`. A size with more words than answers is reported separately (`required_too_many_for_length`).
 
@@ -326,10 +328,12 @@ Every part is scaled by the diagonal, so 15 × 15 and 21 × 21 grids read alike.
 For each grid in scope the planner lists the answers each word may use (its homes): the right size, its limits, agreement with locked letters, and no crossing answer left without a word. It then lists arrangements (every word in a different answer, equal letters where two required words cross, and the optional rules that are on), ranks them by the preferences and by how many words their crossing answers keep, and tries them through the ordinary `"solver":2` fill, one attempt at a time:
 
 - A pinned attempt gives every word one answer. The quick solver pass (root propagation, then the area proof on the ten tightest answers) runs first; a placement it refutes costs no attempt.
-- A free attempt lets the solver choose among all homes. It is used when no rule ties the words together (no exact symmetry, no avoided intersections, no order, no `last` revealer, no rebus square to write) and more than twelve arrangements exist or their list is incomplete: first when no preference is on, otherwise as a fallback after three failed pinned attempts on that grid.
+- A free attempt lets the solver choose among all homes. It is used when no rule ties the words together (no exact symmetry, no avoided intersections, no order, no `last` revealer, no rebus square to write) and more than twelve arrangements exist or their list is incomplete: first when no preference is on, otherwise as a fallback when three pinned attempts on that grid have failed or every listed arrangement has been tried without a result.
 - With several layouts, one attempt is made per layout in turn, so the first results come from different layouts. With a preference on, the layouts whose best arrangement ranks highest are tried first.
 - When every different placement has been tried, further fills of a placement that worked are offered as alternatives; a fill that differs from a kept fill of the same placement in fewer than one tenth of its free squares is not counted.
 - A generated layout is built around the words (the generator pairs equal lengths and spreads the rows), must pass the quick solver pass before any fill attempt, and gives at most one result. A layout that puts the words in the same squares as an earlier one and differs in few black squares is refused as a variation.
+
+The list of arrangements is bounded: a first pass of up to 20000 placement-search nodes and 600 arrangements per grid and, when that pass did not see every arrangement, up to sixteen sampling passes of 2500 nodes each (4000, 80, three and 800 when more than eight grids are in scope). A list that takes every answer of one size, such as 22 six-letter words on a layout with 22 six-letter answers, can exhaust that bound before one arrangement is found. A free attempt then still places the words; with a rule that ties the words together there is none, and the search ends as `budget_exhausted`.
 
 Each fill is validated by the runner (`validateWitness`) and then checked again by the planner: blocks and locks unchanged, every required word a whole answer in an answer it may use, every rule that is on. A fill that fails is discarded and noted (`notes`), never returned.
 
