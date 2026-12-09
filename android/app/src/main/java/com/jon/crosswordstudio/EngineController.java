@@ -161,6 +161,29 @@ public final class EngineController {
     /** Repair proposals for the exact grid in the spec. Nothing is applied by the engine. */
     public long submitRepair(JSONObject spec, ThemeListener listener) { return submitPlanner(spec, listener, "repair"); }
 
+    /** Required words: fills that hold every word of the list (see {@link RequiredWords#command}). Nothing is applied by the engine. */
+    public long submitRequired(JSONObject spec, ThemeListener listener) { return submitPlanner(spec, listener, "required"); }
+
+    /**
+     * A stateless reading of a required-word list against the grid in the command (requiredCheck).
+     * It starts nothing and leaves a running search alone; the command carries the vocabulary of
+     * the puzzle, which is the one any search of that puzzle runs with. The answer is null when it
+     * could not run.
+     */
+    public void requiredCheck(JSONObject command, CandidateListener callback) {
+        worker.post(() -> {
+            if (!ready || closed) { main.post(() -> callback.result(-1, null)); return; }
+            try {
+                if (needsQuality(command)) ensureQuality();
+                JSONObject result = call(new JSONObject(command.toString()).put("op", "requiredCheck"));
+                main.post(() -> { if (!closed) callback.result(0, result); });
+            } catch (Throwable error) {
+                android.util.Log.e("CrosswordStudio", "Required words check failed", error);
+                main.post(() -> { if (!closed) callback.result(-1, null); });
+            }
+        });
+    }
+
     private long submitPlanner(JSONObject spec, ThemeListener listener, String op) {
         long revision = versions.incrementAndGet(); latest = null;
         latestTheme = new ThemeRequest(revision, spec, listener, op); interruptStaleStep(revision);
@@ -201,7 +224,7 @@ public final class EngineController {
         main.post(() -> { if (!closed && latestTheme == request && request.revision == versions.get()) request.listener.update(request.revision, result); });
     }
     private void themeError(ThemeRequest request, Throwable error) {
-        try { emitTheme(request, new JSONObject().put("state", "error").put("searching", false).put("error", error.getMessage() == null ? ("repair".equals(request.op) ? "Repair search failed." : "Theme search failed.") : error.getMessage())); }
+        try { emitTheme(request, new JSONObject().put("state", "error").put("searching", false).put("error", error.getMessage() == null ? ("repair".equals(request.op) ? "Repair search failed." : "required".equals(request.op) ? "Required words search failed." : "Theme search failed.") : error.getMessage())); }
         catch (Exception ignored) { }
     }
 

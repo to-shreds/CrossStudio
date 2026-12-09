@@ -385,12 +385,19 @@ public final class RequiredWords {
         }
         /**
          * What stands in the way before any search, in the engine's words: a line it cannot read
-         * (with its number), a list over the bound, a word with no answer to go in. Empty when ready.
+         * (with its line number), a list over the bound, a word with no answer to go in. Empty when ready.
          */
         public List<String> problems() {
             List<String> out = new ArrayList<>();
-            for (Line line : lines) if (!line.valid) out.add((line.index + 1) + " · " + line.problem);
+            // The engine names the entry itself where the text cannot be quoted as an answer ("Entry 7 (...)").
+            for (Line line : lines) if (!line.valid) out.add(line.problem.startsWith("Entry ") ? line.problem : (line.index + 1) + " · " + line.problem);
             for (Diagnostic d : diagnostics) if (!"required_invalid".equals(d.type) && !d.message.isEmpty()) out.add(d.message);
+            return out;
+        }
+        /** Optional limits the engine names as the cause of a proof, each once. Required inclusion is never among them. */
+        public List<Relax> relaxations() {
+            List<Relax> out = new ArrayList<>(); Set<String> seen = new HashSet<>();
+            for (Diagnostic d : diagnostics) if (d.relax != null && d.relax.label() != null && seen.add(d.relax.key())) out.add(d.relax);
             return out;
         }
         /** The custom answers, for the line that shows them as such. */
@@ -517,9 +524,12 @@ public final class RequiredWords {
             return s.toString();
         }
         /** Where each word went: "39A JUKEBOX · 16A QUIZSHOW". */
-        public String places() {
+        public String places() { return places(Integer.MAX_VALUE); }
+        /** The same for a card: the first max words, then how many more there are ("· +32"). */
+        public String places(int max) {
             StringBuilder s = new StringBuilder();
-            for (Placement at : placements) s.append(s.length() > 0 ? " · " : "").append(at.label());
+            for (int i = 0; i < placements.size() && i < max; i++) s.append(s.length() > 0 ? " · " : "").append(placements.get(i).label());
+            if (placements.size() > max) s.append(" · +").append(placements.size() - max);
             return s.toString();
         }
         /** For screen readers: the summary in words, then every placement. */

@@ -31,6 +31,8 @@ public final class Scenarios {
     private static final Map<String, Entry> ALL = new LinkedHashMap<>();
 
     private static void add(String name, String about, Scenario scenario) { ALL.put(name, new Entry(about, scenario)); }
+    /** True when a label on screen contains this text. */
+    private static boolean shows(UiHost ui, String part) { for (String label : ui.labels()) if (label.contains(part)) return true; return false; }
 
     static {
         add("grid-15", "Main screen on a fresh install: the default 15 x 15 puzzle once the engine has settled on a fill", ui -> {
@@ -97,6 +99,33 @@ public final class Scenarios {
             ui.menu("Puzzle quality", "Puzzle Quality");
             ui.waitForEngine(ENGINE_MS).settle();
             ui.snapshotPages("quality", 12);
+        });
+        add("required", "Required words for the saved 15 x 15 project: the empty screen, a pasted list with a line to fix, the fills of an Anywhere search, More, a proof with the engine's suggestion, and the grid after Apply", ui -> {
+            ui.project("daily-15-noclues").launch().settle();
+            ui.menu("Required words");
+            ui.snapshot("required-empty");
+            ui.enterText("One answer per line", "JUKEBOX\nquiz show\n[STAR]WARS\nzebra\nZEBRA\nR2D2\nQuiz-Jock!");
+            ui.waitFor("the engine's reading of the list", ENGINE_MS, () -> shows(ui, "7 of 40"));
+            ui.settle().snapshot("required-list");
+            // A field with text is no longer found by its hint, so the second entry names no label: it is the only field.
+            ui.enterText(null, "JUKEBOX\nquiz show\nZEBRA\nCAFÉS");
+            ui.waitFor("the engine's reading of the list", ENGINE_MS, () -> shows(ui, "4 of 40"));
+            ui.tap("Anywhere");
+            ui.waitFor("the fills", FILL_MS, () -> ui.has("Apply fill 1") && !ui.has("Cancel"));
+            ui.settle().snapshotPages("required-results", 4);
+            ui.tap("More. Collapsed", "More");
+            ui.settle().snapshotPages("required-more", 4);
+            // Exact symmetry with these lengths has a proof against it; the engine's suggestion then searches again.
+            ui.tap("Exact symmetry, off");
+            ui.tap("Symmetric");
+            ui.waitForText("× Proved impossible", FILL_MS);
+            ui.settle().scrollTo("× Proved impossible").snapshot("required-proof");
+            ui.tap("Prefer symmetry");
+            ui.waitFor("the fills", FILL_MS, () -> ui.has("Apply fill 1") && !ui.has("Cancel"));
+            ui.settle();
+            ui.scrollTo("Apply fill 1").tap("Apply fill 1");
+            ui.waitForEngine(ENGINE_MS).settle();
+            ui.snapshot("required-applied");
         });
         add("clue-rows", "Measurement: rows of All Clues that are fully visible, with and without a 300 dp keyboard, for each density", ui -> {
             // Each line: what is set in the "studio" preferences before the app starts. clueListCompact is

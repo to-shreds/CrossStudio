@@ -141,7 +141,7 @@ public final class RequiredWordsTest {
         JSONObject answer = reading(line(0, "JUKEBOX", "JUKEBOX", letters("JUKEBOX"), false, null, null), line(1, "quiz show", "QUIZSHOW", letters("QUIZSHOW"), true, null, null),
             line(2, "[STAR]WARS", "STARWARS", new String[] { "STAR", "W", "A", "R", "S" }, false, null, null), line(3, "R2D2", null, null, false, "bad_characters", "Entry 4 (\"R2D2\") has characters an answer cannot hold: 2."));
         RequiredWords.Check c = RequiredWords.check(answer);
-        check(c.ok && !c.ready() && c.words() == 3 && c.custom() == 1 && c.toFix() == 1 && c.countLine().equals("4 of 40 · 1 custom · 1 to fix") && c.problems().equals(Arrays.asList("4 · Entry 4 (\"R2D2\") has characters an answer cannot hold: 2.")) && c.customWords().equals(Arrays.asList("QUIZSHOW")), "The count line and the problems are the engine's reading: " + c.countLine() + " " + c.problems());
+        check(c.ok && !c.ready() && c.words() == 3 && c.custom() == 1 && c.toFix() == 1 && c.countLine().equals("4 of 40 · 1 custom · 1 to fix") && c.problems().equals(Arrays.asList("Entry 4 (\"R2D2\") has characters an answer cannot hold: 2.")) && c.customWords().equals(Arrays.asList("QUIZSHOW")), "The count line and the problems are the engine's reading: " + c.countLine() + " " + c.problems());
         check(!RequiredWords.accept(p, "another text", c) && p.required.isEmpty(), "An answer for an older text is ignored");
         check(RequiredWords.accept(p, text, c) && words(p).equals("JUKEBOX QUIZSHOW STARWARS") && !RequiredWords.accept(p, text, c), "The valid lines become the required words, once");
         RequiredWords.Word rebus = p.required.get(2);
