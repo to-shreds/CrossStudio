@@ -44,6 +44,8 @@ public final class QualityScreen extends LinearLayout {
         void stopAllowing(List<String> keys);
         /** Saves one dismissed advisory key with the puzzle. The screen redraws itself. */
         void dismiss(String key);
+        /** Forgets these dismissed advisory keys of the puzzle and saves. The screen redraws itself. */
+        void undismiss(List<String> keys);
         /** Forgets every dismissed advisory of the puzzle. The screen redraws itself. */
         void undismissAll();
         void submission();
@@ -246,7 +248,7 @@ public final class QualityScreen extends LinearLayout {
             case ALLOW: host.allowRepeat(a.keys); refresh(); break;
             case STOP_ALLOWING: host.stopAllowing(a.keys); refresh(); break;
             case DISMISS: host.dismiss(a.keys.get(0)); render(c.id); break;
-            case RESTORE_DISMISSED: host.undismissAll(); render(c.id); break;
+            case RESTORE_DISMISSED: if (a.keys.isEmpty()) host.undismissAll(); else host.undismiss(a.keys); render(c.id); break;
             case ALL_CLUES: host.openAllClues(); break;
             case THEMES: host.themes(); break;
             case SUBMISSION: host.submission(); break;

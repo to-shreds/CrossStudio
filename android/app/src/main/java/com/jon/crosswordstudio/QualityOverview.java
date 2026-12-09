@@ -167,6 +167,8 @@ public final class QualityOverview {
         public String summary = "";
         /** Problems and advisories still open. */
         public int open;
+        /** Advisories the constructor dismissed for this puzzle that would otherwise show here. */
+        public int dismissed;
         /** Open issues first, then what is incomplete, unchecked, waived or allowed. */
         public final List<Item> items = new ArrayList<>();
         /** Satisfied checks, rules that are off and statistics: collapsed until asked for. */
@@ -210,7 +212,10 @@ public final class QualityOverview {
         public String spoken() { return title + ": " + stateWord() + ". " + summary; }
     }
 
-    /** The seven rows, open issues of highest priority first, otherwise in their usual order. */
+    /**
+     * The seven rows: those with something open first, by priority (problems, advisories, unfinished
+     * work, checks that did not run); the rest keep their usual order, as rows of equal priority do.
+     */
     public final List<Category> categories;
     /** Advisories the constructor dismissed for this puzzle and that would otherwise show. */
     public final int dismissed;
@@ -252,11 +257,15 @@ public final class QualityOverview {
     public static QualityOverview build(Input in) {
         Builder b = new Builder(in);
         List<Category> list = new ArrayList<>();
-        list.add(b.grid()); list.add(b.pangram()); list.add(b.repeats()); list.add(b.fill()); list.add(b.theme()); list.add(b.clues()); list.add(b.publisher());
-        // A stable sort: rows with the same state keep the usual order.
-        Collections.sort(list, new Comparator<Category>() { public int compare(Category a, Category b) { return a.state.ordinal() - b.state.ordinal(); } });
-        return new QualityOverview(list, b.hidden);
+        list.add(b.noted(b.grid())); list.add(b.noted(b.pangram())); list.add(b.noted(b.repeats())); list.add(b.noted(b.fill()));
+        list.add(b.noted(b.theme())); list.add(b.noted(b.clues())); list.add(b.noted(b.publisher()));
+        // A stable sort: rows of the same rank keep the usual order.
+        Collections.sort(list, new Comparator<Category>() { public int compare(Category a, Category b) { return rank(a.state) - rank(b.state); } });
+        return new QualityOverview(list, b.hidden.size());
     }
+
+    /** Display rank of a row: open states by priority, then everything settled together. */
+    static int rank(CheckState state) { return state.open() ? state.ordinal() : CheckState.values().length; }
 
     /** Dismissal keys are saved with the puzzle only in this form (see ProjectStore). */
     static boolean savable(String key) { return key != null && key.matches("[a-z]+:[A-Z0-9:,/]{1,80}"); }
@@ -284,7 +293,9 @@ public final class QualityOverview {
         final JSONObject review; final JSONArray answers; final PolicyReport report;
         final PolicyReport.Repeats repeats;
         int compared = -1;
-        int hidden;
+        /** Dismissed advisories that would otherwise show, in the order met; noted says how many are already credited to a row. */
+        final List<String> hidden = new ArrayList<>();
+        int noted;
 
         Builder(Input in) {
             this.in = in; p = in.puzzle; rules = in.rules; entries = p.entries(); complete = p.complete();
@@ -328,7 +339,20 @@ public final class QualityOverview {
 
         boolean dismissed(String key) {
             if (!p.dismissed.contains(key)) return false;
-            hidden++; return true;
+            hidden.add(key); return true;
+        }
+
+        /**
+         * Credits the advisories dismissed since the last row to this one: a count in its summary,
+         * so a row is never quietly clean, and a line in its details that brings them back.
+         */
+        Category noted(Category c) {
+            List<String> keys = new ArrayList<>(hidden.subList(noted, hidden.size())); noted = hidden.size();
+            c.dismissed = keys.size();
+            if (keys.isEmpty()) return c;
+            c.summary += " · " + keys.size() + " dismissed";
+            c.settled.add(new Item(null, Basis.FACT, count(keys.size(), "dismissed advisory", "dismissed advisories"), "").action(Action.Kind.RESTORE_DISMISSED, "Show again", keys));
+            return c;
         }
 
         Puzzle.Entry entry(int number, boolean across) {

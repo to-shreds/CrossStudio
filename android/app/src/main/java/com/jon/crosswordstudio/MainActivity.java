@@ -1030,6 +1030,7 @@ public final class MainActivity extends Activity {
             public void allowRepeat(List<String> keys) { remember(); puzzle.allowedRepeats.addAll(keys); metadataChanged(); }
             public void stopAllowing(List<String> keys) { remember(); puzzle.allowedRepeats.removeAll(keys); metadataChanged(); }
             public void dismiss(String key) { puzzle.dismissed.add(key); metadataChanged(); }
+            public void undismiss(List<String> keys) { puzzle.dismissed.removeAll(keys); metadataChanged(); }
             public void undismissAll() { puzzle.dismissed.clear(); metadataChanged(); }
             public void submission() { showSubmission(); }
             public void themes() { showThemes(); }

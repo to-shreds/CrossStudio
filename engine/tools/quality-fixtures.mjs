@@ -131,7 +131,10 @@ export function generate() {
   review('daily-locked-one','The same fill with only 58 Across (STAYMAD) locked.','advanced',locked(families15,[[58,0]]),policy());
   review('daily-allowed-key','The same fill with the word STAY allowed in this puzzle.','advanced',families15,policy({allowedRepeats:['STAY']}));
   review('daily-allowed-answer','The same fill with the answer STAYMAD allowed by name.','advanced',families15,policy({allowedRepeats:['STAYMAD']}));
-  review('daily-allowed-all','The same fill with MAD, SAT, STAY and TIE allowed.','advanced',families15,policy({allowedRepeats:['MAD','SAT','STAY','TIE']}));
+  // What "Allow in this puzzle" saves for a clear repeat is every word of its family (keys). The
+  // list is read from the engine's own answer, so it follows the classifier.
+  const everyKey=[...new Set(cases.find(c=>c.id==='daily-families').result.policy.duplication.strict.flatMap(f=>f.keys))].sort();
+  review('daily-allowed-all','The same fill with every clear repeat allowed by its words.','advanced',families15,policy({allowedRepeats:everyKey}));
   review('daily-allowed-locked','Locked answers and an allowance together: 3 Down and 13 Down locked, STAY allowed.','advanced',locked(families15,[[3,1],[13,1]]),policy({allowedRepeats:['STAY']}));
   review('daily-advisory','Another 15 x 15 catalog fill, one letter short of a pangram.','advanced',grid('themed-daily-15-053'),policy());
   review('daily-advisory-only','Another 15 x 15 pangram fill.','advanced',grid('themed-daily-15-009'),policy());
@@ -156,7 +159,7 @@ export function generate() {
   partial('partial-21','21 x 21 with the lower left corner emptied.',emptied(families21,18,20,0,4),[]);
   partial('partial-empty','An empty 15 x 15 grid: no complete answer, nothing to compare.',{...families15,solution:families15.cells.slice()},[]);
   app.profile('advanced');
-  for(const [id,note,words] of [
+  for(const [id,note,words,allowedRepeats] of [
     // docs/PLAN-1.1.md section 5 fixes these: an exact duplicate, JET and JETS, LEGO SET and ART
     // SET, ICE CREAM and ICE CUBE are clear repeats; SET and ASSET, CAT and CATCH are not repeats;
     // EMS against OR SO IT SEEMS is not a clear repeat. The Java suites assert exactly that.
@@ -165,8 +168,11 @@ export function generate() {
     ['families-reasons','Answers related in different ways: the same answer, another form, a shared word, a lexicalized form, two long near-identical answers.',
       ['OREO','OREO','JET','JETS','ICECREAM','ICECUBE','EVEN','EVENING','UNDERSTAND','UNDERSTUDY']],
     ['families-also','KIND and KINDS with a derived word (KINDNESS).',['KINDNESS','KIND','KINDS']],
-    ['families-controls','Shared letters inside unrelated words.',['CAT','CATCH','SET','ASSET','ART','PART','EMS','ORSOITSEEMS']]]){
-    const request={op:'wordFamilies',words,allowedRepeats:[]};
+    ['families-controls','Shared letters inside unrelated words.',['CAT','CATCH','SET','ASSET','ART','PART','EMS','ORSOITSEEMS']],
+    // The plan's clear repeats with two of them allowed: one by an answer's name, one by the shared word.
+    ['families-plan-allowed','The plan cases with the answer JETS and the word SET allowed.',
+      ['OREO','OREO','JET','JETS','LEGOSET','ARTSET','ICECREAM','ICECUBE'],['JETS','SET']]]){
+    const request={op:'wordFamilies',words,allowedRepeats:allowedRepeats||[]};
     cases.push({id,note,profile:'advanced',request,result:sure(app.call(request))});
   }
 

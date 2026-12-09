@@ -5,9 +5,11 @@ package com.jon.crosswordstudio;
  * never reads differently in two places. Every state has a symbol as well as a tone, so nothing
  * depends on color alone. Pure Java.
  *
- * The order is the display priority: open work first (problems, advisories, unfinished or
- * unchecked work), then what is settled. Only {@link #PASSED} is green. A rule that is off, a
- * check that did not run and a requirement that was waived are never shown as passed.
+ * The order is the display priority, and the order in which states combine ({@link #worst}): open
+ * work first (problems, advisories, unfinished or unchecked work), then what is settled. Only
+ * {@link #PASSED} is green. A rule that is off, a check that did not run and a requirement that
+ * was waived are never shown as passed, and each of them outranks a pass, so a group that holds
+ * one of them is never green either.
  */
 public enum CheckState {
     /** An actionable problem: a required rule is unmet or the grid is invalid. */
@@ -20,10 +22,10 @@ public enum CheckState {
     UNCHECKED(Tone.NEUTRAL, "?", "Not checked"),
     /** Unmet or repeated, and waived or allowed by the constructor for this puzzle. */
     WAIVED(Tone.NEUTRAL, "~", "Waived"),
-    /** Checked and satisfied. */
-    PASSED(Tone.GREEN, "✓", "Passed"),
     /** The rule is switched off. */
     OFF(Tone.NEUTRAL, "○", "Off"),
+    /** Checked and satisfied. */
+    PASSED(Tone.GREEN, "✓", "Passed"),
     /** The check does not apply to this puzzle. */
     NOT_APPLICABLE(Tone.NEUTRAL, "·", "Not applicable");
 
@@ -40,7 +42,7 @@ public enum CheckState {
     /** True while something is left to do or to look at. */
     public boolean open() { return this == PROBLEM || this == ADVISORY || this == INCOMPLETE || this == UNCHECKED; }
 
-    /** The state that needs attention first. */
+    /** The state that needs attention first; null counts as no state. */
     public static CheckState worst(CheckState a, CheckState b) {
         if (a == null) return b;
         if (b == null) return a;
