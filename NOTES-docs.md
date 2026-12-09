@@ -1,0 +1,31 @@
+# NOTES-docs (wave 3, DOCS helper)
+
+Start: Wed Dec  9 21:08:42 UTC 2026. Worktree /home/user/wt/docs, branch wt/docs, base fe33e7e.
+
+## Owned files
+
+README.md, docs/ROADMAP.md, docs/RELEASE-1.1.0.md (new), docs/VERIFICATION.md, docs/CLUES-AND-AI.md, docs/QUICK-START.md, engine/API.md (1.1 errors and omissions only), tests/evidence/1.1/README.md.
+
+## Progress
+
+- [x] Read sources (PLAN-1.1, HANDOFF top, notes review-app, review-engine, android, foundation, menu, live, requiredui, clues, gallery, grid, quality, solver2; code labels in MenuModel, SettingsScreen, MainActivity, FillFlow, FillProposal, QualityOverview, AppearanceScreen, ClueEditorView, ReferencePanel, LayoutAudit; Puzzle.migrateLocks, DEFAULT_PROFILE, FillSettings defaults) 21:08 to 21:13
+- [x] RELEASE-1.1.0.md (21:30): every label checked in the sources named in Decisions; placeholders `<!-- RESULTS: gallery audit -->`, `<!-- RESULTS: benchmark -->`, `<!-- RESULTS: device -->`
+- [ ] VERIFICATION.md "1.1 checks"
+- [ ] tests/evidence/1.1/README.md
+- [ ] README, ROADMAP, QUICK-START, CLUES-AND-AI
+- [ ] engine/API.md check against adapter.js
+
+## Decisions
+
+- RELEASE-1.1.0.md follows RELEASE-1.0.0.md: bold lead-in per feature, then installation, then "Verification and limits". It is longer than 1.0's (about 1,900 words against 1,300) because 1.1 has thirteen user-visible changes.
+- Facts and where they come from: lock migration from `Puzzle.migrateLocks` (Puzzle.java:612) and `enteredWord` (Puzzle.java:486); fresh-install word list `Puzzle.DEFAULT_PROFILE` = Curated, applied only when no saved puzzle exists (MainActivity.java:120), new puzzles inherit (`openNewPuzzle`, `inheritVocabulary`, also in 1.0.0); 1.0 request shape only when both requirements Off and Balanced (`FillSettings.Resolved.legacy`, `FillRequest` line 123); Deep 180 / 300 s (`FillSettings.deepSeconds`); Required words cap 40 and labels (NOTES-requiredui); repeat marks and status row (NOTES-live, FillFlow.label); All clues 31 / 16 and 18 / 9 rows (NOTES-clues, ClueAppearanceTest); density fallback (ClueAppearance.java:62 to 69); clue lookup (ReferenceLookup.java:39 to 44, ReferenceTools.disclosure and about); Quality areas (QualityOverview.java:381 to 673), states (CheckState.java); gallery marks (LayoutAudit.java:46 to 53); Appearance groups and presets (Appearance.java:58, 265); version 1.1.0 / 7, minSdk 29 (AndroidManifest.xml), ABIs (build_apk.py default).
+- Curated size "about 97,000" from HANDOFF (96,966, 97,180 with corrections); Familiar "about 65,000" (64,831 eligible, frozen traces); Clean "about 120,000" (120,264, HANDOFF line 138). Examples OBOE, EPEE, QUIP, ZITI, JINX are on the `[restore]` list of data/curated-rules.txt.
+- Known limits in the release notes: R3, R4, R5, R6 (NOTES-review-app), acceptance rows 6.6, 6.7, 6.10, 6.16, 7.1, 7.12, 5.13; fill limits from NOTES-solver2 (themeless layouts lacking Q J X Z, themeless-15-022 no Curated fill known, sunday-21-023 and -031 proved without a Curated fill) written in plain words without layout names; clue lookups tested only against a stand-in transport (NOTES-clues); managed AI still not exercised (CLUES-AND-AI.md).
+
+## Unverified statements
+
+## Placeholders for the coordinator
+
+## Edits outside owned files
+
+None.
