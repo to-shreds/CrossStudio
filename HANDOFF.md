@@ -1,5 +1,24 @@
 # Crossword Studio handoff
 
+## 1.1.0 development checkpoint (in progress)
+
+Work is on branch `claude/project-thread-0obh3b`, started December 9, 2026 from main f1921fa. Resume from the latest pushed commit of that branch, not from main and not from a session's files. [docs/PLAN-1.1.md](docs/PLAN-1.1.md) controls.
+
+Phase record (update at every pushed checkpoint):
+
+| Phase | State |
+|---|---|
+| Preflight | Done. Both repositories readable and writable from the session. v1.0.0 release assets match the plan (APK SHA-256 6c6966dc..., source ZIP b46d750a...). Host checks pass on unmodified main (54 engine tests, 11 model suites, 6 Javet harnesses, 46 frozen Standard traces). |
+| A Benchmark harness and 1.0 baseline | Not started |
+| C Solver and Curated vocabulary | Not started |
+| B Lock model | Not started |
+| D Repeat detection and indicators | Not started |
+| E Required Words | Not started |
+| F Interface | Not started |
+| G Verification and release | Not started |
+
+Cloud-session tooling: `bash tooling/cloud_session.sh setup` then `check` runs the host suite in a session without the Android SDK (dl.google.com is blocked; Node 24.22.3 comes from nodejs.org and the Android API 36 classes from Maven Central as a compile classpath only). `compile` compiles the app and tests in a few seconds. APK builds, emulator tests and signing still run only in GitHub Actions. A pull request to main starts the checks workflow on every push, so push checkpoints to the branch first and open the pull request when Android checks are needed.
+
 ## 1.1.0 implementation assignment ready (December 8, 2026)
 
 The consolidated implementation and release specification is [docs/PLAN-1.1.md](docs/PLAN-1.1.md), first committed as b3bfc37473bcb181452c5762b061b9eb802c55f9. It resolves the later owner decisions and supersedes conflicting historical product behavior (ordinary unlocked answers are expendable without preference; placed theme/revealer answers lock by default; explicit required-word inclusion is independent of position locks; no routine UI narration). It covers phased fill investigation, Curated refinement, unified locks, repeat detection, Required Words, compact customizable UI, automatic NYT references, and verified signed upgrade delivery. Start with the current main branch, not a new project or the old 0.4.1 checkpoint. The plan is ready for Claude Code; the implementation and benchmarks are not yet performed. The last production release remains v1.0.0. Continue from the latest read-back-verified remote checkpoint if another session has started work.
