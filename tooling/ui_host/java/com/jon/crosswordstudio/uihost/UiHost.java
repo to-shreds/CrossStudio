@@ -486,19 +486,35 @@ public final class UiHost implements AutoCloseable {
     }
 
     /**
-     * Taps one square of the crossword grid, rows and columns from 0. The arithmetic repeats
-     * GridView.onDraw for an unzoomed grid: a centered square whose side is the smaller of
-     * width - 16 and height - 16.
+     * Taps one square of the crossword grid, rows and columns from 0. The place comes from the
+     * numbers GridView itself uses to read a touch (cell, originX, originY, set while drawing).
      */
     public UiHost tapCell(int row, int column) { log("tap grid row " + row + " column " + column); return cell(row, column, 60); }
     public UiHost longPressCell(int row, int column) { log("long press grid row " + row + " column " + column); return cell(row, column, ViewConfiguration.getLongPressTimeout() + 200); }
 
     private UiHost cell(int row, int column, long holdMillis) {
         GridView grid = first(GridView.class);
-        int n = gridSize(grid);
-        float side = Math.min(grid.getWidth() - 16, grid.getHeight() - 16), cell = side / n;
-        float x = (grid.getWidth() - side) / 2 + (column + .5f) * cell, y = (grid.getHeight() - side) / 2 + (row + .5f) * cell;
+        pump();
+        for (Root root : roots()) root.view.updateDisplayListIfDirty();
+        float x, y;
+        try {
+            // The grid works its geometry out while drawing and reads touches with the same three numbers.
+            float cell = gridFloat(grid, "cell"), originX = gridFloat(grid, "originX"), originY = gridFloat(grid, "originY");
+            if (!(cell > 0)) throw new Failure("The grid has not been drawn, so its squares cannot be found.");
+            x = originX + (column + .5f) * cell; y = originY + (row + .5f) * cell;
+        } catch (ReflectiveOperationException renamed) {
+            // A grid without those fields: the 1.0 arithmetic for an unzoomed grid.
+            int n = gridSize(grid);
+            float side = Math.min(grid.getWidth() - 16, grid.getHeight() - 16), cell = side / n;
+            x = (grid.getWidth() - side) / 2 + (column + .5f) * cell; y = (grid.getHeight() - side) / 2 + (row + .5f) * cell;
+        }
+        if (x < 0 || y < 0 || x >= grid.getWidth() || y >= grid.getHeight()) throw new Failure("Square row " + row + " column " + column + " is not on screen: the grid shows another part of the puzzle.");
         return touch(grid, x / grid.getWidth(), y / grid.getHeight(), holdMillis).settle();
+    }
+
+    private static float gridFloat(GridView grid, String name) throws ReflectiveOperationException {
+        Field field = GridView.class.getDeclaredField(name); field.setAccessible(true);
+        return field.getFloat(grid);
     }
 
     private static int gridSize(GridView grid) {
