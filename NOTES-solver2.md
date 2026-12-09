@@ -403,3 +403,65 @@ base and `p1` on swapped halves side by side; Sunday sample `p1` seed 1; control
 seed 1, base and `p1`; Sunday sample `p1` seed 2. Then `laneC.sh`: the daily sample at seed 1 run
 through `stepgc.mjs` with `node --expose-gc` and a collection forced after each start call, base
 and `p1`, to see the steps without the previous case's engine in the heap.
+
+## 19:09 to 19:21: control and Sunday measurements (delivered engine `p1`, bundle SHA-256 44be9735dee9...)
+
+All with the CPU clock, Curated, Advanced, pangram and duplication Require, Quick, 15 s and 40 s,
+`"solver":2`, judged by `engine/tools/bench-evaluate.mjs`. Two benchmark processes side by side.
+The base rows of daily and Sunday are the coordinator's records (`/home/user/work/integ/runs/i1-*`,
+seeds 1 and 2); the base rows of the two control samples are my own runs of `engines/base.js`
+(seed 1), run next to `p1` on swapped halves.
+
+| Set, engine | Runs | Filled | Both | Mean quality | Weak per fill | Largest step | Runs with a step over 50 ms | Runs with a step over 40 ms | Median start call |
+|---|---|---|---|---|---|---|---|---|---|
+| dailyc base, seed 1 | 54 | 48 (88.9%) | 45 (83.3%) | 65.2 | 3.5 | 45 ms | 0 | 1 | 2,136 ms |
+| dailyc `p1`, seed 1 | 54 | 49 (90.7%) | 44 (81.5%) | 65.3 | 3.6 | 49 ms | 0 | 1 | 2,148 ms |
+| sundayc base, seed 1 | 16 | 12 (75.0%) | 10 (62.5%) | 63.7 | 7.6 | 83 ms | 1 | 3 | 2,050 ms |
+| sundayc `p1`, seed 1 | 16 | 12 (75.0%) | 11 (68.8%) | 63.8 | 6.8 | 46 ms | 0 | 2 | 2,231 ms |
+| sunday `p1`, seed 1 | 16 | 13 (81.3%) | 12 (75.0%) | 63.6 | 7.3 | 78 ms | 1 | 1 | 1,954 ms |
+| sunday `p1`, seed 2 | 16 | 13 (81.3%) | 12 (75.0%) | 63.3 | 7.6 | 36 ms | 0 | 0 | 1,968 ms |
+
+Run by run (`cmp.mjs`):
+
+- dailyc, base to `p1`: both lost on theme-rails-15-2-down s1 and theme-rails-15-3 s1, gained on
+  themed-daily-15-061 s1; a fill gained on themeless-15-029 s1.
+- sundayc, base to `p1`: both gained on sunday-21-019 s1 (base lacks Q); nothing lost.
+- Sunday seed 1, base record to `p1`: a fill and both gained on sunday-21-047; theme-rails-21-12
+  goes from both to lacking J. Seed 2: every run ends in the same class as in the base record
+  (no fill on sunday-21-007, -023, -031; sunday-21-047 lacks Q).
+- Sunday, both seeds: base record 25 filled, 24 both of 32; `p1` 26 filled, 24 both of 32.
+
+These differences are one or two runs per set in both directions. `p1` runs the same search as the
+base (identity tool: 7 requests, 0 different), so they are the spread between two runs of one
+search under a different load, not an effect of the change. The share of runs meeting both
+requirements is therefore not raised by what I deliver.
+
+Runs' largest step, all four sets (from the run records): runs with a step over 50 ms, base 4 of
+108 daily, 0 of 54 dailyc, 3 of 32 Sunday, 1 of 16 sundayc (8 of 210); `p1` 1, 0, 1, 0 (2 of 210).
+Runs with a step over 40 ms: base 8, 1, 7, 3 (19 of 210); `p1` 1, 1, 1, 2 (5 of 210). The two `p1`
+runs over 50 ms are themed-daily-15-054 s2 (120 ms) and sunday-21-031 s1 (78 ms); sunday-21-031 s1
+found no fill, so it ran no area attempt at all, and its long step cannot come from the area
+attempts' tables (it is in the proof or build search, or a collection of what the benchmark's
+previous case left; not traced).
+
+### The four fills that the first `p1` daily run lacks against the base record
+
+themeless-15-004 s1, -013 s1, -025 s2, -028 s1 have a fill in the base record and none in the
+`p1` daily run of 18:37 to 18:47 (and themeless-15-007 s2 the other way round). In all four `p1`
+records the runner's stats show no area attempt (`letter` 0 tasks, `outcomes` empty): the request
+never reached the code I changed, so base and `p1` ran the same code on it and the difference is
+what the same search reached in its time. That run had my stray test process next to it for most
+of its length (see 18:42). A second `p1` daily run on the quieter machine was started at 19:26
+(`laneF.sh`, tag `p1-daily-r2`).
+
+### An `impossible` answer the evaluator could not decide: sunday-21-031 at seed 2
+
+In the Sunday `p1` run at seed 2 the engine answered `impossible` for sunday-21-031 after 32.0 s:
+the area proof of the construct stage finished after 8.1 s of proof time and named an area of 54
+squares (`impossibleBecause`: `exhaustive_contradiction`, `area`). The evaluator's own check of
+that area ran out of its 60 s ("out of time"), so the claim is neither confirmed nor refuted there.
+In the base record and in `p1` at seed 1 the same proof search used its whole share (9.1 s) without
+finishing and the answer was `no_completion_found`. No run of mine or in the base record has a
+Curated fill of this layout. The request found no fill, so no area attempt ran and the code path is
+the base engine's. Checks started 19:27 (`laneE.sh`): the evaluator's check of the named area with
+a longer allowance (`confirm.mjs`, 420 s), and the base bundle on the same request and seed.
