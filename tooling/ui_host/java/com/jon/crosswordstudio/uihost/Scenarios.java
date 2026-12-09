@@ -59,10 +59,31 @@ public final class Scenarios {
             ui.waitForFillOrGiveUp(45000);
             ui.snapshot("new-21-grid");
         });
-        add("menu", "The menu over the main screen, page by page", ui -> {
+        add("menu", "The menu over the main screen: every heading closed, then each heading open in turn", ui -> {
             ui.project("daily-15").launch().settle();
             ui.tap("Menu");
-            ui.snapshotPages("menu", 12);
+            ui.snapshot("menu-closed");
+            String[] headings = { "Puzzles", "Construction", "Fill & repair", "Clues & review", "Import & export", "Settings & help" };
+            String[] firstAction = { "Saved puzzles", "Rebus / circle this square", "New fill", "All clues", "Export project", "Settings" };
+            for (int i = 0; i < headings.length; i++) {
+                ui.tap(headings[i]);
+                // One heading open at a time: its first action is on screen and the previous heading's is gone.
+                if (!ui.has(firstAction[i])) throw new UiHost.Failure(headings[i] + " did not open: " + firstAction[i] + " is not shown.");
+                if (i > 0 && ui.has(firstAction[i - 1])) throw new UiHost.Failure(headings[i - 1] + " stayed open under " + headings[i] + ".");
+                ui.snapshotPages("menu-" + (i + 1) + "-" + headings[i].toLowerCase(java.util.Locale.ROOT).replace(" & ", "-"), 4);
+                if (i == 1) {
+                    // The symmetry switch shows its new state in place and leaves the menu open; a second tap puts it back.
+                    ui.tap("Symmetry: on");
+                    if (!ui.has("Symmetry: off") || ui.windows() < 2) throw new UiHost.Failure("The symmetry switch did not show its new state in the open menu.");
+                    ui.snapshot("menu-2-construction-symmetry-off");
+                    ui.tap("Symmetry: off");
+                    if (!ui.has("Symmetry: on")) throw new UiHost.Failure("The symmetry switch did not switch back.");
+                }
+            }
+            // A second tap on the open heading closes it again.
+            ui.tap(headings[headings.length - 1]);
+            if (ui.has(firstAction[firstAction.length - 1])) throw new UiHost.Failure("The open heading did not close on a second tap.");
+            ui.snapshot("menu-closed-again");
         });
         add("settings", "Settings, page by page", ui -> {
             ui.project("daily-15").launch().settle();

@@ -801,37 +801,86 @@ public final class MainActivity extends Activity {
     }
 
     /**
-     * One shallow menu: seven groups on one scrolling sheet, one tap to any action. Daily actions
-     * (grid, clues, words, keep, Undo/Redo, new fill, Repair, quality) stay on the main screen.
+     * The menu: six headings, all closed when it opens, one open at a time, each with its actions
+     * directly under it (MenuModel holds the content and the open heading). The window keeps to
+     * the top of the screen, so headings above the one tapped do not move, and the list scrolls
+     * when a large font or landscape leaves too little room.
      */
     private void showMenu() {
         final AlertDialog[] dialog = new AlertDialog[1];
-        LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(8), dp(2), dp(8), dp(8));
-        menuGroup(body, dialog, "Puzzles", new String[] { "Saved puzzles", "New 15 × 15 puzzle", "New 21 × 21 puzzle", "Layout gallery", "Rename / save", "Puzzle history / checkpoints" });
-        menuGroup(body, dialog, "Construction", new String[] { "Rebus / circle this square", "Symmetry: " + (puzzle.symmetry ? "on" : "off"), "Delete word", "Keep entire fill", "Theme workshop / word placement" });
-        menuGroup(body, dialog, "Fill & repair", new String[] { "New fill", "Deep search", "Improve fill", "Improve around this square", "Alternative fills", "Repair workshop", "Word ratings", "Locked answers" });
-        menuGroup(body, dialog, "Review & submission", new String[] { "Puzzle quality", "Submission preview", "Test solve", "Submission suite / PDF / PUZ" });
-        menuGroup(body, dialog, "Clues", new String[] { "All clues", "Individual clues" });
-        menuGroup(body, dialog, "Import & export", new String[] { "Export project", "Export IPUZ", "Import project / IPUZ / PUZ" });
-        menuGroup(body, dialog, "Settings & help", new String[] { "Settings", "How to use", "About / credits" });
+        final MenuModel model = new MenuModel();
+        LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(8), dp(8), dp(8), 0);
         ScrollView scroll = new ScrollView(this); scroll.addView(body);
-        dialog[0] = new AlertDialog.Builder(this).setTitle("Your construction desk").setView(scroll).setNegativeButton("Close", null).create();
+        for (int group = 0; group < MenuModel.GROUPS.length; group++) menuGroup(body, scroll, dialog, model, group);
+        dialog[0] = new AlertDialog.Builder(this).setView(scroll).setNegativeButton("Close", null).create();
+        // No visible title: the headings are the content. The window still has a name for a screen reader.
+        dialog[0].getWindow().setTitle("Menu"); dialog[0].getWindow().setGravity(Gravity.TOP);
         dialog[0].show();
     }
 
-    private void menuGroup(LinearLayout body, AlertDialog[] dialog, String title, String[] items) {
-        TextView heading = text(title, 13, TEAL); heading.setTypeface(null, Typeface.BOLD); heading.setPadding(dp(8), dp(12), dp(8), dp(2));
-        heading.setAccessibilityHeading(true); body.addView(heading);
-        for (String item : items) {
-            TextView row = text(item, 16, INK); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(dp(14), 0, dp(8), 0); row.setMinHeight(dp(46));
+    /** One heading and the box of its actions; the body holds the two for each group, in order. */
+    private void menuGroup(LinearLayout body, ScrollView scroll, AlertDialog[] dialog, MenuModel model, int group) {
+        TextView heading = text(MenuModel.GROUPS[group], 16, INK); heading.setTypeface(null, Typeface.BOLD); heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.setPadding(dp(14), 0, dp(12), 0); heading.setMinHeight(dp(MenuModel.headingDp(getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE))); heading.setBackground(round(Color.rgb(235,240,235), 6));
+        heading.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, new MenuMark(dp(18), MUTED, dp(2)), null);
+        heading.setAccessibilityHeading(true); heading.setClickable(true); heading.setFocusable(true);
+        heading.setContentDescription(MenuModel.GROUPS[group] + ", collapsed");
+        heading.setOnClickListener(v -> { model.toggle(group); menuOpened(body, scroll, model); });
+        LinearLayout.LayoutParams headingLp = new LinearLayout.LayoutParams(-1, -2); headingLp.setMargins(0, dp(MenuModel.GAP_DP / 2f), 0, dp(MenuModel.GAP_DP / 2f)); body.addView(heading, headingLp);
+        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(dp(12), 0, 0, 0); box.setVisibility(View.GONE);
+        for (String item : MenuModel.items(group, puzzle.symmetry)) {
+            TextView row = text(item, 16, INK); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(dp(14), 0, dp(8), 0); row.setMinHeight(dp(MenuModel.ITEM_DP));
             row.setBackground(round(Color.rgb(246,248,246), 4)); row.setClickable(true); row.setFocusable(true);
-            row.setOnClickListener(v -> { if (dialog[0] != null) dialog[0].dismiss(); menuAction(item); });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.setMargins(0, dp(1), 0, dp(1)); body.addView(row, lp);
+            row.setOnClickListener(v -> {
+                // A switch shows its new state in place; every other action closes the menu and runs.
+                if (MenuModel.stays(item)) { menuAction(item); row.setText(MenuModel.symmetryLabel(puzzle.symmetry)); return; }
+                if (dialog[0] != null) dialog[0].dismiss(); menuAction(item);
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.setMargins(0, dp(MenuModel.GAP_DP / 2f), 0, dp(MenuModel.GAP_DP / 2f)); box.addView(row, lp);
         }
+        body.addView(box);
+    }
+
+    /** Shows the model's open heading and closes the others; an opened group that does not fit is scrolled to its heading. */
+    private void menuOpened(LinearLayout body, ScrollView scroll, MenuModel model) {
+        for (int group = 0; group < MenuModel.GROUPS.length; group++) {
+            boolean open = model.open() == group;
+            TextView heading = (TextView) body.getChildAt(2 * group); View box = body.getChildAt(2 * group + 1);
+            box.setVisibility(open ? View.VISIBLE : View.GONE); heading.setTextColor(open ? TEAL : INK);
+            heading.setContentDescription(MenuModel.GROUPS[group] + (open ? ", expanded" : ", collapsed"));
+            ((MenuMark) heading.getCompoundDrawablesRelative()[2]).point(open);
+        }
+        if (model.open() < 0) return;
+        final View heading = body.getChildAt(2 * model.open()), box = body.getChildAt(2 * model.open() + 1);
+        scroll.post(() -> {
+            int top = heading.getTop() + body.getTop(), bottom = box.getBottom() + body.getTop();
+            if (top < scroll.getScrollY() || bottom > scroll.getScrollY() + scroll.getHeight()) scroll.scrollTo(0, top);
+        });
+    }
+
+    /** The mark at the end of a menu heading: it points down while the heading is closed and up while it is open. */
+    private static final class MenuMark extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final int size; private boolean up;
+        MenuMark(int size, int color, float stroke) {
+            this.size = size; paint.setColor(color); paint.setStyle(android.graphics.Paint.Style.STROKE); paint.setStrokeWidth(stroke);
+            paint.setStrokeCap(android.graphics.Paint.Cap.ROUND); paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+        }
+        void point(boolean up) { if (this.up != up) { this.up = up; invalidateSelf(); } }
+        @Override public void draw(android.graphics.Canvas canvas) {
+            android.graphics.Rect b = getBounds(); float cx = b.exactCenterX(), cy = b.exactCenterY(), w = b.width() * .3f, h = w * .55f * (up ? -1 : 1);
+            android.graphics.Path path = new android.graphics.Path(); path.moveTo(cx - w, cy - h); path.lineTo(cx, cy + h); path.lineTo(cx + w, cy - h);
+            canvas.drawPath(path, paint);
+        }
+        @Override public int getIntrinsicWidth() { return size; }
+        @Override public int getIntrinsicHeight() { return size; }
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter filter) { paint.setColorFilter(filter); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
     private void menuAction(String item) {
-        if (item.startsWith("Symmetry")) { puzzle.symmetry = !puzzle.symmetry; saveNow(false); toast(puzzle.symmetry ? "Blocks now have rotational symmetry." : "Block symmetry is off."); return; }
+        if (MenuModel.stays(item)) { puzzle.symmetry = !puzzle.symmetry; saveNow(false); return; }
         switch (item) {
             case "Saved puzzles": showProjects(); break;
             case "New 15 × 15 puzzle": newPuzzleMenu(15); break;
@@ -862,6 +911,7 @@ public final class MainActivity extends Activity {
             case "Import project / IPUZ / PUZ":
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT); intent.addCategory(Intent.CATEGORY_OPENABLE); intent.setType("*/*"); startActivityForResult(intent, 71); break;
             case "Settings": showSettings(); break;
+            case "Appearance": showAppearance(); break;
             case "How to use": help(); break;
             case "About / credits": credits(); break;
         }
