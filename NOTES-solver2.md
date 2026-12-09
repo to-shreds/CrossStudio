@@ -293,3 +293,41 @@ experiment is in the branch history (3a6bcaf) with its test ("seed squares: ..."
 round can start from it. What is known: the mechanism (per-square fill rates differ by a factor of
 ten and room does not predict them) and the lab numbers above. What is not known: the effect on
 whole requests.
+
+## 18:42: a mistake of mine that affects the load during the `p1` daily run
+
+The first draft of the new test looped for ever (an ordinary search on a grid without a fill never
+ends), and one of its two `node --test` processes survived my `kill` and ran from 18:12 to 18:42
+at about 80% of a core (process 27633, 1,454 CPU-seconds) before I saw it in `ps` and stopped it
+with `kill -9`. For that half hour I had three heavy processes instead of two, and the `p1` daily
+run (18:20 to 18:47, paused 18:32 to 18:39 for a lab run) was measured beside it. The CPU clock
+keeps the allowance equal, but a busier machine does less per CPU millisecond (start call median
+2,714 ms in this run against 2,502 ms in the coordinator's base run).
+
+## Daily sample, `p1` (seeds 1 and 2, 108 runs, evaluator, `runs/p1-daily.eval.txt`)
+
+`./measure.sh p1-daily engines/p1.js daily curated 1,2 2`: filled 100 (92.6%), pangram 84, no clear
+repeat 100, both 84 (77.8%), invalid 0, quality 64.2, weak answers per fill 3.9, first fill median
+2,969 ms (start call 2,714), largest step 120 ms.
+
+Against the coordinator's base record (103 filled, 84 both, quality 63.9, weak 4, largest step
+78 ms), `cmp.mjs`: both gained on theme-rails-15-4-down s1 and themed-daily-15-063 s1, both lost
+on theme-rails-15-11-down s2 and themed-daily-15-057 s1; fills lost on themeless-15-004 s1, -013
+s1, -025 s2, -028 s1 and gained on themeless-15-007 s2. The two bundles search identically (identity
+tool), so these nine differences are what two measurements of one search differ by on this machine
+(different load, and the time slices follow the clock): 2 runs each way in "both", 4 against 1 in
+fills on the themeless layouts, whose first fill comes after 5 to 14 s when it comes.
+
+Steps: largest step per run, base then `p1`: median 27 and 27 ms, 95th percentile 48 and 32 ms,
+runs with a step over 40 ms 8 and 1, over 50 ms 4 and 1. The one long step of `p1` is 120 ms in
+themed-daily-15-054 seed 2, an easy run (qualified 1.8 s after the start call, 80 polish attempts).
+Run again with the trace (`node --trace-gc stepgc.mjs engines/p1.js
+themed-daily-15-051,themed-daily-15-054,themed-daily-15-057 2`, `runs/stepgc-easy-p1.log`): 493
+steps, largest 25 ms, and two full collections in the process: one while the dictionary loads and
+one of 83.9 ms at 10.2 s that takes the heap from 322 to 200 MB, which is the previous case's
+engine being collected. That one happens once per case in the benchmark process whatever the
+engine does, and now and then it falls into a step. The app has one engine and no previous case.
+So the target "no step over 50 ms in the sample" is not met as the benchmark counts it (1 run of
+108), and what is left is not engine work. A benchmark that wants the engine's own steps would
+collect between cases (`node --expose-gc`, `gc()` after each case's start call) or report steps
+net of collections; `bench.mjs` is not my file and is unchanged.
