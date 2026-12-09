@@ -101,6 +101,10 @@ What the numbers mean and rest on:
 - `MainActivity.java`, outside the four methods, this session: one line in `showMenu` (`menuGroup(body, dialog, "Clues", new String[] { "All clues", "Individual clues" });` after the "Review & submission" group), two lines in `menuAction` (`case "All clues": showAllClues(); break;` and `case "Individual clues": showClueWorkshop(); break;` after "Test solve"), and one word in the comment above `showMenu` ("six groups" is now "seven groups"). See D-C6.
 - Inherited from commit a172089, unchanged by me: 5 lines in `MainActivity.java`, all inside the four methods, and 5 lines in `SettingsScreen.java` (the section "Clue references" with the two opt-in switches and "Clue reference source and privacy").
 
+## A rule broken and repaired
+
+- `tests/ReferenceLookupTest.java` held the forbidden dash character twice, as the character literal of the two checks that no interface text contains it. Commits c52c204 and 21314c5 carry the file that way. The next commit writes it as the escape `\u2014`, so no file in the tree holds the character (checked with `grep -c` over every file changed since before the inherited commit, and over the commit messages: none). History was not rewritten, because the coordinator may already have read those commits.
+
 ## Not verified here
 
 - Nothing was seen on a screen. No emulator, no device, no Robolectric run of these views in this worktree. Layout claims (the switch padding fix, the dialog at the bottom of the screen, the rows changing behind it) rest on reading the code and the framework classes, not on a picture.

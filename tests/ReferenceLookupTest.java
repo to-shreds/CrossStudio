@@ -706,14 +706,14 @@ public final class ReferenceLookupTest {
         for (String text : all) {
             String lower = text.toLowerCase(java.util.Locale.ROOT);
             for (String claim : new String[] { "original", "unique", "never", "new clue", "not been used", "unused", "every nyt", "complete history", "all nyt clues ever" }) check(!lower.contains(claim), "No claim of originality or completeness in: " + text);
-            check(text.indexOf('—') < 0, "No em dash in: " + text);
+            check(text.indexOf('\u2014') < 0, "No em dash in: " + text);
             if (!text.startsWith("1D · NYT")) check(text.length() <= 60, "A state is a few words, not a paragraph: " + text);
         }
         // The one disclosure, shown at the moment of opting in: what is sent, where, and what is not.
         for (String key : new String[] { ReferenceTools.AUTO, ReferenceTools.LIST }) {
             String text = ReferenceTools.disclosure(key);
             check(text.contains("crosshare.org") && text.contains("answer") && text.contains("HTTPS") && text.contains("Draft clues and the grid are not sent"), "The disclosure says what is sent, where, and what is not: " + key);
-            check(text.length() <= 220 && text.indexOf('—') < 0 && !ReferenceTools.disclosureTitle(key).isEmpty(), "The disclosure is concise: " + key);
+            check(text.length() <= 220 && text.indexOf('\u2014') < 0 && !ReferenceTools.disclosureTitle(key).isEmpty(), "The disclosure is concise: " + key);
         }
         check(ReferenceTools.disclosure(ReferenceTools.LIST).contains("row you select") && ReferenceTools.disclosure(ReferenceTools.AUTO).contains("Each complete answer you open"), "Each setting discloses its own scope");
     }
