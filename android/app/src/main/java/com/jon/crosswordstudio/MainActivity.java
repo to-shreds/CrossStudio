@@ -200,28 +200,52 @@ public final class MainActivity extends Activity {
         keyboardButton.setText(keyboardVisible ? "Hide keys" : "Keys");
     }
 
+    /**
+     * An edit that would change a locked answer runs only after an intentional unlock: a compact
+     * confirmation names the answer, and a lock is never released silently. The edit calls
+     * remember() and then release(locks), so the unlock and the edit are one Undo step.
+     */
+    private void unlockThen(List<Puzzle.Entry> locks, Runnable edit) {
+        if (locks.isEmpty()) { edit.run(); return; }
+        new AlertDialog.Builder(this).setTitle("Unlock " + Puzzle.names(locks) + "?").setNegativeButton("Cancel", null).setPositiveButton("Unlock", (d, w) -> edit.run()).show();
+    }
+
+    private void release(List<Puzzle.Entry> locks) { for (Puzzle.Entry lock : locks) puzzle.unlock(lock); }
+
     private void enterLetter(char letter) {
-        remember();
-        if (puzzle.blocks[puzzle.selected]) puzzle.setBlock(puzzle.selected, false);
-        puzzle.setManualToken(puzzle.selected, Character.toString(letter)); puzzle.moveWithinEntry(1); changed();
+        final int cell = puzzle.selected; final String token = Character.toString(letter);
+        // The same letter again changes nothing: move on without an Undo step or a new search.
+        if (!puzzle.blocks[cell] && token.equals(puzzle.fixedToken(cell))) { puzzle.moveWithinEntry(1); refreshSelection(); return; }
+        final List<Puzzle.Entry> locks = puzzle.blocks[cell] ? puzzle.locksBrokenByBlock(cell, false) : puzzle.locksAgainst(cell, token);
+        unlockThen(locks, () -> {
+            remember(); release(locks);
+            if (puzzle.blocks[cell]) puzzle.setBlock(cell, false);
+            puzzle.setManualToken(cell, token); puzzle.moveWithinEntry(1); changed();
+        });
     }
 
     private void backspace() {
         if (puzzle.blocks[puzzle.selected]) return;
-        remember();
-        if (puzzle.manual[puzzle.selected] == ' ') puzzle.moveWithinEntry(-1);
-        puzzle.setManualToken(puzzle.selected, " "); changed();
+        if (puzzle.manual[puzzle.selected] == ' ') {
+            puzzle.moveWithinEntry(-1);
+            if (puzzle.manual[puzzle.selected] == ' ') { refreshSelection(); return; }
+        }
+        final int cell = puzzle.selected; final List<Puzzle.Entry> locks = puzzle.locksAgainst(cell, " ");
+        unlockThen(locks, () -> { remember(); release(locks); puzzle.setManualToken(cell, " "); changed(); });
     }
 
-    private void toggleBlock() { remember(); puzzle.setBlock(puzzle.selected, !puzzle.blocks[puzzle.selected]); changed(); }
+    private void toggleBlock() {
+        final int cell = puzzle.selected; final boolean block = !puzzle.blocks[cell];
+        final List<Puzzle.Entry> locks = puzzle.locksBrokenByBlock(cell, block);
+        unlockThen(locks, () -> { remember(); release(locks); puzzle.setBlock(cell, block); changed(); });
+    }
 
+    /** Keep word: the shown letters become entered letters. It never locks and never rates. */
     private void keepWord() {
         Puzzle.Entry entry = puzzle.selectedEntry();
         if (entry == null || puzzle.suggestion == null) return;
         remember();
-        boolean auto = false; for (int cell : entry.cells) if (puzzle.manual[cell] == ' ') auto = true;
-        if (auto) puzzle.acceptedWords.add(puzzle.displayedWord(entry));
-        for (int cell : entry.cells) puzzle.setManualToken(cell, puzzle.displayedToken(cell)); changed();
+        puzzle.keep(entry); changed();
     }
 
     private void remember() {
@@ -610,8 +634,15 @@ public final class MainActivity extends Activity {
                 JSONObject item = choices.optJSONObject(position); if (item == null || requested != revision) { dialog.dismiss(); return; }
                 String word = item.optString("word"); JSONArray tokens = item.optJSONArray("cellTokens");
                 if (tokens == null && word.length() != entry.cells.length || tokens != null && tokens.length() != entry.cells.length) return;
-                remember(); for (int i = 0; i < entry.cells.length; i++) puzzle.setManualToken(entry.cells[i], tokens == null ? Character.toString(word.charAt(i)) : tokens.optString(i));
-                dialog.dismiss(); changed();
+                final String[] chosen = new String[entry.cells.length];
+                for (int i = 0; i < chosen.length; i++) chosen[i] = tokens == null ? Character.toString(word.charAt(i)) : tokens.optString(i);
+                final List<Puzzle.Entry> locks = puzzle.locksAgainst(entry, chosen);
+                dialog.dismiss();
+                unlockThen(locks, () -> {
+                    remember(); release(locks);
+                    for (int i = 0; i < chosen.length; i++) puzzle.setManualToken(entry.cells[i], chosen[i]);
+                    changed();
+                });
             });
             list.setOnItemLongClickListener((parent, view, position, id) -> {
                 JSONObject item = choices.optJSONObject(position); if (item == null) return true;
@@ -687,8 +718,11 @@ public final class MainActivity extends Activity {
 
     private void clearEntry() {
         Puzzle.Entry entry = puzzle.selectedEntry(); if (entry == null) { toast("Select a white square first."); return; }
-        if (!beforeChange("Before clearing entry")) return;
-        remember(); for (int cell : entry.cells) puzzle.setManualToken(cell, " "); changed();
+        final List<Puzzle.Entry> locks = new ArrayList<>(); if (puzzle.locked(entry)) locks.add(entry);
+        unlockThen(locks, () -> {
+            if (!beforeChange("Before clearing entry")) return;
+            remember(); release(locks); puzzle.deleteWord(entry); changed();
+        });
     }
 
     private void keepEntireFill() {
@@ -700,8 +734,7 @@ public final class MainActivity extends Activity {
             .setPositiveButton(unmet.isEmpty() ? "Keep fill" : "Keep anyway", (d,w) -> {
                 if (!beforeChange("Before fixing entire fill")) return;
                 remember();
-                for (Puzzle.Entry e : puzzle.entries()) { boolean auto = false; for (int i : e.cells) if (puzzle.manual[i] == ' ') auto = true; if (auto) puzzle.acceptedWords.add(puzzle.displayedWord(e)); }
-                for (int i = 0; i < puzzle.manual.length; i++) if (!puzzle.blocks[i]) puzzle.setManualToken(i, puzzle.displayedToken(i));
+                puzzle.keepAll();
                 if (!unmet.isEmpty()) waiveUnmet();
                 changed();
             }).show();
@@ -735,23 +768,22 @@ public final class MainActivity extends Activity {
         if (entry == null) return;
         String word = puzzle.displayedWord(entry);
         boolean complete = !word.contains(" ");
-        RepairPlan.Settings s = repairSettings();
-        String protection = RepairPlan.protection(puzzle, entry, s);
+        String protection = RepairPlan.protection(puzzle, entry);
         boolean typedAny = false; for (int i : entry.cells) if (puzzle.manual[i] != ' ') typedAny = true;
         List<String> actions = new ArrayList<>();
         if (complete && puzzle.suggestion != null) actions.add("Keep this answer");
-        if (typedAny) actions.add(protection != null ? "Let repair change this answer" : "Protect this answer from repair");
+        if (protection != null) actions.add("Unlock answer"); else if (puzzle.lockable(entry)) actions.add("Lock answer");
         actions.add("Replace… (word suggestions)");
         actions.add("Clear this answer");
         if (complete && WordRatings.valid(word)) { actions.add("Leave " + word + " out of this puzzle"); actions.add("Rate " + word + " for every puzzle…"); }
         actions.add("Write or research the clue");
-        String title = entry.label() + " · " + puzzle.pattern(entry) + (protection != null ? " · protected" : "");
+        String title = entry.label() + " · " + puzzle.pattern(entry) + (protection != null ? " · locked" : "");
         new AlertDialog.Builder(this).setTitle(title).setItems(actions.toArray(new String[0]), (d, w) -> {
             String a = actions.get(w);
             if (a.equals("Keep this answer")) keepWord();
-            else if (a.startsWith("Let repair") || a.startsWith("Protect this")) {
-                remember(); puzzle.entryLocks.put(entry.key(), protection == null); puzzle.modified = System.currentTimeMillis(); saveNow(false);
-                toast(protection == null ? "Protected from repair." : "Repair may change this answer's typed letters."); refreshSelection();
+            else if (a.equals("Lock answer") || a.equals("Unlock answer")) {
+                remember(); if (protection == null) puzzle.lock(entry); else puzzle.unlock(entry);
+                puzzle.modified = System.currentTimeMillis(); saveNow(false); refreshSelection();
             }
             else if (a.startsWith("Replace")) showCandidates();
             else if (a.equals("Clear this answer")) clearEntry();
@@ -1084,7 +1116,9 @@ public final class MainActivity extends Activity {
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String value = token.getText().toString().trim().toUpperCase(java.util.Locale.ROOT);
             if (!value.isEmpty() && !value.matches("[A-Z]{1,12}")) { token.setError("Use 1 to 12 letters, or leave blank to clear."); return; }
-            remember(); puzzle.setManualToken(cell, value); puzzle.circles[cell] = circle.isChecked(); dialog.dismiss(); changed();
+            final List<Puzzle.Entry> locks = puzzle.locksAgainst(cell, value); final boolean circled = circle.isChecked();
+            dialog.dismiss();
+            unlockThen(locks, () -> { remember(); release(locks); puzzle.setManualToken(cell, value); puzzle.circles[cell] = circled; changed(); });
         })); dialog.show();
     }
 
@@ -1167,7 +1201,7 @@ public final class MainActivity extends Activity {
     private RepairPlan.Settings repairSettings() {
         android.content.SharedPreferences prefs = getSharedPreferences("studio", 0);
         RepairPlan.Settings s = new RepairPlan.Settings();
-        s.protectTyped = prefs.getBoolean("repairProtectTyped", true); s.protectThemes = prefs.getBoolean("repairProtectThemes", true);
+        // The 1.0 "repairProtectTyped" and "repairProtectThemes" preferences are ignored: only locks protect.
         s.autoOffer = prefs.getBoolean("repairAutoOffer", false);
         s.budgetSeconds = RepairPlan.Settings.budget(prefs.getInt("repairBudget", 20)); s.maxChanges = RepairPlan.Settings.changes(prefs.getInt("repairMaxChanges", 2));
         return s;
@@ -1176,8 +1210,8 @@ public final class MainActivity extends Activity {
     private void repairWorkshop() {
         if (puzzle.structuralIssue() != null) { toast("Adjust the grid before looking for repairs."); return; }
         RepairPlan.Settings s = repairSettings();
-        int answers = 0; for (Puzzle.Entry e : puzzle.entries()) if (RepairPlan.protection(puzzle, e, s) != null) answers++;
-        int squares = RepairPlan.protectedCells(puzzle, s).size(), open = RepairPlan.changeableCells(puzzle, s).size();
+        int answers = 0; for (Puzzle.Entry e : puzzle.entries()) if (RepairPlan.protection(puzzle, e) != null) answers++;
+        int squares = RepairPlan.protectedCells(puzzle).size(), open = RepairPlan.changeableCells(puzzle).size();
         String message = "Repair looks for the smallest changes to your typed letters that make a complete fill possible. It tries changing one answer at a time before any two together, and every repair it shows comes with a complete fill that has been checked."
             + "\n\nProtected: " + answers + (answers == 1 ? " answer, " : " answers, ") + squares + (squares == 1 ? " square" : " squares")
             + "\nRepair may change: " + open + (open == 1 ? " typed letter" : " typed letters")
@@ -1189,37 +1223,36 @@ public final class MainActivity extends Activity {
             .setNegativeButton("Repair settings", (d, w) -> showSettings()).show();
     }
 
+    /** The lock manager: every locked answer and every complete answer that can be locked. */
     private void protectedAnswers() {
-        RepairPlan.Settings s = repairSettings();
-        List<Puzzle.Entry> typed = RepairPlan.typedEntries(puzzle);
-        if (typed.isEmpty()) { new AlertDialog.Builder(this).setTitle("Protected answers").setMessage("You have not typed any letters yet. Answers you type are protected unless you allow repair to change them.").setPositiveButton("OK", null).show(); return; }
-        String[] labels = new String[typed.size()]; boolean[] checked = new boolean[typed.size()];
+        List<Puzzle.Entry> list = RepairPlan.lockEntries(puzzle);
+        if (list.isEmpty()) { toast("No complete answer to lock yet."); return; }
+        String[] labels = new String[list.size()]; boolean[] checked = new boolean[list.size()];
         for (int i = 0; i < labels.length; i++) {
-            Puzzle.Entry e = typed.get(i); String why = RepairPlan.protection(puzzle, e, s);
-            labels[i] = e.label() + "  " + puzzle.pattern(e) + ("theme".equals(why) ? "  · theme" : "locked".equals(why) ? "  · locked" : "");
+            Puzzle.Entry e = list.get(i); String why = RepairPlan.protection(puzzle, e);
+            labels[i] = e.label() + "  " + puzzle.displayedWord(e) + ("theme".equals(why) ? "  · theme" : "");
             checked[i] = why != null;
         }
         boolean[] chosen = checked.clone();
-        new AlertDialog.Builder(this).setTitle("Protect these answers").setMultiChoiceItems(labels, chosen, (d, w, on) -> chosen[w] = on)
+        new AlertDialog.Builder(this).setTitle("Locked answers").setMultiChoiceItems(labels, chosen, (d, w, on) -> chosen[w] = on)
             .setNegativeButton("Cancel", null).setPositiveButton("Save", (d, w) -> {
                 boolean any = false; for (int i = 0; i < chosen.length; i++) any |= chosen[i] != checked[i];
                 if (!any) return;
                 remember();
-                for (int i = 0; i < chosen.length; i++) if (chosen[i] != checked[i]) puzzle.entryLocks.put(typed.get(i).key(), chosen[i]);
-                puzzle.modified = System.currentTimeMillis(); saveNow(false);
-                toast("Protection saved. A square stays protected while any answer through it is protected.");
+                for (int i = 0; i < chosen.length; i++) if (chosen[i] != checked[i]) { if (chosen[i]) puzzle.lock(list.get(i)); else puzzle.unlock(list.get(i)); }
+                puzzle.modified = System.currentTimeMillis(); saveNow(false); refreshSelection();
             }).show();
     }
 
     private void findRepairs(boolean knownImpossible) {
         if (engine == null) return;
         RepairPlan.Settings s = repairSettings();
-        if (RepairPlan.changeableCells(puzzle, s).isEmpty()) {
+        if (RepairPlan.changeableCells(puzzle).isEmpty()) {
             new AlertDialog.Builder(this).setTitle("Nothing repair may change").setMessage("Every typed letter is protected. Choose Protected answers to let repair change an answer, then search again.")
                 .setPositiveButton("Protected answers", (d, w) -> protectedAnswers()).setNegativeButton("Close", null).show();
             return;
         }
-        final String[] base = puzzle.cells(); final TreeSet<Integer> baseProtected = RepairPlan.protectedCells(puzzle, s);
+        final String[] base = puzzle.cells(); final TreeSet<Integer> baseProtected = RepairPlan.protectedCells(puzzle);
         JSONObject spec;
         try { spec = RepairPlan.request(puzzle, s, fill().engineOptions(puzzle, ratings), knownImpossible); }
         catch (Exception error) { showError("The repair search could not be prepared. " + error.getMessage()); return; }
@@ -1299,7 +1332,7 @@ public final class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Repair " + (index + 1) + " of " + proposals.size()).setView(body)
             .setNegativeButton("Back", (d, w) -> showRepairs(result, base, baseProtected))
             .setPositiveButton("Apply repair", (d, w) -> {
-                if (p.stale(puzzle, repairSettings())) {
+                if (p.stale(puzzle)) {
                     new AlertDialog.Builder(this).setTitle("This repair is out of date").setMessage("The grid or its protected answers changed after this repair was found. Nothing was changed. Search again for repairs that fit the current grid.")
                         .setPositiveButton("Search again", (x, y) -> findRepairs(false)).setNegativeButton("Close", null).show();
                     return;

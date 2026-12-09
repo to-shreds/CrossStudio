@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / '.build-tools'
 OUT = ROOT / 'build/model-regressions'
 OUT.mkdir(parents=True, exist_ok=True)
-tests = ['PuzzleTest', 'ProjectFormatTest', 'Phase2RoundTripTest', 'AuthoringUndoTest', 'ClueAiTest', 'HistoryTest', 'RatingsTest', 'RepairTest', 'FillSettingsTest', 'PolicyTextTest', 'OnePointZeroTest']
+tests = ['PuzzleTest', 'ProjectFormatTest', 'Phase2RoundTripTest', 'AuthoringUndoTest', 'ClueAiTest', 'HistoryTest', 'RatingsTest', 'RepairTest', 'LockModelTest', 'FillSettingsTest', 'PolicyTextTest', 'OnePointZeroTest']
 classpath = os.pathsep.join(map(str, [CACHE / 'json-20240303.jar', CACHE / 'platform/android-36/android.jar', CACHE / 'javet-android/classes.jar']))
 sources = sorted((ROOT / 'android/app/src/main/java/com/jon/crosswordstudio').glob('*.java'))
 sources += [ROOT / 'tests' / (name + '.java') for name in tests]

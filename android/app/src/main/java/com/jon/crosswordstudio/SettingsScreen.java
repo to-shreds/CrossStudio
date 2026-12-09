@@ -119,8 +119,6 @@ public final class SettingsScreen extends ScrollView {
 
         section("Repair and protection");
         toggle("Highlight Repair when fill is stuck", "Marks the Repair button and adds a hint to the status line. It never opens a window or starts a search by itself.", s.repairHighlight, on -> prefs.edit().putBoolean("repairAutoOffer", on).commit());
-        toggle("Protect answers I type", "Repair keeps complete typed answers unless you unprotect one.", prefs.getBoolean("repairProtectTyped", true), on -> prefs.edit().putBoolean("repairProtectTyped", on).commit());
-        toggle("Protect theme answers", "Repair keeps answers from the theme list.", prefs.getBoolean("repairProtectThemes", true), on -> prefs.edit().putBoolean("repairProtectThemes", on).commit());
         Integer[] budgets = { 10, 20, 40 };
         globalChoice("Repair search allowance", "Longest repair search.", new String[] { "10 seconds", "20 seconds", "40 seconds" }, Math.max(0, indexOf(budgets, RepairPlan.Settings.budget(prefs.getInt("repairBudget", 20)))), i -> prefs.edit().putInt("repairBudget", budgets[i]).commit());
         globalChoice("Changes per repair", "Repair always tries one answer at a time before two together.", new String[] { "One answer", "Up to two answers" }, RepairPlan.Settings.changes(prefs.getInt("repairMaxChanges", 2)) - 1, i -> prefs.edit().putInt("repairMaxChanges", i + 1).commit());
