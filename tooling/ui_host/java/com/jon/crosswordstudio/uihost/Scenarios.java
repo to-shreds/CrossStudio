@@ -79,6 +79,8 @@ public final class Scenarios {
             ui.project("daily-15").pref("studio", "clueView", "all").launch().settle();
             openAllClues(ui);
             ui.snapshot("all-clues");
+            // A keyboard comes up because a field has the focus, and the screen then keeps that field in view.
+            if (ui.has("Clue for 1 Across")) ui.focus("Clue for 1 Across");
             ui.keyboard(300).snapshot("all-clues-keyboard");
         });
         add("clue", "The single-clue view for the saved 15 x 15 project, also with a 300 dp keyboard", ui -> {
@@ -87,6 +89,7 @@ public final class Scenarios {
             // A screen full of clue fields is the list; the single view is one tap away from it.
             if (ui.count(EditText.class) >= 5) ui.tap("One at a time", "Individual clues", "One clue");
             ui.snapshot("clue");
+            ui.focus(ui.first(EditText.class));
             ui.keyboard(300).snapshot("clue-keyboard");
         });
         add("quality", "Puzzle Quality for the saved 15 x 15 project, page by page", ui -> {

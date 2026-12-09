@@ -598,6 +598,18 @@ public final class UiHost implements AutoCloseable {
         return pause(100).settle();
     }
 
+    /**
+     * Gives a text field the input focus, as tapping into it does, without the cursor handle and
+     * the text menu a touch brings up. Do this before {@link #keyboard}: a screen that scrolls
+     * keeps the focused field in view when the keyboard takes its space, as on a phone.
+     */
+    public UiHost focus(View view) {
+        log("focus " + describe(view));
+        if (!view.requestFocus()) throw new Failure("The control does not take the focus: " + describe(view));
+        return pause(100).settle();
+    }
+    public UiHost focus(String... labels) { return focus(find(labels)); }
+
     /** The system Back action: closes the top dialog, or asks the activity to go back. */
     public UiHost back() {
         log("back");

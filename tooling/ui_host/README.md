@@ -91,7 +91,7 @@ What a scenario can do (`UiHost`):
 | Wait | `waitForFill(ms)` (a complete fill is on the grid), `waitForEngine(ms)` (the engine is idle), `waitForText(label, ms)`, `waitFor(what, ms, check)`, `settle()` (the screen stopped changing), `pause(ms)` |
 | Touch | `tap(labels...)`, `tapIfPresent(labels...)`, `longPress(labels...)`, `menu(item...)`, `tapCell(row, column)`, `longPressCell(row, column)`, `back()`, `scrollTo(labels...)` |
 | Type | `type("PLANET")` (hardware keys, as the grid reads them), `enterText(label, text)` (a text field) |
-| Keyboard | `keyboard(heightDp)` reserves the soft keyboard area; `keyboard(0)` removes it |
+| Keyboard | `focus(labels...)` puts the cursor in a text field; `keyboard(heightDp)` reserves the soft keyboard area (a screen that scrolls keeps the focused field in view); `keyboard(0)` removes it |
 | Look | `snapshot(name)`, `snapshotPages(name, maxPages)` (scrolls the longest list page by page), `has(label)`, `count(ViewClass)`, `labels()`, `windows()` |
 | Measure | `measureRows(name, note)` |
 
