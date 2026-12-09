@@ -381,3 +381,37 @@ next build is set up by the next piece (`nextBuild` marks it, `beginBuild` does 
 change to what is searched or in what order. c5's runs are kept as a second measurement of the
 same strategy (it shows how far two runs of one strategy differ); c6 is the final candidate and
 is measured again on both samples. `fill2.test.mjs` 13 of 13 on c6.
+
+## 16:00 onward: measuring c6, and how far base and candidate runs can be compared
+
+State at 16:10: commit 88234f4 (c6) is the final code unless a test or the Deep check forces a change.
+`fill2.test.mjs` 13 of 13 and `fill2-brute.test.mjs` 7 of 7 on it. Running from the job list
+`/home/user/solver-scratch/jobs.txt` (two jobs at a time, output in `runs/pool.out`): c6 on the daily
+sample (two shards), then a Deep trace, c6 on the Sunday sample, the rechecks of step 5, both
+confirmation sets (base and c6), the host suite, the identity check part 2, the constrained set,
+a Deep trace on 21 x 21, and c6 with Familiar words on half the daily sample.
+
+A control that matters for every time in the tables: the `start` call (building the profile; the
+same code in base and candidate) took a median 2,306 and 2,261 ms of thread CPU time in the base
+daily runs (13:40 to 13:51, quieter machine) and 2,989 and 2,796 ms in the c5 daily runs (15:25 to
+16:02, load average 9 to 21). So one unit of work cost about a quarter more CPU time during the
+candidate runs: the CPU clock removes waiting from the measurement but not the slowdown of a busy
+machine (shared caches, cores shared between threads). Consequences:
+
+- The candidate was measured with less computing inside the same 15 s and 40 s than base was. Counts
+  on the two samples are therefore biased against the candidate, and so are its times.
+- The confirmation sets are run differently for that reason: base and c6 at the same time, each on
+  half the set, then the halves swapped (`base 0/2 then c6 0/2` beside `c6 1/2 then base 1/2`), so
+  both engines meet the same load. That comparison is the one to trust for times.
+- Tables give the median `start` time of each run set, so the reader can see the load it met.
+
+Mistake found and fixed at 16:03: a job that waited for the c5 run with `pgrep -f <pattern>` matched
+its own command line and waited for ever; killed, and the c6 shard queued again. Two minutes lost,
+no result affected.
+
+Step 3 bookkeeping (how often the confirmation sets were run): each confirmation set is run once
+with base and once with c6 (Curated, seed 1), after the candidate was final. Nothing was tuned
+afterwards. Two layouts of the Sunday confirmation set (sunday-21-003, sunday-21-043) are among
+the 14 layouts of step 5 and were therefore also run with Familiar words, once with c5 and once
+with c6, as rechecks. `heldout.json` was never run; its 52 ids were only compared with the ids
+that were run (no overlap with the catalog).
