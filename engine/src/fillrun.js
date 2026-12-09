@@ -31,11 +31,13 @@ const SCARCE_LETTERS='QZJX';
 const REPAIR_BLOCK_EVERY=4,REPAIR_BLOCK_TASKS=2;
 // A search is not started in a step call that has worked already and has less than this left (ms).
 const START_MARGIN_MS=7;
-// While there is no fill, a whole-grid search that has used this much time (ms, 15 x 15 and
-// larger grids) is replaced by a fresh one, and each replacement gets twice as long. First fills
-// are heavy-tailed: the same layout fills in a second from one start and not in twenty from
-// another, so starting again costs less than waiting.
-const FRESH_AFTER_MS=[1500,3000];
+// While there is no fill on a large grid, a whole-grid search that has used this much of its own
+// time (ms) is replaced by a fresh one, and each replacement gets twice as long; the search with
+// no letter preference gets twice these times. First fills on 21 x 21 are heavy-tailed: the same
+// layout fills in a second from one start and not in twenty from another, so starting again
+// costs less than waiting. On 15 x 15 this was measured to lose fills (the slow first fills
+// there come from one long search without letter preference), so those searches are left alone.
+const FRESH_AFTER_MS=3000;
 const FILL_LIMITS={
   quick:{taskMs:60,stall:60,polishMs:1500,rebuilds:2,repairStall:25,repairMs:1200},
   balanced:{taskMs:90,stall:220,polishMs:Infinity,rebuilds:4,repairStall:40,repairMs:2500},
@@ -194,7 +196,7 @@ class FillRunner {
     if(kind==='complete')return {kind,used:0,complete:true,search:new Fill2.FillSearch(this.lex,ctx.width,ctx.height,ctx.cells,ctx.slots,
       {random:this.random,required:this.required,complete:true})};
     const options=kind==='plain'?{wantLetters:0,seedLetters:'',scarce:0,letterBonus:0}:this.buildOptions(kind);
-    return {kind,used:0,life:FRESH_AFTER_MS[ctx.width*ctx.height>300?1:0],search:new Fill2.FillSearch(this.lex,ctx.width,ctx.height,ctx.cells,ctx.slots,
+    return {kind,used:0,life:ctx.width*ctx.height>300?FRESH_AFTER_MS*(kind==='plain'?2:1):0,search:new Fill2.FillSearch(this.lex,ctx.width,ctx.height,ctx.cells,ctx.slots,
       this.searchOptions({warm:this.buildWarm,required:this.required,proofEvery:open<=14?3:0,...options}))};
   }
 

@@ -196,3 +196,105 @@ theme-rails-15-2 total 6,883 ms to 5,258 ms, 301 to 177 us per search visit; the
 11,352 to 10,176 ms, 273 to 189 us per visit; open-15-2 unchanged (builds of 30 ms are dominated
 by setup). Backjumps stay rare (7 to 14 and 80 to 96 over the 12 builds): the exact blame is
 correct but is not where the time is. Sample-level effect is measured together with E2.
+
+### E2. Seeded build rounds with ranked homes, fresh first-fill searches, step bounds (variant V1)
+
+What changed (files `engine/src/fill2.js`, `engine/src/fillrun.js`; nothing in the required-word code):
+
+- `FillSearch.startHomes/stepHomes`: for a letter, the 24 squares with the most words through both
+  crossing answers are tried one at a time: place the letter alone at the root, propagate, record
+  the room left (sum of log2 of remaining words per open answer, less the root's). Time-sliced.
+- Seeds are placed from that ranking (`seedOptions`: top 8 squares that still take the letter,
+  chosen with weight exp((room - best) / 1.5), squares near an earlier seed penalised), and
+  seeding is done one propagation per search move (`seedNext`) instead of all at once.
+- Runner: after the first fill, fresh builds come in rounds (`startRound`, `nextBuild`). A build
+  seeds the letters that fills so far missed most often (Q, Z, J, X stand in), `seedCount` of
+  them: 4 when the first build took at most 300 ms, 3 up to 1 s, else 2; one more after a build
+  that took less than half the round's share, one fewer after a build that ran out of it. The
+  open racer no longer runs beside the seeded build. A first fill that lacks Q, Z, J or X (or any
+  quick layout) goes to a round first, otherwise to letter repair first as before. Round share:
+  max(1.5 s, min(4 x first build, remaining / 4)); it was max(0.6 s, ...).
+- While there is no fill, each whole-grid search is replaced by a fresh one after 1.5 s of its own
+  time (3 s on 21 x 21), each replacement getting twice as long (the "fresh" idea).
+- Step bound: the clock is read every eighth move or after 20,000 word-list chunks of propagation
+  (about 1 ms here), whichever comes first; see C10 below.
+
+Lab numbers behind the design (Curated, 10 builds, 3 s cap, engine-ranked homes, CPU clock):
+
+| Layout | Seeds | Filled | Pangram | Median ms | Missing in the fills |
+|---|---|---|---|---|---|
+| original-15-5 | QZJX | 9 | 4 | 1,374 | F 2, K 2, W 1 |
+| original-15-5 | QZ | 10 | 0 | 371 | X 8, J 7, V 3, F 2, K 1 |
+| theme-rails-15-2 | QZJX | 1 | 0 | 1,202 | W 1 |
+| theme-rails-15-2 | QZJ | 9 | 3 | 1,464 | X 5, V 2, K 1, W 1, F 1 |
+| theme-rails-15-2 | QJX | 7 | 1 | 1,004 | Z 6, W 1, F 1 |
+| theme-rails-15-2 | QZ | 10 | 1 | 978 | J 9, X 4 |
+| theme-rails-15-2 | JX | 10 | 0 | 867 | Q 10, Z 7, V 1 |
+
+So a scarce letter is in the fill when it was seeded and mostly absent when it was not, and the
+number of seeds a layout can carry differs (four on original-15-5, three on theme-rails-15-2):
+hence the count that adapts. The first share of 0.6 s was too short for four seeds on a quick
+layout (median 1.4 s), hence 1.5 s.
+
+V1 on the hard subset (17 layouts that did not meet both in base, seeds 1 and 2, Curated, Quick,
+15 s, CPU clock; `runs/v1-hard-curated-partial.log`). Stopped after 25 of 34 runs to free the slot
+once the question it was run for was answered. Engine's own report, same 25 runs:
+base met both in 4 (original-15-5 s1, theme-rails-15-2 s1, themed-daily-15-057 s1,
+themeless-15-013 s1) and had no fill in 2; V1 met both in 10 (original-15-5 both seeds,
+theme-rails-15-2 both, themed-daily-15-012 both, -042 s1, -057 s2, -063 both) and had no fill in 4.
+Lost against base: themed-daily-15-057 s1 (both -> not), themeless-15-013 s1 (both -> no fill),
+themeless-15-004 s1 and themeless-15-007 s2 (fill -> no fill). Gained a fill: themeless-15-013 s2.
+
+Finding: the "fresh" replacement costs fills on 15 x 15. The base records show why: the slow first
+fills come from the search without letter preference (`plain`): 7 of the 9 Curated daily first
+fills later than 2.5 s, both Sunday fills later than 20 s, and 11 of 17 slow Familiar fills. That
+search needs several seconds in one piece on the open layouts, and replacing it after 1.5 s threw
+its work away three times for one fill gained. Decision: no replacement on 15 x 15. On 21 x 21 it
+stays, with 3 s for the search with letter preference and 6 s for the one without, because of
+these lab numbers (whole-grid builds, E1 engine, 20 s cap): sunday-21-063 `open` fills after
+402, 491, 1,463, 9,204 and 15,333 ms (heavy tail); sunday-21-039 `open` 2 of 5 and `plain` 2 of 5
+(about 4 s when it fills, more than 20 s otherwise); `phase: 0` (no remembered words) was worse on
+sunday-21-039 (0 of 5) and about the same on sunday-21-063 (4 of 5), so it is not used. The
+Sunday sample comparison below is the test of this decision at the level of whole requests.
+
+### E3. Shorter block attempts in letter repair (kept)
+
+`scratch/blocks.mjs` times every repair attempt by outcome (base engine, Curated, five hard
+cases: theme-rails-15-11-down s1, themeless-15-007 s1, themed-daily-15-063 s1, original-15-5 s2,
+themed-daily-15-012 s1). Named-square attempts: 1,698 ruled out at the start in 274 ms together,
+20 ran out of their 60 ms, 1 succeeded. Block attempts: 458 ruled out at the start, 111 ran out
+of their 360 ms (39.8 s, 95% of all repair time), 4 succeeded, after 13, 34, 100 and 326 ms.
+So a block attempt now gets twice an ordinary attempt (120 ms in Quick) instead of six times:
+three of the four successes fit, at a third of the cost per failure. Not measured separately at
+the sample level; it is part of the final candidate.
+
+### Step 7 done early: unused options removed (commit 8b16e23)
+
+`diverse`, slot order modes 1 to 5 with `degreePower`, `lookahead` (with `lookaheadMin`,
+`lookaheadQuality`), `probe` (with `probeBack`, `alive`) and `lastConflict` are gone from
+`fill2.js`; E0 above is why. Done before the final measurements, not after, so that the final
+numbers are measured on the code that is delivered. Identity of default behavior: bundle before
+(`c3b.js`, commit 1b7e979) against bundle after (`c4.js`, commit 8b16e23) with
+`engine/tools/fill2-identity.mjs` under the counted virtual clock; see "Identity check" below.
+
+## Decision at 15:21: measurement plan cut to what the machine allows
+
+Measured with `ps` over 30 s: every helper session gets about 37% of one core in total, however
+many processes it runs (my two processes got 5 and 6 CPU-seconds in 30 s; single processes of
+other helpers got 11 to 12). So the benchmark capacity left is about 0.37 CPU-minutes per minute,
+roughly 55 CPU-minutes until 17:50, against about 140 for the plan in the brief (final candidate
+on both samples with two profiles at two seeds, both confirmation sets for base and candidate,
+the rechecks, Deep, the host suite). By the plan (sections 2 and 4: honest measured evidence
+before claims), the order of what is run, most important first:
+
+1. Final candidate on the daily sample, Curated, seeds 1 and 2 (the main comparison).
+2. Final candidate on the Sunday sample, Curated, seed 1 first, seed 2 if time allows.
+3. Rechecks of step 5: sunday-21-023 and -031 with Clean; the 14 Sunday layouts 1.0.0 called
+   impossible; the constrained set.
+4. A reduced confirmation set (overfitting check).
+5. One Deep run.
+6. The host suite once at the end.
+
+Not run, and reported as not verified: the final candidate with Familiar words on either sample,
+the full confirmation sets, and whatever of 2 to 5 does not fit. No further engine change is made
+after the candidate `c5` unless a test fails, because nothing could be measured again.
