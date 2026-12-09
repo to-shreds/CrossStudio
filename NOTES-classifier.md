@@ -18,7 +18,16 @@ before and after comparisons, and the scan scripts named below.
 - [x] Part 2: Curated gate (`engine/src/adapter.js`: `curatedAccepts`, `curatedRemoved`,
       `parseCuratedRules`), `data/curated-rules.txt`, `data/CURATED_NOTICE.md`, the pins in
       `engine/tests/curated.test.mjs`, `tests/evidence/1.1/curated-form-rule-changes.txt`
-- [ ] Full host suite (`bash tooling/cloud_session.sh check`), running on the commit after this one
+- [x] Full host suite (`bash tooling/cloud_session.sh check`) on ee59b1b: "Session host checks
+      passed.", exit 0 (16:05 to 16:15 UTC)
+- [x] Part 1, last stage (16:15 to 16:25 UTC): a sure split must also beat readings that use a
+      rarer real word (`rareWordZipf`, `segmentAnswer(word, wide)`, `also` on the result of
+      `answerParts`); 63 Clean answers change (`diff_keys.mjs`, all read); reviewed entries AVES,
+      INNOUT, AVESTAN, GIGATON, PERTEST; fixture group `rare-word-rivals` (45 pairs, 17 of them
+      known limits); fixture now 2447 pairs with 50 known limits; policy tests 12 of 12 and
+      curated tests 5 of 5 pass on this stage
+- [ ] Full host suite again on the commit that holds this stage, then the final write-up below
+      (the sections under this checklist still describe the state at a2d9e34 and are being rewritten)
 
 ## Read before starting
 

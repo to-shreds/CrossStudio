@@ -130,6 +130,7 @@ SHILLING SHILL    # the coin; also SHILLING for a product, a form of SHILL
 CEILING CEIL      # a noun in its own right, from the rare verb CEIL
 INCOMING INCOME   # IN plus COMING, not INCOME plus ING, but the two share their sense
 MOPED MOPE        # the vehicle, though MOPED is also the past of MOPE; MOPEDS is never a form of MOPE
+AVES AVE          # the class of birds; also AVES for avenues, a form of AVE
 
 [forms]
 # Doubled-consonant forms where a more common name or word hides the real base.
@@ -538,3 +539,8 @@ SUCKAGE           # slang, not SUCK AGE
 WORDAGE           # the number of words, not WORD AGE
 EVERAGE           # Dame Edna Everage, not EVER AGE
 SPORTAGE          # the Kia model, not SPORT AGE
+# Answers whose true reading the splitter cannot make, and whose reading as common words is wrong.
+INNOUT            # IN N OUT, the burger chain; N is not read as a word, and INN OUT is wrong
+AVESTAN           # the language of the Avesta, not AVE STAN
+GIGATON           # a billion tons, not GIG AT ON
+PERTEST           # the superlative of PERT, not PER TEST

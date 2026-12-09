@@ -336,14 +336,27 @@ function derivedCost(word) {
   return best;
 }
 
+// A real word too rare to stand in a run of common words (GAPE, OMELET, SLAW; SLOSHED from
+// SLOSH): a Clean answer of four letters or more that the frequency model lists, or a form of
+// one, that WordNet does not document as a phrase (EATIN is EAT IN) and that cannot itself be
+// read as a run of common words (ICAN is I CAN, BEANBAG is BEAN BAG, and ABET may be A BET).
+// Its Zipf value, or undefined.
+function rareWordZipf(part) {
+  if(part.length<4||(allWords.get(part)||0)<50||qualityModel.isLemma(part)||segmentAnswer(part))return undefined;
+  const z=tokenZipfOf(part),lemma=lemmaInfo(part).lemma,zl=lemma===part?undefined:tokenZipfOf(lemma);
+  const value=Math.max(z||0,zl!==undefined?zl-1:0);
+  return value>=1?value:undefined;
+}
+
 // The best reading of an unlisted answer as a run of words, with the cost of the next best
 // different reading. Each word costs more the rarer it is (9 minus its Zipf value) plus a fixed
 // step, so fewer and more common words win (LOGS IN, not LOG SIN; AS AN ASIDE, not AS AN A SIDE);
 // ending on an article or possessive costs extra. A word must be a joining, function or listed
 // two-letter word, or a word of three or more letters with Zipf 3 or more. A reading made only of the
 // former (ITS IN, IF IT IS) is a reading all the same: such an answer has no meaningful parts,
-// and must not be forced into one that has (IT SIN).
-function segmentAnswer(word) {
+// and must not be forced into one that has (IT SIN). The wide reading also lets a rarer real word
+// stand at its own cost; it is used only to test a reading that would otherwise be sure.
+function segmentAnswer(word,wide) {
   const n=word.length,costs=[];
   for(let pos=0;pos<n;pos++){
     const row=[];
@@ -355,6 +368,10 @@ function segmentAnswer(word) {
       if(!joining&&part.length>=4&&part.length<n&&(z===undefined||z<3)&&knownWord(part)){
         const lemma=lemmaInfo(part).lemma,zl=lemma===part?undefined:tokenZipfOf(lemma);
         if(zl!==undefined&&zl>=3.5)z=Math.max(z||0,zl-1,3);
+      }
+      if(wide&&!joining&&part.length<n&&(z===undefined||z<3)){
+        const zr=rareWordZipf(part);
+        if(zr!==undefined){row.push({cost:9-zr+SPLIT_STEP,content:1,part});continue;}
       }
       if(z===undefined||(!joining&&(part.length<3||z<3))){row.push(null);continue;}
       row.push({cost:9-z+SPLIT_STEP+(end===n&&BAD_ENDINGS.has(part)?SPLIT_BAD_END:0),content:joining?0:1,part});
@@ -391,10 +408,11 @@ function segmentAnswer(word) {
   // ATE for DESICCATE): the rarity of the words, without the fixed steps, is held per letter.
   const parts=top[0].parts,rarity=top[0].cost-parts.length*SPLIT_STEP-(BAD_ENDINGS.has(parts[parts.length-1])?SPLIT_BAD_END:0);
   if(rarity>SPLIT_MAX_RARITY*n)return null;
-  return {parts,cost:top[0].cost,margin:top.length>1?top[1].cost-top[0].cost:Infinity};
+  return {parts,cost:top[0].cost,margin:top.length>1?top[1].cost-top[0].cost:Infinity,next:top.length>1?top[1].parts:null};
 }
 
-// The words an answer is made of, for repeat checks: {parts, sure} or null for a single word.
+// The words an answer is made of, for repeat checks: {parts, sure} or null for a single word;
+// `also` holds the words of a rival reading when there is one (then sure is false).
 //   A WordNet phrase supplies its own word breaks. When the run-together spelling is also a
 //   listed word, the phrase must be the likelier reading (as the quality model weighs it), and a
 //   phrase with a function word, joining word or two-letter word in it is then only a possible
@@ -428,7 +446,15 @@ function answerPartsRaw(word) {
   const content=split.parts.filter(p=>p.length>=3&&!structural(p));
   // A form counts with the frequency of its word (BUYS IN: BUYS is rarer than BUY).
   const common=p=>Math.max(tokenZipfOf(p)||0,tokenZipfOf(lemmaInfo(p).lemma)||0)>=4;
-  return {parts:split.parts,sure:split.margin>=SPLIT_MARGIN&&content.length>=1&&content.every(common)};
+  if(!(split.margin>=SPLIT_MARGIN&&content.length>=1&&content.every(common)))return {parts:split.parts,sure:false};
+  // A sure reading must also beat the readings that use a rarer real word. SPANISH OMELET costs
+  // less than SPAN IS HOME LET, and GAPE AT is too close to GAP EAT. The answer is then
+  // ambiguous: the words of both readings are worth a look and none is a clear repeat.
+  const wide=segmentAnswer(word,true);
+  if(!wide)return {parts:split.parts,sure:true};
+  const same=wide.parts.join(' ')===split.parts.join(' ');
+  if(same&&wide.margin>=SPLIT_MARGIN)return {parts:split.parts,sure:true};
+  return {parts:split.parts,sure:false,also:same?wide.next:wide.parts};
 }
 
 // Family keys of one answer. Strict keys mark clear repeats (same word, its plural or verb form,
@@ -445,7 +471,7 @@ function familyKeys(word) {
   for(const k of whole.advisory)advisory.add(k);
   if(qualityModel){
     const split=answerParts(base);
-    if(split)for(const part of split.parts){
+    if(split)for(const part of split.also?split.parts.concat(split.also):split.parts){
       if(part.length<3||FUNCTION_WORDS.has(part))continue;
       const key=lemmaInfo(part).lemma;
       if(structural(part)||structural(key)||!split.sure)advisory.add(key);else strict.add(key);
