@@ -524,7 +524,7 @@ base 19:34 to 19:42 (`runs/stepgc-daily-p1.txt`, `runs/stepgc-daily-base.txt`).
 | base | 14,420 | 133 ms | 19 | 22 | 23 | 10 of 54 |
 | `p1` | 15,413 | 54 ms | 1 | 1 | 1 | 1 of 54 |
 
-Every long step of the base is in the repair stage (20 of the 21 over 38 ms) or polish (1), that
+Every long step of the base is in the repair stage (22 of the 23 over 38 ms) or polish (1), that
 is, in area attempts: themed-daily-15-024, -042, -057, themeless-15-001, -004, -007, -010, -016,
 -019, -028. The one long step of `p1` (54 ms) is in the construct stage of original-15-5, where
 nothing of mine changed (builds, the square ranking and proofs still allocate their own tables);
@@ -593,5 +593,6 @@ longer allowance, see above); none in the other sets.
 - Three heavy processes instead of two: the stray test process 18:12 to 18:42 (see 18:42), my home
   probes at 18:28, a one-minute `stepgc` trace at 18:48, and evaluator runs (20 s to 2 minutes each)
   next to two benchmark processes at 19:09, 19:12, 19:18 and 19:21.
-- Time: started 17:41, measurements ended 19:43; about 20 minutes over the two hours.
+- Time: started 17:41, so the two hours ended 19:41; the last measurement ended 19:43 and the
+  report follows a few minutes later.
 - At the end `ps` shows no process of mine.
