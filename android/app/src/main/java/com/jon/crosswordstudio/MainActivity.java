@@ -88,6 +88,7 @@ public final class MainActivity extends Activity {
     private String statusReading = "";
     private String screen = "grid";
     private ThemePlannerView themeView;
+    private RequiredWordsScreen requiredView;
     private int themeTargetSize, themeScope;
     private JSONArray layouts = new JSONArray();
     private LayoutAudit layoutAudit = LayoutAudit.empty();
@@ -1176,6 +1177,7 @@ public final class MainActivity extends Activity {
             case "Rebus / circle this square": rebusDialog(); break;
             case "Delete word": deleteWord(); break;
             case "Keep entire fill": keepEntireFill(); break;
+            case "Required words": showRequiredWords(); break;
             case "Theme workshop / word placement": showThemes(); break;
             case "Repair workshop": repairWorkshop(); break;
             case "Improve fill": improveFill(null, "the whole grid"); break;
@@ -1491,6 +1493,72 @@ public final class MainActivity extends Activity {
         } catch (Exception error) { showError(error.getMessage() == null ? "The layout could not be opened." : error.getMessage()); }
     }
 
+    /** Required words: the list, the placement searches and their checked fills (RequiredWordsScreen, RequiredWords). */
+    private void showRequiredWords() {
+        leaveWorkspace(); screen = "required"; themeView = null;
+        requiredView = new RequiredWordsScreen(this, new RequiredWordsScreen.Host() {
+            public Puzzle puzzle() { return MainActivity.this.puzzle; }
+            public void back() { showGrid(); }
+            public void saved() { metadataChanged(); }
+            public boolean legacy() { return fill().resolve(puzzle).legacy(); }
+            public void check(RequiredWordsScreen.Checked done) { checkRequiredWords(done); }
+            public boolean search(RequiredWords.Search search, RequiredWordsScreen.Listener listener) {
+                if (engine == null) return false;
+                try {
+                    // A fresh seed, so that searching again can find other fills.
+                    JSONObject command = requiredCommand(search).put("seed", (int) (System.nanoTime() & 0x7fffffff));
+                    engine.submitRequired(command, (rev, result) -> { if (!destroyed && !background && screen.equals("required")) listener.update(result); });
+                    return true;
+                } catch (Exception error) { showError("The search could not be prepared. " + error.getMessage()); return false; }
+            }
+            public void cancel() { if (engine != null) engine.pause(); }
+            public void apply(RequiredWords.Result result) { applyRequiredWords(result); }
+        });
+        setContentView(requiredView);
+    }
+
+    /** The request for the list check and for a required-word search: the puzzle's vocabulary and requirements, as every fill search sends them. */
+    private JSONObject requiredCommand(RequiredWords.Search search) throws Exception {
+        int size = puzzle.requiredOptions.current() ? puzzle.size : puzzle.requiredOptions.size;
+        return RequiredWords.command(puzzle, fill().engineOptions(puzzle, ratings), search, layouts, ThemePlannerView.wordRange(SubmissionProfiles.Publisher.from(puzzle.publicationProfile), size));
+    }
+
+    /**
+     * The engine reads the list as it is now. Its reading becomes the puzzle's required words on
+     * whichever screen the answer arrives, so a list typed just before leaving is in the next fill.
+     */
+    private void checkRequiredWords(RequiredWordsScreen.Checked done) {
+        final String text = puzzle.requiredText, id = puzzle.id;
+        JSONObject command = null;
+        try { if (engine != null && !destroyed) command = requiredCommand(RequiredWords.Search.anywhere()); } catch (Exception error) { android.util.Log.w("CrosswordStudio", "Required words check skipped", error); }
+        if (command == null) { done.result(text, RequiredWords.check(null)); return; }
+        engine.requiredCheck(command, (rev, result) -> {
+            if (destroyed || !puzzle.id.equals(id)) return;
+            RequiredWords.Check check = RequiredWords.check(result);
+            if (RequiredWords.accept(puzzle, text, check)) { metadataChanged(); if (screen.equals("grid")) { flow.edited(); requestFill(); } }
+            // The screen that asked takes the answer only while it is shown (it may ask while it is being built).
+            if (screen.equals("required")) done.result(text, check);
+        });
+    }
+
+    /**
+     * Applies a checked fill that holds every required word. On the current grid it is one Undo
+     * step and may replace entered letters that are not locked. A fill of a new layout opens as a
+     * new puzzle that carries the list; the puzzle on the desk is saved first and left as it is.
+     */
+    private void applyRequiredWords(RequiredWords.Result result) {
+        try {
+            boolean current = result.current(), lock = puzzle.requiredOptions.lockOnApply;
+            Puzzle next;
+            if (current) { next = puzzle.copy(); RequiredWords.apply(next, result, lock); }
+            else next = RequiredWords.open(puzzle, result, lock);
+            if (!saveNow(false)) return;
+            if (current && !beforeChange("Before applying required words")) return;
+            if (current) remember(); else edits.clear();
+            // The constructor chose this checked fill, so the background leaves it as it is.
+            puzzle = next; flow.edited(); flow.choose(); metadataChanged(); saveNow(false); buildUi(); requestFill();
+        } catch (Exception error) { showError(error.getMessage() == null ? "The fill could not be applied." : error.getMessage()); }
+    }
 
     private void showQuality() {
         leaveWorkspace(); screen = "quality"; themeView = null;
@@ -1512,6 +1580,8 @@ public final class MainActivity extends Activity {
             public void undismissAll() { puzzle.dismissed.clear(); metadataChanged(); }
             public void submission() { showSubmission(); }
             public void themes() { showThemes(); }
+            public List<QualityOverview.Item> themeRows() { return RequiredWords.qualityRows(puzzle, () -> showRequiredWords()); }
+            public String themeNote() { return RequiredWords.qualityNote(puzzle); }
             public JSONObject engineOptions() throws Exception { return fill().engineOptions(puzzle, ratings); }
             public void ask(JSONObject command, QualityScreen.Reviewed done) {
                 if (engine == null) { done.result(null, true); return; }
@@ -2063,7 +2133,7 @@ public final class MainActivity extends Activity {
         return super.onKeyDown(code,event);
     }
 
-    @Override protected void onPause() { super.onPause(); if (solveView != null && screen.equals("solve")) solveView.saveNow(); background = true; saveNow(false); handler.removeCallbacks(historyTick); if (themeView != null) themeView.pauseSearch(); if (engine != null) engine.pause(); }
+    @Override protected void onPause() { super.onPause(); if (solveView != null && screen.equals("solve")) solveView.saveNow(); background = true; saveNow(false); handler.removeCallbacks(historyTick); if (themeView != null) themeView.pauseSearch(); if (requiredView != null) requiredView.pauseSearch(); if (engine != null) engine.pause(); }
     @Override public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
         // The authoring screens remeasure naturally. Keep their fields, dialogs,

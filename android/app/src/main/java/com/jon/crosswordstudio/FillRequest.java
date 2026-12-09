@@ -54,6 +54,9 @@ public final class FillRequest {
                 command.put("hints", new JSONArray(p.hints()));
                 if (settle) command.put("settle", true);
             }
+            // The required words: every 1.1 search returns only fills that hold each of them. The
+            // list is part of the command, so it is part of the key. Nothing is added without a list.
+            RequiredWords.require(command, p);
         } else {
             String[] warm = stage1 ? p.warmSolution : shownFill(p);
             if (warm != null) command.put("warmSolution", new JSONArray(warm));
@@ -118,7 +121,7 @@ public final class FillRequest {
         JSONObject policy = FillSettings.policy(p, r);
         if (FillSettings.QUICK.equals(r.intensity)) policy.put("intensity", FillSettings.BALANCED);
         spec.put("policy", policy).put("solver", 2).put("width", p.size).put("height", p.size)
-            .put("cells", new JSONArray(p.hardCells())).put("solution", new JSONArray(p.shownCells()));
+            .put("cells", new JSONArray(RequiredWords.held(p, p.hardCells()))).put("solution", new JSONArray(p.shownCells()));
         if (region != null) spec.put("region", new JSONArray(region));
         return spec;
     }
@@ -128,7 +131,10 @@ public final class FillRequest {
      * never change. Every other entered letter is changeable, whoever entered it.
      */
     public static JSONObject repair(Puzzle p, RepairPlan.Settings settings, JSONObject options, boolean knownImpossible) throws Exception {
-        return RepairPlan.request(p, settings, options, knownImpossible);
+        JSONObject request = RepairPlan.request(p, settings, options, knownImpossible);
+        // An entered required word is not Repair's to change.
+        RequiredWords.protect(request, p);
+        return request;
     }
 
     /**
