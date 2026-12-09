@@ -2,6 +2,8 @@
 // Input: for each tag, the bench.mjs result files <dir>/<tag>-<k>.json and the bench-evaluate.mjs
 // output <dir>/<tag>.eval.json. Every count comes from the evaluator (it rereads each recorded
 // grid); the times come from the benchmark records.
+// "Median start call" is the time of the `start` command (building the vocabulary profile), which is
+// the same code in every engine compared here: it shows how fast the machine was during each run.
 // Usage: node table.mjs <dir> <title> <base tag> <candidate tag> [--list] [--common]
 // --common: compare only the runs (layout and seed) that both tags hold; mean quality and weak
 // answers are then left out of the table, because the evaluator reports them per result file.
@@ -29,7 +31,7 @@ function load(tag){
   const rows=runs.map(r=>{
     const key=r.id+'@'+r.seed,filled=!unfilled.has(key),m=miss.get(key);
     return {key,id:r.id,seed:r.seed,filled,impossible:r.state==='impossible',pangram:filled&&(!m||m.missing===''),clean:filled&&(!m||m.strictRepeats.length===0),both:filled&&!m,
-      missing:m?m.missing:'',first:filled?r.firstFillMs:null,qualified:filled&&!m?r.engineQualifiedMs:null,step:r.maxStepMs,rss:r.peakRssMb,
+      missing:m?m.missing:'',start:r.startMs,first:filled?r.firstFillMs:null,qualified:filled&&!m?r.engineQualifiedMs:null,step:r.maxStepMs,rss:r.peakRssMb,
       check:confirmed.has(key)?'confirmed':refuted.has(key)?'REFUTED':unconfirmed.has(key)?'not confirmed':''};
   });
   return {tag,rows,quality:filledAll?quality/filledAll:null,weak:filledAll?weak/filledAll:null,sha};
@@ -39,7 +41,7 @@ const ms=v=>v===null?'none':v.toLocaleString('en-US')+' ms';
 function row(name,X,all){
   const n=X.length,c=f=>X.filter(f).length,pct=v=>v+' ('+(100*v/n).toFixed(1)+'%)';
   const imp=X.filter(r=>r.impossible);
-  return `| ${name} | ${n} | ${pct(c(r=>r.filled))} | ${c(r=>r.pangram)} | ${c(r=>r.clean)} | ${pct(c(r=>r.both))} | ${ms(quant(X.map(r=>r.first),0.5))} | ${ms(quant(X.map(r=>r.first),0.95))} | ${ms(quant(X.map(r=>r.qualified),0.5))} | ${Math.max(...X.map(r=>r.step))} ms | ${all&&all.quality!==null?all.quality.toFixed(1):''} | ${all&&all.weak!==null?all.weak.toFixed(1):''} | ${imp.length}${imp.length?' ('+imp.filter(r=>r.check==='confirmed').length+' confirmed, '+imp.filter(r=>r.check==='REFUTED').length+' refuted)':''} | ${Math.max(...X.map(r=>r.rss))} MB |`;
+  return `| ${name} | ${n} | ${ms(quant(X.map(r=>r.start),0.5))} | ${pct(c(r=>r.filled))} | ${c(r=>r.pangram)} | ${c(r=>r.clean)} | ${pct(c(r=>r.both))} | ${ms(quant(X.map(r=>r.first),0.5))} | ${ms(quant(X.map(r=>r.first),0.95))} | ${ms(quant(X.map(r=>r.qualified),0.5))} | ${Math.max(...X.map(r=>r.step))} ms | ${all&&all.quality!==null?all.quality.toFixed(1):''} | ${all&&all.weak!==null?all.weak.toFixed(1):''} | ${imp.length}${imp.length?' ('+imp.filter(r=>r.check==='confirmed').length+' confirmed, '+imp.filter(r=>r.check==='REFUTED').length+' refuted)':''} | ${Math.max(...X.map(r=>r.rss))} MB |`;
 }
 const B=load(baseTag),C=load(candTag);
 let partial=false;
@@ -53,8 +55,8 @@ if(common){
 }
 console.log(`### ${title}\n`);
 console.log(`Base \`${baseTag}\` (engine ${B.sha.slice(0,12)}), candidate \`${candTag}\` (engine ${C.sha.slice(0,12)}).\n`);
-console.log('| Engine | Runs | Filled | Pangram | No strict repeat | Both | Median first fill | p95 first fill | Median time to qualify | Largest step | Mean quality | Weak answers per fill | Reported impossible | Peak RSS |');
-console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+console.log('| Engine | Runs | Median start call | Filled | Pangram | No strict repeat | Both | Median first fill | p95 first fill | Median time to qualify | Largest step | Mean quality | Weak answers per fill | Reported impossible | Peak RSS |');
+console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
 console.log(row('base, all seeds',B.rows,B));console.log(row('candidate, all seeds',C.rows,C));
 for(const seed of [...new Set(C.rows.map(r=>r.seed))].sort()){
   console.log(row('base, seed '+seed,B.rows.filter(r=>r.seed===seed)));console.log(row('candidate, seed '+seed,C.rows.filter(r=>r.seed===seed)));
