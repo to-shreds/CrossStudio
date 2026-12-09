@@ -138,6 +138,11 @@ public final class SettingsScreen extends ScrollView {
         action("Clear vocabulary tracking", "Forgets the counts. Your puzzles and word ratings are not changed.", () -> host.resetVocabulary());
         toggle("Leave this puzzle out of tracking", "This puzzle neither adds to the counts nor gets the reuse preference.", p.vocabularyOptOut, on -> host.puzzleChanged(() -> p.vocabularyOptOut = on));
 
+        section("Clue references");
+        toggle("Automatic NYT clue references in the clue workshop", "", prefs.getBoolean(ReferenceTools.AUTO, false), on -> ReferenceTools.setAutomatic(getContext(), ReferenceTools.AUTO, on, () -> post(() -> render())));
+        toggle("NYT reference line for the selected row in All clues", "", prefs.getBoolean(ReferenceTools.LIST, false), on -> ReferenceTools.setAutomatic(getContext(), ReferenceTools.LIST, on, () -> post(() -> render())));
+        action("Clue reference source and privacy", "", () -> ReferenceTools.about(getContext()));
+
         section("Optional AI");
         action("Theme AI connection", "Uses your existing managed gateway only when you ask. " + ThemeAssistant.connectionLabel(getContext()), () -> host.aiSettings());
 

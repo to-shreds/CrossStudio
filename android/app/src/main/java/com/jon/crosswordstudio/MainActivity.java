@@ -797,7 +797,7 @@ public final class MainActivity extends Activity {
     }
 
     /**
-     * One shallow menu: six groups on one scrolling sheet, one tap to any action. Daily actions
+     * One shallow menu: seven groups on one scrolling sheet, one tap to any action. Daily actions
      * (grid, clues, words, keep, Undo/Redo, new fill, Repair, quality) stay on the main screen.
      */
     private void showMenu() {
@@ -807,6 +807,7 @@ public final class MainActivity extends Activity {
         menuGroup(body, dialog, "Construction", new String[] { "Rebus / circle this square", "Symmetry: " + (puzzle.symmetry ? "on" : "off"), "Delete word", "Keep entire fill", "Theme workshop / word placement" });
         menuGroup(body, dialog, "Fill & repair", new String[] { "New fill", "Deep search", "Improve fill", "Improve around this square", "Alternative fills", "Repair workshop", "Word ratings", "Locked answers" });
         menuGroup(body, dialog, "Review & submission", new String[] { "Puzzle quality", "Submission preview", "Test solve", "Submission suite / PDF / PUZ" });
+        menuGroup(body, dialog, "Clues", new String[] { "All clues", "Individual clues" });
         menuGroup(body, dialog, "Import & export", new String[] { "Export project", "Export IPUZ", "Import project / IPUZ / PUZ" });
         menuGroup(body, dialog, "Settings & help", new String[] { "Settings", "How to use", "About / credits" });
         ScrollView scroll = new ScrollView(this); scroll.addView(body);
@@ -850,6 +851,8 @@ public final class MainActivity extends Activity {
             case "Puzzle quality": showQuality(); break;
             case "Submission preview": showPreview(); break;
             case "Test solve": showSolve(); break;
+            case "All clues": showAllClues(); break;
+            case "Individual clues": showClueWorkshop(); break;
             case "Export project": export(false); break;
             case "Export IPUZ": export(true); break;
             case "Import project / IPUZ / PUZ":
@@ -1013,12 +1016,13 @@ public final class MainActivity extends Activity {
                 if (entry != null) { puzzle.selected = entry.cells[0]; puzzle.across = entry.across; }
                 showClueWorkshop();
             }
-        }, prefs.getInt("clueListFilter", 0), prefs.getBoolean("clueListCompact", false));
+        }, prefs.getInt(ClueListView.FILTER_KEY, 0));
         setContentView(view[0]);
     }
 
+    /** The list saves its density itself, through ClueAppearance; the 1.0 clueListCompact value is no longer written. */
     private void saveClueListState(ClueListView view) {
-        if (view != null) getSharedPreferences("studio", 0).edit().putInt("clueListFilter", view.filter()).putBoolean("clueListCompact", view.compact()).apply();
+        if (view != null) getSharedPreferences("studio", 0).edit().putInt(ClueListView.FILTER_KEY, view.filter()).apply();
     }
 
     private void showClueWorkshop() {
