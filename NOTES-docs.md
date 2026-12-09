@@ -11,8 +11,10 @@ README.md, docs/ROADMAP.md, docs/RELEASE-1.1.0.md (new), docs/VERIFICATION.md, d
 - [x] Read sources (PLAN-1.1, HANDOFF top, notes review-app, review-engine, android, foundation, menu, live, requiredui, clues, gallery, grid, quality, solver2; code labels in MenuModel, SettingsScreen, MainActivity, FillFlow, FillProposal, QualityOverview, AppearanceScreen, ClueEditorView, ReferencePanel, LayoutAudit; Puzzle.migrateLocks, DEFAULT_PROFILE, FillSettings defaults) 21:08 to 21:13
 - [x] RELEASE-1.1.0.md (21:14, commit 32024ff): every label checked in the sources named in Decisions; placeholders `<!-- RESULTS: gallery audit -->`, `<!-- RESULTS: benchmark -->`, `<!-- RESULTS: device -->`
 - [x] VERIFICATION.md "1.1 checks" (21:17, commit 5f7711d): placeholders `<!-- RESULTS: host check on the release commit -->`, `<!-- RESULTS: benchmark tables -->`, `<!-- RESULTS: gallery audit counts -->`, `<!-- RESULTS: device test -->`
-- [x] tests/evidence/1.1/README.md (21:19): section `release/` added; both sentences that put the release benchmark on GitHub corrected (cloud session, CPU clock, owner's choice per HANDOFF "Benchmarks therefore run in the cloud session (Jon's answer of December 9)"); placeholder `<!-- RESULTS: release file list -->`
-- [ ] README, ROADMAP, QUICK-START, CLUES-AND-AI
+- [x] tests/evidence/1.1/README.md (21:17, commit 4368407): section `release/` added; both sentences that put the release benchmark on GitHub corrected (cloud session, CPU clock, owner's choice per HANDOFF "Benchmarks therefore run in the cloud session (Jon's answer of December 9)"); placeholder `<!-- RESULTS: release file list -->`
+- [x] README (21:20): 1.1 title, intro (only locks stay fixed), version summary, bullets for locks, Required words, repeats, status row, word lists, Deep search, Appearance; removed the 1.0 sentences that became false ("Your entered letters stay fixed", typed and theme answers protected by default, the Repair highlight setting, "107 include checked starter fills"); download line kept on 1.0.0 with placeholder `<!-- RESULTS: 1.1.0 download link -->`; Curated CC0 rule files in licenses.
+- [x] ROADMAP (21:20): "Release 1.1.0" with what was delivered; new section "After 1.1" (fill gap, generate.js long steps, R3, R4, R6, R5, Required words screen limits, theme workshop narration, RE-4, unchecked device items); "after 1.0" section marked as written for 1.0.
+- [ ] QUICK-START, CLUES-AND-AI
 - [ ] engine/API.md check against adapter.js
 
 ## Decisions
