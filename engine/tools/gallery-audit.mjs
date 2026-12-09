@@ -232,9 +232,16 @@ function describe(auditor,extra) {
       intensity:auditor.intensity,budgetMs:auditor.budget,clock:auditor.clock,checkMs:auditor.checkMs,engine:'fresh per search, empty grid'},...extra};
 }
 const sameRun=(a,b)=>JSON.stringify([a.engineSha256,a.referenceSha256,a.inputs,a.config,a.catalogSha256])===JSON.stringify([b.engineSha256,b.referenceSha256,b.inputs,b.config,b.catalogSha256]);
-function writeJson(file,value) {
+// The header is indented; every layout is one line, which keeps a full audit's records near 2 MB
+// and makes a later run change only the lines of the layouts it searched.
+export function recordsText(file) {
+  const {layouts,...head}=file;
+  return JSON.stringify(head,null,1).replace(/\n}$/,',\n "layouts":[\n'+layouts.map(L=>' '+JSON.stringify(L)).join(',\n')+'\n ]\n}\n');
+}
+// Written to a temporary file first, so a run killed while writing leaves the previous records whole.
+function writeRecords(file,value) {
   fs.mkdirSync(path.dirname(path.resolve(file)),{recursive:true});
-  const tmp=file+'.tmp';fs.writeFileSync(tmp,JSON.stringify(value,null,1)+'\n');fs.renameSync(tmp,file);
+  const tmp=file+'.tmp';fs.writeFileSync(tmp,recordsText(value));fs.renameSync(tmp,file);
 }
 
 // Which layouts one run covers. sizes "15,21"; spread "15:12,21:4" (that many layouts of each
@@ -289,7 +296,7 @@ export function runAudit(auditor,layouts,{profiles=AUDIT_PROFILES,seeds=[1],out=
     }
     file.progress={searches:done,of:total,complete:done===total};
     file.problems=problemsOf(file.layouts);
-    if(out)writeJson(out,file);
+    if(out)writeRecords(out,file);
   };
   outer:for(const layout of layouts){
     let L=byId.get(layout.id);

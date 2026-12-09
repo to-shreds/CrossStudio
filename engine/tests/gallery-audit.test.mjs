@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {createAuditor,runAudit,decide,betterFill,fingerprint,selectLayouts,mergeRecords,summarize,buildCompact,compactText,verifyCompact,AUDIT_PROFILES} from '../tools/gallery-audit.mjs';
+import {createAuditor,runAudit,decide,betterFill,fingerprint,selectLayouts,mergeRecords,recordsText,summarize,buildCompact,compactText,verifyCompact,AUDIT_PROFILES} from '../tools/gallery-audit.mjs';
 
 const source=fs.readFileSync(new URL('../dist/crossword-engine.js',import.meta.url),'utf8');
 const hash=text=>createHash('sha256').update(text).digest('hex');
@@ -119,6 +119,13 @@ test('a run can be interrupted after any search and resumed, and ends with the s
   assert.equal(ran,2);assert.equal(resumed.ran,2);
   assert.deepEqual(resumed.layouts,straight.layouts);
   assert.deepEqual(JSON.parse(fs.readFileSync(out,'utf8')).layouts,straight.layouts);
+  // On disk: the header, then one line per layout; and what is read back is what was written.
+  // (ran and stopped describe the call that returned them and are not part of the records.)
+  const {ran:ranCount,stopped,...written}=resumed;
+  assert.equal(fs.readFileSync(out,'utf8'),recordsText(written));
+  assert.equal(fs.readFileSync(out,'utf8').split('\n').filter(line=>line.startsWith(' {"id":')).length,2);
+  assert.deepEqual(JSON.parse(fs.readFileSync(out,'utf8')),written);
+  assert.equal(fs.existsSync(out+'.tmp'),false);
   assert.deepEqual(resumed.progress,{searches:6,of:6,complete:true});
   // Nothing is searched twice, and a second seed is added to the same file.
   ran=0;
