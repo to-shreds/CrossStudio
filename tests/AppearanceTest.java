@@ -182,6 +182,24 @@ public final class AppearanceTest {
         Appearance kept = Appearance.from(clueless);
         check(kept.clueText == Appearance.CLUE_TEXT.standard && kept.clueBackground == Appearance.CLUE_BACKGROUND.standard && kept.answer == rgb(0xdd, 0xee, 0xff), "Unreadable clue colors fall back; the grid colors are kept");
         for (Appearance bad : new Appearance[] { safe, kept }) for (Appearance.Rule rule : Appearance.RULES) check(rule.measure(bad.value(rule.a), bad.value(rule.b)) >= rule.least, "The look in use always passes " + rule.reason());
+
+        // The Appearance screen holds back the colors of the view that breaks a rule, and only those.
+        check(Appearance.refused(unreadable, Appearance.GRID) && !Appearance.refused(unreadable, Appearance.CLUES) && !Appearance.refused(unreadable, Appearance.KEYBOARD), "Only the grid colors are refused");
+        check(Appearance.refused(clueless, Appearance.CLUES) && !Appearance.refused(clueless, Appearance.GRID), "Only the clue colors are refused");
+        for (int group = 0; group < Appearance.GROUPS.length; group++) check(!Appearance.refused(null, group) && !Appearance.refused(new HashMap<String, Object>(), group), "Standard colors are never refused: " + Appearance.GROUPS[group]);
+        for (Appearance.Rule rule : Appearance.RULES) check(rule.a.group == rule.b.group && rule.a.group != Appearance.KEYBOARD, "A rule stays inside one view: " + rule.reason());
+        // Its preview shows the refused choice as it is; nothing else reads the unchecked look.
+        Appearance shown = Appearance.unchecked(unreadable);
+        check(shown.entered == rgb(255, 255, 255) && shown.answer == rgb(0xdd, 0xee, 0xff) && shown.letterScale == 1.1f && shown.keyHeightDp == 44, "The unchecked look keeps a refused color");
+        check(Appearance.unchecked(clueless).clueText == rgb(0xf4, 0xf5, 0xf1), "The unchecked look keeps a refused clue color");
+        for (Appearance.Item item : Appearance.ITEMS) {
+            check(Appearance.unchecked(null).value(item) == item.standard, "Unchecked standard value of " + item.key);
+            for (Object wrong : item.color ? wrongColor : wrongNumber) check(Appearance.unchecked(map(item.key, wrong)).value(item) == item.standard, "The unchecked look still ignores a bad stored value: " + item.key);
+        }
+        Map<String, Object> custom = map("gridSelected", "#FFE08A", "gridLetterPct", 500, "clueDensity", "roomy");
+        Appearance checked = Appearance.from(custom), free = Appearance.unchecked(custom);
+        for (Appearance.Item item : Appearance.ITEMS) check(checked.value(item) == free.value(item), "A usable choice reads the same both ways: " + item.key);
+        check(free.cursor == checked.cursor && free.troubleMark == checked.troubleMark && free.clueDensity.equals("roomy") && free.clueRowHeightDp == 48 && free.letterScale == 1.25f, "Derived values and the clue list read the same both ways");
     }
 
     // ----- Every validation rule, both ways -----

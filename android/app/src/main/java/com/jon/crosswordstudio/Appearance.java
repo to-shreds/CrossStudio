@@ -203,6 +203,10 @@ public final class Appearance {
 
     public static Appearance standard() { return from(null); }
 
+    /** The look exactly as stored, without the fallback for colors that break a rule. Only the preview of the
+     * Appearance screen uses it, to show a choice it holds back; every other view reads {@link #from}. */
+    public static Appearance unchecked(Map<String, ?> prefs) { return new Appearance(read(prefs), prefs); }
+
     /** The value of one setting: a color as 0xffRRGGBB, a number as stored. */
     public int value(Item item) { return values[item.index]; }
 
@@ -308,6 +312,14 @@ public final class Appearance {
 
     /** The first broken rule as a short reason, or null. The Appearance screen refuses a change with it. */
     public static String problem(Map<String, ?> prefs) { List<String> all = problems(prefs); return all.isEmpty() ? null : all.get(0); }
+
+    /** True when the stored colors of a view (GRID or CLUES) break a rule. {@link #from} then gives that view its
+     * standard colors, and the Appearance screen holds its colors back until they pass. */
+    public static boolean refused(Map<String, ?> prefs, int group) {
+        int[] values = read(prefs);
+        for (Rule rule : RULES) if (rule.a.group == group && rule.measure(values[rule.a.index], values[rule.b.index]) < rule.least) return true;
+        return false;
+    }
 
     // ----- The All clues list, read as ClueAppearance reads it -----
 

@@ -12,7 +12,12 @@ Assignment: `wip-1.1/briefs/09-grid.md`, rules `wip-1.1/briefs/00-common.md`.
   passes all 12 suites (LockModelTest 1826 assertions).
 - Stage 1 (committed): `Appearance.java`, `GridLook.java`, rewritten `GridView.java`, `tests/AppearanceTest.java`
   (97,851 assertions), `tests/run_java.py` lists the new suite. `python3 tests/run_java.py`: 13 suites pass.
-- Stage 2 (next): `AppearanceScreen.java`, the three wiring edits, the integration edits written out below.
+- Stage 2 (committed 14:42 UTC, before any render of it): `AppearanceScreen.java`, the three wiring edits (one row and one
+  Host method in `SettingsScreen.java`; `showAppearance()`, the Host method and `grid.setAppearance(...)` in
+  `MainActivity.java`), `Appearance.unchecked` and `Appearance.refused` with their assertions (98,127 in the suite).
+  `bash tooling/cloud_session.sh compile`: "Compiled 50 sources."; `python3 tests/run_java.py`: 13 suites pass.
+- Stage 3 (next): look at the screen through a scratch copy of the HARNESS helper's host renderer, fix what it shows,
+  write the integration edits out below, run the whole host check once.
 
 ## Files
 

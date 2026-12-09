@@ -28,6 +28,7 @@ public final class SettingsScreen extends ScrollView {
         /** A setting for this puzzle changed; remember it for Undo and autosave it. */
         void puzzleChanged(Runnable change);
         void back();
+        void appearance();
         void wordlist();
         void wordRatings();
         void protectedAnswers();
@@ -129,6 +130,7 @@ public final class SettingsScreen extends ScrollView {
 
         section("Display and keyboard");
         toggle("Show the typing keys when the grid opens", "Hide keys on the grid gives it more room for the rest of the session.", s.keyboardAtStart, on -> prefs.edit().putBoolean("keyboardAtStart", on).commit());
+        action("Appearance", "", () -> host.appearance());
 
         section("Vocabulary tracking");
         toggle("Track filler reuse across my saved puzzles", "Off by default. Counts each answer once per saved puzzle (not per autosave) and gently favors other answers when one is used in several of your puzzles. Theme answers and answers you typed are never counted. Nothing leaves your device.", s.vocabularyTracking, on -> prefs.edit().putBoolean("vocabularyTracking", on).commit());
