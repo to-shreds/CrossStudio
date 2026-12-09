@@ -317,6 +317,28 @@ public final class Scenarios {
                 ui.snapshot("required-opened");
             }
         });
+        add("lock-manager", "Check: Locked answers locks the word it lists; when the fill on screen is cleared while the dialog is open, Save locks nothing and the app keeps running", ui -> {
+            ui.launch().waitForFill(FILL_MS).waitForEngine(ENGINE_MS).settle();
+            Object puzzle = field(ui.activity(), "puzzle");
+            Object first = null;
+            for (Object entry : (java.util.List<?>) call(puzzle, "entries")) if (field(entry, "number").equals(1) && (Boolean) field(entry, "across")) first = entry;
+            String key = (String) call(first, "key"), word = (String) puzzle.getClass().getMethod("displayedWord", first.getClass()).invoke(puzzle, first);
+            ui.menu("Locked answers");
+            ui.snapshot("lock-manager");
+            ui.tap("1 Across  " + word).tap("Save");
+            java.util.Map<?, ?> tokens = (java.util.Map<?, ?>) field(field(ui.activity(), "puzzle"), "lockTokens");
+            if (!tokens.containsKey(key) || !word.equals(String.join("", (String[]) tokens.get(key)))) throw new UiHost.Failure("Save did not lock 1 Across with the listed word " + word + ": " + tokens.keySet());
+            ui.tap("Undo").waitForEngine(ENGINE_MS).settle();
+            if (!((java.util.Map<?, ?>) field(field(ui.activity(), "puzzle"), "lockTokens")).isEmpty()) throw new UiHost.Failure("Undo did not take the lock back");
+            // The race of review finding R1: the first answer of a new background request did not settle and cleared the fill while the dialog was open.
+            ui.menu("Locked answers");
+            ui.tap("1 Across  " + word);
+            field(ui.activity(), "puzzle").getClass().getField("suggestion").set(field(ui.activity(), "puzzle"), null);
+            ui.tap("Save");
+            if (ui.activity().isFinishing() || ui.activity().isDestroyed()) throw new UiHost.Failure("The app ended after Save");
+            if (!((java.util.Map<?, ?>) field(field(ui.activity(), "puzzle"), "lockTokens")).isEmpty()) throw new UiHost.Failure("Save locked an answer whose listed word is no longer shown");
+            ui.snapshot("lock-manager-changed");
+        });
         add("clue-rows", "Measurement: rows of All Clues that are fully visible, with and without a 300 dp keyboard, for each density", ui -> {
             // Each line: what is set in the "studio" preferences before the app starts. clueListCompact is
             // the 1.0 switch; clueDensity is the 1.1 key (a build that does not read a key shows its default).
