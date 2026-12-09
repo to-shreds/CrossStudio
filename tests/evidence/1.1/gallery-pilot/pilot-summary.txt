@@ -1,0 +1,17 @@
+Gallery audit PILOT (not the audit): 12 daily and 4 Sunday layouts spread through the catalog,
+Curated profile only, Quick, 15 s and 40 s allowances, seeds 1 and 2, CPU clock. Host Node/V8 on a
+shared four-core machine that was busy with other work; never a phone measurement. Made
+2026-12-09 with the engine bundle and data named in the records. The engine and the repeat
+classifier are still being changed, so these fills go stale; the full run replaces this output.
+
+Commands (from the repository root, the two searches side by side):
+  node engine/tools/gallery-audit.mjs --spread 15:12,21:4 --profiles curated --seeds 1,2 --intensity quick --budget15 15000 --budget21 40000 --clock cpu --shard 0/2 --out tests/evidence/1.1/gallery-pilot/pilot-curated-quick-0.json
+  node engine/tools/gallery-audit.mjs --spread 15:12,21:4 --profiles curated --seeds 1,2 --intensity quick --budget15 15000 --budget21 40000 --clock cpu --shard 1/2 --out tests/evidence/1.1/gallery-pilot/pilot-curated-quick-1.json
+  node engine/tools/gallery-audit.mjs --export fixtures/layout-audit.json --pilot tests/evidence/1.1/gallery-pilot/pilot-curated-quick-0.json tests/evidence/1.1/gallery-pilot/pilot-curated-quick-1.json
+
+Output of the export (search time is the engine's CPU clock; cpu and wall are whole search calls,
+engine start and data loading included):
+curated | 15 x 15 | layouts 12 | qualified 10 | filled (misses a requirement) 2 | unfilled 0 | impossible 0 | searches 24 | median first fill 296 ms | median search 3125 ms | search time 152 s (cpu 269 s, wall 869 s) | mean quality 65.4 | weak per fill 2.6 | longest step 71 ms | peak memory 944 MB
+curated | 21 x 21 | layouts 4 | qualified 2 | filled (misses a requirement) 1 | unfilled 1 | impossible 0 | searches 8 | median first fill 1542 ms | median search 40003 ms | search time 171 s (cpu 211 s, wall 367 s) | mean quality 64.4 | weak per fill 7.4 | longest step 70 ms | peak memory 781 MB
+clock cpu | intensity quick | allowance {"15":15000,"21":40000} | seeds 1,2 | searches 32 of 32
+Wrote fixtures/layout-audit.json: 35967 bytes, 288 layouts, 122 starter fills (107 are the catalog's own), states {"familiar":{"q":26,"f":81,"u":0,"i":0,"-":181},"curated":{"q":25,"f":47,"u":1,"i":0,"-":215},"clean":{"q":38,"f":76,"u":0,"i":0,"-":174}} (PILOT)

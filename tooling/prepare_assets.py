@@ -14,6 +14,7 @@ for source, target in [
     ('data/familiarity-metadata.json', 'familiarity-metadata.json'),
     ('fixtures/templates.json', 'templates.json'),
     ('fixtures/layout-catalog.json', 'layout-catalog.json'),
+    ('fixtures/layout-audit.json', 'layout-audit.json'),
     ('data/metadata.json', 'wordlist-metadata.json'),
     ('data/NOTICE.md', 'licenses/wordlist-NOTICE.md'),
     ('data/FAMILIARITY_NOTICE.md', 'licenses/FAMILIARITY_NOTICE.md'),

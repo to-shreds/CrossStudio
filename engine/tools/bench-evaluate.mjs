@@ -24,6 +24,9 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+// True when this file was started as the program (also through a symbolic link), false when it is imported.
+const isProgram=()=>{try{return import.meta.url===pathToFileURL(fs.realpathSync(process.argv[1])).href;}catch{return false;}};
 const root=path.resolve(import.meta.dirname,'../..');
 const read=file=>fs.readFileSync(path.resolve(root,file),'utf8');
 const argv=process.argv.slice(2);
@@ -32,10 +35,13 @@ const flag=name=>{const i=argv.indexOf('--'+name);if(i<0)return false;argv.splic
 const referencePath=opt('reference','engine/dist/crossword-engine.js');
 const setOverride=opt('set',null),outPath=opt('out',null),showFills=flag('fills');
 
-const ctx=vm.createContext({});vm.runInContext(read(referencePath),ctx);
+// The judging code as a library: engine/tools/gallery-audit.mjs builds its own evaluator from a
+// reference bundle (`source`, the text of the bundle), a reader of the data inputs by file name
+// (`data`) and the excluded words (`banned`). The body of this function is not indented, so the
+// code inside it keeps its line history.
+export function createEvaluator({source,data,banned}) {
+const ctx=vm.createContext({});vm.runInContext(source,ctx);
 const call=a=>{const r=JSON.parse(ctx.CrosswordEngine.command(JSON.stringify(a)));if(r.ok===false)throw Error(r.error);return r;};
-const data=n=>read('data/'+n);
-const banned=data('default-exclusions.txt').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith('#'));
 call({op:'loadDictionary',text:data('wordlist.txt'),qualityTokens:data('quality-tokens.txt'),phraseLemmas:data('phrase-lemmas.txt'),scoreCorrections:data('score-corrections.txt'),
   familiarTokens:data('familiar-tokens.txt'),familiarExceptions:data('familiar-exceptions.txt'),curatedRules:data('curated-rules.txt'),banned});
 const profileArgs=(profile,advanced)=>({banned,advanced,...(profile==='familiar'?{familiarOnly:true}:profile==='curated'?{profile:'curated'}:profile==='broader'?{minScore:40}:{})});
@@ -215,10 +221,17 @@ function judge(result,c,profile,advanced){
     qualifies:failures.length===0&&missing.length===0&&strict.length===0,
     averageQuality:free.length?Math.round(q.reduce((a,b)=>a+b,0)/free.length*10)/10:null,weak,outsideCurated:outside};
 }
+return {call,eligible,profileWords,checkImpossible,qualities,caseCells,answersOf,judge};
+}
 
 const pct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'n/a';
 const quant=(values,p)=>{const a=values.filter(v=>v!==null&&v!==undefined).sort((x,y)=>x-y);return a.length?a[Math.min(a.length-1,Math.floor(a.length*p))]:null;};
 
+// The command line: everything below runs only when this file is the program, not when it is imported.
+if(isProgram()){
+const data=n=>read('data/'+n);
+const banned=data('default-exclusions.txt').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith('#'));
+const {judge,checkImpossible}=createEvaluator({source:read(referencePath),data,banned});
 const groups=new Map(),sets=new Map();
 for(const file of argv){
   const j=JSON.parse(fs.readFileSync(file,'utf8'));
@@ -284,3 +297,4 @@ for(const g of groups.values()){
 if(outPath)fs.writeFileSync(outPath,JSON.stringify({tool:'engine/tools/bench-evaluate.mjs',reference:referencePath,summaries},null,1)+'\n');
 if(summaries.some(s=>s.invalidFills>0)){console.error('At least one recorded fill failed the independent check.');process.exitCode=2;}
 if(summaries.some(s=>s.impossibleRefuted.length>0)){console.error('At least one "impossible" report is false: the independent search found a fill.');process.exitCode=2;}
+}
