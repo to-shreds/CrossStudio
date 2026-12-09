@@ -1,0 +1,10 @@
+Clean fill: answers outside Curated ["AREOLAR","LEVITRA","TOTINOS"]
+Curated request {"state":"complete","profile":"curated","eligibleEntries":95997}
+validate(Clean fill) for the Curated request {"valid":false,"failures":["ineligible:AREOLAR","ineligible:LEVITRA","ineligible:TOTINOS"]}
+validate(Clean fill) for the same request after eligibility under Clean {"valid":true,"failures":[]}
+snapshot of the Curated request now {"revision":2,"profile":"curated","eligibleEntries":120478}
+running {"state":"filled","eligibleEntries":95997,"validationKeys":["valid","failures","minWordScore","averageWordScore","manualExceptions","entryCount","preferredAnswers","discouragedAnswers","averageQuality","minQuality"],"objective":105.8,"valueKind":"quality"}
+eligibility call without "advanced" took ms 826
+same fill re-reported {"objective":2,"valueKind":"source score","validationKeys":["valid","failures","minWordScore","averageWordScore","manualExceptions","entryCount"]}
+finished {"state":"complete","eligibleEntries":95783,"advanced":true,"validationKeys":["valid","failures","minWordScore","averageWordScore","manualExceptions","entryCount"],"valueKind":"source score","invalid":0}
+EXIT 0
