@@ -652,3 +652,14 @@ engines, each report confirmed by the evaluator.
   attempt 9.1 s, still running at the end). So the old claim holds for 023 and is not
   reproduced for 031. A run of 300 s with Clean words on 031 is queued.
 - The constrained set: queued.
+
+## 16:54: the host suite passes on c8; c7 and c8 identical on three requests
+
+- `bash tooling/cloud_session.sh check` started 16:46:06 on commit 528bd2d (engine code of commit
+  8ea6a59, bundle 3c8ee4da..., which the trace check names as `candidateEngine`; the only
+  uncommitted change was a notes edit) and ended 16:53:36 with exit 0, "Session host checks
+  passed.": engine tests 80 of 80, frozen traces `"passed": true, "cases": 46, "failures": []`.
+  Output: `runs/host-check-c8.txt` in the scratch directory, copied to the evidence directory.
+- `fill2-identity.mjs --a c7.js --b c8.js --only 0,3,12`: "3 requests, 0 different" (two Quick
+  requests and one Deep request that qualifies at once and so never enters letter repair).
+- No engine file changes after commit 8ea6a59. Everything later is notes and evidence.
