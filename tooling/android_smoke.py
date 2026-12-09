@@ -246,10 +246,13 @@ def wait_for(text, seconds, fail=()):
 
 def spinner_value(description):
     """The value a drop-down shows, found by its content description (scrolling to it)."""
-    node = find(description, desc=True, scroll=True)
-    values = [d.get("text","") for d in node.iter("node") if d is not node and d.get("text")]
-    assert values, "drop-down "+description+" shows no value"
-    return values[0]
+    # A row found at the very edge of the screen is in the hierarchy without its value; scroll it in.
+    for attempt in range(4):
+        node = find(description, desc=True, scroll=True)
+        values = [d.get("text","") for d in node.iter("node") if d is not node and d.get("text")]
+        if values: return values[0]
+        swipe_up(ui()); time.sleep(.6)
+    raise AssertionError("drop-down "+description+" shows no value")
 
 
 def choose(description, option):
