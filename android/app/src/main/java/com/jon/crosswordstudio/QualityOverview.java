@@ -304,8 +304,10 @@ public final class QualityOverview {
                 JSONObject r = in.review;
                 if (r.optBoolean("ok", false) && r.has("policy")) {
                     JSONArray list = r.optJSONArray("answers"); PolicyReport read = PolicyReport.ofReview(r, rules.duplication);
-                    // A review of another grid (the puzzle changed since it was asked) is not shown.
-                    if (complete && read != null && current(list)) { review = r; answers = list; report = read; repeats = read.repeats; } else status = Review.FAILED;
+                    // A review of another grid (the puzzle changed since it was asked) or under
+                    // another repeat rule is not shown.
+                    boolean sameRule = read != null && (read.repeats == null || read.repeats.mode.equals(PolicyReport.level(rules.duplication)));
+                    if (complete && sameRule && current(list)) { review = r; answers = list; report = read; repeats = read.repeats; } else status = Review.FAILED;
                 } else if (r.optBoolean("ok", false) && r.has("families")) {
                     List<PolicyReport.Slot> slots = slots();
                     if (!complete && current(r.optJSONArray("keys"), slots)) {
@@ -403,7 +405,9 @@ public final class QualityOverview {
         // ---- Pangram and rare letters: the constructor's rule, counted the way the engine counts.
         Category pangram() {
             Category c = new Category(PANGRAM, "Pangram and rare letters");
-            PolicyReport.Pangram pg = report != null && report.pangram != null ? report.pangram : PolicyReport.Pangram.count(tokens(), rules.pangram, rules.rareLetters, rules.rareTarget, rules.doublePangram);
+            // The engine's count when it answers the rule in force; otherwise the same count made here.
+            PolicyReport.Pangram pg = report != null && report.pangram != null && report.pangram.mode.equals(PolicyReport.level(rules.pangram)) ? report.pangram
+                : PolicyReport.Pangram.count(tokens(), rules.pangram, rules.rareLetters, rules.rareTarget, rules.doublePangram);
             CheckState state = PolicyReport.pangramState(pg, complete, PolicyReport.waiverCovers(p, "pangram"));
             String rule = FillSettings.REQUIRE.equals(pg.mode) ? "Pangram required" : FillSettings.PREFER.equals(pg.mode) ? "Pangram preferred" : "Pangram rule off";
             if (state == CheckState.OFF) c.add(new Item(CheckState.OFF, Basis.RULE, rule, pg.all() ? "All 26 letters appear" : pg.countText() + " · missing " + pg.missingText()));
