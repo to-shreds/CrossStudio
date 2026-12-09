@@ -683,8 +683,24 @@ def measure_navigation(version):
     print("NAVIGATION",version,json.dumps(result),flush=True)
 
 
-def select_download(filename):
+def wait_picker(seconds=20):
+    """True once the system document picker (DocumentsUI) is in front."""
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if any("documentsui" in n.get("package","") for n in ui()): return True
+        time.sleep(1)
+    return False
+
+
+def select_download(filename, open_picker=None):
+    # The picker can take a moment to come up; reading the screen before it does found the app and
+    # no Downloads root (fourth device run). Wait for it, and ask once more if it never appeared.
+    if open_picker is not None and not wait_picker():
+        shot("picker-missing"); evidence["pickerRetried"] = True
+        find(anchor()); open_picker()
+        if not wait_picker(): raise AssertionError("The system file picker did not open; visible: " + visible(ui()))
     download_folder()
+    shot("picker")
     find(filename, scroll=True)
     driver = "com.jon.crosswordstudio.pdfsmoke/.DocumentPicker"
     result = adb("shell","am","instrument","-w","-r","-e","filename",filename,driver).decode()
@@ -841,7 +857,7 @@ def qa_checks(seeded):
     known = set(saved_files())
     launch()
     menu("Import project / IPUZ / PUZ")
-    select_download(project_download)
+    select_download(project_download, open_picker=lambda: menu("Import project / IPUZ / PUZ"))
     key("KEYCODE_HOME")
     time.sleep(.8)
     new_files = [n for n in saved_files() if n not in known]
