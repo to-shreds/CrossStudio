@@ -798,6 +798,21 @@ function startFill2(args,entries) {
   let hints=Array.isArray(args.hints)&&args.hints.length===current.cells.length?args.hints.map(t=>t===null||t===''?' ':String(t).toUpperCase()):null;
   if(!hints&&Array.isArray(args.warmSolution)&&args.warmSolution.length===current.cells.length)hints=args.warmSolution.map(String);
   current.warm=args.reroll?null:hints;
+  // settle: a fill the constructor just chose (or one that is on screen and already meets the
+  // requirements) is kept exactly. When the hints are a complete fill that passes the separate check
+  // for this request, it is reported with its policy report and nothing is searched. Hints that are
+  // not such a fill are searched as usual.
+  if(args.settle===true&&hints&&!args.reroll){
+    const solution=hints.map((t,i)=>current.cells[i]==='.'?'.':t);
+    const validation=validateWitness(solution,current,current.slots);
+    if(validation.valid){
+      current.solution=solution;current.validation=validation;current.report=evaluatePolicy(solution,current);
+      current.pool.offer(solution,current.report,validation);
+      current.firstWitnessMs=0;current.improvements=1;current.state='complete';current.phase='settled';
+      runner=null;
+      return snapshot();
+    }
+  }
   current.phase='construct';
   current.onBetter=b=>{
     current.solution=b.solution.slice();current.validation=b.validation;current.report=b.report;current.improvements++;current.resultSerial=++resultSerial;
@@ -942,9 +957,18 @@ function candidates(args) {
   if(!current)throw Error('No current grid.');
   if(args.revision!==undefined&&Number(args.revision)!==current.revision)return snapshot({stale:true});
   const cell=Number(args.cell),direction=Number(args.direction)||0;
-  const slot=current.slots.find(s=>s.direction===direction&&s.cells.includes(cell));
+  // cells (optional): the letters to match instead of the ones the running search was started with,
+  // so the app can ask for words that fit the entered letters, or only the locked ones, whichever
+  // search is running. The layout must be the current one.
+  let slots=current.slots;
+  if(Array.isArray(args.cells)){
+    const cells=normalizeCells(args.cells,current.width,current.height);
+    if(cells.some((c,i)=>(c==='.')!==(current.cells[i]==='.')))return {ok:false,error:'The letters to match must use the current layout.'};
+    slots=slotsFor(current.width,current.height,cells);
+  }
+  const slot=slots.find(s=>s.direction===direction&&s.cells.includes(cell));
   if(!slot)return {ok:true,revision:current.revision,candidates:[],total:0};
-  const used=new Set(current.slots.filter(s=>s!==slot&&!s.pattern.includes(' ')).map(s=>s.pattern));
+  const used=new Set(slots.filter(s=>s!==slot&&!s.pattern.includes(' ')).map(s=>s.pattern));
   const matched=WordDB.matchingWords(slot.expandedLength,WordDB.matchingBitmap(slot.pattern));
   const witness=current.solution?slot.cells.map(i=>current.solution[i]).join(''):null;
   const limit=Math.max(1,Math.min(200,Number(args.limit)||40));

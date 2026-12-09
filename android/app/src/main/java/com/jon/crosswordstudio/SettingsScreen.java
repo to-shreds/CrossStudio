@@ -28,7 +28,6 @@ public final class SettingsScreen extends ScrollView {
         /** A setting for this puzzle changed; remember it for Undo and autosave it. */
         void puzzleChanged(Runnable change);
         void back();
-        void wordlist();
         void wordRatings();
         void protectedAnswers();
         void history();
@@ -80,8 +79,11 @@ public final class SettingsScreen extends ScrollView {
         String[] secondNames = new String[seconds.length]; for (int i = 0; i < seconds.length; i++) secondNames[i] = seconds[i] + " seconds";
         globalChoice("Quick allowance", "Longest Quick search for a fill that meets your requirements.", secondNames, indexOf(seconds, s.quickSeconds), i -> prefs.edit().putInt("quickSeconds", seconds[i]).commit());
         globalChoice("Balanced allowance", "Balanced search time, including the first checked fill.", secondNames, indexOf(seconds, s.balancedSeconds), i -> prefs.edit().putInt("balancedSeconds", seconds[i]).commit());
-        globalChoice("Best quality allowance", "Best quality search time. Search longer on the grid always adds two minutes.", secondNames, indexOf(seconds, s.bestSeconds), i -> prefs.edit().putInt("bestSeconds", seconds[i]).commit());
-        action("Wordlist for this puzzle: " + (p.familiarOnly ? "Familiar" : p.minScore == 50 ? "Clean" : "Broader"), "Which source entries automatic fill may use. The app never broadens it by itself.", () -> host.wordlist());
+        globalChoice("Best quality allowance", "Best quality search time. Deep search on the grid has its own allowance.", secondNames, indexOf(seconds, s.bestSeconds), i -> prefs.edit().putInt("bestSeconds", seconds[i]).commit());
+        // The vocabulary is this puzzle's own choice; a new puzzle starts with the one of the puzzle it was created from.
+        String[] profiles = { Puzzle.CURATED, Puzzle.FAMILIAR, Puzzle.CLEAN, Puzzle.BROADER };
+        puzzleChoice("Vocabulary, this puzzle", new String[] { "Curated · familiar words, reviewed short words, documented phrases", "Familiar · the 1.0 list", "Clean · source entries rated 50 and above", "Broader · source entries rated 40 and above" },
+            index(profiles, p.profile()), i -> p.setProfile(profiles[i]));
         action("Word ratings", "Preferred, Discouraged and Excluded answers for automatic fill in every puzzle.", () -> host.wordRatings());
 
         section("Personal requirements");
@@ -100,7 +102,7 @@ public final class SettingsScreen extends ScrollView {
         globalChoice("Which letters count as rare", "Used for the rare-letter preference and the quality summary.", rareSetNames, Math.max(0, index(rareSets, s.rareLetters)), i -> prefs.edit().putString("rareLetters", rareSets[i]).commit());
         toggle("Require a double pangram (two of every letter)", "A stretch goal, off by default. Very few grids can meet it.", s.doublePangram, on -> prefs.edit().putBoolean("doublePangram", on).commit());
         String[] repeatNames = { "Off", "Prefer · avoid repeats when possible", "Require · never add a clear repeat automatically" };
-        globalChoice("Repeated words, all puzzles", "Require is the default. Automatic fill avoids clear repeats such as LEGO SET with ART SET, SET with SETS, or ICE CREAM with ICE CUBE. SET with ASSET or CAT with CATCH is not a repeat. Answers you type are never removed.",
+        globalChoice("Repeated words, all puzzles", "Require is the default. Automatic fill avoids clear repeats such as LEGO SET with ART SET, SET with SETS, or ICE CREAM with ICE CUBE. SET with ASSET or CAT with CATCH is not a repeat.",
             repeatNames, index(levels, s.duplication), i -> prefs.edit().putString("duplicationPolicy", levels[i]).commit());
         puzzleChoice("Repeated words, this puzzle", withFollow(new String[] { "Off", "Prefer", "Require" }, FillSettings.levelLabel(s.duplication)),
             index(withDefault(levels), p.duplicationMode), i -> p.duplicationMode = withDefault(levels)[i]);
@@ -117,14 +119,11 @@ public final class SettingsScreen extends ScrollView {
         body.addView(presets);
         body.addView(note("Legacy / fast sets Standard scoring, no pangram or repeat requirement and Balanced search for all puzzles: automatic fill then works exactly as in 0.4.1. This puzzle's own choices above still apply."));
 
-        section("Repair and protection");
-        toggle("Highlight Repair when fill is stuck", "Marks the Repair button and adds a hint to the status line. It never opens a window or starts a search by itself.", s.repairHighlight, on -> prefs.edit().putBoolean("repairAutoOffer", on).commit());
-        toggle("Protect answers I type", "Repair keeps complete typed answers unless you unprotect one.", prefs.getBoolean("repairProtectTyped", true), on -> prefs.edit().putBoolean("repairProtectTyped", on).commit());
-        toggle("Protect theme answers", "Repair keeps answers from the theme list.", prefs.getBoolean("repairProtectThemes", true), on -> prefs.edit().putBoolean("repairProtectThemes", on).commit());
+        section("Repair and locks");
         Integer[] budgets = { 10, 20, 40 };
         globalChoice("Repair search allowance", "Longest repair search.", new String[] { "10 seconds", "20 seconds", "40 seconds" }, Math.max(0, indexOf(budgets, RepairPlan.Settings.budget(prefs.getInt("repairBudget", 20)))), i -> prefs.edit().putInt("repairBudget", budgets[i]).commit());
         globalChoice("Changes per repair", "Repair always tries one answer at a time before two together.", new String[] { "One answer", "Up to two answers" }, RepairPlan.Settings.changes(prefs.getInt("repairMaxChanges", 2)) - 1, i -> prefs.edit().putInt("repairMaxChanges", i + 1).commit());
-        action("Protected answers in this puzzle", "Choose which typed answers repair may change.", () -> host.protectedAnswers());
+        action("Locked answers in this puzzle", "Only locked answers are held by every search and by repair.", () -> host.protectedAnswers());
 
         section("History");
         action("History interval and retention", "Every " + prefs.getInt("historyMinutes", 5) + " minutes, keeping " + prefs.getInt("historyLimit", 100) + " checkpoints. Autosave is always on.", () -> host.history());

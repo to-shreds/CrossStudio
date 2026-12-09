@@ -72,12 +72,16 @@ public final class WordRatings {
     /**
      * The fill options sent with every automatic search. With Advanced off and no
      * Preferred or Discouraged ratings the command carries exactly the 0.3.0 fields, so
-     * Standard fill runs unchanged.
+     * Standard fill runs unchanged. A puzzle on the Curated vocabulary adds "profile": "curated".
+     * The exclusions are the Excluded ratings, this puzzle's saved exclusions and the words declined
+     * with Delete word in this session; the three stay separate everywhere else.
      */
     public JSONObject engineOptions(Puzzle p, boolean advanced) throws Exception {
         Set<String> banned = new TreeSet<>(excluded);
         for (String word : p.rejected) { String w = Puzzle.normalizeWord(word); if (valid(w)) banned.add(w); }
+        for (String word : p.declined) { String w = Puzzle.normalizeWord(word); if (valid(w)) banned.add(w); }
         JSONObject options = new JSONObject().put("minScore", p.minScore).put("banned", new JSONArray(banned)).put("familiarOnly", p.familiarOnly);
+        if (p.curated) options.put("profile", Puzzle.CURATED);
         if (advanced) options.put("advanced", true);
         Set<String> up = new TreeSet<>(preferred), down = new TreeSet<>(discouraged);
         up.removeAll(banned); down.removeAll(banned);
