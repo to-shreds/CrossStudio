@@ -119,6 +119,9 @@ Host renders (Robolectric 4.17 on the JVM, the HARNESS helper's `tooling/ui_shot
 - Two defects found by eye and fixed: the Grid row's summary (above), and answer chips without side padding (an inset background replaces the padding; the padding is now set after the background).
 - Third run after the chip fix, three scenario runs: "3 of 3 scenario runs passed in 157 s", 0 check findings on every snapshot. The chips have side padding; at 360 dp the three answers of the STAY family wrap onto a second line and nothing is cut off. The Fill row opened shows "3 likely abbreviations" with a chip per answer, Dismiss, the collapsed statistics and Improve fill.
 
+- Actions, driven through the real MainActivity host and the real engine on the JVM (scratch scenario on the 21 x 21 fill, "1 of 1 scenario runs passed in 141 s"; states read from the view-tree dumps, the allowed row also looked at). Allow in this puzzle on SALT: the row's description becomes "Repeats: Problem. 3 repeats · 2 possible · 1 allowed" and "SALT · allowed" appears with Stop allowing. Stop allowing: back to "4 repeats · 2 possible". Dismiss on DENT: "4 repeats · 1 possible · 1 dismissed", with "1 dismissed advisory" and Show again. Show again in the row: "4 repeats · 2 possible" again. Improve around 39D: the grid opens with the dialog "Improve which area?". Rows did not change places during these steps.
+- Landscape (915 x 412 dp), two scenario runs: "2 of 2 scenario runs passed in 111 s", 0 check findings. The rows use the full width; the seven rows need scrolling there.
+
 ## Not verified
 
 - Nothing was seen on a device or an emulator. Touch behavior, TalkBack focus after a row opens, the ripple, and real fonts are unverified. The host renders are Robolectric layouts.
