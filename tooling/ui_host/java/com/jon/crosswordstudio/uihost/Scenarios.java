@@ -1,5 +1,6 @@
 package com.jon.crosswordstudio.uihost;
 
+import android.widget.EditText;
 import java.io.File;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -8,8 +9,12 @@ import java.util.Map;
  * The screens tooling/ui_shots.sh can render. Each scenario starts from a fresh install (no saved
  * puzzle, default settings) on the device it is given, drives the real app and writes snapshots.
  *
- * To add one, add a line to the static block below. A scenario reads like the steps a person
- * takes: tap a label, wait, snapshot. See UiHost for everything a scenario can do.
+ * To add one, add an add(...) call to the static block below. A scenario reads like the steps a
+ * person takes: open a saved project or not, launch, tap a label, snapshot. Controls are named by
+ * their visible text or content description; when one is missing the scenario stops with
+ * "control not found: NAME" and the labels that are on screen, and the other scenarios still run.
+ * Give tap() several names when a control may carry an older or a newer label.
+ * See UiHost for everything a scenario can do.
  */
 public final class Scenarios {
     public interface Scenario { void run(UiHost ui) throws Exception; }
@@ -20,54 +25,98 @@ public final class Scenarios {
     }
 
     /** How long a scenario lets the engine take before it gives up. */
-    private static final long FILL_MS = 120000, ENGINE_MS = 180000, SCREEN_MS = 20000;
+    private static final long FILL_MS = 120000, ENGINE_MS = 180000;
     private static final Map<String, Entry> ALL = new LinkedHashMap<>();
 
     private static void add(String name, String about, Scenario scenario) { ALL.put(name, new Entry(about, scenario)); }
 
     static {
-        add("grid-15", "Main screen: the default 15 x 15 puzzle once the engine has settled on a fill", ui -> {
+        add("grid-15", "Main screen on a fresh install: the default 15 x 15 puzzle once the engine has settled on a fill", ui -> {
             ui.launch().waitForFill(FILL_MS).waitForEngine(ENGINE_MS);
             ui.snapshot("grid-15");
         });
-        add("menu", "The menu dialog over the main screen, at its top and scrolled to its end", ui -> {
-            ui.launch().waitForFill(FILL_MS);
-            ui.tap("Menu").waitForText("Your construction desk", SCREEN_MS);
-            ui.snapshot("menu");
-            ui.scrollTo("About / credits");
-            ui.snapshot("menu-end");
-        });
-        add("settings", "Settings, page by page", ui -> {
-            ui.launch();
-            ui.tap("Menu").tap("Settings").waitForText("Fill method and search", SCREEN_MS);
-            ui.snapshotPages("settings", 10);
-        });
-        add("all-clues", "All clues for the filled 15 x 15 puzzle", ui -> {
-            ui.prefs("studio").edit().putString("clueView", "all").commit();
-            ui.launch().waitForFill(FILL_MS);
-            ui.tap("Clues").waitForText("One at a time", SCREEN_MS);
-            ui.snapshot("all-clues");
-        });
-        add("quality", "Puzzle quality for the filled 15 x 15 puzzle, page by page", ui -> {
-            ui.launch().waitForFill(FILL_MS);
-            ui.tap("Menu").tap("Puzzle quality").waitForText("‹ Grid", SCREEN_MS);
-            ui.waitFor("the fill review", SCREEN_MS, () -> !ui.has("Checking the current fill…")).waitForEngine(ENGINE_MS);
-            ui.snapshotPages("quality", 10);
-        });
-        add("grid-21", "The layout gallery at 21 x 21, then the main screen with the first layout filled", ui -> {
-            ui.launch();
-            ui.tap("Menu").tap("New 21 × 21 puzzle").waitForText("Use this layout", SCREEN_MS);
-            ui.snapshot("layouts-21");
-            ui.tap("Use this layout").waitForText("Menu", SCREEN_MS);
-            ui.waitForFill(ENGINE_MS).waitForEngine(ENGINE_MS);
-            ui.snapshot("grid-21");
-        });
-        add("typed", "Main screen after typing an answer: fixed letters, and the fill searched again around them", ui -> {
+        add("grid-15-typed", "Main screen after typing PLANET into the fresh puzzle, and the answer actions (long press)", ui -> {
             ui.launch().waitForFill(FILL_MS);
             ui.tapCell(0, 0).type("PLANET");
-            ui.waitForFill(FILL_MS);
-            ui.snapshot("typed");
+            ui.waitForFillOrGiveUp(60000);
+            ui.snapshot("grid-15-typed");
+            ui.longPressCell(0, 0);
+            ui.snapshot("grid-15-answer-actions");
         });
+        add("grid-21", "Main screen with a saved 21 x 21 project whose squares are all filled", ui -> {
+            ui.project("sunday-21").launch().waitForEngine(ENGINE_MS);
+            ui.snapshot("grid-21");
+        });
+        add("new-21", "New 21 x 21 puzzle: the layout gallery, then the chosen layout after up to 45 s of search", ui -> {
+            ui.launch();
+            ui.menu("New 21 × 21 puzzle");
+            ui.snapshot("new-21-layouts");
+            ui.tap("Use this layout");
+            ui.waitForFillOrGiveUp(45000);
+            ui.snapshot("new-21-grid");
+        });
+        add("menu", "The menu over the main screen, page by page", ui -> {
+            ui.project("daily-15").launch().settle();
+            ui.tap("Menu");
+            ui.snapshotPages("menu", 6);
+        });
+        add("settings", "Settings, page by page", ui -> {
+            ui.project("daily-15").launch().settle();
+            ui.menu("Settings");
+            ui.snapshotPages("settings", 12);
+        });
+        add("words", "The word list for the selected entry of the fresh 15 x 15 puzzle", ui -> {
+            ui.launch().waitForFill(FILL_MS);
+            ui.tap("Words");
+            ui.waitFor("the word list", 20000, () -> ui.windows() > 1);
+            ui.settle().snapshot("words");
+        });
+        add("all-clues", "All Clues for the saved 15 x 15 project (clues written, missing and to review), also with a 300 dp keyboard", ui -> {
+            ui.project("daily-15").pref("studio", "clueView", "all").launch().settle();
+            openAllClues(ui);
+            ui.snapshot("all-clues");
+            ui.keyboard(300).snapshot("all-clues-keyboard");
+        });
+        add("clue", "The single-clue view for the saved 15 x 15 project, also with a 300 dp keyboard", ui -> {
+            ui.project("daily-15").pref("studio", "clueView", "one").launch().settle();
+            ui.tap("Clues");
+            // A screen full of clue fields is the list; the single view is one tap away from it.
+            if (ui.count(EditText.class) >= 5) ui.tap("One at a time", "Individual clues", "One clue");
+            ui.snapshot("clue");
+            ui.keyboard(300).snapshot("clue-keyboard");
+        });
+        add("quality", "Puzzle Quality for the saved 15 x 15 project, page by page", ui -> {
+            ui.project("daily-15").launch().settle();
+            ui.menu("Puzzle quality", "Puzzle Quality");
+            ui.waitForEngine(ENGINE_MS).settle();
+            ui.snapshotPages("quality", 12);
+        });
+        add("clue-rows", "Measurement: rows of All Clues that are fully visible, with and without a 300 dp keyboard, for each density", ui -> {
+            // Each line: what is set in the "studio" preferences before the app starts. clueListCompact is
+            // the 1.0 switch; clueDensity is the 1.1 key (a build that does not read a key shows its default).
+            String[][] variants = { { "default", null, null }, { "clueListCompact=true", "clueListCompact", "true" },
+                { "clueDensity=dense", "clueDensity", "dense" }, { "clueDensity=normal", "clueDensity", "normal" }, { "clueDensity=roomy", "clueDensity", "roomy" } };
+            boolean launched = false;
+            for (String project : new String[] { "daily-15", "daily-15-noclues" }) {
+                for (String[] variant : variants) {
+                    if (launched) ui.close();
+                    ui.pref("studio", "clueListCompact", null).pref("studio", "clueDensity", null).pref("studio", "clueView", "all");
+                    if (variant[1] != null) ui.pref("studio", variant[1], variant[1].equals("clueListCompact") ? (Object) Boolean.valueOf(variant[2]) : variant[2]);
+                    ui.project(project).launch().settle(); launched = true;
+                    openAllClues(ui);
+                    String note = (project.equals("daily-15") ? "46 of 78 clues written" : "no clues written") + ", " + variant[0];
+                    ui.keyboard(0).measureRows("clue-rows", note);
+                    ui.snapshot("clue-rows-" + (project.equals("daily-15") ? "written-" : "empty-") + variant[0].replace('=', '-'));
+                    ui.keyboard(300).measureRows("clue-rows", note);
+                }
+            }
+        });
+    }
+
+    /** Opens the All Clues list from the main screen, whichever clue view the build opens first. */
+    private static void openAllClues(UiHost ui) {
+        ui.tap("Clues");
+        if (ui.count(EditText.class) < 5) ui.tap("All clues", "All Clues");
     }
 
     private Scenarios() { }
@@ -96,7 +145,12 @@ public final class Scenarios {
         UiHost ui = UiHost.open(spec, Device.parse(parts[1]), out);
         try {
             try { entry.scenario.run(ui); }
-            catch (Throwable error) { ui.failureSnapshot(parts[0]); throw error; }
+            catch (Throwable error) {
+                // One line a person can act on; the stack trace follows only for an unexpected error.
+                System.out.println("FAILED " + spec + ": " + (error instanceof UiHost.Failure ? error.getMessage() : error.toString()));
+                ui.failureSnapshot(parts[0]);
+                throw error;
+            }
             if (ui.snapshots().isEmpty()) throw new UiHost.Failure("Scenario " + spec + " wrote no snapshot.");
         } finally { ui.close(); }
         System.out.println("DONE " + spec + " in " + (System.nanoTime() - start) / 100000000L / 10.0 + " s");

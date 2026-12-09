@@ -200,13 +200,13 @@ def build(root, work, jars):
     return [work / 'config', classes / 'host', classes / 'app', javet, *jars, android_jar], sdk
 
 
-def java_command(classpath, sdk, out, specs, render, heap):
+def java_command(classpath, sdk, out, specs, render, heap, source=''):
     return ['java', '-Xmx%dm' % heap, '-XX:+UseSerialGC', '-Djava.awt.headless=true', *OPENS,
             '-Drobolectric.offline=true', '-Drobolectric.dependency.dir=%s' % sdk,
             '-Drobolectric.usePreinstrumentedJars=true', '-Drobolectric.logging.enabled=true',
             '-Djavet.lib.loading.type=custom', '-Djavet.lib.loading.path=%s' % (CACHE / 'javet-host'),
             '-Duihost.out=%s' % out, '-Duihost.scenarios=%s' % ','.join(specs), '-Duihost.render=%s' % render,
-            '-Duihost.root=%s' % HOME,
+            '-Duihost.projects=%s' % (HERE / 'projects'), '-Duihost.source=%s' % source,
             '-cp', os.pathsep.join(map(str, classpath)), 'com.jon.crosswordstudio.uihost.Main']
 
 
@@ -243,11 +243,13 @@ def main():
         for name in args.scenarios or known:
             specs += [name] if '@' in name else ['%s@%s' % (name, device) for device in devices]
         out.mkdir(parents=True, exist_ok=True)
-        (out / 'SOURCE.json').write_text(json.dumps(describe_source(root), indent=2) + '\n')
+        origin = describe_source(root)
+        (out / 'SOURCE.json').write_text(json.dumps(origin, indent=2) + '\n')
+        source = '%s at %s (%s)%s' % (origin['root'], origin['commit'][:12], origin['branch'], ', with %d uncommitted changes' % len(origin['uncommitted']) if origin['uncommitted'] else '')
         groups = [specs] if args.one_jvm else [[spec] for spec in specs]
         passed, failed = [], []
         for group in groups:
-            command = java_command(classpath, sdk, out, group, args.render, args.heap)
+            command = java_command(classpath, sdk, out, group, args.render, args.heap, source)
             log = work / ('run-%s.log' % re.sub(r'[^A-Za-z0-9._-]', '_', '+'.join(group))[:120])
             ok = set()
             with open(log, 'w') as record:

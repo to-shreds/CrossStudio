@@ -54,7 +54,8 @@ public final class Device {
     }
 
     String describe(DisplayMetrics metrics, float actualFontScale) {
-        return name + ": " + metrics.widthPixels + "x" + metrics.heightPixels + " px, density " + metrics.density + ", font scale " + actualFontScale
-            + (systemBars ? ", status and gesture bars reserved" : ", no system bars");
+        return name + ": " + Math.round(metrics.widthPixels / metrics.density) + "x" + Math.round(metrics.heightPixels / metrics.density) + " dp ("
+            + metrics.widthPixels + "x" + metrics.heightPixels + " px), density " + metrics.density + ", font scale " + actualFontScale
+            + (systemBars ? ", 24 dp status bar and 24 dp gesture bar reserved (not drawn)" : ", no system bars");
     }
 }
