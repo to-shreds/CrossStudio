@@ -558,6 +558,28 @@ public final class QualityOverviewTest {
         repeatRows("daily-allowed-all", allowed, row, rep, true);
         if (rep.count(STRICT) == 0 && rep.count(POSSIBLE) == 0 && rep.count(ALLOWED) > 0)
             check(row.state == WAIVED && row.stateWord().equals("Allowed") && row.summary.equals(rep.count(ALLOWED) + " allowed") && row.open == 0 && row(row, "No repeated words") == null, "Allowed repeats are listed as allowed: " + row.summary);
+
+        // The same by hand, so the allowed row and Stop allowing are covered whatever the classifier
+        // finds in the stored fills: one repeat allowed by its word, one by the name of an answer.
+        QualityOverview.Input byHand = input("daily-clean");
+        JSONObject base = byHand.review; String named = base.getJSONArray("answers").getJSONObject(2).getString("word");
+        byHand.review = withFamilies(base, "require", null, PolicyReportTest.family("allowed", "shared", "AAA", member(base, 0, false), member(base, 1, false)),
+            PolicyReportTest.family("allowed", "same", "BBB", member(base, 2, false), member(base, 3, false)));
+        byHand.puzzle.allowedRepeats.add("AAA"); byHand.puzzle.allowedRepeats.add(named); byHand.puzzle.allowedRepeats.add("UNRELATED");
+        QualityOverview.Category only = built(byHand).category(QualityOverview.REPEATS);
+        repeatRows("allowed by hand", byHand, only, PolicyReport.ofReview(byHand.review, "require").repeats, true);
+        check(only.state == WAIVED && only.stateWord().equals("Allowed") && only.summary.equals("2 allowed") && only.open == 0 && row(only, "No repeated words") == null, "Only allowed repeats: the row reads Allowed, never Passed: " + only.summary);
+        QualityOverview.Item byWord = row(only, "AAA · allowed"), byName = row(only, "BBB · allowed");
+        check(byWord.state == WAIVED && byWord.stateWord().equals("Allowed repeat") && byWord.detail.equals("Allowed in this puzzle · shared word · 2 answers") && byWord.refs.size() == 2, "An allowed repeat keeps its answers and says it is allowed: " + byWord.detail);
+        same(byWord.action(STOP_ALLOWING).keys, Collections.singletonList("AAA"), "Stop allowing names the allowed word");
+        same(byName.action(STOP_ALLOWING).keys, Collections.singletonList(named), "Stop allowing names the answer that was allowed by name");
+        check(byWord.action(ALLOW) == null && byWord.action(IMPROVE_AROUND) == null && byWord.action(DISMISS) == null, "An allowed repeat offers nothing else");
+        // With a clear repeat beside them the row is a problem again and the allowed ones stay listed as allowed.
+        byHand.review = withFamilies(base, "require", null, PolicyReportTest.family("allowed", "shared", "AAA", member(base, 0, false), member(base, 1, false)),
+            PolicyReportTest.family("strict", "same", "CCC", member(base, 4, false), member(base, 5, false)));
+        QualityOverview.Category mixed = built(byHand).category(QualityOverview.REPEATS);
+        check(mixed.state == PROBLEM && mixed.summary.equals("1 repeat · 1 allowed") && row(mixed, "AAA · allowed").state == WAIVED && row(mixed, "CCC").state == PROBLEM && mixed.open == 1, "A clear repeat beside an allowed one: " + mixed.summary);
+        same(mixed.items.get(0), row(mixed, "CCC"), "The open repeat comes before the allowed one");
     }
 
     // ---- The engine's answer pending, failed, stale or without the word data.
@@ -771,6 +793,9 @@ public final class QualityOverviewTest {
         // Rows from the host: data only, so features can add rows without touching the layout.
         final boolean[] ran = { false };
         QualityOverview.Input host = input("daily-clean"); host.puzzle.themeless = true;
+        // A copy of the review without repeats or fill advisories, whatever the classifier finds in the
+        // stored fill, so that the order of the rows depends on the host rows alone.
+        host.review = quiet(withFamilies(host.review, "require", null));
         String before = built(host).order().toString();
         QualityOverview.Item lost = new QualityOverview.Item(PROBLEM, "MOONLIGHT is no longer in the grid", "Theme answer").ref(17, true, "").action("Place again", new Runnable() { public void run() { ran[0] = true; } });
         QualityOverview.Item unplaced = new QualityOverview.Item(INCOMPLETE, QualityOverview.Basis.RULE, "2 required words not placed", "OREO, JET");
