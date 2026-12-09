@@ -656,7 +656,11 @@ class RequiredPlanner {
   // The next thing to try on a layout, or null when nothing is left.
   pick(layout) {
     const untried=layout.queue.some(item=>!item.tried);
-    if(this.freeAllowed&&!layout.freeTried&&(this.plain||layout.pinnedFailed>=3&&!layout.results||!untried&&!layout.results))return {free:true};
+    // A free attempt lets the solver choose the homes. With only a few arrangements, all of them
+    // known, each is tried pinned instead: the quick pass refutes a bad one at once, where a free
+    // attempt would search for a while before it could prove anything.
+    const few=layout.complete&&layout.queue.length<=12;
+    if(this.freeAllowed&&!layout.freeTried&&!few&&(this.plain||!layout.results&&(layout.pinnedFailed>=3||!untried)))return {free:true};
     let best=null,bestScore=-Infinity;
     for(const item of layout.queue){
       if(item.tried)continue;
@@ -945,14 +949,15 @@ class RequiredPlanner {
   }
 
   step(args={}) {
-    if(args.revision!==undefined&&Number(args.revision)!==this.revision)return this.snapshot({stale:true});
+    const light=args.full!==true;
+    if(args.revision!==undefined&&Number(args.revision)!==this.revision)return this.snapshot({stale:true},light);
     if(this.state!=='searching')return this.snapshot();
     const budget=Math.max(1,Math.min(50,Number(args.budgetMs)||18)),end=Date.now()+budget;this.sliceEnd=end;
     do{
       const r=this.worker.next();
       if(r.done){this.finish();break;}
     }while(this.state==='searching'&&Date.now()<end);
-    return this.snapshot();
+    return this.snapshot({},light);
   }
 
   cancel() {
@@ -969,7 +974,7 @@ class RequiredPlanner {
 
   common() {
     const single=this.scope==='current'&&this.layouts.length===1&&this.layouts[0].placed?this.layouts[0].placed:null;
-    return {revision:this.revision,scope:this.scope,controls:{...this.controls},maxWords:REQUIRED_MAX_WORDS,maxWordsReason:REQUIRED_MAX_WORDS_REASON,
+    return {scope:this.scope,controls:{...this.controls},maxWords:REQUIRED_MAX_WORDS,maxWordsReason:REQUIRED_MAX_WORDS_REASON,
       entries:this.entries.map((e,k)=>requiredRecord(e,single&&e.valid?{homes:single.homes[k].length}:{})),
       layouts:this.layouts.slice(0,400).map(l=>this.layoutSummary(l))};
   }
@@ -983,12 +988,14 @@ class RequiredPlanner {
       diagnostics:this.state!=='searching'?this.diagnostics:proved?usable.flatMap(l=>l.placed.diagnostics.map(d=>usable.length>1?{...d,layoutId:l.id}:d)).slice(0,40):[]};
   }
 
-  snapshot(extra={}) {
+  // light: the answer of a step while the search is still running. It leaves out what does not
+  // change from step to step or is only wanted at the end (entries, layouts, the attempt log).
+  snapshot(extra={},light=false) {
     const searching=this.state==='searching';
-    return {ok:true,mode:'required',state:this.state,searching,elapsedMs:(this.ended||Date.now())-this.started,...this.common(),
+    return {ok:true,mode:'required',revision:this.revision,state:this.state,searching,elapsedMs:(this.ended||Date.now())-this.started,
+      ...(light&&searching?{scope:this.scope,layoutCount:this.layouts.length}:{...this.common(),attemptLog:this.log.slice(-40)}),
       maxResults:this.maxResults,budgetMs:this.budgetMs||null,perAttemptMs:this.perAttemptMs||null,maxAttempts:this.maxAttempts||null,
       tried:{...this.tried},results:this.results,diagnostics:this.diagnostics,notes:this.notes||[],relaxations:this.relaxations,proof:this.proof,reason:this.reason,
-      attemptLog:this.log.slice(-40),
       ...(this.generator?{generation:{layouts:this.generator.made,tries:this.generator.tries,rejected:this.generator.rejected,wordRange:this.generator.range,
         unfillable:this.unfillable,similar:this.similarRejected}}:{}),
       ranking:'Checked fills found so far. A fill that meets the fill requirements ranks first, then fewer missing letters and repeats, then quality with the placement preferences. Not a claim of a global optimum.',...extra};

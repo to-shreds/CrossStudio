@@ -29,6 +29,48 @@ const clock=arg('clock','cpu');
 const now=clock==='cpu'?()=>{const u=process.threadCpuUsage();return Math.floor((u.user+u.system)/1000);}:()=>Date.now();
 function mulberry(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
 
+// --constrained <other engine>: instead of the gallery runs, the required cases of
+// fixtures/bench-1.1/constrained.json on this engine and on the other one (for example a bundle
+// built from the commit before a change), each under the counted clock (every clock read advances
+// time by 1/8 ms), with the Familiar profile, Advanced values and both requirements at Quick. The
+// counted clock makes each run repeat exactly, so two engines that search alike give the same
+// fill at the same counted time; a difference is a real change of behaviour. One counted
+// millisecond is several milliseconds of work, so the allowances are counted ones
+// (--budget15 2000, --budget21 4000 by default).
+if(arg('constrained',null)){
+  const loadArgs={op:'loadDictionary',text:read('data/wordlist.txt'),qualityTokens:read('data/quality-tokens.txt'),phraseLemmas:read('data/phrase-lemmas.txt'),
+    scoreCorrections:read('data/score-corrections.txt'),familiarTokens:read('data/familiar-tokens.txt'),familiarExceptions:read('data/familiar-exceptions.txt'),curatedRules:read('data/curated-rules.txt')};
+  const bannedWords=read('data/default-exclusions.txt').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith('#'));
+  const cases=JSON.parse(read('fixtures/bench-1.1/constrained.json')).cases.filter(c=>c.kind==='required');
+  const runOn=(file,c)=>{
+    const context=vm.createContext({});
+    vm.runInContext(`(()=>{const Real=Date;let calls=0;const now=()=>Math.floor(calls++/8);
+      globalThis.Date=class extends Real{constructor(...a){a.length?super(...a):super(now());}static now(){return now();}};})();`,context);
+    vm.runInContext(read(file),context);
+    const ask=a=>JSON.parse(context.CrosswordEngine.command(JSON.stringify(a)));
+    if(!ask(loadArgs).ok)throw Error('load failed');
+    const size=c.width||c.size,budgetMs=size>15?Number(arg('budget21','4000')):Number(arg('budget15','2000')),cpu0=process.cpuUsage();
+    let s=ask({op:'start',solver:2,revision:1,width:size,height:c.height||size,cells:c.rows.flatMap(r=>r.split('').map(ch=>ch==='#'?'.':ch==='.'?' ':ch)),required:c.required,
+      banned:bannedWords,familiarOnly:true,minScore:50,advanced:true,seed:1,policy:{pangram:'require',duplication:'require',intensity:'quick',budgetMs,rareLetters:'JKQVXZ',rareTarget:2}});
+    let steps=0,first=null;
+    while(s.searching&&steps<400000){s=ask({op:'step',revision:1,budgetMs:20});steps++;if(first===null&&s.solution)first=s.elapsedMs;}
+    const cpu=process.cpuUsage(cpu0);
+    return {state:s.state,policyState:s.policyState||null,firstCounted:first,totalCounted:s.elapsedMs,steps,cpuMs:Math.round((cpu.user+cpu.system)/1000),
+      solution:s.solution?s.solution.join(''):null,diagnostics:(s.diagnostics||[]).map(d=>d.type+(d.because?':'+d.because:''))};
+  };
+  const other=arg('constrained'),mine=arg('engine','engine/dist/crossword-engine.js'),rows=[];
+  for(const c of cases){
+    const before=runOn(other,c),after=runOn(mine,c);
+    const same=before.state===after.state&&before.solution===after.solution&&before.totalCounted===after.totalCounted&&before.steps===after.steps;
+    rows.push({id:c.id,required:c.required,same,before,after});
+    console.log([c.id,c.required.length+' words','before '+before.state+'/'+before.policyState+' first '+before.firstCounted+' total '+before.totalCounted+' cpu '+before.cpuMs,
+      'after '+after.state+'/'+after.policyState+' first '+after.firstCounted+' total '+after.totalCounted+' cpu '+after.cpuMs,same?'identical':'DIFFERENT',after.diagnostics.join(',')].join(' | '));
+    if(arg('out',null))fs.writeFileSync(arg('out'),JSON.stringify({tool:'engine/tools/required-measure.mjs --constrained',node:process.version,before:other,after:mine,clock:'counted',cases:rows},null,1)+'\n');
+  }
+  console.log(rows.filter(r=>r.same).length+' of '+rows.length+' cases identical under the counted clock');
+  process.exit(0);
+}
+
 const enginePath=arg('engine','engine/dist/crossword-engine.js'),source=read(enginePath);
 const ctx=vm.createContext({});
 if(clock==='cpu'){
