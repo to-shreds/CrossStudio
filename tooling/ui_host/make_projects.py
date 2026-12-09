@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Write the saved projects the harness scenarios open (tooling/ui_host/projects/*.json).
 
-The grids and their complete fills are the two reviewed fills already in the repository
+The grids and their complete fills are fills already in the repository: the two reviewed fills
 (fixtures/benchmarks/daily15-reviewed.json and sunday21-reviewed.json, each validated by the
-engine when it was recorded). The files are in the 1.0 project format with only the fields a 1.0
+engine when it was recorded), a fill with repeated words (the reference fill of the catalog layout
+themed-daily-15-053) and one that misses six letters (fixtures/benchmarks/open-15-2-seed7.json). The files are in the 1.0 project format with only the fields a 1.0
 project always has, so opening them also exercises the reading of an old save. The clue texts are
 test content written for this harness.
 
@@ -61,8 +62,17 @@ def entries(size, solution):
     return found
 
 
+def catalog_fill(template):
+    """The reference fill of a layout of the catalog, in the shape of a benchmark fixture."""
+    for entry in json.loads((ROOT / 'fixtures/layout-catalog.json').read_text())['templates']:
+        if entry['id'] == template:
+            return {'width': entry['width'], 'height': entry['height'],
+                    'solution': ['.' if token == '#' else token for row in entry['referenceSolutionRows'] for token in row]}
+    raise SystemExit('No catalog layout ' + template)
+
+
 def project(identifier, title, fixture, clues):
-    data = json.loads((ROOT / fixture).read_text())
+    data = catalog_fill(fixture[len('catalog:'):]) if fixture.startswith('catalog:') else json.loads((ROOT / fixture).read_text())
     size, solution = data['width'], data['solution']
     if data['height'] != size or len(solution) != size * size or any(len(token) != 1 for token in solution):
         raise SystemExit('Unexpected fixture shape: ' + fixture)
@@ -86,6 +96,11 @@ def main():
         ('daily-15', project('uihost-daily-15', 'Harness daily 15', 'fixtures/benchmarks/daily15-reviewed.json', True)),
         ('daily-15-noclues', project('uihost-daily-15-noclues', 'Harness daily 15, no clues', 'fixtures/benchmarks/daily15-reviewed.json', False)),
         ('sunday-21', project('uihost-sunday-21', 'Harness Sunday 21', 'fixtures/benchmarks/sunday21-reviewed.json', False)),
+        # A fill with a clear repeat (AGE ONE and AGE) and two possible ones, one letter short of a pangram:
+        # the fill of case "daily-advisory" in fixtures/quality-1.1/reviews.json.
+        ('repeats-15', project('uihost-repeats-15', 'Harness repeats 15', 'catalog:themed-daily-15-053', False)),
+        # A fill that misses six letters (F J Q V X Z): the longest list the Pangram indicator has to cope with here.
+        ('missing-15', project('uihost-missing-15', 'Harness missing letters 15', 'fixtures/benchmarks/open-15-2-seed7.json', False)),
     ]:
         (OUT / (name + '.json')).write_text(json.dumps(made, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
         print('%s: %d x %d, %d clues' % (name, made['size'], made['size'], len(made['clues'])))
