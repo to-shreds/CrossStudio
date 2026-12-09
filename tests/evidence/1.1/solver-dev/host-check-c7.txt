@@ -1,0 +1,580 @@
+start 16:22:23
+ee3b3d0be0880e72862726bcfec983de42c34f57
+Built 290209 bytes from pinned Crosshare source.
+(node:7110) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# Subtest: without Advanced or ratings the 0.3.0 path and outputs are unchanged
+ok 1 - without Advanced or ratings the 0.3.0 path and outputs are unchanged
+  ---
+  duration_ms: 87.812133
+  type: 'test'
+  ...
+# Subtest: Excluded answers are never filled; Discouraged answers only when the grid needs them
+ok 2 - Excluded answers are never filled; Discouraged answers only when the grid needs them
+  ---
+  duration_ms: 48.059569
+  type: 'test'
+  ...
+# Subtest: Preferred answers are tried first and a banned word is never treated as preferred
+ok 3 - Preferred answers are tried first and a banned word is never treated as preferred
+  ---
+  duration_ms: 53.77445
+  type: 'test'
+  ...
+# Subtest: typed answers are never rated, counted or replaced, whatever their rating
+ok 4 - typed answers are never rated, counted or replaced, whatever their rating
+  ---
+  duration_ms: 6.482053
+  type: 'test'
+  ...
+# Subtest: a previous fill with a Discouraged answer is only a repair hint
+ok 5 - a previous fill with a Discouraged answer is only a repair hint
+  ---
+  duration_ms: 7.157567
+  type: 'test'
+  ...
+# Subtest: candidate lists mark ratings and put Preferred first and Discouraged last
+ok 6 - candidate lists mark ratings and put Preferred first and Discouraged last
+  ---
+  duration_ms: 3.018182
+  type: 'test'
+  ...
+# Subtest: Advanced needs its quality data and never silently falls back
+ok 7 - Advanced needs its quality data and never silently falls back
+  ---
+  duration_ms: 234.754445
+  type: 'test'
+  ...
+# Subtest: Advanced tries the best-scored answers first
+ok 8 - Advanced tries the best-scored answers first
+  ---
+  duration_ms: 1902.619118
+  type: 'test'
+  ...
+# Subtest: phrases run together are scored fairly and corrections join only Advanced
+ok 9 - phrases run together are scored fairly and corrections join only Advanced
+  ---
+  duration_ms: 209.637529
+  type: 'test'
+  ...
+# Subtest: the three profiles have their pinned sizes, and Curated adds its Advanced corrections separately
+ok 10 - the three profiles have their pinned sizes, and Curated adds its Advanced corrections separately
+  ---
+  duration_ms: 5285.307213
+  type: 'test'
+  ...
+# Subtest: Curated leaves out the reviewed removals and unsupported entries, and admits readily clueable words Familiar drops
+ok 11 - Curated leaves out the reviewed removals and unsupported entries, and admits readily clueable words Familiar drops
+  ---
+  duration_ms: 3656.820829
+  type: 'test'
+  ...
+# Subtest: Curated holds every Familiar word except the reviewed removals, and nothing outside the source list at its score
+ok 12 - Curated holds every Familiar word except the reviewed removals, and nothing outside the source list at its score
+  ---
+  duration_ms: 3003.759668
+  type: 'test'
+  ...
+# Subtest: Curated needs its rules, the familiarity model and the word-quality inputs, and says which is missing
+ok 13 - Curated needs its rules, the familiarity model and the word-quality inputs, and says which is missing
+  ---
+  duration_ms: 3982.776288
+  type: 'test'
+  ...
+# Subtest: every search path fills with Curated words only: both solvers, the candidate list, repair, improve and theme placement
+ok 14 - every search path fills with Curated words only: both solvers, the candidate list, repair, improve and theme placement
+  ---
+  duration_ms: 10095.674914
+  type: 'test'
+  ...
+# Subtest: the adapted solver actually constructs a complete crossing grid
+ok 15 - the adapted solver actually constructs a complete crossing grid
+  ---
+  duration_ms: 4.782238
+  type: 'test'
+  ...
+# Subtest: all automatic words are independently checked; manual letters remain fixed
+ok 16 - all automatic words are independently checked; manual letters remain fixed
+  ---
+  duration_ms: 3.135773
+  type: 'test'
+  ...
+# Subtest: pattern contradictions are proved only against the configured dictionary
+ok 17 - pattern contradictions are proved only against the configured dictionary
+  ---
+  duration_ms: 2.380042
+  type: 'test'
+  ...
+# Subtest: only exhaustive global search proves a crossing contradiction
+ok 18 - only exhaustive global search proves a crossing contradiction
+  ---
+  duration_ms: 4.783719
+  type: 'test'
+  ...
+# Subtest: dictionary switches clear memoized word and bitmap results
+ok 19 - dictionary switches clear memoized word and bitmap results
+  ---
+  duration_ms: 5.860179
+  type: 'test'
+  ...
+# Subtest: stale step requests cannot advance a newer revision
+ok 20 - stale step requests cannot advance a newer revision
+  ---
+  duration_ms: 2.5844
+  type: 'test'
+  ...
+# Subtest: duplicate fixed answers and disconnected grids are rejected
+ok 21 - duplicate fixed answers and disconnected grids are rejected
+  ---
+  duration_ms: 2.378025
+  type: 'test'
+  ...
+# Subtest: a previous witness is immediately reused only if it still satisfies the manual board
+ok 22 - a previous witness is immediately reused only if it still satisfies the manual board
+  ---
+  duration_ms: 4.240529
+  type: 'test'
+  ...
+# Subtest: reroll starts a fresh search and hints cannot bypass a new ban
+ok 23 - reroll starts a fresh search and hints cannot bypass a new ban
+  ---
+  duration_ms: 5.148462
+  type: 'test'
+  ...
+# Subtest: exact witness search agrees with independent exhaustive enumeration on small crossing cases
+ok 24 - exact witness search agrees with independent exhaustive enumeration on small crossing cases
+  ---
+  duration_ms: 23.01466
+  type: 'test'
+  ...
+# Subtest: familiar vocabulary is a hard allowlist independent of the original score
+ok 25 - familiar vocabulary is a hard allowlist independent of the original score
+  ---
+  duration_ms: 9.026227
+  type: 'test'
+  ...
+# Subtest: separate token model gates words and phrases without changing editorial scores
+ok 26 - separate token model gates words and phrases without changing editorial scores
+  ---
+  duration_ms: 5.349319
+  type: 'test'
+  ...
+# Subtest: a complete search does not skip a word because of the word tried before it (4 x 3, 24 fills)
+ok 27 - a complete search does not skip a word because of the word tried before it (4 x 3, 24 fills)
+  ---
+  duration_ms: 9460.184732
+  type: 'test'
+  ...
+# Subtest: the repeat rule is never called impossible while a fill without a repeat exists (6 x 3, two fills)
+ok 28 - the repeat rule is never called impossible while a fill without a repeat exists (6 x 3, two fills)
+  ---
+  duration_ms: 11027.054467
+  type: 'test'
+  ...
+# Subtest: another dictionary loaded into the same engine replaces the words solver 2 searches with
+ok 29 - another dictionary loaded into the same engine replaces the words solver 2 searches with
+  ---
+  duration_ms: 629.66522
+  type: 'test'
+  ...
+# Subtest: a required word from outside the wordlist counts when a partly locked answer is checked for words
+ok 30 - a required word from outside the wordlist counts when a partly locked answer is checked for words
+  ---
+  duration_ms: 684.692345
+  type: 'test'
+  ...
+# Subtest: home ranking: a request whose first propagation fails has no homes, however often it is asked
+ok 31 - home ranking: a request whose first propagation fails has no homes, however often it is asked
+  ---
+  duration_ms: 13.379309
+  type: 'test'
+  ...
+# Subtest: search core against brute force: letter requirement, repeat families, accept filter, required words, interleaved searches
+ok 32 - search core against brute force: letter requirement, repeat families, accept filter, required words, interleaved searches
+  ---
+  duration_ms: 8893.729289
+  type: 'test'
+  ...
+# Subtest: public API against brute force: every fill is valid and every "impossible" is true
+ok 33 - public API against brute force: every fill is valid and every "impossible" is true
+  ---
+  duration_ms: 22389.404023
+  type: 'test'
+  ...
+# Subtest: public API against brute force with the repeat rule on: no false "every fill repeats"
+ok 34 - public API against brute force with the repeat rule on: no false "every fill repeats"
+  ---
+  duration_ms: 20560.764911
+  type: 'test'
+  ...
+# Subtest: solver 2 avoids a clear repeat while it builds; when every fill repeats it says so and still shows the fill
+ok 35 - solver 2 avoids a clear repeat while it builds; when every fill repeats it says so and still shows the fill
+  ---
+  duration_ms: 16980.045309
+  type: 'test'
+  ...
+# Subtest: solver 2: a locked answer is never repeated by the fill; two locked answers that repeat are reported, not assumed intended
+ok 36 - solver 2: a locked answer is never repeated by the fill; two locked answers that repeat are reported, not assumed intended
+  ---
+  duration_ms: 15639.776595
+  type: 'test'
+  ...
+# Subtest: solver 2: letters already in the grid are a starting point, never a constraint; locked letters always stay
+ok 37 - solver 2: letters already in the grid are a starting point, never a constraint; locked letters always stay
+  ---
+  duration_ms: 17329.447609
+  type: 'test'
+  ...
+# Subtest: solver 2: required words appear as whole answers, may come from outside the wordlist, and outrank the repeat rule
+ok 38 - solver 2: required words appear as whole answers, may come from outside the wordlist, and outrank the repeat rule
+  ---
+  duration_ms: 3041.366335
+  type: 'test'
+  ...
+# Subtest: solver 2 pangram: letters no answer can hold are a proof; exhausting every fill is a proof; a timeout is not
+ok 39 - solver 2 pangram: letters no answer can hold are a proof; exhausting every fill is a proof; a timeout is not
+  ---
+  duration_ms: 7834.872719
+  type: 'test'
+  ...
+# Subtest: solver 2 counts letters once per square, and every letter of a rebus square once
+ok 40 - solver 2 counts letters once per square, and every letter of a rebus square once
+  ---
+  duration_ms: 778.1074
+  type: 'test'
+  ...
+# Subtest: solver 2 on open-15-4: a qualifying pangram with no clear repeats, independently checked, and the same every run
+ok 41 - solver 2 on open-15-4: a qualifying pangram with no clear repeats, independently checked, and the same every run
+  ---
+  duration_ms: 29921.60772
+  type: 'test'
+  ...
+# Subtest: solver 2 on real data: locked squares stay, alternatives are distinct checked fills, a required word is placed
+ok 42 - solver 2 on real data: locked squares stay, alternatives are distinct checked fills, a required word is placed
+  ---
+  duration_ms: 19546.909533
+  type: 'test'
+  ...
+# Subtest: solver 2: running out of time is never reported as impossible; cancel keeps the fill in hand; a stale revision moves nothing
+ok 43 - solver 2: running out of time is never reported as impossible; cancel keeps the fill in hand; a stale revision moves nothing
+  ---
+  duration_ms: 7686.026231
+  type: 'test'
+  ...
+# Subtest: a request without "solver" still runs the earlier search, and a solver 2 request without a policy fills with no requirements
+ok 44 - a request without "solver" still runs the earlier search, and a solver 2 request without a policy fills with no requirements
+  ---
+  duration_ms: 303.572382
+  type: 'test'
+  ...
+# Subtest: area proof: a grid whose squares each look fine but which has no lettering is proved empty; a fillable one is not
+ok 45 - area proof: a grid whose squares each look fine but which has no lettering is proved empty; a fillable one is not
+  ---
+  duration_ms: 52.303716
+  type: 'test'
+  ...
+# Subtest: required words that cannot all be placed end in a proof, quickly, and the same words fill with a broader list
+ok 46 - required words that cannot all be placed end in a proof, quickly, and the same words fill with a broader list
+  ---
+  duration_ms: 21509.462675
+  type: 'test'
+  ...
+# Subtest: locked answers that leave an entry with no word are reported at once, naming the entry
+ok 47 - locked answers that leave an entry with no word are reported at once, naming the entry
+  ---
+  duration_ms: 7912.342563
+  type: 'test'
+  ...
+# Subtest: generated 15 × 15 layouts are new, valid and hold the theme answers exactly; any fill is independently checked
+ok 48 - generated 15 × 15 layouts are new, valid and hold the theme answers exactly; any fill is independently checked
+  ---
+  duration_ms: 15804.642741
+  type: 'test'
+  ...
+# Subtest: down direction, bottom-right revealer, rebus squares and symmetric-pair rules for generated layouts
+ok 49 - down direction, bottom-right revealer, rebus squares and symmetric-pair rules for generated layouts
+  ---
+  duration_ms: 18993.441115
+  type: 'test'
+  ...
+# Subtest: infeasible and unresolved generation is reported honestly, and cancellation and budgets hold
+ok 50 - infeasible and unresolved generation is reported honestly, and cancellation and budgets hold
+  ---
+  duration_ms: 6974.55794
+  type: 'test'
+  ...
+# Subtest: preset theme search accepts the whole catalog of one size plus its mirrored variations
+ok 51 - preset theme search accepts the whole catalog of one size plus its mirrored variations
+  ---
+  duration_ms: 5999.11465
+  type: 'test'
+  ...
+# Subtest: one rebus token participates in both crossing answers without fake grid expansion
+ok 52 - one rebus token participates in both crossing answers without fake grid expansion
+  ---
+  duration_ms: 5.543739
+  type: 'test'
+  ...
+# Subtest: a rebus structure change invalidates a cached witness and hard vocabulary rules remain active
+ok 53 - a rebus structure change invalidates a cached witness and hard vocabulary rules remain active
+  ---
+  duration_ms: 7.462061
+  type: 'test'
+  ...
+# Subtest: adding a rebus to the previous ordinary witness repairs only through a new valid token fill
+ok 54 - adding a rebus to the previous ordinary witness repairs only through a new valid token fill
+  ---
+  duration_ms: 15.209907
+  type: 'test'
+  ...
+# Subtest: theme plans in both sizes contain all requested answers and the requested central revealer
+ok 55 - theme plans in both sizes contain all requested answers and the requested central revealer
+  ---
+  duration_ms: 3340.966233
+  type: 'test'
+  ...
+# Subtest: bottom-right revealer and rotational theme pairing are structural constraints
+ok 56 - bottom-right revealer and rotational theme pairing are structural constraints
+  ---
+  duration_ms: 22.820862
+  type: 'test'
+  ...
+# Subtest: theme search preserves existing manual entries and cancellation never claims impossibility
+ok 57 - theme search preserves existing manual entries and cancellation never claims impossibility
+  ---
+  duration_ms: 14.85253
+  type: 'test'
+  ...
+# Subtest: both full-size grids fill through genuine multi-letter crossing cells
+ok 58 - both full-size grids fill through genuine multi-letter crossing cells
+  ---
+  duration_ms: 201.808904
+  type: 'test'
+  ...
+# Subtest: theme planning accepts explicit rebus tokens and preserves the complete token in the result
+ok 59 - theme planning accepts explicit rebus tokens and preserves the complete token in the result
+  ---
+  duration_ms: 6.728882
+  type: 'test'
+  ...
+# Subtest: catalog geometry and metrics are independently recomputed for every preset
+ok 60 - catalog geometry and metrics are independently recomputed for every preset
+  ---
+  duration_ms: 157.591528
+  type: 'test'
+  ...
+# Subtest: repeated-word families on the shipped data: clear repeats, false-positive controls and advisories
+ok 61 - repeated-word families on the shipped data: clear repeats, false-positive controls and advisories
+  ---
+  duration_ms: 3074.438818
+  type: 'test'
+  ...
+# Subtest: Require avoidance finds the fill without a repeat; it proves none exists when every fill repeats
+ok 62 - Require avoidance finds the fill without a repeat; it proves none exists when every fill repeats
+  ---
+  duration_ms: 664.319611
+  type: 'test'
+  ...
+# Subtest: fixed answers: automatic fill avoids repeating one; two fixed answers that repeat are reported, never assumed intended; allowed repeats qualify
+ok 63 - fixed answers: automatic fill avoids repeating one; two fixed answers that repeat are reported, never assumed intended; allowed repeats qualify
+  ---
+  duration_ms: 336.835306
+  type: 'test'
+  ...
+# Subtest: pangram: letters no answer can hold are a proof; exhausting every fill is a proof; a timeout is not
+ok 64 - pangram: letters no answer can hold are a proof; exhausting every fill is a proof; a timeout is not
+  ---
+  duration_ms: 41.860777
+  type: 'test'
+  ...
+# Subtest: letters are counted once per square, and every letter of a rebus square counts once
+ok 65 - letters are counted once per square, and every letter of a rebus square counts once
+  ---
+  duration_ms: 7.008648
+  type: 'test'
+  ...
+# Subtest: without a policy the 0.4.1 path reports nothing new; a running policy search cancels cleanly
+ok 66 - without a policy the 0.4.1 path reports nothing new; a running policy search cancels cleanly
+  ---
+  duration_ms: 5749.388731
+  type: 'test'
+  ...
+# Subtest: a qualifying pangram with no clear repeats on open-15-4 (independently checked)
+ok 67 - a qualifying pangram with no clear repeats on open-15-4 (independently checked)
+  ---
+  duration_ms: 8886.19229
+  type: 'test'
+  ...
+# Subtest: a qualifying pangram with no clear repeats on original-21-4 (independently checked)
+ok 68 - a qualifying pangram with no clear repeats on original-21-4 (independently checked)
+  ---
+  duration_ms: 9431.974661
+  type: 'test'
+  ...
+# Subtest: Improve selected region changes only open squares inside it; alternatives are distinct checked fills
+ok 69 - Improve selected region changes only open squares inside it; alternatives are distinct checked fills
+  ---
+  duration_ms: 25064.670481
+  type: 'test'
+  ...
+# Subtest: quality review: a stateless report of one complete grid that leaves the running search alone
+ok 70 - quality review: a stateless report of one complete grid that leaves the running search alone
+  ---
+  duration_ms: 32.424593
+  type: 'test'
+  ...
+# Subtest: a protected crossing square is never changed, and the least disruptive change ranks first
+ok 71 - a protected crossing square is never changed, and the least disruptive change ranks first
+  ---
+  duration_ms: 26.8605
+  type: 'test'
+  ...
+# Subtest: single-answer changes are all tried before any combination
+ok 72 - single-answer changes are all tried before any combination
+  ---
+  duration_ms: 48.191584
+  type: 'test'
+  ...
+# Subtest: nothing changes when every typed letter is protected, and maxChanges limits the scope
+ok 73 - nothing changes when every typed letter is protected, and maxChanges limits the scope
+  ---
+  duration_ms: 14.819952
+  type: 'test'
+  ...
+# Subtest: stale requests are refused, cancellation stops work and a new edit replaces the search
+ok 74 - stale requests are refused, cancellation stops work and a new edit replaces the search
+  ---
+  duration_ms: 9.209785
+  type: 'test'
+  ...
+# Subtest: a filled grid that only needed more search is reported as fillable without changes
+ok 75 - a filled grid that only needed more search is reported as fillable without changes
+  ---
+  duration_ms: 11.703601
+  type: 'test'
+  ...
+# Subtest: daily15: repair keeps the protected answer and its crossing square, and finds a verified one-letter change
+ok 76 - daily15: repair keeps the protected answer and its crossing square, and finds a verified one-letter change
+  ---
+  duration_ms: 2720.481929
+  type: 'test'
+  ...
+# Subtest: sunday21: repair keeps the protected answer and its crossing square, and finds a verified one-letter change
+ok 77 - sunday21: repair keeps the protected answer and its crossing square, and finds a verified one-letter change
+  ---
+  duration_ms: 18183.095035
+  type: 'test'
+  ...
+# Subtest: sunday21: a limited budget ends truthfully without inventing a repair
+ok 78 - sunday21: a limited budget ends truthfully without inventing a repair
+  ---
+  duration_ms: 4557.548912
+  type: 'test'
+  ...
+# Subtest: daily15: with a full budget every single change and pair is ruled out by proof
+ok 79 - daily15: with a full budget every single change and pair is ruled out by proof
+  ---
+  duration_ms: 2632.076097
+  type: 'test'
+  ...
+# Subtest: sunday21: cancellation mid-search on the large grid stops promptly
+ok 80 - sunday21: cancellation mid-search on the large grid stops promptly
+  ---
+  duration_ms: 2403.004291
+  type: 'test'
+  ...
+1..80
+# tests 80
+# suites 0
+# pass 80
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 388817.169084
+PASS: 40 model regression checks, both 15x15 and 21x21.
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+PASS: 32 project and IPUZ regression checks, both 15x15 and 21x21.
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+PASS: 446 phase-two state and migration checks, 15x15 and 21x21.
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+PASS: 40 authoring-preserving Undo/Redo checks, both grid sizes.
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+PASS: 44 clue and theme AI contract checks.
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+PASS: 89 history checks including intervals, retention, rollback, interrupted writes and project isolation.
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+Ratings, rejection, Advanced override and migration checks: 44 assertions passed
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+RepairTest passed 726 assertions
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+FillSettingsTest passed 58 assertions
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+PASS PolicyTextTest: 8 assertions
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+PASS OnePointZeroTest: 6960 assertions
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+PASS: 75 exporter and publisher preflight checks
+PASS: puzpy 0.6.0 independently validates 4 15/21 PUZ exports, checksums, Unicode, clue order, rebuses, and circles; wrote 3 reference files
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+PASS: 10 independent PUZ import checks
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+Javet V8 host smoke passed: {"sum":42,"bits":4294967295,"map":2}
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+{"passed":true,"runtime":"Javet V8 6.0.4","filled":"SIRORENAP","manualPreserved":true,"contradictionDetected":true,"staleRejected":true}
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+{"passed":true,"productionSearchInterrupted":true,"sameContextReused":true,"newRevision":3,"manualPreserved":true,"staleRejected":true,"banned":123,"familiarOnly":true,"validation":{"valid":true,"failures":[],"minWordScore":50,"averageWordScore":50,"manualExceptions":0,"entryCount":78}}
+Termination and verified newer request completed in 20 ms
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+{"passed":true,"kind":"host-javet-native-not-android","familiarOnly":true,"banned":123,"cases":[{"size":15,"themeRevision":100,"newRevision":101,"themeStepInterrupted":true,"completedThemeStepsBeforeCancellation":0,"clockCallsAtCheckpoint":6,"sameContextReused":true,"manualPreserved":true,"rebusPreserved":true,"rebusToken":"OCKET","staleThemeRejected":true,"staleFillRejected":true,"validation":{"ok":true,"revision":101,"valid":true,"failures":[],"minWordScore":50,"averageWordScore":50,"manualExceptions":0,"entryCount":78}},{"size":21,"themeRevision":102,"newRevision":103,"themeStepInterrupted":true,"completedThemeStepsBeforeCancellation":0,"clockCallsAtCheckpoint":6,"sameContextReused":true,"manualPreserved":true,"rebusPreserved":true,"rebusToken":"RATE","staleThemeRejected":true,"staleFillRejected":true,"validation":{"ok":true,"revision":103,"valid":true,"failures":[],"minWordScore":50,"averageWordScore":50,"manualExceptions":0,"entryCount":144}}]}
+{"engineSha256":"e09531da90cf0fec2707e76c5f2ea1e8e867a59dc30586b03863682715654a13","recovery15Ms":4,"recovery21Ms":1}
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+{"passed":true,"runtime":"Javet V8 6.0.4","qualityLoadMs":195,"familiarCorrections":211,"advancedFirstFillMs":886,"averageQuality":74.4,"minQuality":43,"discouragedRunAnswers":0,"standardFirstFillMs":270}
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=39435 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+{"passed":true,"runtime":"Javet V8 6.0.4","repair15Ms":220,"proposals15":2,"singlesTried15":"5 of 5","repair21Ms":9565,"proposals21":1,"singlesTried21":"7 of 7","cancelMs":0}
+{"kind":"rebus","size":15,"mode":"cold","elapsedMs":171,"maxStepMs":33,"state":"complete","validation":{"valid":true,"failures":[],"minWordScore":50,"averageWordScore":50,"manualExceptions":0,"entryCount":78},"solution":true,"rebusCell":86,"rebusToken":"OCKET"}
+{"kind":"rebus","size":15,"mode":"nearComplete","elapsedMs":7,"maxStepMs":1,"state":"complete","validation":{"valid":true,"failures":[],"minWordScore":50,"averageWordScore":50,"manualExceptions":0,"entryCount":78},"solution":true,"rebusCell":86,"rebusToken":"OCKET"}
+{"kind":"rebus","size":15,"mode":"editFromOrdinary","elapsedMs":2,"maxStepMs":0,"state":"complete","validation":{"valid":true,"failures":[],"minWordScore":50,"averageWordScore":50,"manualExceptions":0,"entryCount":78},"solution":true,"rebusCell":86,"rebusToken":"OCKET"}
+{"kind":"rebus","size":21,"mode":"cold","elapsedMs":20002,"maxStepMs":21,"state":"searching","validation":null,"solution":false,"rebusCell":324,"rebusToken":"RATE"}
+{"kind":"rebus","size":21,"mode":"nearComplete","elapsedMs":9,"maxStepMs":1,"state":"complete","validation":{"valid":true,"failures":[],"minWordScore":50,"averageWordScore":50,"manualExceptions":0,"entryCount":144},"solution":true,"rebusCell":324,"rebusToken":"RATE"}
+{"kind":"rebus","size":21,"mode":"editFromOrdinary","elapsedMs":9,"maxStepMs":2,"state":"complete","validation":{"valid":true,"failures":[],"minWordScore":50,"averageWordScore":50,"manualExceptions":0,"entryCount":144},"solution":true,"rebusCell":324,"rebusToken":"RATE"}
+{"kind":"theme","size":15,"elapsedMs":9,"requested":["STRING","CARTOON"],"perAttemptMs":5000,"maxTotalMs":30000,"seed":2,"layoutId":"open-15-2","state":"complete","attempts":1,"results":[{"layoutId":"open-15-2","placements":[{"answer":"STRING","revealer":false,"number":1,"direction":0,"cells":[0,1,2,3,4,5],"cellTokens":["S","T","R","I","N","G"],"inputIndex":0},{"answer":"CARTOON","revealer":true,"number":39,"direction":0,"cells":[109,110,111,112,113,114,115],"cellTokens":["C","A","R","T","O","O","N"],"inputIndex":1}],"validation":{"valid":true,"failures":[],"minWordScore":50,"averageWordScore":50,"manualExceptions":0,"entryCount":78}}]}
+{"kind":"theme","size":21,"elapsedMs":3590,"requested":["ARTFORM","TRASHCANS"],"perAttemptMs":5000,"maxTotalMs":30000,"seed":2,"layoutId":"original-21-4","state":"complete","attempts":1,"results":[{"layoutId":"original-21-4","placements":[{"answer":"ARTFORM","revealer":false,"number":1,"direction":0,"cells":[0,1,2,3,4,5,6],"cellTokens":["A","R","T","F","O","R","M"],"inputIndex":0},{"answer":"TRASHCANS","revealer":true,"number":70,"direction":0,"cells":[216,217,218,219,220,221,222,223,224],"cellTokens":["T","R","A","S","H","C","A","N","S"],"inputIndex":1}],"validation":{"valid":true,"failures":[],"minWordScore":50,"averageWordScore":50,"manualExceptions":0,"entryCount":144}}]}
+{"checkedSolutions":120,"eligibleEntries":64831,"unresolvedBenchmarks":[{"kind":"rebus","size":21,"mode":"cold","state":"searching","elapsedMs":20002}]}
+{
+  "passed": true,
+  "failures": [],
+  "cases": 46,
+  "eligibleEntries": 64831,
+  "verifiedFills": 39,
+  "baselineEngine": "d2836f436177a331d4e074ecf004d3e6210a6c6c9e9853b4507fddb815887866",
+  "candidateEngine": "e09531da90cf0fec2707e76c5f2ea1e8e867a59dc30586b03863682715654a13"
+}
+Session host checks passed.
+exit 0
+end 16:32:23

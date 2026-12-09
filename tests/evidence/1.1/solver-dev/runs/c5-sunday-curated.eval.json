@@ -1,0 +1,83 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "/home/user/solver-scratch/engines/base.js",
+ "summaries": [
+  {
+   "engine": "/home/user/solver-scratch/engines/c5.js",
+   "engineSha256": "bbd18fab2e79345218e1875f325a58d904545c0986b280401496d294eff45909",
+   "set": "catalog",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 40000,
+   "solver": 2,
+   "seeds": [
+    1
+   ],
+   "size": 21,
+   "kind": "cold",
+   "runs": 16,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 12,
+   "invalidFills": 0,
+   "pangram": 11,
+   "noStrictRepeat": 12,
+   "joint": 11,
+   "firstFillJoint": 2,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 1,
+   "impossibleConfirmed": [
+    {
+     "id": "sunday-21-023",
+     "seed": 1,
+     "how": "every lettering of the named area (54 squares) fails",
+     "ms": 13518
+    }
+   ],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 11,
+   "firstFillMs": {
+    "median": 4028,
+    "p95": 13960
+   },
+   "startMs": {
+    "median": 2715
+   },
+   "totalMs": {
+    "median": 14477,
+    "p95": 43016
+   },
+   "cpuMs": {
+    "median": 15990
+   },
+   "peakRssMb": 616,
+   "maxStepMs": 44,
+   "averageQuality": 63.4,
+   "weakPerFill": 7.2,
+   "outsideCuratedPerFill": 0,
+   "invalid": [],
+   "unfilled": [
+    "sunday-21-007",
+    "sunday-21-023",
+    "sunday-21-031",
+    "sunday-21-047"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "theme-rails-21-12",
+     "seed": 1,
+     "missing": "J",
+     "strictRepeats": []
+    }
+   ]
+  }
+ ]
+}

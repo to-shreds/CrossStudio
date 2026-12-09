@@ -1,0 +1,40 @@
+start 3281 ms searching
+  3301 ms construct 
+  3920 ms construct missing JQ strict 0 obj 58.9
+  6463 ms repair missing JQ strict 0 obj 58.9
+  9522 ms repair missing Q strict 0 obj 55.9
+ 18726 ms construct missing Q strict 0 obj 55.9
+ 21270 ms repair missing Q strict 0 obj 55.9
+ 33638 ms construct missing Q strict 0 obj 55.9
+ 35376 ms repair missing Q strict 0 obj 55.9
+ 47497 ms construct missing Q strict 0 obj 55.9
+ 50026 ms repair missing Q strict 0 obj 55.9
+ 62377 ms construct missing Q strict 0 obj 55.9
+ 64910 ms repair missing Q strict 0 obj 55.9
+ 77059 ms construct missing Q strict 0 obj 55.9
+ 77878 ms polish missing  strict 0 obj 54.9
+ 78914 ms polish missing  strict 0 obj 57.5
+ 80702 ms polish missing  strict 0 obj 58.1
+ 81458 ms polish missing  strict 0 obj 59.9
+155401 ms polish missing  strict 0 obj 67.4
+155661 ms polish missing  strict 0 obj 71.9
+156669 ms polish missing  strict 0 obj 73.7
+156689 ms polish missing  strict 0 obj 74.9
+end 183159 ms complete qualified budget maxStep 41 polish@127327 steps 8888
+{"construct":[10,2,13387],"letter":[776,1,60812],"polish":[1000,9,105100],"prove":[0,0,0],"outcomes":{"build_open":1,"homes":2,"build_seeded":5,"build_time":4,"time":430,"ruled_out_letters":115,"ruled_out_no_candidates":173,"region_time":115,"region_ruled_out_letters":68,"found":10,"ruled_out_contradiction":800,"region_ruled_out_contradiction":11,"ruled_out_start":25,"ruled_out_search":29}}
+ACT#THA##JUMPS#
+IRAQWAR#NATIONS
+REBUILT#OPENTOP
+HELIX#ISSA#DIRE
+OPEC##SEEN#YOKE
+SETH##TAG#TONED
+EDSELS#FAMOUSLY
+###LIZTAYLOR###
+DEBONAIR#ANCHOR
+INERT#VEE##HOPE
+STAR#SORT##AGED
+BETA#WISH#SNARE
+ARTISAN#ASAGRAY
+REINING#NANETTE
+#DEEDS##END#HES
+weak TWIX QUICHELORRAINE SZA TIVOING avg 62

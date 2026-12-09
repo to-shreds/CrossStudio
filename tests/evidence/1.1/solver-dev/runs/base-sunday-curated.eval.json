@@ -1,0 +1,102 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "/home/user/solver-scratch/engines/base.js",
+ "summaries": [
+  {
+   "engine": "/home/user/solver-scratch/engines/base.js",
+   "engineSha256": "12f77f74318b12e49ff9154e8a80f4985eb13cdd931abaf2f98cc2a093ab8b69",
+   "set": "catalog",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 40000,
+   "solver": 2,
+   "seeds": [
+    1,
+    2
+   ],
+   "size": 21,
+   "kind": "cold",
+   "runs": 32,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 22,
+   "invalidFills": 0,
+   "pangram": 20,
+   "noStrictRepeat": 22,
+   "joint": 20,
+   "firstFillJoint": 2,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 2,
+   "impossibleConfirmed": [
+    {
+     "id": "sunday-21-023",
+     "seed": 1,
+     "how": "every lettering of the named area (62 squares) fails",
+     "ms": 20764
+    },
+    {
+     "id": "sunday-21-023",
+     "seed": 2,
+     "how": "every lettering of the named area (70 squares) fails",
+     "ms": 19630
+    }
+   ],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 20,
+   "firstFillMs": {
+    "median": 3854,
+    "p95": 24949
+   },
+   "startMs": {
+    "median": 2536
+   },
+   "totalMs": {
+    "median": 10307,
+    "p95": 43020
+   },
+   "cpuMs": {
+    "median": 11174
+   },
+   "peakRssMb": 749,
+   "maxStepMs": 84,
+   "averageQuality": 63,
+   "weakPerFill": 8.1,
+   "outsideCuratedPerFill": 0,
+   "invalid": [],
+   "unfilled": [
+    "theme-rails-21-12",
+    "sunday-21-007",
+    "sunday-21-007@2",
+    "sunday-21-023",
+    "sunday-21-023@2",
+    "sunday-21-031",
+    "sunday-21-031@2",
+    "sunday-21-039",
+    "sunday-21-047",
+    "sunday-21-063"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "sunday-21-015",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "sunday-21-047",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    }
+   ]
+  }
+ ]
+}

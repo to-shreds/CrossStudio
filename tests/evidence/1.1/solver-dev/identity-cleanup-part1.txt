@@ -1,0 +1,5 @@
+same      open-15-2 curated seed 1 require/require/quick: complete settled fills 18 steps 86 visits 56653 55b5a49f9b87c16e
+same      open-15-2 familiar seed 2 require/require/quick: complete settled fills 19 steps 89 visits 58772 246ac68e8fafa8a2
+same      open-15-4 familiar seed 1 require/require/quick: complete settled fills 12 steps 96 visits 70705 355148f8d8242d1e
+same      original-15-5 curated seed 1 require/require/quick: complete settled fills 12 steps 101 visits 70492 3ff07cf32b7bf4ce
+same      original-15-5 curated seed 2 require/require/quick: complete settled fills 8 steps 152 visits 105627 e04f78cbba565271
