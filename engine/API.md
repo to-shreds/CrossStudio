@@ -262,7 +262,7 @@ A request without `"solver":2` does not read `required` at all, as before.
 
 ### `requiredCheck`
 
-`{"op":"requiredCheck","words":[...],"width":15,"height":15,"cells":[...]}` reads the list against a grid and reports what can be said without a search. It takes the same arguments as `requiredStart` (scope, controls and vocabulary), needs no `revision`, starts nothing and leaves a running search alone.
+`{"op":"requiredCheck","words":[...],"width":15,"height":15,"cells":[...]}` reads the list against a grid and reports what can be said without a search. It takes the same arguments as `requiredStart` (scope, controls and vocabulary), needs no `revision`, starts nothing and leaves a running search alone. Like `eligibility`, it selects the vocabulary it is given: while a search is running, pass that search's vocabulary.
 
 It returns `ok`, `mode:"requiredCheck"`, `state`, `valid` (the list and the grid are well formed), `scope`, `controls`, `maxWords`, `maxWordsReason`, `entries` (the records above), `layouts` (as in the snapshot) and `diagnostics`. `state` is:
 
