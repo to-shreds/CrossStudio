@@ -56,13 +56,17 @@ def passed(label):
 
 
 def ui():
-    for _ in range(3):
-        result = adb("shell", "uiautomator", "dump", "/data/local/tmp/crossstudio-view.xml").decode()
+    # uiautomator refuses to dump while the screen never goes idle (a progress animation during a
+    # fill search, for example); keep asking for up to a minute before giving up.
+    result = ""
+    for attempt in range(40):
+        result = adb("shell", "uiautomator", "dump", "/data/local/tmp/crossstudio-view.xml").decode(errors="replace")
         if "dumped" in result.lower():
             tree = adb("exec-out","cat","/data/local/tmp/crossstudio-view.xml")
             (OUT / "last-screen.xml").write_bytes(tree)
             return list(ET.fromstring(tree).iter("node"))
-    raise RuntimeError("Could not read Android accessibility hierarchy")
+        time.sleep(1.5)
+    raise RuntimeError("Could not read Android accessibility hierarchy: "+result.strip()[:300])
 
 
 def visible(nodes):
