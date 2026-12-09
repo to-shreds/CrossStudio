@@ -25,8 +25,10 @@ const FAST_BUILD_MS=300;
 // placed first; a fill that lacks only commoner letters goes to letter repair first.
 const SCARCE_LETTERS='QZJX';
 // Letter repair: every REPAIR_BLOCK_EVERY-th attempt reopens a large block for REPAIR_BLOCK_TASKS
-// times the time of an ordinary attempt.
-const REPAIR_BLOCK_EVERY=4,REPAIR_BLOCK_TASKS=6;
+// times the time of an ordinary attempt. Measured on five hard layouts: block attempts that
+// succeed do so early (13, 34, 100 and 326 ms), while 111 others ran out of 360 ms each and took
+// 95% of all repair time, so a block gets twice an ordinary attempt, not six times.
+const REPAIR_BLOCK_EVERY=4,REPAIR_BLOCK_TASKS=2;
 // A search is not started in a step call that has worked already and has less than this left (ms).
 const START_MARGIN_MS=7;
 // While there is no fill, a whole-grid search that has used this much time (ms, 15 x 15 and
