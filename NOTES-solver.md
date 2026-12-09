@@ -298,3 +298,86 @@ before claims), the order of what is run, most important first:
 Not run, and reported as not verified: the final candidate with Familiar words on either sample,
 the full confirmation sets, and whatever of 2 to 5 does not fit. No further engine change is made
 after the candidate `c5` unless a test fails, because nothing could be measured again.
+
+## C10: bounding a step (step 4)
+
+Where a `step` call ran past its `budgetMs` in the base engine (read from the code, and attributed
+with a wall-clock probe on theme-rails-15-11-down, budget 18, largest step 34 ms on a busy machine,
+pieces of up to 14 ms each):
+
+1. `FillSearch.step` and `stepRegion` read the clock only every eighth move. A move is one word
+   tried with its whole propagation; on a hard grid eight of them take 16 to 40 ms.
+2. `seed()` placed every seed letter in one go: up to three propagations per letter, no clock.
+3. Building a search and propagating the request once (`new FillSearch`, `prepareRoot`) cannot be
+   interrupted: measured 1 to 3 ms and 4 to 10 ms of CPU for a whole grid (`scratch/calib.mjs`).
+   The runner started such a search whenever the previous piece ended, however little of the
+   call's time was left.
+
+Changes:
+
+1. The clock is read every eighth move or after 20,000 word-list chunks of propagation work,
+   whichever comes first (`WORK_SLICE`; `this.work` is counted in `narrow`, `revise` and
+   `crossCount`). Measured: 16,000 to 22,000 chunks per CPU millisecond on the hard layouts, so
+   the clock is read about once a millisecond there. Light moves keep the old rhythm, so the
+   counted virtual clock of the tests advances as before on easy grids.
+2. Seeding is one propagation per move (`seedNext`), inside the same loop and under the same
+   clock rule. The home ranking (`stepHomes`) reads the clock after every square it tries.
+3. `FillRunner.step` does not start a search (an area attempt, a home ranking, or the first
+   propagation of a whole-grid build) when the call has already done work and has less than 7 ms
+   left (`START_MARGIN_MS`); the start waits for the next call.
+
+Not bounded: one move (a word with its propagation chain), building one search and its first
+propagation, and checking a finished fill (`validateWitness`, `evaluatePolicy`) are still single
+pieces. A step can therefore still run past its time by the length of one such piece. The CPU
+clock used for these measurements advances in 4 ms ticks on this host, so the figures below are
+good to about 4 ms.
+
+Largest step, `budgetMs` 18, `--clock cpu` (before = base runs, after = candidate `c5` runs; filled
+in from the result files when the runs end):
+
+## 15:46 to 15:56: first results of candidate c5, and candidate c6
+
+At 15:46 the machine load fell (load average 21 to about 9) and my two processes together got about
+1.3 CPU-seconds per second, so more of the plan in the brief fits after all. What is run is listed
+in `scratch/jobs.txt` (two at a time); what was finally run and what was not is in the report.
+
+Candidate c5 (commit a706346, bundle SHA-256 bbd18fab...) so far:
+
+- Daily sample, first half (27 layouts by position in the sample, seeds 1 and 2, 54 runs),
+  engine's own report: c5 filled 51 and met both in 43; base filled 52 and met both in 42 on the
+  same runs. Met both with c5 and not base: original-15-5 s2, themed-daily-15-057 s2,
+  themed-daily-15-063 s1 and s2. The reverse: theme-rails-15-4-down s2, themeless-15-013 s1,
+  themeless-15-019 s2. Fill lost: themeless-15-007 s2, themeless-15-025 s2. Fill gained:
+  themeless-15-013 s2. So the gain on the whole half sample is one run, far less than the hard
+  subset suggested: the hard subset was chosen as base's failures, so base could only look worse
+  there (regression to the mean). The outcome of one run on the open layouts moves with the random
+  stream in both engines.
+- What the losses have in common: rounds whose seeded builds run out of their share (4 of 6
+  builds on theme-rails-15-4-down s2, 4 of 5 on themeless-15-013 s1, 3 of 6 on themeless-15-019
+  s2), 8 to 11 s of the 15 s in the construct stage. Where base met both on these runs it did so
+  by letter repair within 2 to 4 s of the first fill. Ideas not tried for lack of measuring time:
+  letter repair before the first round on every layout, halving a round's share after a build
+  runs out of it, giving up seeded builds for the request after the first one that does not finish.
+- Sunday sample, seed 1 (16 runs), evaluator: c5 filled 12, met both in 11; base 9 and 9. Fills
+  gained: theme-rails-21-12, sunday-21-039, sunday-21-063 (the three layouts that fill at one seed
+  and not the other in base, which is what replacing a search that has had its time is for).
+  None lost. sunday-21-023 reported impossible, confirmed by the evaluator. Largest step 44 ms
+  (base 72 ms at seed 1).
+- Step 5 with c5: all 14 Sunday layouts that 1.0.0 called impossible were reported impossible by
+  c5 with Familiar words as well, after 7.4 to 29.6 s (area proofs). The evaluator's check of
+  these was stopped to free the slot and is repeated on the c6 runs. With Clean, sunday-21-023 was
+  reported impossible after 20.6 s (the evaluator's own search ran out of its 60 s on it: not
+  confirmed, not refuted) and sunday-21-031 ended without a fill and without a proof after 40 s
+  (the proof attempt had 9.1 s).
+- Largest step in the 14 rechecks: 76 ms (sunday-21-006), at the moment the proof attempt joins
+  the race: `racer('prove')` built the search, `startRegion` propagated the request and the first
+  slice of the proof ran, all in one piece (trace: 47 ms at that moment).
+
+Candidate c6 = c5 plus only this: search starts in the construct stage are pieces of their own.
+`startRegion` leaves the first propagation to the first `stepRegion` call; a search that joins the
+race (plain, complete, prove) or replaces one (fresh) is built in a piece of its own; a round's
+next build is set up by the next piece (`nextBuild` marks it, `beginBuild` does it); and
+`FillRunner.startsSearch()` is the one rule for what counts as a start for the 7 ms margin. No
+change to what is searched or in what order. c5's runs are kept as a second measurement of the
+same strategy (it shows how far two runs of one strategy differ); c6 is the final candidate and
+is measured again on both samples. `fill2.test.mjs` 13 of 13 on c6.

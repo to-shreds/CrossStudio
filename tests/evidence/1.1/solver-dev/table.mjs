@@ -11,6 +11,9 @@ function load(tag){
   const ev=JSON.parse(fs.readFileSync(`${dir}/${tag}.eval.json`,'utf8')).summaries;
   const unfilled=new Set(),miss=new Map(),confirmed=new Set(),refuted=new Set(),unconfirmed=new Set();
   let quality=0,weak=0,filledAll=0,sha='';
+  // The evaluation must cover exactly the runs read here (an evaluation of a run still in progress would not).
+  const judged=ev.reduce((n,s)=>n+s.runs,0);
+  if(judged!==runs.length)throw Error(`${tag}: ${runs.length} runs recorded but ${judged} evaluated; evaluate again`);
   for(const s of ev){
     sha=s.engineSha256;
     for(const u of s.unfilled)unfilled.add(u.includes('@')?u:u+'@1');

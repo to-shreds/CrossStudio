@@ -95,7 +95,7 @@ class FillRunner {
     this.missedCount=new Map();this.builds=0;this.letterTasks=0;
     // Seeded builds: the home ranking (made once per letter, on demand), how many letters the
     // next build places first, and the end of the current round of builds.
-    this.homeSearch=null;this.homes=null;this.homeJob=false;this.seedCount=-1;this.seedLetters='';this.roundUntil=0;this.roundFirst=false;
+    this.homeSearch=null;this.homes=null;this.homeJob=false;this.buildPending=false;this.seedCount=-1;this.seedLetters='';this.roundUntil=0;this.roundFirst=false;
     this.openSlots=slots.filter(s=>s.cells.some(i=>ctx.cells[i]===' ')).length;
     // Each answer's bounding box, to count the answers a window would cut.
     this.boxes=slots.map(s=>{const a=s.cells[0],b=s.cells[s.cells.length-1];return [a%ctx.width,Math.floor(a/ctx.width),b%ctx.width,Math.floor(b/ctx.width)];});
@@ -140,10 +140,15 @@ class FillRunner {
     this.nextBuild();
   }
 
-  // Choose the next build's seed letters and rank their homes first when that has not been done.
+  // The next build of a round. It is set up by the next piece of work (beginBuild), not here: a
+  // build is asked for at the end of a piece, and building a search takes a few milliseconds.
   nextBuild() {
+    this.stage='construct';this.search=null;this.buildPending=true;
+  }
+
+  // Choose the build's seed letters and rank their homes first when that has not been done.
+  beginBuild() {
     const ctx=this.ctx;
-    this.stage='construct';
     if(this.seedCount<0){const first=this.firstBuildMs||600;this.seedCount=first<=FAST_BUILD_MS?4:first<=1000?3:2;}
     this.seedLetters=this.wantLetters?this.chooseSeeds():'';
     let unranked='';
@@ -230,14 +235,28 @@ class FillRunner {
       // Starting a search (building it and propagating the request once) cannot be interrupted.
       // When this call has already done work and little of its time is left, the start waits
       // for the next call, so that a call does not run far past its time.
-      if(worked&&slice<START_MARGIN_MS&&(this.stage==='construct'?this.homeJob||(this.search&&!this.search.rootReady&&!this.search.regionCells):!this.task))return;
+      if(worked&&slice<START_MARGIN_MS&&this.startsSearch())return;
       if(this.stage==='construct')this.stepConstruct(slice);
       else this.stepArea(slice);
       worked=true;
     }
   }
 
+  // True when the next piece of work builds a search or propagates a request for the first time.
+  startsSearch() {
+    if(this.stage!=='construct')return !this.task;
+    if(this.buildPending||this.homeJob)return true;
+    if(!this.best){
+      if(Date.now()>=Math.min(this.plainAt,this.completeAt,this.proveAt))return true;
+      const turn=this.race[this.raceIndex];
+      if(turn&&turn.life&&turn.used>=turn.life)return true;
+    }
+    const s=this.search;
+    return !!s&&(s.regionCells?!s.regionRooted:!s.rootReady);
+  }
+
   stepConstruct(slice) {
+    if(this.buildPending){this.buildPending=false;this.beginBuild();return;}
     if(this.homeJob){
       // Rank the homes of the next build's seed letters (once per letter), then start the build.
       const began=Date.now();
@@ -247,11 +266,22 @@ class FillRunner {
       return;
     }
     if(!this.best){
-      const now=Date.now();
-      if(now>=this.plainAt){this.plainAt=Infinity;this.race.push(this.racer('plain'));}
-      if(now>=this.completeAt){this.completeAt=Infinity;this.race.push(this.racer('complete'));}
+      // Another search joins the race, or a fresh one replaces a search that has had its time.
+      // Building a search is a piece of work of its own (see step), so each case returns.
+      const now=Date.now(),turn=this.race[this.raceIndex];
+      if(now>=this.plainAt){this.plainAt=Infinity;this.race.push(this.racer('plain'));return;}
+      if(now>=this.completeAt){this.completeAt=Infinity;this.race.push(this.racer('complete'));return;}
       // The proof attempt takes the next turn: when an area has no lettering at all it usually shows within a second or two.
-      if(now>=this.proveAt){this.proveAt=Infinity;this.race.push(this.racer('prove'));this.raceIndex=this.race.length-1;this.raceUsed=0;this.search=this.race[this.raceIndex].search;}
+      if(now>=this.proveAt){this.proveAt=Infinity;this.race.push(this.racer('prove'));this.raceIndex=this.race.length-1;this.raceUsed=0;this.search=this.race[this.raceIndex].search;return;}
+      if(turn.life&&turn.used>=turn.life){
+        // No fill yet and this search has had its time: a fresh one takes its place (other random
+        // choices, nothing remembered), for twice as long.
+        const fresh=this.racer(turn.kind);
+        fresh.life=turn.life*2;
+        this.race[this.raceIndex]=fresh;this.search=fresh.search;
+        this.outcomes.fresh=(this.outcomes.fresh||0)+1;
+        return;
+      }
     }
     const entry=this.race[this.raceIndex],s=entry.search,began=Date.now(),before=s.candidateVisits;
     const racing=this.race.length>1;
@@ -287,15 +317,6 @@ class FillRunner {
         this.diagnostics.push({type:'pangram_impossible',letters,
           message:'No answer that fits the fixed letters and the selected wordlist can hold '+letters.join(', ')+', so no complete fill of this grid can use every letter.'});
       }
-    }
-    if(!this.best&&!s.solution&&!s.exhausted&&entry.life&&entry.used>=entry.life){
-      // No fill yet and this search has had its time: a fresh one takes its place (other random
-      // choices, nothing remembered), for twice as long.
-      const fresh=this.racer(entry.kind);
-      fresh.life=entry.life*2;
-      this.race[this.raceIndex]=fresh;this.search=fresh.search;
-      this.outcomes.fresh=(this.outcomes.fresh||0)+1;
-      return;
     }
     if(racing&&!s.solution&&!s.exhausted&&this.raceUsed>=this.raceSlice){
       this.raceIndex=(this.raceIndex+1)%this.race.length;this.raceUsed=0;

@@ -858,12 +858,18 @@ const Fill2=(()=>{
       const cells=new Set();
       for(const a of slotIndexes)if(!this.fixed[a])for(const cell of this.slots[a].cells)cells.add(cell);
       this.regionCells=Array.from(cells);
-      if(!this.rootReady&&!this.prepareRoot()){this.regionDone=true;this.regionProof=true;return;}
-      if(this.infeasible){this.regionDone=true;this.regionProof=true;return;}
-      this.undo(this.rootMark);this.level++;this.depth=0;
+      // The request is propagated by the first stepRegion call, not here, so that building the
+      // search and its first propagation can fall into different step calls.
+      this.regionRooted=false;
     }
     stepRegion(budgetMs){
       if(this.regionDone)return;
+      if(!this.regionRooted){
+        this.regionRooted=true;
+        if((!this.rootReady&&!this.prepareRoot())||this.infeasible){this.regionDone=true;this.regionProof=true;return;}
+        this.undo(this.rootMark);this.level++;this.depth=0;
+        return;
+      }
       const deadline=Date.now()+budgetMs,cells=this.regionCells,mask=this.cellMask,stack=this.regionStack;
       let ticks=0,checkAt=this.work+WORK_SLICE;
       for(;;){
