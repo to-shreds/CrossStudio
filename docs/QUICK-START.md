@@ -42,29 +42,29 @@ Select a complete answer and tap the padlock to lock or unlock it. Locked square
 
 ## Status row and repair
 
-The row above the grid shows the fill state, Pangram (letters used of 26), Repeats and Repair. Tap one for detail.
+The row above the grid shows the fill state, Pangram (letters used of 26), Repeats and Repair. Tap one for detail. When a better fill would change letters you entered, the fill state shows it, for example Fill · changes 3 answers: tap it to preview the fill and Apply it, in one Undo step. Nothing changes until you do.
 
 Repair opens the repair workshop at any time. Find repairs looks for the smallest change to your unlocked letters that lets the grid fill, one answer at a time and, if Settings allows it, two together. Tap a repair to preview it with its checked complete fill: a corner flag marks the squares that change and a corner square marks the locked ones. Nothing changes until you choose Apply repair, and Undo reverses it. Settings > Repair holds the search allowance and the number of answers a repair may change.
 
-A direct contradiction or an exhausted search proves that no completion exists with the current settings. A search that ran out of time proves nothing. Deep search gives a hard grid several minutes.
+A direct contradiction or an exhausted search proves that no completion exists with the current settings. A search that ran out of time proves nothing. Menu > Fill & repair > Deep search gives a hard grid 3 minutes at 15 × 15 or 5 minutes at 21 × 21; the elapsed time shows in the status row, and the Repair button reads Stop until it ends.
 
 ## Required words
 
-Menu > Construction > Required words. Enter the answers the puzzle must contain, one per line, then choose Anywhere, Symmetric or Spread out. Each result is a checked complete fill that contains every word. Nothing changes until you apply one, and Undo reverses it.
+Menu > Construction > Required words. Enter the answers the puzzle must contain, one per line (up to 40; brackets for a rebus square), then choose Anywhere, Symmetric or Spread out. More adds the scope (This grid, New 15 × 15, New 21 × 21), direction, Exact symmetry, No crossings, List order and Lock on Apply; tap a word to limit it to Across, Down or one answer. Each result is a checked complete fill that contains every word. Nothing changes until you apply one, and Undo reverses it. A result for a new layout opens as a new puzzle.
 
-While a word is on the list, every later search keeps it. Removing a word from the list removes only that requirement. The list is saved with the puzzle.
+While a word is on the list, every later fill keeps it, except with Legacy / fast. Improve fill and Repair keep the required words already in the grid. A required word is not locked unless you chose Lock on Apply. Removing a word from the list removes only that requirement. The list is saved with the puzzle.
 
 ## Repeats
 
 A clear repeat is one word used twice: LEGO SET with ART SET, SET with SETS, ICE CREAM with ICE CUBE. SET with ASSET is not a repeat. A possible repeat is only worth a look. On the grid a solid bar under the letters marks a clear repeat and a dashed bar a possible one.
 
-In Puzzle quality, Allow in this puzzle accepts a repeat on purpose, for example in a theme built on a shared word, and Dismiss hides a possible one. Settings > Requirements > Allowed repeats, this puzzle lists what you allowed.
+Tap Repeats on the status row, or open Puzzle quality, to list each repeat with its answers by number and direction; tap an answer to go to it. Allow in this puzzle accepts a repeat on purpose, for example in a theme built on a shared word, and Dismiss hides a possible one. Settings > Requirements > Allowed repeats, this puzzle lists what you allowed.
 
 ## Settings
 
 Menu > Settings & help > Settings. A row named This puzzle under a setting overrides it for the open puzzle only; Same as all puzzles removes the override.
 
-- **Word list, this puzzle**: Curated (the default: familiar words, reviewed short words, documented phrases), Familiar (the 1.0 list), Clean (source entries rated 50 and above) or Broader (40 and above). The app never switches to a looser list by itself.
+- **Word list, this puzzle**: Curated (the default for a new install: familiar words, reviewed short words, documented phrases), Familiar (the 1.0 list), Clean (source entries rated 50 and above) or Broader (40 and above). A new puzzle takes the list of the puzzle you are in. The app never switches to a looser list by itself.
 - **Word scoring**: Advanced (the default) tries the best-rated answers first, using openly licensed word-quality data. Standard is the original scoring. Neither adds words.
 - **Search intensity**: Quick stops at the first fill that meets your requirements. Balanced (the default) then keeps the best fill found briefly. Best quality searches longer. The three allowances start at 20, 30 and 60 seconds.
 - **Pangram** and **Repeated words**: your own standards, not publisher rules, each Off, Prefer or Require. Require is the default. A fill that misses one is still shown, labeled with what it misses. Keep entire fill asks before keeping such a fill and records the waiver.
@@ -109,14 +109,14 @@ Both edit the same saved clues, and clue text saves as you type. Filling pauses 
 
 Clue history fetches historical clues for the complete answer. NYT only starts checked. The list shows the five most used NYT clues first; More lists the rest. Matching and similar wording is marked, with the source's last-seen year and use count. The archive may be incomplete, so no match does not prove a clue is new. XWord Info opens that site in your browser.
 
-Automatic NYT clue references are off until you switch them on in Settings > Clue references, where the app says once what is sent. A lookup is an HTTPS request to crosshare.org that carries the answer and nothing else from the puzzle: no draft clues, no grid. See [Clues and AI](CLUES-AND-AI.md) for details.
+Automatic NYT clue references are off until you switch them on in Settings > Clue references (or with Auto in the clue workshop), where the app says once what is sent. The second switch there adds a reference line for the selected row in All clues. A lookup is an HTTPS request to crosshare.org that carries the answer and nothing else from the puzzle: no draft clues, no grid. See [Clues and AI](CLUES-AND-AI.md) for details.
 
 ## Place theme answers and a revealer
 
 1. Open Menu > Construction > Theme workshop / word placement.
 2. Enter one theme answer per line and put the revealer in its own field.
 3. Choose Middle, Bottom right or Either location for the revealer. Choose whether the theme answers go Across and whether they pair symmetrically.
-4. Choose where to search: Preset layouts · new puzzle, Current grid · keep locked answers, or New layouts built around my theme · new puzzle. New layouts take a search time of about 1, 3 or 5 minutes.
+4. Choose where to search: Preset layouts · new puzzle, Current grid · keep locked answers, or New layouts built around my theme · new puzzle. A current-grid plan may replace any unlocked letters, including a required word, which the next fill puts back. New layouts take a search time of about 1, 3 or 5 minutes.
 5. Tap Find complete fills, compare the options and choose Use this checked fill.
 
 Every offered plan includes a complete checked fill. Placed theme answers start locked. A preset or new-layout result opens as a new puzzle, and nothing is created until you choose. New layouts that fill without meeting your requirements are marked provisional with what they miss; Start from this layout without a fill opens one anyway. A search that finds nothing within its time does not prove that no placement exists. A broader word list fills more grids around theme letters.
@@ -137,7 +137,7 @@ The solver uses the rebus squares you set and does not invent others. PUZ and IP
 
 ## Review quality, preview and test solve
 
-Menu > Clues & review > Puzzle quality reviews six areas: grid and structure, pangram and rare letters, repeats, fill quality and crossings, clues, publisher and submission. Tap an area to open it. Passed checks stay folded. Each finding is labeled Fact, Your rule, Heuristic or Publisher. Nothing there is a difficulty or originality score.
+Menu > Clues & review > Puzzle quality reviews seven areas: grid and structure, pangram and rare letters, repeats, fill quality and crossings, theme and Required Words, clues, publisher and submission. Open problems come first: ! a problem, ● an advisory, … unfinished, ? not checked, ✓ passed. Tap an area to open it. Passed checks stay folded. Each finding is labeled Fact, Your rule, Heuristic or Publisher. Nothing there is a difficulty or originality score.
 
 Submission preview shows the puzzle as a solver and as an editor would see it.
 
@@ -176,7 +176,7 @@ Export project is the fullest backup: your letters and the suggested fill, locks
 
 ## Appearance
 
-Menu > Settings & help > Appearance sets colors and sizes for the grid, the keys and the clue screens, with a preview. Standard and High contrast are presets.
+Menu > Settings & help > Appearance sets colors and sizes for the grid, the keyboard and the clue screens, with a live preview. Standard and High contrast are presets; Reset returns one item and Reset all everything. A color choice that would be hard to read is not applied. In All clues, the density button chooses Dense, Normal or Roomy, and Text and spacing sets the text size, row padding and row height.
 
 ## Vocabulary tracking
 
