@@ -8,10 +8,24 @@ let familiarityLoaded = false;
 let familiarityModelCounts = null;
 let eligible = new Map();
 let profileKey = null;
-// Counts every rebuild of the eligible word list. Anything derived from the list (the Fill2
-// lexicon) is cached against this number, not against the settings alone: the same settings
-// over another dictionary or other quality inputs are another list.
+// The serial of the selected vocabulary profile. Every profile that is built gets a new one, so
+// anything derived from a profile's word list (the Fill2 lexicon) is cached against this number,
+// not against the settings alone: the same settings over another dictionary or other quality
+// inputs are another list.
 let profileSerial = 0;
+// CrossStudio 1.1: vocabulary profiles are kept, a few at a time, so that each request runs under
+// its own settings and a change of settings does not rebuild what an earlier request built.
+// See "Vocabulary profiles" below. The limit is set from the measured cost of one kept profile
+// on the shipped list (NOTES-contract.md): a whole one with its index and lexicon holds 18 MB
+// (Familiar, 65,042 words) to 32 MB (Clean, 120,478 words), about 270 bytes a word, where the
+// engine with one profile holds 79 MB; one that differs from a kept profile in a ban or a rating
+// holds 1 to 5 MB. Three covers one more ban, one changed rating, a switch to another list and
+// back, and two lists used in turn while bans change, and keeps the worst case (three whole
+// lists) at two more whole profiles, about 64 MB.
+const PROFILE_CACHE_LIMIT = 3;
+const profileCache = new Map();
+let activeProfile = null, sessionProfile = null, profilesMade = 0, universe = null;
+const profileStats = {built:0,derived:0,hits:0,selected:0,evicted:0,lengthsBuilt:0,lengthsShared:0,lexiconsBuilt:0,lexiconsDerived:0};
 let runner = null;
 let current = null;
 let revision = 0;
@@ -139,39 +153,283 @@ function parseCuratedRules(text) {
   return rules;
 }
 
-function ensureProfile(minScore,banned,familiarOnly=false,advanced=false,ratings=null) {
-  if(familiarOnly&&(!familiarityLoaded||familiarWords.size===0))throw Error('The familiar vocabulary list has not been loaded.');
+// ---- Vocabulary profiles (CrossStudio 1.1) ----
+// A profile is everything that follows from one set of vocabulary settings (minimum score, banned
+// words, the Familiar or Curated gate, Advanced, ratings): the eligible words, their bands and
+// order, the Crosshare index and, once a 1.1 fill has run on it, the Fill2 lexicon. A profile is
+// never changed after it is built. The names eligible, ordering, bandOf, profileSerial and the
+// WordDB index always belong to the selected profile, and every operation selects the profile of
+// its own request first (dispatch), so a search keeps its words whatever is asked in between.
+
+// Every word a profile could admit (the source list and the score corrections), by length,
+// highest first: the order the Crosshare index keeps within a band. Built once per dictionary or
+// quality load.
+function wordUniverse() {
+  if(universe)return universe;
+  const byLength=new Map();
+  const add=word=>{let list=byLength.get(word.length);if(!list)byLength.set(word.length,list=[]);list.push(word);};
+  for(const word of allWords.keys())add(word);
+  for(const word of corrections.keys())if(!allWords.has(word))add(word);
+  for(const list of byLength.values())list.sort().reverse();
+  universe=byLength;
+  return universe;
+}
+
+// The Crosshare index for the words of one length: the list ordered by band, then by word
+// descending, and one bit set per letter and position. This is the structure WordDB.rawBuild
+// makes for that length (the contract tests compare the two); sorted holds the length's eligible
+// words, highest first.
+function indexLength(L,sorted,bandFor) {
+  const bands=[[],[],[],[]];
+  for(const word of sorted)bands[bandFor(word)].push(word);
+  const words=[];
+  for(let b=0;b<4;b++)for(const word of bands[b])words.push([word,b]);
+  const maps=new Array(26*L);
+  for(let k=0;k<maps.length;k++)maps[k]=[0];
+  for(let i=0;i<words.length;i++){
+    const word=words[i][0],chunk=Math.floor(i/30),bit=1<<(i%30);
+    for(let p=0;p<L;p++){const m=maps[(word.charCodeAt(p)-65)*L+p];while(m.length<=chunk)m.push(0);m[chunk]|=bit;}
+  }
+  return {words,maps};
+}
+
+// Two profiles with the same list settings differ only in the words whose ban or rating differs.
+const sameFamily = (a,b) => a.minScore===b.minScore&&a.gate===b.gate&&a.advanced===b.advanced;
+
+// The word lengths at which two profiles of one family differ: the lengths of the words banned or
+// rated in one and not in the other, as far as either profile admits them. Every other length has
+// the same words with the same bands and values in both.
+function changedLengths(a,b) {
+  const lengths=new Set();
+  const note=(x,y)=>{for(const word of x)if(!y.has(word)&&(a.eligible.has(word)||b.eligible.has(word)))lengths.add(word.length);};
+  note(a.banned,b.banned);note(b.banned,a.banned);
+  note(a.preferred,b.preferred);note(b.preferred,a.preferred);
+  note(a.discouraged,b.discouraged);note(b.discouraged,a.discouraged);
+  return lengths;
+}
+
+// The kept profile of the same family that differs from p in the fewest word lengths, among
+// those the test accepts; null when there is none.
+function nearestProfile(p,accept) {
+  let near=null;
+  for(const q of profileCache.values()){
+    if(q===p||!sameFamily(p,q)||!accept(q))continue;
+    const lengths=changedLengths(p,q);
+    if(!near||lengths.size<near.lengths.size)near={profile:q,lengths};
+  }
+  return near;
+}
+
+// A profile's index is made of one part per word length. Only the lengths at which the profile
+// differs from a kept one are built; the rest are shared with it (nothing ever writes to a part).
+function buildIndex(p) {
+  const all=wordUniverse();
+  const near=nearestProfile(p,q=>!!q.parts);
+  p.parts=near?new Map(near.profile.parts):new Map();
+  for(const L of near?near.lengths:all.keys()){
+    const sorted=(all.get(L)||[]).filter(word=>p.eligible.has(word));
+    if(sorted.length){p.parts.set(L,indexLength(L,sorted,p.bandOf));profileStats.lengthsBuilt++;}else p.parts.delete(L);
+  }
+  if(near)profileStats.lengthsShared+=Array.from(p.parts.keys()).filter(L=>!near.lengths.has(L)).length;
+  const words={},bitmaps={};
+  for(const L of Array.from(p.parts.keys()).sort((x,y)=>x-y)){
+    const part=p.parts.get(L);
+    words[L]=part.words;
+    for(let c=0;c<26;c++)for(let i=0;i<L;i++)bitmaps[L+String.fromCharCode(65+c)+i]=part.maps[c*L+i];
+  }
+  p.index={words,bitmaps};
+}
+
+// fillrun.js keeps one Fill2 lexicon, for the profile whose serial is current. It stays with
+// that profile here, so selecting the profile again does not build it again.
+function keepLexicon() {
+  if(!activeProfile||typeof fillLexicon==='undefined'||!fillLexicon||fillLexicon.serial!==activeProfile.serial||activeProfile.lexicon===fillLexicon)return;
+  activeProfile.lexicon=fillLexicon;profileStats.lexiconsBuilt++;
+}
+
+// The lexicon of a profile that differs from a kept one in a few words: the tables of the lengths
+// that differ are built by fillrun.js's own builder (so the word values are its values) and the
+// tables of every other length are shared. Returns null when that cannot be done safely; the
+// runner then builds the whole lexicon as before.
+function deriveLexicon(p,from,lengths) {
+  try{
+    const lex=from&&from.lex;
+    if(!lex||typeof lexiconForProfile!=='function'||!(lex.byLen instanceof Map)||Object.keys(lex).sort().join()!=='byLen,size')return null;
+    const all=wordUniverse(),part=new Map();
+    for(const L of lengths)for(const word of all.get(L)||[])if(p.eligible.has(word))part.set(word,p.eligible.get(word));
+    const saved=[eligible,ordering,profileSerial,fillLexicon];
+    let built;
+    try{eligible=part;ordering=p.ordering;profileSerial=-1;fillLexicon=null;built=lexiconForProfile();}
+    finally{[eligible,ordering,profileSerial,fillLexicon]=saved;}
+    if(!built||!(built.byLen instanceof Map))return null;
+    const out=Object.create(Object.getPrototypeOf(lex));
+    out.byLen=new Map(lex.byLen);
+    for(const L of lengths){const table=built.byLen.get(L);if(table)out.byLen.set(L,table);else out.byLen.delete(L);}
+    out.size=0;for(const table of out.byLen.values())out.size+=table.n;
+    return {serial:p.serial,lex:out};
+  }catch(error){return null;}
+}
+
+// A 1.1 fill needs the Fill2 lexicon of its profile. When a kept profile that differs in a few
+// words already has one, only the lengths of those words are built again.
+function prepareLexicon() {
+  const p=activeProfile;
+  keepLexicon();
+  if(!p||p.lexicon||typeof fillLexicon==='undefined')return;
+  const near=nearestProfile(p,q=>!!q.lexicon);
+  const made=near?deriveLexicon(p,near.profile.lexicon,near.lengths):null;
+  if(made){p.lexicon=made;fillLexicon=made;profileStats.lexiconsDerived++;}
+}
+
+// The profile for these settings: the kept one, or a new one. A new profile starts from the kept
+// profile of the same family with the fewest different bans, when there is one, so one more
+// banned word or one changed rating does not examine the whole dictionary again.
+function profileFor(minScore,banned,gate=false,advanced=false,ratings=null) {
+  if(gate&&(!familiarityLoaded||familiarWords.size===0))throw Error('The familiar vocabulary list has not been loaded.');
   if(advanced&&!qualityInputs)throw Error('Advanced fill needs the word-quality inputs, which have not been loaded.');
   const ban=normalizeWords(banned);
   const bannedSet=new Set(ban);
   const preferred=normalizeWords(ratings&&ratings.preferred).filter(w=>!bannedSet.has(w));
-  const discouraged=normalizeWords(ratings&&ratings.discouraged).filter(w=>!bannedSet.has(w)&&!preferred.includes(w));
+  const up=new Set(preferred);
+  const discouraged=normalizeWords(ratings&&ratings.discouraged).filter(w=>!bannedSet.has(w)&&!up.has(w));
+  const down=new Set(discouraged);
   const personal=advanced||preferred.length>0||discouraged.length>0;
-  const key=personal?JSON.stringify([minScore,ban,familiarOnly,advanced,preferred,discouraged]):JSON.stringify([minScore,ban,familiarOnly]);
-  if(key===profileKey)return;
-  const curated=familiarOnly==='curated'?curatedSet():null;
-  const admits=curated?word=>curated.has(word):familiarOnly?word=>familiarWords.has(word):null;
-  const admitsCorrection=curated?word=>curated.has(word):familiarOnly?word=>familiarCorrections.has(word):null;
-  eligible=new Map();
-  for(const [word,score] of allWords)if(score>=minScore&&!bannedSet.has(word)&&(!admits||admits(word)))eligible.set(word,score);
-  if(advanced)for(const [word,score] of corrections)if(!eligible.has(word)&&score>=minScore&&!bannedSet.has(word)&&(!admitsCorrection||admitsCorrection(word)))eligible.set(word,score);
+  const key=personal?JSON.stringify([minScore,ban,gate,advanced,preferred,discouraged]):JSON.stringify([minScore,ban,gate]);
+  const kept=profileCache.get(key);
+  if(kept){profileCache.delete(key);profileCache.set(key,kept);profileStats.hits++;return kept;}
+  const curated=gate==='curated'?curatedSet():null;
+  const admits=curated?word=>curated.has(word):gate?word=>familiarWords.has(word):null;
+  const admitsCorrection=curated?word=>curated.has(word):gate?word=>familiarCorrections.has(word):null;
+  const p={key,serial:++profilesMade,minScore,gate,advanced,usesQuality:advanced||gate==='curated',banned:bannedSet,preferred:up,discouraged:down,
+    eligible:null,ordering:null,bandOf:null,parts:null,index:null,lexicon:null};
+  let near=null,nearBans=null;
+  for(const q of profileCache.values()){
+    if(!sameFamily(p,q))continue;
+    const bans=[];
+    for(const word of bannedSet)if(!q.banned.has(word))bans.push(word);
+    for(const word of q.banned)if(!bannedSet.has(word))bans.push(word);
+    if(!near||bans.length<nearBans.length){near=q;nearBans=bans;}
+  }
+  let map;
+  if(near){
+    // The same list, except for the words whose ban differs: each is tested as the whole build tests it.
+    map=near.eligible;
+    if(nearBans.length){
+      map=new Map(map);
+      for(const word of nearBans){
+        let score;
+        if(allWords.has(word)){const s=allWords.get(word);if(s>=minScore&&(!admits||admits(word)))score=s;}
+        if(score===undefined&&advanced&&corrections.has(word)){const s=corrections.get(word);if(s>=minScore&&(!admitsCorrection||admitsCorrection(word)))score=s;}
+        if(score!==undefined&&!bannedSet.has(word))map.set(word,score);else map.delete(word);
+      }
+    }
+    profileStats.derived++;
+  }else{
+    map=new Map();
+    for(const [word,score] of allWords)if(score>=minScore&&!bannedSet.has(word)&&(!admits||admits(word)))map.set(word,score);
+    if(advanced)for(const [word,score] of corrections)if(!map.has(word)&&score>=minScore&&!bannedSet.has(word)&&(!admitsCorrection||admitsCorrection(word)))map.set(word,score);
+    profileStats.built++;
+  }
+  p.eligible=map;
   if(!personal){
-    ordering=null;bandOf=word=>band(eligible.get(word));
+    p.bandOf=word=>band(map.get(word));
   }else{
     if(advanced&&!qualityModel)qualityModel=createQualityModel(qualityInputs.tokens,qualityInputs.lemmas);
-    const up=new Set(preferred),down=new Set(discouraged);
     const tier=word=>up.has(word)?1:down.has(word)?-1:0;
-    const base=advanced?word=>qualityBand(qualityOf(word)):word=>band(eligible.get(word));
-    bandOf=word=>{const t=tier(word);return t>0?3:t<0?0:base(word);};
-    ordering={advanced,quality:advanced?qualityOf:null,tier:up.size||down.size?tier:null,preferred:up,discouraged:down};
+    const base=advanced?word=>qualityBand(qualityOf(word)):word=>band(map.get(word));
+    p.bandOf=word=>{const t=tier(word);return t>0?3:t<0?0:base(word);};
+    p.ordering={advanced,quality:advanced?qualityOf:null,tier:up.size||down.size?tier:null,preferred:up,discouraged:down};
   }
-  const pairs=Array.from(eligible.keys(),w=>[w,bandOf(w)]);
-  WordDB.setDb(WordDB.rawBuild(pairs));
-  profileKey=key;profileSerial++;
+  profileCache.set(key,p);
+  // Least recently used first. A profile that a request still works under is never dropped.
+  for(const [k,old] of profileCache){
+    if(profileCache.size<=PROFILE_CACHE_LIMIT)break;
+    if(old===p||old===sessionProfile||old===activeProfile||current&&current.vocab===old)continue;
+    profileCache.delete(k);profileStats.evicted++;
+  }
+  return p;
+}
+
+// Select a profile: from here on the engine's word list, bands and index are this profile's.
+function useProfile(p) {
+  if(!p||p===activeProfile)return;
+  keepLexicon();
+  if(!p.index)buildIndex(p);
+  eligible=p.eligible;ordering=p.ordering;bandOf=p.bandOf;profileKey=p.key;profileSerial=p.serial;
+  WordDB.setDb(p.index);
+  activeProfile=p;
+  if(typeof fillLexicon!=='undefined')fillLexicon=p.lexicon;
+  profileStats.selected++;
+}
+
+// The profile of a request that starts work (loadDictionary, start, a planner's start). It is
+// selected and becomes the session's profile: the one that operations which name no vocabulary
+// setting of their own run under.
+function ensureProfile(minScore,banned,familiarOnly=false,advanced=false,ratings=null) {
+  useProfile(profileFor(minScore,banned,familiarOnly,advanced,ratings));
+  sessionProfile=activeProfile;
+}
+
+// The profile of an operation that has no search of its own: the one its request names, or the
+// session's when the request names no vocabulary setting. Settings left out of a request that
+// names some take their defaults (score 50, no bans, the source list, Standard, no ratings).
+function requestProfile(args) {
+  const named=['minScore','banned','familiarOnly','profile','advanced','ratings'].some(k=>args[k]!==undefined);
+  return named?profileFor(args.minScore===undefined?50:Number(args.minScore),args.banned||[],profileGate(args),args.advanced===true,args.ratings||null):sessionProfile;
+}
+
+// The profile each operation runs under. One that continues the current request (its steps, its
+// snapshot, candidates and reports for its grid) uses that request's profile; the rest use the
+// session's until their own code selects another (start and the planners through ensureProfile).
+function opProfile(args) {
+  switch(args.op){
+    case 'step':case 'snapshot':case 'candidates':case 'alternatives':case 'validate':case 'policyReport':case 'cancel':
+      return current&&current.vocab||sessionProfile;
+    default:return sessionProfile;
+  }
+}
+
+// For tests: build the profile again the plain way (every word examined, the Crosshare builder,
+// one whole lexicon) and say whether the kept profile is the same.
+function auditProfile(p) {
+  const curated=p.gate==='curated'?curatedSet():null;
+  const admits=curated?word=>curated.has(word):p.gate?word=>familiarWords.has(word):null;
+  const admitsCorrection=curated?word=>curated.has(word):p.gate?word=>familiarCorrections.has(word):null;
+  const plain=new Map();
+  for(const [word,score] of allWords)if(score>=p.minScore&&!p.banned.has(word)&&(!admits||admits(word)))plain.set(word,score);
+  if(p.advanced)for(const [word,score] of corrections)if(!plain.has(word)&&score>=p.minScore&&!p.banned.has(word)&&(!admitsCorrection||admitsCorrection(word)))plain.set(word,score);
+  let sameWords=plain.size===p.eligible.size;
+  if(sameWords)for(const [word,score] of plain)if(p.eligible.get(word)!==score){sameWords=false;break;}
+  const tier=word=>p.preferred.has(word)?1:p.discouraged.has(word)?-1:0;
+  const base=p.advanced?word=>qualityBand(qualityOf(word)):word=>band(plain.get(word));
+  const plainIndex=WordDB.rawBuild(Array.from(plain.keys(),word=>{const t=tier(word);return [word,t>0?3:t<0?0:base(word)];}));
+  if(!p.index)buildIndex(p);
+  const sameIndex=JSON.stringify(plainIndex)===JSON.stringify(p.index);
+  let sameLexicon=null;
+  if(p===activeProfile)keepLexicon();
+  if(p.lexicon&&typeof lexiconForProfile==='function'){
+    const personal=p.advanced||p.preferred.size>0||p.discouraged.size>0;
+    const saved=[eligible,ordering,profileSerial,fillLexicon];
+    let whole;
+    try{
+      eligible=plain;profileSerial=-1;fillLexicon=null;
+      ordering=personal?{advanced:p.advanced,quality:p.advanced?qualityOf:null,tier:p.preferred.size||p.discouraged.size?tier:null,preferred:p.preferred,discouraged:p.discouraged}:null;
+      whole=lexiconForProfile();
+    }finally{[eligible,ordering,profileSerial,fillLexicon]=saved;}
+    const mine=p.lexicon.lex;
+    sameLexicon=whole.size===mine.size&&whole.byLen.size===mine.byLen.size;
+    if(sameLexicon)for(const [L,table] of whole.byLen){
+      const other=mine.byLen.get(L);
+      if(!other||other.n!==table.n||other.words.join()!==table.words.join()||Array.from(other.quality).join()!==Array.from(table.quality).join()){sameLexicon=false;break;}
+    }
+  }
+  return {eligible:sameWords,index:sameIndex,lexicon:sameLexicon};
 }
 
 function loadDictionary(args) {
   runner=null;current=null;themePlanner=null;repairPlanner=null;profileKey=null;
+  // Every kept profile was built from the dictionary that is being replaced.
+  profileCache.clear();activeProfile=null;sessionProfile=null;universe=null;
   allWords=new Map();
   familiarityLoaded=typeof args.familiarText==='string'||typeof args.familiarTokens==='string';
   familiarityModelCounts=null;
@@ -220,9 +478,11 @@ function loadQuality(args) {
   curatedWords=null;
   corrections=next;qualityInputs={tokens:args.qualityTokens,lemmas:args.phraseLemmas};
   qualityModel=createQualityModel(qualityInputs.tokens,qualityInputs.lemmas);qualityCache.clear();familyCache.clear();flagCache.clear();
-  // The eligible list can depend on these inputs (Advanced values, corrections, Curated), so the
-  // next request rebuilds it.
-  profileKey=null;
+  // A word list can depend on these inputs (Advanced values, corrections, Curated), so the next
+  // request that asks for such a profile builds it again. A profile that reads none of them stays,
+  // and a search in progress keeps the list it started with.
+  for(const [key,profile] of profileCache)if(profile.usesQuality)profileCache.delete(key);
+  universe=null;profileKey=null;
   return {ok:true,qualityAvailable:true,corrections:corrections.size,familiarCorrections:familiarCorrections.size,qualityModelCounts:qualityModel.modelCounts};
 }
 
@@ -243,11 +503,18 @@ function validateWitness(solution,request,slots) {
   // A required word outside the wordlist is allowed as that one answer; nothing else is.
   const requiredWords=Array.isArray(request.required)?request.required:[];
   const custom=new Set(requiredWords.filter(r=>r.custom).map(r=>r.word));
+  // A 1.1 request (solver 2) may hold the same word in two or more locked answers: that is the
+  // constructor's own repeat, judged by the repeat rule in the policy report and listed here.
+  // The same word in an answer the search chose is a failure, as is every repeat in a 1.0 request.
+  const lockedWords=request.solver===2?new Set():null,lockedDuplicates=new Set();
   for(const slot of slots) {
     const word=slot.cells.map(i=>solution[i]).join('');
-    if(used.has(word))failures.push('duplicate:'+word);
-    used.add(word);
     const manual=slot.cells.every(i=>request.cells[i]!==' ');
+    if(used.has(word)){
+      if(lockedWords&&manual&&lockedWords.has(word))lockedDuplicates.add(word);
+      else failures.push('duplicate:'+word);
+    }else if(lockedWords&&manual)lockedWords.add(word);
+    used.add(word);
     if(!eligible.has(word)) {
       if(manual)manualExceptions++;else if(custom.has(word))requiredExceptions++;else failures.push('ineligible:'+word);
     } else {
@@ -258,7 +525,8 @@ function validateWitness(solution,request,slots) {
   for(const r of requiredWords)if(!used.has(r.word))failures.push('required-missing:'+r.word);
   const result={valid:failures.length===0,failures,minWordScore:scored?minWordScore:null,
     averageWordScore:scored?Math.round(totalScore/scored*10)/10:null,manualExceptions,entryCount:slots.length,
-    ...(requiredWords.length?{requiredWords:requiredWords.length,requiredExceptions}:{})};
+    ...(requiredWords.length?{requiredWords:requiredWords.length,requiredExceptions}:{}),
+    ...(lockedDuplicates.size?{lockedDuplicates:Array.from(lockedDuplicates)}:{})};
   if(ordering)Object.assign(result,personalSummary(solution,request,slots));
   return result;
 }
@@ -410,6 +678,9 @@ function start(args,fromTheme=false) {
     diagnostics:[],started:Date.now(),improvements:0,steps:0,validation:null,resultSerial:++resultSerial,
     planning:fromTheme,hasRebus:cells.some(c=>c.length>1),previousVisits:0,phase:'global',phaseIndex:0,restarts:0,seed:args.seed===undefined?1:Number(args.seed),strategy:args.strategy||DEFAULT_STRATEGY,
     ...(solver===2?{solver:2}:{})};
+  // The profile this request runs under, whatever other requests select in between.
+  current.vocab=activeProfile;
+  if(solver===2)prepareLexicon();
   if(policy)Object.assign(current,{policy,settle:args.settle===true,deadline:current.started+policy.budgetMs,pool:new FillPool(slots,6),
     report:null,proof:null,policyDiagnostics:[],policyReason:null});
   const short=slots.filter(s=>s.cells.length<3);
@@ -426,10 +697,34 @@ function start(args,fromTheme=false) {
   const customFits=s=>customRequired.some(w=>w.length===s.expandedLength&&Array.from(s.pattern).every((c,i)=>c===' '||c===w[i]));
   for(const s of slots) {
     if(!s.pattern.includes(' ')) {
-      if(fixed.has(s.pattern))current.diagnostics.push({type:'duplicate_fixed',message:'The same fixed answer appears more than once: '+s.pattern,cells:s.cells.concat(fixed.get(s.pattern))});
-      else fixed.set(s.pattern,s.cells);
+      const same=fixed.get(s.pattern);
+      if(!same)fixed.set(s.pattern,[s]);
+      else{
+        same.push(s);
+        // A 1.0 request with the same locked answer twice has no fill. One diagnostic per repeated
+        // answer, however often it appears, with every square listed once. A 1.1 request leaves a
+        // locked repeat to the repeat rule (below).
+        if(solver!==2){
+          let d=current.diagnostics.find(x=>x.type==='duplicate_fixed'&&x.word===s.pattern);
+          if(!d){d={type:'duplicate_fixed',message:'The same fixed answer appears more than once: '+s.pattern,word:s.pattern};current.diagnostics.push(d);}
+          d.cells=Array.from(new Set(same.flatMap(a=>a.cells))).sort((x,y)=>x-y);
+          d.answers=same.map(a=>({number:a.number,direction:a.direction,cells:a.cells.slice()}));
+        }
+      }
     }else if(WordDB.numMatches(s.expandedLength,WordDB.matchingBitmap(s.pattern))===0&&!customFits(s)) {
       current.diagnostics.push({type:'no_candidates',message:s.number+(s.direction===0?' Across':' Down')+' has no matching words in the selected dictionary.',number:s.number,direction:s.direction,pattern:s.pattern,cells:s.cells});
+    }
+  }
+  // 1.1: the same word in two or more locked answers. With the repeat rule required and no
+  // allowance that covers it, no fill can qualify, so the request ends here and names the
+  // answers. With an allowance, or with the rule off or preferred, the search runs: validation
+  // accepts the locked repeat and the policy report shows it.
+  if(solver===2&&policy.duplication==='require'&&Array.from(fixed.values()).some(same=>same.length>1)){
+    const locked=slots.filter(s=>!s.pattern.includes(' '));
+    const twice=repeatFamilies(locked.map(s=>s.pattern),policy.allowed).filter(f=>f.kind==='strict'&&new Set(f.members.map(m=>locked[m].pattern)).size<f.members.length);
+    if(twice.length){
+      current.diagnostics.push(lockedRepeatDiagnostic(twice.map(f=>({key:f.key,answers:f.members.map(m=>({number:locked[m].number,direction:locked[m].direction,word:locked[m].pattern,cells:locked[m].cells}))}))));
+      current.proof={type:'locked_repeat'};current.policyReason='locked_repeat';
     }
   }
   if(current.diagnostics.length){current.state='impossible';return snapshot();}
@@ -501,15 +796,22 @@ function syncFill2() {
   else if(runner.proof){
     current.proof=runner.proof;current.state='impossible';
     if(!current.diagnostics.some(d=>d.type==='exhaustive_contradiction')){
+      // One shape whatever the proof: type and message, the top-level fields the app reads for the
+      // case at hand (required and word, area and cells, or number, direction and cells), and a
+      // flat detail {type, slot?, word?} that says what the search found. detail is never nested.
+      const proof=runner.proof,why=proof.detail||{};
+      const detail={type:proof.type,...(Number.isInteger(why.slot)?{slot:why.slot}:{}),...(typeof why.word==='string'?{word:why.word}:{})};
       // Name the answer where the contradiction surfaced, when the proof found one, so the app can show it.
-      const detail=runner.proof.detail,at=detail&&Number.isInteger(detail.slot)?current.slots[detail.slot]:null;
-      if(runner.proof.type==='required')current.diagnostics.push({type:'exhaustive_contradiction',required:true,
-        message:'No fill of this grid holds every required word with the selected word list. Remove a required word, change the grid, or use a broader word list.',detail:{type:'required'}});
-      else if(runner.proof.type==='area')current.diagnostics.push({type:'exhaustive_contradiction',area:true,cells:runner.proof.cells,
-        message:'No words from the selected word list fit this area. Change the blocks or locked letters there, or use a broader word list.',detail:{type:'area'}});
+      const at=Number.isInteger(why.slot)?current.slots[why.slot]:null;
+      if(proof.type==='required')current.diagnostics.push({type:'exhaustive_contradiction',required:true,
+        message:'No fill of this grid holds every required word with the selected word list. Remove a required word, change the grid, or use a broader word list.',detail});
+      else if(proof.type==='required_unplaceable'&&detail.word)current.diagnostics.push({type:'exhaustive_contradiction',required:true,word:detail.word,
+        message:detail.word+' fits none of the answers it could go in, given the locked letters and the words that can cross it. Change those letters, use a broader word list, or remove the required word.',detail});
+      else if(proof.type==='area')current.diagnostics.push({type:'exhaustive_contradiction',area:true,cells:proof.cells,
+        message:'No words from the selected word list fit this area. Change the blocks or locked letters there, or use a broader word list.',detail});
       else current.diagnostics.push(at
-        ?{type:'exhaustive_contradiction',message:'No word fits '+at.number+(at.direction===0?' Across':' Down')+' with the locked letters around it.',number:at.number,direction:at.direction,cells:at.cells,detail:runner.proof}
-        :{type:'exhaustive_contradiction',message:'No full completion exists with the current locked letters, required words and vocabulary settings. Every remaining word assignment has been ruled out.',detail:runner.proof});
+        ?{type:'exhaustive_contradiction',message:'No word from the selected word list fits '+at.number+(at.direction===0?' Across':' Down')+'. Change the blocks or locked letters around it, or use a broader word list.',number:at.number,direction:at.direction,cells:at.cells,detail}
+        :{type:'exhaustive_contradiction',message:'No full completion exists with the current locked letters, required words and vocabulary settings. Every remaining word assignment has been ruled out.',detail});
     }
   }else current.state='no_completion_found';
 }
@@ -522,17 +824,26 @@ function snapshot(extra) {
     resultSerial:current.resultSerial,elapsedMs:Date.now()-current.started,
     steps:current.steps,improvements:current.improvements,phase:current.phase,strategy:current.strategy,restarts:current.restarts,
     candidateVisits:current.previousVisits+(runner?runner.candidateVisits||0:0),
-    eligibleEntries:eligible.size,minScore:current.minScore,familiarOnly:current.familiarOnly===true,...(current.familiarOnly==='curated'?{profile:'curated'}:{}),
+    eligibleEntries:(current.vocab?current.vocab.eligible:eligible).size,minScore:current.minScore,familiarOnly:current.familiarOnly===true,...(current.familiarOnly==='curated'?{profile:'curated'}:{}),
     ...(current.advanced?{advanced:true}:{}),
     diagnostics:current.diagnostics,validation:current.validation,...(current.policy?policySnapshot():{}),...extra};
+}
+
+// The locked_repeat diagnostic, in one shape wherever it is reported (diagnostics when the request
+// cannot start, policyDiagnostics when a fill is shown): every family of locked answers that
+// repeat a word, each answer with its squares, and all of those squares once in cells.
+function lockedRepeatDiagnostic(families) {
+  const list=families.map(f=>({key:f.key,answers:f.answers.map(a=>({number:a.number,direction:a.direction,word:a.word,cells:a.cells.slice()}))}));
+  const named=list.map(f=>f.answers.map(a=>a.number+(a.direction===0?' Across ':' Down ')+a.word).join(', ')).join('; ');
+  return {type:'locked_repeat',message:'Locked answers repeat a word ('+named+'), so no fill can meet the repeat rule. Unlock one of them or allow the repeat.',
+    cells:Array.from(new Set(list.flatMap(f=>f.answers.flatMap(a=>a.cells)))).sort((x,y)=>x-y),families:list};
 }
 
 function policySnapshot() {
   const searching=!!runner&&!runner.completed&&current.state!=='cancelled';
   let policyDiagnostics=current.policyDiagnostics;
   if(current.solution&&lockedRepeatBlocks(current.report)&&!policyDiagnostics.some(d=>d.type==='locked_repeat')){
-    policyDiagnostics=policyDiagnostics.concat([{type:'locked_repeat',message:'Locked answers repeat a word, so no fill can meet the repeat rule. Unlock one of them or allow the repeat.',
-      families:current.report.duplication.lockedRepeats.map(f=>({key:f.key,answers:f.answers.map(a=>({number:a.number,direction:a.direction,word:a.word}))}))}]);
+    policyDiagnostics=policyDiagnostics.concat([lockedRepeatDiagnostic(current.report.duplication.lockedRepeats)]);
   }
   return {policy:current.report,policyState:current.solution?policyState(current.report,searching,current.proof):searching?'searching':'not_found',
     policyDiagnostics,policyReason:current.policyReason,policyStats:current.policyStats||null,alternativesCount:current.pool.items.length,
@@ -553,6 +864,7 @@ function alternatives(args) {
 // labeled as heuristics; nothing here claims a publisher's or a solver's judgment.
 function qualityReview(args) {
   if(!allWords.size)throw Error('Load the dictionary first.');
+  useProfile(requestProfile(args));
   const width=Number(args.width),height=Number(args.height);
   if(!Number.isInteger(width)||!Number.isInteger(height)||width<3||height<3||width>21||height>21)throw Error('Grid dimensions must be between 3 and 21.');
   const cells=normalizeCells(args.cells,width,height);
@@ -604,29 +916,46 @@ function step(args) {
 }
 
 function candidates(args) {
-  if(!current)return {ok:false,error:'No current grid.'};
+  if(!current)throw Error('No current grid.');
   if(args.revision!==undefined&&Number(args.revision)!==current.revision)return snapshot({stale:true});
   const cell=Number(args.cell),direction=Number(args.direction)||0;
   const slot=current.slots.find(s=>s.direction===direction&&s.cells.includes(cell));
   if(!slot)return {ok:true,revision:current.revision,candidates:[],total:0};
   const used=new Set(current.slots.filter(s=>s!==slot&&!s.pattern.includes(' ')).map(s=>s.pattern));
-  const matched=WordDB.matchingWords(slot.expandedLength,WordDB.matchingBitmap(slot.pattern)).filter(([w])=>!used.has(w));
+  const matched=WordDB.matchingWords(slot.expandedLength,WordDB.matchingBitmap(slot.pattern));
   const witness=current.solution?slot.cells.map(i=>current.solution[i]).join(''):null;
   const limit=Math.max(1,Math.min(200,Number(args.limit)||40));
-  const words=matched.map(([word])=>({word,score:eligible.get(word),verified:word===witness,cellTokens:slot.cells.map((_,p)=>word.slice(slot.offsets[p],slot.offsets[p]+slot.widths[p]))}));
-  if(ordering){
-    for(const w of words){
-      if(ordering.preferred.has(w.word))w.rating='preferred';else if(ordering.discouraged.has(w.word))w.rating='discouraged';
-      if(ordering.quality)w.quality=ordering.quality(w.word);
-    }
-    const tier=w=>w.rating==='preferred'?1:w.rating==='discouraged'?-1:0;
-    words.sort((a,b)=>Number(b.verified)-Number(a.verified)||tier(b)-tier(a)||(ordering.quality?b.quality-a.quality:0)||b.score-a.score||a.word.localeCompare(b.word));
-  }else words.sort((a,b)=>Number(b.verified)-Number(a.verified)||b.score-a.score||a.word.localeCompare(b.word));
+  // The order is the 1.0 order: the word of the current fill first, then Preferred before
+  // unrated before Discouraged, then Advanced quality (when it is on), then source score, then
+  // the word. Only the words that are returned are ranked in full and given their fields; an open
+  // answer can match fifteen thousand words, and building all of them made this the one
+  // per-edit operation over 30 ms.
+  const quality=ordering&&ordering.quality,rated=ordering&&(ordering.preferred.size||ordering.discouraged.size);
+  const before=(a,b)=>a.verified!==b.verified?a.verified:a.tier!==b.tier?a.tier>b.tier:a.quality!==b.quality?a.quality>b.quality:a.score!==b.score?a.score>b.score:a.word<b.word;
+  const top=[];let total=0;
+  for(const [word] of matched){
+    if(used.has(word))continue;
+    total++;
+    const item={word,score:eligible.get(word),verified:word===witness,tier:rated?(ordering.preferred.has(word)?1:ordering.discouraged.has(word)?-1:0):0,quality:quality?quality(word):0};
+    if(top.length===limit&&!before(item,top[limit-1]))continue;
+    let low=0,high=top.length;
+    while(low<high){const mid=(low+high)>>1;if(before(top[mid],item))low=mid+1;else high=mid;}
+    top.splice(low,0,item);
+    if(top.length>limit)top.pop();
+  }
+  const words=top.map(item=>{
+    const w={word:item.word,score:item.score,verified:item.verified,cellTokens:slot.cells.map((_,p)=>item.word.slice(slot.offsets[p],slot.offsets[p]+slot.widths[p]))};
+    if(item.tier>0)w.rating='preferred';else if(item.tier<0)w.rating='discouraged';
+    if(quality)w.quality=item.quality;
+    return w;
+  });
   return {ok:true,revision:current.revision,number:slot.number,direction:slot.direction,
-    pattern:slot.pattern,cells:slot.cells,total:words.length,candidates:words.slice(0,limit)};
+    pattern:slot.pattern,cells:slot.cells,total,candidates:words};
 }
 
 function dispatch(args) {
+  // Every operation runs under the vocabulary profile of its own request (see opProfile).
+  if(args.op!=='loadDictionary')useProfile(opProfile(args));
   switch(args.op) {
     case 'loadDictionary':return loadDictionary(args);
     case 'themeStart':
@@ -650,18 +979,22 @@ function dispatch(args) {
     case 'gridMetrics':{const width=Number(args.width),height=Number(args.height);const cells=normalizeCells(args.cells,width,height);return {ok:true,...themeMetrics(width,height,cells)};}
     case 'start':return start(args);
     case 'step':return step(args);
-    case 'snapshot':return snapshot();
+    case 'snapshot':return current&&args.revision!==undefined&&Number(args.revision)!==current.revision?snapshot({stale:true}):snapshot();
     case 'candidates':return candidates(args);
     case 'alternatives':return alternatives(args);
     case 'eligibility':{
       // Which of these answers the given vocabulary settings admit (for required words and tests).
-      ensureProfile(args.minScore===undefined?50:Number(args.minScore),args.banned||[],profileGate(args),args.advanced===true,args.ratings||null);
+      // The question is answered from the profile of these settings without selecting it, so it
+      // changes nothing for the current request, the session or a search in progress.
+      const asked=profileFor(args.minScore===undefined?50:Number(args.minScore),args.banned||[],profileGate(args),args.advanced===true,args.ratings||null);
       const words=(args.words||[]).map(w=>String(w).toUpperCase().replace(/[^A-Z]/g,''));
-      return {ok:true,eligibleEntries:eligible.size,words:words.map(word=>({word,eligible:eligible.has(word)}))};
+      return {ok:true,eligibleEntries:asked.eligible.size,words:words.map(word=>({word,eligible:asked.eligible.has(word)}))};
     }
     case 'wordQuality':{
       // The quality model's value and flags for each answer (for the Quality screen and benchmarks).
       if(!qualityModel)throw Error('Word quality needs the word-quality inputs, which have not been loaded.');
+      // Flags are an Advanced judgment: they follow the profile the request names, else the session's.
+      useProfile(requestProfile(args));
       const words=(args.words||[]).map(w=>String(w).toUpperCase().replace(/[^A-Z]/g,''));
       return {ok:true,words:words.map(word=>({word,quality:qualityOf(word),flags:answerFlags(word)}))};
     }
@@ -699,14 +1032,35 @@ function dispatch(args) {
       if(themePlanner&&(args.revision===undefined||Number(args.revision)===themePlanner.revision))return themePlanner.cancel();
       if(repairPlanner&&(args.revision===undefined||Number(args.revision)===repairPlanner.revision))return repairPlanner.cancel();
       if(improvePlanner&&(args.revision===undefined||Number(args.revision)===improvePlanner.revision))return improvePlanner.cancel();
-      if(current&&(args.revision===undefined||Number(args.revision)===current.revision)){runner=null;current.state='cancelled';}
-      return snapshot();
+      if(current&&(args.revision===undefined||Number(args.revision)===current.revision)){
+        // A 1.1 request that has already ended keeps its outcome: a late cancel must not relabel a
+        // finished fill or a proof as a cancellation. (A 1.0 request is marked cancelled as before.)
+        const ended=current.solver===2&&['complete','impossible','no_completion_found','invalid_grid'].includes(current.state);
+        if(!ended){runner=null;current.state='cancelled';}
+        return snapshot();
+      }
+      // Nothing matched the revision that was named: nothing is cancelled, and the answer says so.
+      return snapshot(current&&args.revision!==undefined?{stale:true}:undefined);
     case 'loadQuality':return loadQuality(args);
     case 'validate':
       if(!current)throw Error('No current grid.');
       return {ok:true,revision:current.revision,...validateWitness(args.solution,current,current.slots)};
-    case 'dictionaryInfo':return {ok:true,entries:allWords.size,eligibleEntries:eligible.size,familiarEntries:familiarWords.size,
-      ...(qualityInputs?{qualityAvailable:true,corrections:corrections.size}:{})};
+    case 'dictionaryInfo':{
+      const asked=requestProfile(args);
+      return {ok:true,entries:allWords.size,eligibleEntries:(asked?asked.eligible:eligible).size,familiarEntries:familiarWords.size,
+        ...(qualityInputs?{qualityAvailable:true,corrections:corrections.size}:{})};
+    }
+    case 'profileStats':{
+      // For tests and measurements (1.1): what the profile cache did and what it holds. audit:true
+      // also rebuilds one profile (the one the request names, else the session's) the plain way
+      // and reports whether the kept one is identical.
+      keepLexicon();
+      const asked=args.audit===true?requestProfile(args):null;
+      return {ok:true,limit:PROFILE_CACHE_LIMIT,...profileStats,
+        profiles:Array.from(profileCache.values(),p=>({serial:p.serial,eligibleEntries:p.eligible.size,indexed:!!p.index,lexicon:!!p.lexicon,
+          active:p===activeProfile,session:p===sessionProfile,current:!!current&&current.vocab===p})),
+        ...(asked?{audit:auditProfile(asked)}:{})};
+    }
     default:throw Error('Unknown engine operation.');
   }
 }
