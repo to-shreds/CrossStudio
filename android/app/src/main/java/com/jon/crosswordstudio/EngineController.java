@@ -44,13 +44,12 @@ public final class EngineController {
         ThemeRequest(long revision, JSONObject spec, ThemeListener listener, String op) { this.revision = revision; this.spec = spec; this.listener = listener; this.op = op; }
     }
 
+    /** One fill search: the prepared start command (see {@link FillRequest}) and the overall time limit. */
     private static final class Request {
         final long revision;
-        final Puzzle puzzle;
-        final JSONObject options;
+        final JSONObject command;
         final long limitMs;
-        final boolean reroll;
-        Request(long revision, Puzzle puzzle, JSONObject options, long limitMs, boolean reroll) { this.revision = revision; this.puzzle = puzzle; this.options = options; this.limitMs = limitMs; this.reroll = reroll; }
+        Request(long revision, JSONObject command, long limitMs) { this.revision = revision; this.command = command; this.limitMs = limitMs; }
     }
 
     public EngineController(Context context, Listener listener) {
@@ -71,19 +70,40 @@ public final class EngineController {
             JSONObject load = new JSONObject().put("op", "loadDictionary").put("text", words);
             try (InputStream input = context.getAssets().open("familiar-tokens.txt")) { load.put("familiarTokens", ProjectStore.read(input, 15000000)); }
             try (InputStream input = context.getAssets().open("familiar-exceptions.txt")) { load.put("familiarExceptions", ProjectStore.read(input, 1000000)); }
-            if (initial != null) load.put("minScore", initial.options.getInt("minScore")).put("banned", initial.options.getJSONArray("banned")).put("familiarOnly", initial.options.getBoolean("familiarOnly"));
+            // The Curated vocabulary's reviewed rules are small and always loaded, so a puzzle can switch to it at any time.
+            try (InputStream input = context.getAssets().open("curated-rules.txt")) { load.put("curatedRules", ProjectStore.read(input, 1000000)); }
+            boolean quality = false;
+            if (initial != null) {
+                JSONObject first = initial.command;
+                load.put("minScore", first.getInt("minScore")).put("banned", first.getJSONArray("banned")).put("familiarOnly", first.getBoolean("familiarOnly"));
+                // When the first search needs the word-quality inputs anyway (Advanced, repeated-word checks or
+                // Curated), they are read in the same call, so the first vocabulary is built once and is the one
+                // that search asks for.
+                quality = needsQuality(first);
+                if (quality) {
+                    qualityInputs(load);
+                    if (first.has("profile")) load.put("profile", first.getString("profile"));
+                    if (first.optBoolean("advanced")) load.put("advanced", true);
+                    if (first.has("ratings")) load.put("ratings", first.getJSONObject("ratings"));
+                }
+            }
             JSONObject loaded = call(load);
             if (!loaded.optBoolean("ok", false)) throw new IllegalStateException(loaded.optString("error", "The dictionary could not be loaded."));
+            if (quality) qualityLoaded = true;
             ready = true;
             if (latestTheme != null) startThemeLatest(); else startLatest();
         } catch (Throwable error) { fail(versions.get(), "The offline filler could not start.", error); }
     }
 
-    /** Options come from {@link WordRatings#engineOptions}: vocabulary, exclusions, ratings and Advanced. */
-    public long submit(Puzzle puzzle, JSONObject options, long limitMs, boolean reroll) throws Exception {
+    /**
+     * Starts a fill search. The command comes from {@link FillRequest#start}: the grid, the letters
+     * that hold, the hints and the options of {@link FillSettings#engineOptions}. It replaces any
+     * search still running.
+     */
+    public long submit(JSONObject command, long limitMs) throws Exception {
         long revision = versions.incrementAndGet();
         latestTheme = null; worker.removeCallbacks(themeBegin); worker.removeCallbacks(themeStep);
-        latest = new Request(revision, puzzle.copy(), new JSONObject(options.toString()), limitMs, reroll);
+        latest = new Request(revision, new JSONObject(command.toString()), limitMs);
         interruptStaleStep(revision);
         worker.removeCallbacks(begin); worker.removeCallbacks(step);
         worker.postDelayed(begin, 90);
@@ -196,13 +216,9 @@ public final class EngineController {
         worker.removeCallbacks(step);
         runningRevision = request.revision; beganAt = SystemClock.elapsedRealtime(); firstFillAt = 0; serial = -1;
         try {
-            Puzzle p = request.puzzle;
-            if (needsQuality(request.options)) ensureQuality();
-            JSONObject command = new JSONObject(request.options.toString()).put("op", "start").put("revision", request.revision)
-                .put("width", p.size).put("height", p.size).put("cells", new JSONArray(p.cells()))
+            if (needsQuality(request.command)) ensureQuality();
+            JSONObject command = new JSONObject(request.command.toString()).put("op", "start").put("revision", request.revision)
                 .put("seed", (int) (System.nanoTime() & 0x7fffffff));
-            if (p.warmSolution != null) command.put("warmSolution", new JSONArray(p.warmSolution));
-            command.put("reroll", request.reroll);
             lastResult = call(command);
             emit(request.revision, lastResult);
             if (lastResult.optBoolean("searching", false)) worker.post(step);
@@ -228,7 +244,7 @@ public final class EngineController {
             boolean searching = result.optBoolean("searching", false);
             // The 0.4.1 path keeps optimizing for 10 s after the first fill. The 1.0 search modes
             // carry their own allowance inside the engine, so only the overall limit applies.
-            boolean legacy = !request.options.has("policy");
+            boolean legacy = !request.command.has("policy");
             boolean budgetUsed = now - beganAt >= request.limitMs || legacy && firstFillAt > 0 && now - firstFillAt >= 10000;
             if (budgetUsed && searching) { result.put("paused", true); result.put("searching", false); }
             if (nextSerial != serial || !searching || budgetUsed || result.optInt("steps") % 16 == 0) {
@@ -253,30 +269,41 @@ public final class EngineController {
         else if (!closed && latest != null) worker.post(begin);
     }
 
-    public void candidates(long revision, int cell, boolean across, CandidateListener callback) {
+    /**
+     * Words that fit one answer. cells are the letters to match (see {@link FillRequest#candidateCells}),
+     * whichever search is running; null matches the letters that search was started with.
+     */
+    public void candidates(long revision, int cell, boolean across, String[] cells, CandidateListener callback) {
         worker.post(() -> {
             if (!ready || closed || revision != runningRevision || revision != versions.get()) return;
             try {
-                JSONObject result = call(new JSONObject().put("op", "candidates").put("revision", revision).put("cell", cell)
-                    .put("direction", across ? 0 : 1).put("limit", 100));
+                JSONObject command = new JSONObject().put("op", "candidates").put("revision", revision).put("cell", cell)
+                    .put("direction", across ? 0 : 1).put("limit", 100);
+                if (cells != null) command.put("cells", new JSONArray(cells));
+                JSONObject result = call(command);
                 main.post(() -> { if (!closed && revision == versions.get()) callback.result(revision, result); });
             } catch (Throwable error) { fail(revision, "Word suggestions could not be loaded.", error); }
         });
     }
 
-    /** Advanced scoring and repeated-word checks both read the word-quality data. */
+    /** Advanced scoring, repeated-word checks and the Curated vocabulary all read the word-quality data. */
     static boolean needsQuality(JSONObject options) {
         JSONObject policy = options.optJSONObject("policy");
-        return options.optBoolean("advanced") || policy != null && !"off".equals(policy.optString("duplication", "off"));
+        return options.optBoolean("advanced") || policy != null && !"off".equals(policy.optString("duplication", "off")) || Puzzle.CURATED.equals(options.optString("profile"));
     }
 
-    /** The word-quality data is read only when Advanced fill or repeated-word checks are first used. */
-    private void ensureQuality() throws Exception {
-        if (qualityLoaded) return;
-        JSONObject load = new JSONObject().put("op", "loadQuality");
+    /** The word-quality inputs, for the dictionary load or for a later loadQuality call. */
+    private void qualityInputs(JSONObject load) throws Exception {
         try (InputStream input = context.getAssets().open("quality-tokens.txt")) { load.put("qualityTokens", ProjectStore.read(input, 5000000)); }
         try (InputStream input = context.getAssets().open("phrase-lemmas.txt")) { load.put("phraseLemmas", ProjectStore.read(input, 5000000)); }
         try (InputStream input = context.getAssets().open("score-corrections.txt")) { load.put("scoreCorrections", ProjectStore.read(input, 1000000)); }
+    }
+
+    /** The word-quality data is read only when Advanced fill, repeated-word checks or Curated are first used. */
+    private void ensureQuality() throws Exception {
+        if (qualityLoaded) return;
+        JSONObject load = new JSONObject().put("op", "loadQuality");
+        qualityInputs(load);
         try (InputStream input = context.getAssets().open("familiar-tokens.txt")) { load.put("familiarTokens", ProjectStore.read(input, 15000000)); }
         try (InputStream input = context.getAssets().open("familiar-exceptions.txt")) { load.put("familiarExceptions", ProjectStore.read(input, 1000000)); }
         JSONObject loaded = call(load);
