@@ -33,6 +33,8 @@ public final class GridLook {
     public static final int MARK_CURSOR = 1, MARK_LOCK = 2, MARK_STRICT = 4, MARK_ADVISORY = 8, MARK_TROUBLE = 16, MARK_PROTECTED = 32, MARK_CIRCLE = 64;
     /** Marks that sit in the bottom strip of a square, under the letter. */
     public static final int MARKS_BELOW = MARK_LOCK | MARK_STRICT | MARK_ADVISORY | MARK_TROUBLE;
+    /** The two of them in the bottom corners, the flag and the padlock: they stand higher than the repeat bar. */
+    public static final int MARKS_CORNER = MARK_LOCK | MARK_TROUBLE;
 
     /**
      * The fill of a square. Order of precedence: block; selected square; selected answer; trouble;
@@ -84,8 +86,30 @@ public final class GridLook {
     public static final int REBUS_SHORT = 3, ONE_LINE = 4, ROWS = 3;
     /** Rows of a long rebus: first baseline and pitch (1.0), and the tighter pitch that clears the marks under the letter. */
     public static final float ROW_BASELINE = .43f, ROW_PITCH = .24f, ROW_PITCH_TIGHT = .19f;
-    /** Height of a capital or a digit as a fraction of its text size. A custom size grows a letter about its middle and a number downward. */
-    public static final float CAP = .72f;
+    /** Height of a flat capital or digit of the grid typeface as a fraction of its text size (measured: .711). A custom size
+     * grows a letter about its middle and a number downward. */
+    public static final float CAP = .711f;
+    /** Least space between the bottom of a clue number and the top of the letter, for {@link #sizesFit}: 2 px in a
+     * 21 x 21 grid on a phone 1080 px wide. At the standard sizes there is .066. */
+    public static final float SIZE_GAP = .04f;
+
+    /** Baseline of a clue number at a scale: a larger number keeps its top and grows downward. */
+    public static float numberBaseline(float scale) { return NUMBER_BASELINE + NUMBER_SIZE * CAP * (scale - 1); }
+    /** Baseline of a letter, or of a one-line rebus, of this standard text size at a scale: it grows about its middle,
+     * so it stays as far from the number above as from the marks below. */
+    public static float letterBaseline(float size, float scale) { return LETTER_BASELINE + size * CAP * (scale - 1) / 2; }
+    /** A rebus on one line is wide enough to reach the bottom corners, so over a corner mark it sits on this baseline, just above the mark. */
+    public static final float REBUS_CLEAR = .72f;
+    /** Baseline of what a square shows on one line: where letterBaseline puts it, except a rebus over a corner mark. A single
+     * letter never moves: it ends before the corner marks begin. */
+    public static float lineBaseline(int length, float size, float scale, int marks) {
+        final float baseline = letterBaseline(size, scale);
+        return length > 1 && (marks & MARKS_CORNER) != 0 ? Math.min(baseline, REBUS_CLEAR) : baseline;
+    }
+    /** Top of a single letter at a scale. */
+    public static float letterTop(float scale) { return letterBaseline(LETTER_SIZE, scale) - LETTER_SIZE * scale * CAP; }
+    /** True when a clue number at numberScale ends above a letter at letterScale with SIZE_GAP to spare. A larger number needs a smaller letter. */
+    public static boolean sizesFit(float letterScale, float numberScale) { return numberBaseline(numberScale) + SIZE_GAP <= letterTop(letterScale); }
 
     /** Circle: inset of the ring, stroke and least stroke (1.0). */
     public static final float RING_INSET = .06f, RING_STROKE = .025f, RING_MIN_PX = 1f;

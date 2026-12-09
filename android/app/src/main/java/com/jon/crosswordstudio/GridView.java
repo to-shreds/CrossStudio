@@ -176,7 +176,7 @@ public final class GridView extends View {
         }
         final boolean warm = p.suggestion != null && p.warmSolution != null && p.warmSolution.length == count;
         final float numberSize = Math.max(GridLook.NUMBER_MIN_PX, cell * GridLook.NUMBER_SIZE * a.numberScale);
-        final float numberBaseline = cell * (GridLook.NUMBER_BASELINE + GridLook.NUMBER_SIZE * GridLook.CAP * (a.numberScale - 1));
+        final float numberBaseline = cell * GridLook.numberBaseline(a.numberScale);
         paint.setStyle(Paint.Style.FILL);
         int number = 0;
         for (int i = 0; i < count; i++) {
@@ -197,6 +197,11 @@ public final class GridView extends View {
             paint.setColor(GridLook.fill(state, a)); canvas.drawRect(x, y, x + cell, y + cell, paint);
             if (block) continue;
             final int marks = GridLook.marks(state);
+            // The marks under the letter go down first: where the tail of a Q reaches the repeat bar, the letter stays whole.
+            if ((marks & GridLook.MARK_TROUBLE) != 0) drawFlag(canvas, x, y, a.troubleMark);
+            if ((marks & GridLook.MARK_STRICT) != 0) drawRepeat(canvas, x, y, true, a.strictMark);
+            else if ((marks & GridLook.MARK_ADVISORY) != 0) drawRepeat(canvas, x, y, false, a.advisoryMark);
+            if ((marks & GridLook.MARK_LOCK) != 0) drawLock(canvas, x, y, a.lock);
             if (label > 0) {
                 paint.setTypeface(regular); paint.setTextAlign(Paint.Align.LEFT); paint.setColor(a.number); paint.setTextSize(numberSize);
                 canvas.drawText(glyphs, 0, digits(label), x + cell * GridLook.NUMBER_LEFT, y + numberBaseline, paint);
@@ -204,10 +209,6 @@ public final class GridView extends View {
             drawLetter(canvas, p, i, warm, x, y, state, marks, a);
             if ((marks & GridLook.MARK_PROTECTED) != 0) drawProtected(canvas, x, y, a.protectedMark);
             if ((marks & GridLook.MARK_CIRCLE) != 0) drawRing(canvas, x, y, a.ring);
-            if ((marks & GridLook.MARK_TROUBLE) != 0) drawFlag(canvas, x, y, a.troubleMark);
-            if ((marks & GridLook.MARK_STRICT) != 0) drawRepeat(canvas, x, y, true, a.strictMark);
-            else if ((marks & GridLook.MARK_ADVISORY) != 0) drawRepeat(canvas, x, y, false, a.advisoryMark);
-            if ((marks & GridLook.MARK_LOCK) != 0) drawLock(canvas, x, y, a.lock);
         }
         drawLines(canvas, firstColumn, firstRow, columns, rows, a.line);
         if (selected >= 0 && shows(selected % n, selected / n)) drawCursor(canvas, originX + selected % n * cell, originY + selected / n * cell, a.cursor);
@@ -229,13 +230,13 @@ public final class GridView extends View {
         final int length = text != null ? visible(text) : letter > ' ' ? 1 : 0;
         if (length == 0) return;
         paint.setTypeface(GridLook.bold(state) ? bold : regular); paint.setColor(GridLook.ink(state, a)); paint.setTextAlign(Paint.Align.CENTER);
-        final float base = cell * (length == 1 ? GridLook.LETTER_SIZE : length <= GridLook.REBUS_SHORT ? GridLook.REBUS_SIZE : GridLook.LONG_SIZE);
-        final float size = base * a.letterScale;
+        final float standard = length == 1 ? GridLook.LETTER_SIZE : length <= GridLook.REBUS_SHORT ? GridLook.REBUS_SIZE : GridLook.LONG_SIZE;
+        final float size = cell * standard * a.letterScale;
         paint.setTextSize(size);
         final float middle = x + cell / 2;
         if (length <= GridLook.ONE_LINE) {
             // A custom size grows the letter about its middle, so it stays clear of the number above and the marks below.
-            final float baseline = y + cell * GridLook.LETTER_BASELINE + base * GridLook.CAP * (a.letterScale - 1) / 2, widest = cell * GridLook.LETTER_FIT;
+            final float baseline = y + cell * GridLook.lineBaseline(length, standard, a.letterScale, marks), widest = cell * GridLook.LETTER_FIT;
             if (text == null) {
                 glyphs[0] = letter;
                 float width = paint.measureText(glyphs, 0, 1); if (width > widest) paint.setTextSize(size * widest / width);

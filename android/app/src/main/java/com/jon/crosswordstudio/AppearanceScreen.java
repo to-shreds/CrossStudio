@@ -13,6 +13,7 @@ import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
@@ -36,10 +37,11 @@ import java.util.Set;
  * Appearance for all puzzles: the colors and sizes of the grid, the typing keys and the clue
  * views. A sample drawn by the real {@link GridView} stays in view while the choices scroll, with
  * a few keys and two clue rows beside it. A choice shows in the sample at once and is stored at
- * once, with one exception: colors that break a rule of {@link Appearance#RULES} show in the
- * sample with the reason and are held back until they pass, so no view ever gets an unreadable
- * set. Holding a set back, rather than refusing each step, is what lets a dark grid be reached
- * from a light one: its squares and its letters have to change together.
+ * once, with one exception: colors that break a rule of {@link Appearance#RULES}, and a number
+ * size that reaches the letters, show in the sample with the reason and are held back until they
+ * pass, so no view ever gets an unreadable set. Holding a set back, rather than refusing each
+ * step, is what lets a dark grid be reached from a light one: its squares and its letters have
+ * to change together.
  */
 public final class AppearanceScreen extends LinearLayout {
     private static final int INK = Color.rgb(19,45,50), PAPER = Color.rgb(244,245,241), TEAL = Color.rgb(22,115,107), MUTED = Color.rgb(84,101,105), WARN = Color.rgb(156,48,28);
@@ -47,7 +49,7 @@ public final class AppearanceScreen extends LinearLayout {
 
     // ----- The sample -----
 
-    /** The sample is the top left corner of a 15 by 15 grid, walled off by blocks outside the part shown. */
+    /** The sample is the top left corner of a 15 by 15 grid. Every square outside the part shown is a block, so its clue numbers run from 1. */
     private static final int SIZE = 15, COLUMNS = 7;
     /** Its squares: '#' is a block and '*' the rebus square. */
     private static final String[] LETTERS = { "TAG#PAL", "EPITOME", "ENR*LED", "TELLING", "HAS#ODE" };
@@ -58,7 +60,7 @@ public final class AppearanceScreen extends LinearLayout {
     private static final int LOCKED_ROW = 1, CURSOR = 2 * SIZE + 1, CIRCLE = 5;
     /** Row, first column and length of the answer in a strict repeat, of the one in an advisory repeat, and of the squares in trouble. */
     private static final int[] STRICT = { 0, 0, 3 }, ADVISORY = { 4, 0, 3 }, TROUBLE = { 4, 4, 3 };
-    private static final String[][] CLUES = { { "1A TAG", "Price label" }, { "4A PAL", "Buddy" } };
+    private static final String[][] CLUES = { { "1A TAG", "Label" }, { "4A PAL", "Buddy" } };
     private static final String[] KEYS = { "Q", "W", "E" };
 
     // ----- Sizes in dp -----
@@ -68,8 +70,10 @@ public final class AppearanceScreen extends LinearLayout {
     /** The room one key has on a phone 360 dp wide: a tenth of the row inside the key panel. */
     private static final float KEY_SLOT_DP = 35.4f;
     /** Width of the sample beside the choices when the screen is wider than tall. */
-    private static final int SIDE_DP = 340;
+    private static final int SIDE_DP = 328;
     private static final int CHIP_COLUMNS = 3;
+    /** A label that does not fit its button is drawn smaller, down to this size in sp, before it is cut. */
+    private static final int LEAST_LABEL_SP = 9, LABEL_SP = 13;
 
     private interface Value { int now(); }
     private interface Change { Map<String, Object> to(int value); }
@@ -79,7 +83,7 @@ public final class AppearanceScreen extends LinearLayout {
     private final Puzzle sample = sample();
     private final Button[] chips = new Button[Appearance.ITEMS.length];
     private final float[] hsv = new float[3];
-    /** The choices on screen. They are the stored choices, except for colors that are held back. */
+    /** The choices on screen. They are the stored choices, except for a set that is held back. */
     private Map<String, Object> draft;
     /** What the last preset or reset replaced, on screen and in the preferences; null after any other choice. */
     private Map<String, Object> undo, undoStored;
@@ -102,14 +106,14 @@ public final class AppearanceScreen extends LinearLayout {
         draft = new HashMap<>(prefs.getAll());
 
         LinearLayout header = row(); header.setPadding(dp(8), 0, dp(8), 0);
-        Button leave = button("‹ Settings", back); leave.setContentDescription("Back to Settings");
+        Button leave = fit(button("‹ Settings", back)); leave.setContentDescription("Back to Settings");
         header.addView(leave, new LayoutParams(dp(80), dp(40)));
         TextView title = text("Appearance", 18, INK); title.setTypeface(null, Typeface.BOLD); title.setSingleLine(true); title.setEllipsize(TextUtils.TruncateAt.END);
         title.setPadding(dp(10), 0, dp(4), 0); title.setAccessibilityHeading(true);
         header.addView(title, new LayoutParams(0, -2, 1));
-        Button undoButton = button("Undo", this::undo);
+        Button undoButton = fit(button("Undo", this::undo));
         header.addView(undoButton, new LayoutParams(dp(56), dp(40)));
-        Button resetAll = button("Reset all", () -> bulk(Appearance.resetAllChange()));
+        Button resetAll = fit(button("Reset all", () -> bulk(Appearance.resetAllChange())));
         LayoutParams resetLp = new LayoutParams(dp(76), dp(40)); resetLp.setMargins(dp(6), 0, 0, 0); header.addView(resetAll, resetLp);
         syncs.add(() -> {
             undoButton.setVisibility(undo == null ? INVISIBLE : VISIBLE);
@@ -158,13 +162,13 @@ public final class AppearanceScreen extends LinearLayout {
 
     private static Puzzle sample() {
         Puzzle p = new Puzzle(SIZE);
-        for (int row = 0; row < LETTERS.length; row++) p.blocks[row * SIZE + COLUMNS] = true;
-        for (int column = 0; column <= COLUMNS; column++) p.blocks[LETTERS.length * SIZE + column] = true;
+        java.util.Arrays.fill(p.blocks, true);
         p.suggestion = new char[SIZE * SIZE]; java.util.Arrays.fill(p.suggestion, ' ');
         for (int row = 0; row < LETTERS.length; row++) for (int column = 0; column < COLUMNS; column++) {
             final int cell = row * SIZE + column; final char letter = LETTERS[row].charAt(column), filled = FILLED[row].charAt(column);
-            if (letter == '#') p.blocks[cell] = true;
-            else if (filled == 'E') p.setManualToken(cell, letter == '*' ? REBUS : String.valueOf(letter));
+            if (letter == '#') continue;
+            p.blocks[cell] = false;
+            if (filled == 'E') p.setManualToken(cell, letter == '*' ? REBUS : String.valueOf(letter));
             else if (filled == 's') p.suggestion[cell] = letter;
         }
         p.lock(p.entryAt(LOCKED_ROW * SIZE, true));
@@ -234,7 +238,7 @@ public final class AppearanceScreen extends LinearLayout {
     private void choices() {
         LinearLayout presets = row();
         for (String name : Appearance.PRESETS) {
-            Button choice = button(Appearance.presetLabel(name), () -> bulk(Appearance.presetChange(name)));
+            Button choice = fit(button(Appearance.presetLabel(name), () -> bulk(Appearance.presetChange(name))));
             choice.setContentDescription(Appearance.presetLabel(name) + " colors");
             presets.addView(choice, cell());
             syncs.add(() -> mark(choice, name.equals(look.preset())));
@@ -252,7 +256,7 @@ public final class AppearanceScreen extends LinearLayout {
         heading(Appearance.CLUES);
         LinearLayout densities = row();
         for (String name : Appearance.DENSITIES) {
-            Button choice = button(Appearance.densityLabel(name), () -> edit(Appearance.densityChange(name)));
+            Button choice = fit(button(Appearance.densityLabel(name), () -> edit(Appearance.densityChange(name))));
             choice.setContentDescription(Appearance.densityLabel(name) + " rows");
             densities.addView(choice, cell());
             syncs.add(() -> mark(choice, name.equals(look.clueDensity)));
@@ -271,7 +275,7 @@ public final class AppearanceScreen extends LinearLayout {
         LinearLayout row = row(); row.setPadding(dp(2), dp(10), dp(2), dp(2));
         TextView name = text(Appearance.GROUPS[group], 16, TEAL); name.setTypeface(null, Typeface.BOLD); name.setAccessibilityHeading(true);
         row.addView(name, new LayoutParams(0, -2, 1));
-        Button reset = button("Reset", () -> bulk(Appearance.resetChange(group))); reset.setContentDescription("Reset " + Appearance.GROUPS[group]);
+        Button reset = fit(button("Reset", () -> bulk(Appearance.resetChange(group)))); reset.setContentDescription("Reset " + Appearance.GROUPS[group]);
         row.addView(reset, new LayoutParams(dp(72), dp(36)));
         syncs.add(() -> enable(reset, !Appearance.untouched(draft, group)));
         body.addView(row);
@@ -293,8 +297,8 @@ public final class AppearanceScreen extends LinearLayout {
 
     private Button chip(Appearance.Item item) {
         GradientDrawable swatch = new GradientDrawable(); swatch.setSize(dp(20), dp(20)); swatch.setCornerRadius(dp(4)); swatch.setStroke(dp(1), MUTED);
-        Button chip = button(item.label, () -> open(open == item ? null : item));
-        chip.setGravity(Gravity.CENTER_VERTICAL | Gravity.START); chip.setPadding(dp(8), 0, dp(4), 0); chip.setSingleLine(true); chip.setEllipsize(TextUtils.TruncateAt.END);
+        Button chip = fit(button(item.label, () -> open(open == item ? null : item)));
+        chip.setGravity(Gravity.CENTER_VERTICAL | Gravity.START); chip.setPadding(dp(8), 0, dp(4), 0);
         chip.setCompoundDrawablesRelativeWithIntrinsicBounds(swatch, null, null, null); chip.setCompoundDrawablePadding(dp(6));
         chips[item.index] = chip;
         syncs.add(() -> { final int color = look.value(item); swatch.setColor(color); mark(chip, open == item); describe(chip, spoken(item) + ", " + Appearance.hex(color)); });
@@ -337,11 +341,11 @@ public final class AppearanceScreen extends LinearLayout {
         });
         // Leaving the field with half a color in it puts the color in use back.
         hexField.setOnFocusChangeListener((view, focused) -> { if (!focused && open != null) { entryProblem = null; refresh(false); } });
-        first.addView(hexField, new LayoutParams(dp(104), dp(44)));
-        Button standard = button("Standard", () -> { if (open != null) edit(Collections.<String, Object>singletonMap(open.key, null)); });
-        standard.setContentDescription("Standard color");
+        first.addView(hexField, new LayoutParams(dp(96), dp(44)));
+        Button standard = fit(button("Reset", () -> { if (open != null) edit(Collections.<String, Object>singletonMap(open.key, null)); }));
+        standard.setContentDescription("Reset this color");
         syncs.add(() -> enable(standard, open != null && draft.containsKey(open.key)));
-        LayoutParams standardLp = new LayoutParams(dp(80), dp(36)); standardLp.setMargins(dp(6), 0, dp(6), 0); first.addView(standard, standardLp);
+        LayoutParams standardLp = new LayoutParams(dp(60), dp(36)); standardLp.setMargins(dp(6), 0, dp(6), 0); first.addView(standard, standardLp);
         Button close = button("✕", () -> open(null)); close.setContentDescription("Close the color editor");
         first.addView(close, new LayoutParams(dp(44), dp(36)));
         syncs.add(() -> { if (open != null) editorSwatch.setColor(look.value(open)); });
@@ -433,15 +437,12 @@ public final class AppearanceScreen extends LinearLayout {
         store(); refresh(false);
     }
 
-    /** Stores the choices on screen. The colors of a view that break a rule are held back, so the
-     * preferences keep the last set that passed; sizes and the other view are stored all the same. */
+    /** Stores the choices on screen. A set that breaks a rule (the colors of a view, or the two grid sizes)
+     * is held back, so the preferences keep the last set that passed; everything else is stored all the same. */
     private void store() {
-        final boolean gridHeld = Appearance.refused(draft, Appearance.GRID), cluesHeld = Appearance.refused(draft, Appearance.CLUES);
+        final boolean[] held = Appearance.held(draft);
         SharedPreferences.Editor edit = prefs.edit();
-        for (Appearance.Item item : Appearance.ITEMS) {
-            if (item.color && (item.group == Appearance.GRID ? gridHeld : cluesHeld)) continue;
-            put(edit, item.key, draft.get(item.key));
-        }
+        for (Appearance.Item item : Appearance.ITEMS) if (!held[item.index]) put(edit, item.key, draft.get(item.key));
         for (String key : new String[] { Appearance.CLUE_DENSITY, Appearance.CLUE_FONT_SP, Appearance.CLUE_ROW_PAD_DP, Appearance.CLUE_ROW_HEIGHT_DP }) put(edit, key, draft.get(key));
         edit.apply();
     }
@@ -479,10 +480,16 @@ public final class AppearanceScreen extends LinearLayout {
     private LinearLayout row() { LinearLayout row = new LinearLayout(getContext()); row.setOrientation(HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL); row.setBaselineAligned(false); return row; }
     private TextView text(String value, int size, int color) { TextView t = new TextView(getContext()); t.setText(value); t.setTextSize(size); t.setTextColor(color); return t; }
     private Button button(String label, Runnable action) {
-        Button b = new Button(getContext()); b.setText(label); b.setAllCaps(false); b.setTextSize(13); b.setTextColor(INK);
+        Button b = new Button(getContext()); b.setText(label); b.setAllCaps(false); b.setTextSize(LABEL_SP); b.setTextColor(INK);
         b.setMinWidth(0); b.setMinimumWidth(0); b.setMinHeight(0); b.setMinimumHeight(0); b.setPadding(dp(4), 0, dp(4), 0);
         GradientDrawable plate = new GradientDrawable(); plate.setColor(PLATE); plate.setCornerRadius(dp(6)); b.setBackground(plate);
         b.setOnClickListener(view -> action.run()); return b;
+    }
+    /** Keeps a label on one line inside its button at any width and font scale: smaller before it is cut. */
+    private static Button fit(Button button) {
+        button.setMaxLines(1); button.setEllipsize(TextUtils.TruncateAt.END);
+        button.setAutoSizeTextTypeUniformWithConfiguration(LEAST_LABEL_SP, LABEL_SP, 1, TypedValue.COMPLEX_UNIT_SP);
+        return button;
     }
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
 }

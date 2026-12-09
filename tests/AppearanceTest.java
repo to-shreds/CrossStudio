@@ -9,7 +9,8 @@ import java.util.Random;
 /**
  * Appearance settings and the grid's cell-state table: the standard values equal the 1.0 constants,
  * values survive the preferences, bad stored values fall back, every validation rule refuses and
- * accepts at its threshold, presets and resets, and what every combination of square states shows.
+ * accepts at its threshold, the rule between letter size and number size, presets and resets, and
+ * what every combination of square states shows and where.
  * Pure Java: no view is created and no Android method is called.
  */
 public final class AppearanceTest {
@@ -18,6 +19,9 @@ public final class AppearanceTest {
     private static int rgb(int r, int g, int b) { return 0xff000000 | r << 16 | g << 8 | b; }
     private static boolean near(double a, double b, double tolerance) { return Math.abs(a - b) <= tolerance; }
     private static Map<String, Object> map(Object... pairs) { Map<String, Object> m = new HashMap<>(); for (int i = 0; i < pairs.length; i += 2) m.put((String) pairs[i], pairs[i + 1]); return m; }
+    /** The preferences one setting is tried in. The largest clue numbers need the smallest letters, so the number size is tried with those. */
+    private static Map<String, Object> room(Appearance.Item item) { return item == Appearance.NUMBER_PCT ? map(Appearance.LETTER_PCT.key, Appearance.LETTER_PCT.low) : new HashMap<String, Object>(); }
+    private static Map<String, Object> with(Appearance.Item item, Object value) { Map<String, Object> m = room(item); m.put(item.key, value); return m; }
 
     public static void main(String[] args) {
         standardValues();
@@ -25,9 +29,11 @@ public final class AppearanceTest {
         storage();
         badValues();
         rules();
+        sizes();
         presets();
         resets();
         clueList();
+        clueTints();
         cellTable();
         geometry();
         descriptions();
@@ -136,18 +142,19 @@ public final class AppearanceTest {
                 for (int value : new int[] { item.low, item.standard, item.high, (item.low + item.high) / 2 }) {
                     Object stored = Appearance.stored(item, value);
                     check(stored instanceof Integer, "A number is stored as an Integer: " + item.key);
-                    Map<String, Object> prefs = Appearance.applied(null, Appearance.change(item, value));
-                    check(Appearance.from(prefs).value(item) == value, "Round trip of " + item.key + " at " + value);
+                    Map<String, Object> prefs = Appearance.applied(room(item), Appearance.change(item, value));
+                    check(Appearance.problems(prefs).isEmpty() && Appearance.from(prefs).value(item) == value, "Round trip of " + item.key + " at " + value);
                     check(Appearance.STANDARD.equals(Appearance.from(prefs).preset()), "A size is not part of a preset: " + item.key);
                 }
                 // A change is kept inside the range when it is made, and again when it is read.
                 check(Integer.valueOf(item.low).equals(Appearance.change(item, item.low - 50).get(item.key)) && Integer.valueOf(item.high).equals(Appearance.change(item, item.high + 50).get(item.key)), "A change stays in range: " + item.key);
-                check(Appearance.from(map(item.key, item.low - 1)).value(item) == item.low && Appearance.from(map(item.key, Integer.MIN_VALUE)).value(item) == item.low, "Below the range is the lower bound: " + item.key);
-                check(Appearance.from(map(item.key, item.high + 1)).value(item) == item.high && Appearance.from(map(item.key, Integer.MAX_VALUE)).value(item) == item.high, "Above the range is the upper bound: " + item.key);
+                check(Appearance.from(with(item, item.low - 1)).value(item) == item.low && Appearance.from(with(item, Integer.MIN_VALUE)).value(item) == item.low, "Below the range is the lower bound: " + item.key);
+                check(Appearance.from(with(item, item.high + 1)).value(item) == item.high && Appearance.from(with(item, Integer.MAX_VALUE)).value(item) == item.high, "Above the range is the upper bound: " + item.key);
+                check((item.high - item.low) % item.step == 0 && (item.standard - item.low) % item.step == 0, "The steps of " + item.key + " reach both ends and the standard value");
             }
         }
-        Appearance sized = Appearance.from(map("gridLetterPct", 125, "gridNumberPct", 75, "keyHeightDp", 48, "keyGapDp", 3, "keyTextSp", 20));
-        check(sized.letterScale == 1.25f && sized.numberScale == .75f && sized.keyHeightDp == 48 && sized.commandRowDp() == 50 && sized.keyGapDp == 3 && sized.keySideGapDp() == 1.5f && sized.keyTextSp == 20, "Sizes reach the fields the views read");
+        Appearance sized = Appearance.from(map("gridLetterPct", 110, "gridNumberPct", 75, "keyHeightDp", 48, "keyGapDp", 3, "keyTextSp", 20));
+        check(sized.letterScale == 1.1f && sized.numberScale == .75f && sized.keyHeightDp == 48 && sized.commandRowDp() == 50 && sized.keyGapDp == 3 && sized.keySideGapDp() == 1.5f && sized.keyTextSp == 20, "Sizes reach the fields the views read");
         // applied() never changes the snapshot it was given.
         Map<String, Object> before = map("gridLight", "#FFFFFF", "other", 7);
         Map<String, Object> after = Appearance.applied(before, Appearance.resetChange(Appearance.GRID));
@@ -184,9 +191,13 @@ public final class AppearanceTest {
         for (Appearance bad : new Appearance[] { safe, kept }) for (Appearance.Rule rule : Appearance.RULES) check(rule.measure(bad.value(rule.a), bad.value(rule.b)) >= rule.least, "The look in use always passes " + rule.reason());
 
         // The Appearance screen holds back the colors of the view that breaks a rule, and only those.
-        check(Appearance.refused(unreadable, Appearance.GRID) && !Appearance.refused(unreadable, Appearance.CLUES) && !Appearance.refused(unreadable, Appearance.KEYBOARD), "Only the grid colors are refused");
-        check(Appearance.refused(clueless, Appearance.CLUES) && !Appearance.refused(clueless, Appearance.GRID), "Only the clue colors are refused");
-        for (int group = 0; group < Appearance.GROUPS.length; group++) check(!Appearance.refused(null, group) && !Appearance.refused(new HashMap<String, Object>(), group), "Standard colors are never refused: " + Appearance.GROUPS[group]);
+        boolean[] gridHeld = Appearance.held(unreadable), clueHeld = Appearance.held(clueless), noneHeld = Appearance.held(null), emptyHeld = Appearance.held(new HashMap<String, Object>());
+        for (Appearance.Item item : Appearance.ITEMS) {
+            check(gridHeld[item.index] == (item.color && item.group == Appearance.GRID), "Only the grid colors are held back: " + item.key);
+            check(clueHeld[item.index] == (item.color && item.group == Appearance.CLUES), "Only the clue colors are held back: " + item.key);
+            check(!noneHeld[item.index] && !emptyHeld[item.index], "A standard value is never held back: " + item.key);
+        }
+        check(gridHeld.length == Appearance.ITEMS.length, "One answer per setting");
         for (Appearance.Rule rule : Appearance.RULES) check(rule.a.group == rule.b.group && rule.a.group != Appearance.KEYBOARD, "A rule stays inside one view: " + rule.reason());
         // Its preview shows the refused choice as it is; nothing else reads the unchecked look.
         Appearance shown = Appearance.unchecked(unreadable);
@@ -199,7 +210,7 @@ public final class AppearanceTest {
         Map<String, Object> custom = map("gridSelected", "#FFE08A", "gridLetterPct", 500, "clueDensity", "roomy");
         Appearance checked = Appearance.from(custom), free = Appearance.unchecked(custom);
         for (Appearance.Item item : Appearance.ITEMS) check(checked.value(item) == free.value(item), "A usable choice reads the same both ways: " + item.key);
-        check(free.cursor == checked.cursor && free.troubleMark == checked.troubleMark && free.clueDensity.equals("roomy") && free.clueRowHeightDp == 48 && free.letterScale == 1.25f, "Derived values and the clue list read the same both ways");
+        check(free.cursor == checked.cursor && free.troubleMark == checked.troubleMark && free.clueDensity.equals("roomy") && free.clueRowHeightDp == 48 && free.letterScale == 1.1f, "Derived values and the clue list read the same both ways");
     }
 
     // ----- Every validation rule, both ways -----
@@ -255,12 +266,59 @@ public final class AppearanceTest {
         check("Suggested too faint on Squares".equals(Appearance.problem(candidate)) && Appearance.problem(stored) == null, "A change is judged against the colors already chosen");
     }
 
+    // ----- The one rule between sizes: a clue number ends above the letter -----
+
+    private static void sizes() {
+        final Appearance.Item letters = Appearance.LETTER_PCT, numbers = Appearance.NUMBER_PCT;
+        // The largest clue number each letter size leaves room for, in percent. A larger number needs a smaller letter.
+        int[][] largest = { { 75, 140 }, { 80, 135 }, { 85, 130 }, { 90, 125 }, { 95, 120 }, { 100, 110 }, { 105, 105 }, { 110, 100 } };
+        check(largest.length == (letters.high - letters.low) / letters.step + 1 && largest[0][0] == letters.low && largest[largest.length - 1][0] == letters.high, "One row per letter size");
+        // Where a number ends and a capital begins, from the 1.0 factors: the number keeps its top, the letter its middle.
+        final double numberTop = GridLook.NUMBER_BASELINE - (double) GridLook.NUMBER_SIZE * GridLook.CAP, letterMiddle = GridLook.LETTER_BASELINE - (double) GridLook.LETTER_SIZE * GridLook.CAP / 2;
+        for (int row = 0; row < largest.length; row++) {
+            final int letter = letters.low + row * letters.step;
+            check(largest[row][0] == letter && (row == 0 || largest[row][1] < largest[row - 1][1]), "Larger letters leave room for smaller numbers only: " + letter);
+            for (int number = numbers.low; number <= numbers.high; number += numbers.step) {
+                final boolean fits = Appearance.sizesFit(letter, number);
+                check(fits == (number <= largest[row][1]), "Letters at " + letter + " with numbers at " + number);
+                final double numberBottom = numberTop + (double) GridLook.NUMBER_SIZE * GridLook.CAP * number / 100, letterTop = letterMiddle - (double) GridLook.LETTER_SIZE * GridLook.CAP * letter / 200;
+                check(fits == (numberBottom + GridLook.SIZE_GAP <= letterTop) && Math.abs(letterTop - numberBottom - GridLook.SIZE_GAP) > 5e-5, "The rule is the gap between the number and the letter: " + letter + " and " + number);
+                check(near(GridLook.numberBaseline(number / 100f), numberBottom, 1e-6) && near(GridLook.letterTop(letter / 100f), letterTop, 1e-6), "Where the grid draws them: " + letter + " and " + number);
+                // What the preferences do with the pair: used as stored when it fits, both sizes standard when it does not.
+                Map<String, Object> prefs = map(letters.key, letter, numbers.key, number, "gridAnswer", "#DDEEFF", "keyHeightDp", 44);
+                Appearance a = Appearance.from(prefs), shown = Appearance.unchecked(prefs);
+                check(shown.letterScale == letter / 100f && shown.numberScale == number / 100f, "The preview shows the pair as chosen: " + letter + " and " + number);
+                check(fits ? a.letterScale == letter / 100f && a.numberScale == number / 100f : a.letterScale == 1f && a.numberScale == 1f, "A pair that collides gives the standard sizes: " + letter + " and " + number);
+                check(a.answer == rgb(0xdd, 0xee, 0xff) && a.keyHeightDp == 44, "Colors and keys do not depend on the grid sizes");
+                check(GridLook.sizesFit(a.letterScale, a.numberScale), "The look in use always has room for its numbers");
+                check(fits ? Appearance.problems(prefs).isEmpty() : Appearance.problems(prefs).size() == 1 && Appearance.SIZE_REASON.equals(Appearance.problem(prefs)), "The reason for " + letter + " and " + number);
+                boolean[] held = Appearance.held(prefs);
+                for (Appearance.Item item : Appearance.ITEMS) check(held[item.index] == (!fits && (item == letters || item == numbers)), "Only the two sizes are held back: " + item.key);
+            }
+        }
+        // Either size alone can use its whole range next to the standard value of the other, up to the rule.
+        check(Appearance.sizesFit(letters.standard, numbers.standard) && Appearance.sizesFit(letters.high, numbers.standard) && Appearance.sizesFit(letters.low, numbers.high), "The standard pair, the largest letters and the largest numbers all have a place");
+        check(Appearance.sizesFit(letters.standard, 110) && !Appearance.sizesFit(letters.standard, 115) && !Appearance.sizesFit(letters.high, 105), "Standard letters take numbers up to 110 percent; the largest letters take standard numbers");
+        // The gap the rule keeps is 2 px where squares are smallest: 21 x 21 on a phone 1080 px wide. The standard sizes have more.
+        check(GridLook.SIZE_GAP * (1080 - 2 * GridLook.MARGIN_PX) / 21f >= 2f && GridLook.letterTop(1f) - GridLook.numberBaseline(1f) > GridLook.SIZE_GAP + .02f, "The least gap is 2 px at 21 x 21");
+        check(Appearance.SIZE_REASON.length() <= 36 && Appearance.SIZE_REASON.indexOf('.') < 0, "The reason is short");
+        // Colors and sizes are judged separately: an unreadable color does not hold back a size, and the other way round.
+        Map<String, Object> both = map("gridEntered", "#FFFFFF", letters.key, 110, numbers.key, 130);
+        List<String> reasons = Appearance.problems(both);
+        check(reasons.size() > 1 && reasons.get(0).equals("Entered too faint on Squares") && reasons.get(reasons.size() - 1).equals(Appearance.SIZE_REASON) && reasons.indexOf(Appearance.SIZE_REASON) == reasons.size() - 1, "Color reasons first, the size reason last");
+        boolean[] held = Appearance.held(both);
+        for (Appearance.Item item : Appearance.ITEMS) check(held[item.index] == (item.group == Appearance.GRID), "Colors and sizes of the grid are both held back: " + item.key);
+        Map<String, Object> fixed = Appearance.applied(both, Appearance.change(numbers, 100));
+        held = Appearance.held(fixed);
+        check(!held[letters.index] && !held[numbers.index] && held[Appearance.ENTERED.index] && Appearance.from(fixed).letterScale == 1.1f && Appearance.from(fixed).numberScale == 1f, "Sizes that fit are used while the colors are still held back");
+    }
+
     // ----- Presets -----
 
     private static void presets() {
         check(Appearance.PRESETS.length >= 2 && Appearance.PRESETS[0].equals(Appearance.STANDARD) && Appearance.PRESETS[1].equals(Appearance.HIGH_CONTRAST), "Standard and high contrast");
         check(Appearance.presetLabel(Appearance.STANDARD).equals("Standard") && Appearance.presetLabel(Appearance.HIGH_CONTRAST).equals("High contrast"), "Preset labels");
-        Map<String, Object> custom = map("gridLetterPct", 120, "keyHeightDp", 50, "clueDensity", "roomy", "advancedFill", false);
+        Map<String, Object> custom = map("gridLetterPct", 110, "keyHeightDp", 50, "clueDensity", "roomy", "advancedFill", false);
         for (String name : Appearance.PRESETS) {
             Map<String, Object> prefs = Appearance.applied(custom, Appearance.presetChange(name));
             check(Appearance.problems(prefs).isEmpty(), "Preset passes every rule: " + name + " " + Appearance.problems(prefs));
@@ -268,7 +326,7 @@ public final class AppearanceTest {
             int[] colors = Appearance.presetColors(name);
             for (Appearance.Item item : Appearance.ITEMS) check(a.value(item) == (item.color ? colors[item.index] : a.value(item)), "Preset color " + item.key + " in " + name);
             check(name.equals(a.preset()), "The preset in use is recognized: " + name);
-            check(a.letterScale == 1.2f && a.keyHeightDp == 50 && a.clueDensity.equals("roomy") && Boolean.FALSE.equals(prefs.get("advancedFill")), "A preset leaves sizes and other settings alone: " + name);
+            check(a.letterScale == 1.1f && a.keyHeightDp == 50 && a.clueDensity.equals("roomy") && Boolean.FALSE.equals(prefs.get("advancedFill")), "A preset leaves sizes and other settings alone: " + name);
             markersStand(a, name);
             // Derived colors stay apart from the colors they are drawn on or next to.
             check(Appearance.difference(a.cursor, a.selected) >= 20 && Appearance.difference(a.selectedBlock, a.block) >= 8 && Appearance.contrast(a.ring, a.light) >= 3, "Derived colors are visible: " + name);
@@ -323,7 +381,7 @@ public final class AppearanceTest {
 
     private static Map<String, Object> everything() {
         Map<String, Object> prefs = Appearance.applied(null, Appearance.presetChange(Appearance.HIGH_CONTRAST));
-        prefs.putAll(map("gridLetterPct", 115, "gridNumberPct", 130, "keyHeightDp", 48, "keyGapDp", 4, "keyTextSp", 20,
+        prefs.putAll(map("gridLetterPct", 90, "gridNumberPct", 125, "keyHeightDp", 48, "keyGapDp", 4, "keyTextSp", 20,
             "clueDensity", "roomy", "clueFontSp", 18, "clueRowPadDp", 5, "clueRowHeightDp", 40,
             "clueListCompact", false, "clueView", "all", "clueListFilter", 2, "advancedFill", false, "keyboardAtStart", false, "pangramPolicy", "prefer"));
         return prefs;
@@ -332,7 +390,7 @@ public final class AppearanceTest {
     private static void resets() {
         String[] others = { "clueListCompact", "clueView", "clueListFilter", "advancedFill", "keyboardAtStart", "pangramPolicy" };
         Appearance custom = Appearance.from(everything());
-        check(custom.light == rgb(255, 255, 255) && custom.block == rgb(0, 0, 0) && custom.letterScale == 1.15f && custom.keyHeightDp == 48 && custom.clueText == rgb(0, 0, 0) && custom.clueDensity.equals("roomy") && custom.clueFontSp == 18, "The starting point is fully customized");
+        check(custom.light == rgb(255, 255, 255) && custom.block == rgb(0, 0, 0) && custom.letterScale == .9f && custom.numberScale == 1.25f && custom.keyHeightDp == 48 && custom.clueText == rgb(0, 0, 0) && custom.clueDensity.equals("roomy") && custom.clueFontSp == 18, "The starting point is fully customized");
         for (int group = 0; group < Appearance.GROUPS.length; group++) {
             check(!Appearance.untouched(everything(), group), "Customized view: " + Appearance.GROUPS[group]);
             Map<String, Object> prefs = Appearance.applied(everything(), Appearance.resetChange(group));
@@ -383,6 +441,37 @@ public final class AppearanceTest {
         boolean refused = false; try { Appearance.clueChange("clueDensity", 1); } catch (IllegalArgumentException expected) { refused = true; }
         check(refused, "Only the three size keys take a number");
         check(Appearance.densityLabel("dense").equals("Dense") && Appearance.densityLabel("normal").equals("Normal") && Appearance.densityLabel("roomy").equals("Roomy") && Appearance.DENSITIES.length == 3, "Density labels");
+    }
+
+    // ----- Status colors of the clue and review views on a chosen background -----
+
+    private static void clueTints() {
+        // ClueListView, ClueEditorView and QualityScreen at 1.0.0: TEAL, MUTED, AMBER and RED, drawn on PAPER.
+        final int[] accents = { 0xff16736b, 0xff546569, 0xff855b14, 0xff9b2c1f };
+        final int paper = Appearance.CLUE_BACKGROUND.standard;
+        Appearance standard = Appearance.standard();
+        for (int accent : accents) check(standard.clueTint(accent) == accent, "The standard look leaves " + Appearance.hex(accent) + " as it is");
+        check(standard.clueTint(standard.clueText) == standard.clueText && standard.clueTint(paper) == paper, "Nothing moves on the standard background");
+        String[][] looks = { { "#FFFFFF", "#000000" }, { "#000000", "#FFFFFF" }, { "#1E2428", "#E6ECEF" }, { "#FFF8E1", "#3E2723" }, { "#808080", "#000000" }, { "#16736B", "#FFFFFF" }, { "#F4F5F1", "#132D32" } };
+        int moved = 0, kept = 0;
+        for (String[] look : looks) {
+            Map<String, Object> prefs = map("clueBackground", look[0], "clueText", look[1]);
+            check(Appearance.problems(prefs).isEmpty(), "A usable pair of clue colors: " + look[0] + " and " + look[1]);
+            Appearance a = Appearance.from(prefs);
+            for (int accent : accents) {
+                final int tint = a.clueTint(accent);
+                final double asDesigned = Math.min(Appearance.READ_ENTERED, Appearance.contrast(accent, paper));
+                check(Appearance.contrast(tint, a.clueBackground) >= asDesigned, Appearance.hex(accent) + " is as readable on " + look[0] + " as on the standard background");
+                // A color that is readable already is not touched, so a light background keeps the 1.0 accents.
+                if (Appearance.contrast(accent, a.clueBackground) >= asDesigned) { check(tint == accent, Appearance.hex(accent) + " stays on " + look[0]); kept++; }
+                else { check(tint != accent && Appearance.contrast(tint, a.clueBackground) > Appearance.contrast(accent, a.clueBackground), Appearance.hex(accent) + " moves toward the text on " + look[0]); moved++; }
+                check(a.clueTint(tint) == tint, "A tint is not moved twice");
+            }
+            check(a.clueTint(a.clueText) == a.clueText, "The text color is its own tint on " + look[0]);
+        }
+        check(moved >= 8 && kept >= 8, "Both cases were tried: " + moved + " moved, " + kept + " kept");
+        // On the standard background each of the four is at least 4.5 to 1, so that is what a tint is held to.
+        for (int accent : accents) check(Appearance.contrast(accent, paper) >= Appearance.READ_ENTERED, Appearance.hex(accent) + " on the standard background");
     }
 
     // ----- What every combination of square states shows -----
@@ -458,9 +547,11 @@ public final class AppearanceTest {
     private static boolean apart(float[] p, float[] q) { return p[2] <= q[0] || q[2] <= p[0] || p[3] <= q[1] || q[3] <= p[1]; }
 
     private static void geometry() {
-        // Roboto, the grid typeface: a digit is 0.56 em wide, the widest capital (W) 0.91 em in bold, capitals and digits 0.71 em tall.
-        final float digit = .56f, widest = .91f;
-        check(GridLook.CAP >= .71f && GridLook.CAP <= .73f, "Cap height of the grid typeface");
+        // The grid typeface, measured with android.graphics in the host renderer (sans-serif at 1000 px): a digit advances .563 em
+        // (regular, as numbers are drawn), the widest capital .876 em in bold (M) and .888 em in regular (W), and flat capitals and
+        // digits are .711 em tall. The widths used here are a little larger, so every box is on the safe side.
+        final float digit = .565f, widest = .91f;
+        check(GridLook.CAP == .711f, "Cap height of the grid typeface");
         float[] number = { GridLook.NUMBER_LEFT, GridLook.NUMBER_BASELINE - GridLook.NUMBER_SIZE * GridLook.CAP, GridLook.NUMBER_LEFT + 3 * digit * GridLook.NUMBER_SIZE, GridLook.NUMBER_BASELINE };
         float[] letter = { .5f - widest * GridLook.LETTER_SIZE / 2, GridLook.LETTER_BASELINE - GridLook.LETTER_SIZE * GridLook.CAP, .5f + widest * GridLook.LETTER_SIZE / 2, GridLook.LETTER_BASELINE };
         float[] guard = { 1 - GridLook.PROTECTED_INSET - GridLook.PROTECTED_SIZE, GridLook.PROTECTED_INSET, 1 - GridLook.PROTECTED_INSET, GridLook.PROTECTED_INSET + GridLook.PROTECTED_SIZE };
@@ -503,15 +594,48 @@ public final class AppearanceTest {
         // The repeat bar is under the letter's baseline and inside the circle, whose lowest point is 1 - RING_INSET.
         double ringAtBarEnd = .5 + Math.sqrt(Math.pow(.5 - GridLook.RING_INSET, 2) - Math.pow(GridLook.REPEAT_RIGHT - .5, 2));
         check(GridLook.REPEAT_TOP > GridLook.LETTER_BASELINE + .05f && GridLook.REPEAT_BOTTOM <= ringAtBarEnd, "The repeat bar sits between the letter and the circle");
-        // Size settings: at the largest letter the capital still fits between the number and the repeat bar; the number grows downward only.
-        float most = Appearance.LETTER_PCT.high / 100f, least = Appearance.LETTER_PCT.low / 100f;
-        float baseline = GridLook.LETTER_BASELINE + GridLook.LETTER_SIZE * GridLook.CAP * (most - 1) / 2, top = baseline - GridLook.LETTER_SIZE * most * GridLook.CAP;
-        check(baseline <= GridLook.REPEAT_TOP && top >= GridLook.NUMBER_BASELINE, "The largest letter clears the number and the bar: " + top + " to " + baseline);
-        float small = GridLook.LETTER_BASELINE + GridLook.LETTER_SIZE * GridLook.CAP * (least - 1) / 2;
-        check(near((small + small - GridLook.LETTER_SIZE * least * GridLook.CAP) / 2, (letter[1] + letter[3]) / 2, 1e-6) && near((baseline + top) / 2, (letter[1] + letter[3]) / 2, 1e-6), "A letter grows and shrinks about its middle");
-        check(widest * GridLook.LETTER_SIZE * most <= GridLook.LETTER_FIT, "The largest letter is never squeezed");
-        float numberMost = Appearance.NUMBER_PCT.high / 100f, numberBaseline = GridLook.NUMBER_BASELINE + GridLook.NUMBER_SIZE * GridLook.CAP * (numberMost - 1);
-        check(near(numberBaseline - GridLook.NUMBER_SIZE * numberMost * GridLook.CAP, number[1], 1e-6) && GridLook.NUMBER_LEFT + 3 * digit * GridLook.NUMBER_SIZE * numberMost < 1 - GridLook.MARK_INSET, "The largest number keeps its top edge and fits the square");
+        // Size settings. Measured the same way: the widest ink in the lowest part of a capital is the M's, .375 em either side of the
+        // middle in bold (a W is wider, but only at the top), and only the Q goes below the baseline, by .127 em.
+        final float foot = .375f, tail = .127f;
+        final int otherMarks = GridLook.MARK_CURSOR | GridLook.MARK_STRICT | GridLook.MARK_ADVISORY | GridLook.MARK_PROTECTED | GridLook.MARK_CIRCLE;
+        final float[] rebusSizes = { GridLook.REBUS_SIZE, GridLook.LONG_SIZE };
+        for (int pct = Appearance.LETTER_PCT.low; pct <= Appearance.LETTER_PCT.high; pct += Appearance.LETTER_PCT.step) {
+            final float scale = pct / 100f, size = GridLook.LETTER_SIZE * scale, bottom = GridLook.letterBaseline(GridLook.LETTER_SIZE, scale), top = GridLook.letterTop(scale);
+            check(near((top + bottom) / 2, (letter[1] + letter[3]) / 2, 1e-6) && near(bottom - top, size * GridLook.CAP, 1e-6), "A letter grows and shrinks about its middle: " + pct);
+            check(GridLook.lineBaseline(1, GridLook.LETTER_SIZE, scale, GridLook.MARKS_CORNER | otherMarks) == bottom, "A single letter stays where it is over any mark: " + pct);
+            // Below: the capital ends above the repeat bar and the padlock's body, and its foot ends before the shackle and the flag begin.
+            check(bottom <= GridLook.REPEAT_TOP - .02f && bottom <= GridLook.LOCK_BODY_TOP - .02f, "The letter ends above the bar and the padlock's body: " + pct);
+            check(.5f + foot * size <= shackle[0] - .025f, "The foot of an M ends before the padlock: " + pct);
+            float flagAtFoot = GridLook.FLAG_LEFT + (bottom - GridLook.FLAG_TOP) * (GridLook.FLAG_RIGHT - GridLook.FLAG_LEFT) / (GridLook.FLAG_BOTTOM - GridLook.FLAG_TOP);
+            check(.5f - foot * size >= flagAtFoot + .05f, "The foot of an M ends before the flag: " + pct);
+            check(widest * size <= GridLook.LETTER_FIT, "A single letter is never squeezed: " + pct);
+            for (int numberPct = Appearance.NUMBER_PCT.low; numberPct <= Appearance.NUMBER_PCT.high; numberPct += Appearance.NUMBER_PCT.step) {
+                if (!Appearance.sizesFit(pct, numberPct)) continue;
+                final float numberBottom = GridLook.numberBaseline(numberPct / 100f);
+                // Above: a number the rule allows ends above the capital, keeps its top edge, and three digits of it end before the repair preview mark.
+                check(numberBottom + GridLook.SIZE_GAP <= top, "Numbers at " + numberPct + " end above letters at " + pct);
+                check(near(numberBottom - GridLook.NUMBER_SIZE * numberPct / 100f * GridLook.CAP, number[1], 1e-6), "A number keeps its top edge: " + numberPct);
+                check(GridLook.NUMBER_LEFT + 3 * digit * GridLook.NUMBER_SIZE * numberPct / 100f < guard[0], "Three digits end before the repair preview mark: " + numberPct);
+                // A rebus on one line. Over a corner mark it sits higher: above the mark, and still under the number.
+                for (float rebus : rebusSizes) for (int corner : new int[] { GridLook.MARK_LOCK, GridLook.MARK_TROUBLE, GridLook.MARKS_CORNER | otherMarks }) {
+                    final float lifted = GridLook.lineBaseline(2, rebus, scale, corner);
+                    check(lifted <= lock[1] - .02f + 1e-5f && lifted <= flag[1] - .02f + 1e-5f, "A rebus ends above the corner marks: " + pct);
+                    check(numberBottom + GridLook.SIZE_GAP <= lifted - rebus * scale * GridLook.CAP, "A lifted rebus stays under numbers at " + numberPct + ": " + pct);
+                }
+            }
+            for (float rebus : rebusSizes) for (int length = 2; length <= GridLook.ONE_LINE; length++)
+                check(GridLook.lineBaseline(length, rebus, scale, 0) == GridLook.letterBaseline(rebus, scale) && GridLook.lineBaseline(length, rebus, scale, otherMarks) == GridLook.letterBaseline(rebus, scale), "A rebus without a corner mark sits where the letters sit: " + pct);
+        }
+        // At the standard size every baseline is the 1.0 baseline, whatever is drawn; only a rebus over a corner mark moves.
+        for (float size : new float[] { GridLook.LETTER_SIZE, GridLook.REBUS_SIZE, GridLook.LONG_SIZE }) for (int length = 1; length <= GridLook.ONE_LINE; length++) {
+            check(GridLook.lineBaseline(length, size, 1f, 0) == GridLook.LETTER_BASELINE && GridLook.lineBaseline(length, size, 1f, otherMarks) == GridLook.LETTER_BASELINE, "The 1.0 baseline");
+            check(GridLook.lineBaseline(length, size, 1f, GridLook.MARK_LOCK) == (length == 1 ? GridLook.LETTER_BASELINE : GridLook.REBUS_CLEAR), "Only a rebus over a corner mark is lifted");
+        }
+        check(GridLook.numberBaseline(1f) == GridLook.NUMBER_BASELINE && GridLook.MARKS_CORNER == (GridLook.MARK_LOCK | GridLook.MARK_TROUBLE) && (GridLook.MARKS_BELOW & GridLook.MARKS_CORNER) == GridLook.MARKS_CORNER, "The 1.0 number baseline; the corner marks are two of the marks below");
+        // Known limit, stated rather than hidden: at the standard size the tail of a Q reaches into the repeat bar, by less than half
+        // the bar's thickness. The grid draws the letter over the bar, so the Q stays whole.
+        final float tailAtStandard = GridLook.LETTER_BASELINE + tail * GridLook.LETTER_SIZE;
+        check(tailAtStandard > GridLook.REPEAT_TOP && tailAtStandard - GridLook.REPEAT_TOP < (GridLook.REPEAT_BOTTOM - GridLook.REPEAT_TOP) / 2, "The tail of a Q touches the top of the repeat bar and no more: " + tailAtStandard);
         // A long rebus: 1.0's third row would run through the bar; the tighter rows end above it.
         check(GridLook.ROW_BASELINE + (GridLook.ROWS - 1) * GridLook.ROW_PITCH > GridLook.REPEAT_TOP && GridLook.ROW_BASELINE + (GridLook.ROWS - 1) * GridLook.ROW_PITCH_TIGHT < GridLook.REPEAT_TOP, "Tighter rebus rows clear the marks under the letter");
         check(GridLook.ROW_PITCH_TIGHT >= GridLook.LONG_SIZE * GridLook.CAP * 1.05f, "Tighter rebus rows do not overlap each other");

@@ -17,7 +17,9 @@ import java.util.Map;
  * applies; a number outside its range is brought to the nearest bound. Removing a key returns
  * it to the standard value, so a reset removes keys. Colors that break a rule of {@link #RULES}
  * as a set (possible only when the preferences were written by something else) are ignored as a
- * set: the grid, or the clue views, then use the standard colors.
+ * set: the grid, or the clue views, then use the standard colors. The two grid sizes are a set of
+ * the same kind: a clue number has to end above the letter ({@link #sizesFit}), so a larger number
+ * needs a smaller letter, and a pair that collides is ignored for the standard sizes.
  *
  * Keys, with standard value, range and meaning:
  *
@@ -35,8 +37,8 @@ import java.util.Map;
  *   gridStrict      color   #FCD4EA          Answers in a strict repeat.
  *   gridAdvisory    color   #FFF3C4          Answers in an advisory (possible) repeat.
  *   gridLock        color   #345C8C          The padlock on locked squares, and the corner mark of a repair preview.
- *   gridLetterPct   number  100   75..125    Letter size, percent of the standard size.
- *   gridNumberPct   number  100   75..150    Clue number size, percent of the standard size.
+ *   gridLetterPct   number  100   75..110    Letter size, percent of the standard size.
+ *   gridNumberPct   number  100   75..140    Clue number size, percent of the standard size. Above 110 only with smaller letters.
  *
  *   Keyboard (the standard values are the 1.0 keys)
  *   keyHeightDp     number  40    32..56     Height of a letter key in dp. The command row is 2 dp taller.
@@ -88,8 +90,8 @@ public final class Appearance {
         STRICT = color("gridStrict", "Repeat", GRID, 0xfcd4ea),
         ADVISORY = color("gridAdvisory", "Advisory", GRID, 0xfff3c4),
         LOCK = color("gridLock", "Lock", GRID, 0x345c8c),
-        LETTER_PCT = number("gridLetterPct", "Letter size", GRID, 100, 75, 125, 5, "%"),
-        NUMBER_PCT = number("gridNumberPct", "Number size", GRID, 100, 75, 150, 5, "%"),
+        LETTER_PCT = number("gridLetterPct", "Letter size", GRID, 100, 75, 110, 5, "%"),
+        NUMBER_PCT = number("gridNumberPct", "Number size", GRID, 100, 75, 140, 5, "%"),
         KEY_HEIGHT_DP = number("keyHeightDp", "Key height", KEYBOARD, 40, 32, 56, 2, " dp"),
         KEY_GAP_DP = number("keyGapDp", "Spacing", KEYBOARD, 2, 0, 6, 1, " dp"),
         KEY_TEXT_SP = number("keyTextSp", "Letter size", KEYBOARD, 17, 12, 24, 1, " sp"),
@@ -136,6 +138,10 @@ public final class Appearance {
     }
 
     public static final List<Rule> RULES = rules();
+
+    /** The one rule between sizes, and its reason: a clue number has to end above the letter. */
+    public static final String SIZE_REASON = "Numbers too large for these letters";
+    public static boolean sizesFit(int letterPct, int numberPct) { return GridLook.sizesFit(letterPct / 100f, numberPct / 100f); }
 
     private static List<Rule> rules() {
         final String faint = " too faint on ", close = " too close to ";
@@ -194,11 +200,23 @@ public final class Appearance {
 
     /** The look these preferences ask for. Always usable: see the class comment for the fallbacks. */
     public static Appearance from(Map<String, ?> prefs) {
-        int[] values = read(prefs);
+        int[] values = read(prefs); boolean[] held = held(values);
+        for (Item item : ITEMS) if (held[item.index]) values[item.index] = item.standard;
+        return new Appearance(values, prefs);
+    }
+
+    /** The stored values that are not in use because their set breaks a rule, by item index: the colors of the grid
+     * or of the clue views, and the two grid sizes. {@link #from} gives these their standard values, and the
+     * Appearance screen holds them back until the set passes. */
+    public static boolean[] held(Map<String, ?> prefs) { return held(read(prefs)); }
+
+    private static boolean[] held(int[] values) {
         boolean grid = false, clues = false;
         for (Rule rule : RULES) if (rule.measure(values[rule.a.index], values[rule.b.index]) < rule.least) { if (rule.a.group == GRID) grid = true; else clues = true; }
-        for (Item item : ITEMS) if (item.color && (item.group == GRID ? grid : clues)) values[item.index] = item.standard;
-        return new Appearance(values, prefs);
+        final boolean sizes = !sizesFit(values[LETTER_PCT.index], values[NUMBER_PCT.index]);
+        boolean[] out = new boolean[ITEMS.length];
+        for (Item item : ITEMS) out[item.index] = item.color ? (item.group == GRID ? grid : clues) : sizes && (item == LETTER_PCT || item == NUMBER_PCT);
+        return out;
     }
 
     public static Appearance standard() { return from(null); }
@@ -302,24 +320,18 @@ public final class Appearance {
 
     // ----- Validation -----
 
-    /** Every rule the stored colors break, as short reasons; empty when they are usable. A stored
+    /** Every rule the stored colors and sizes break, as short reasons; empty when they are usable. A stored
      * value that is ignored (wrong type, malformed) counts as the standard value. */
     public static List<String> problems(Map<String, ?> prefs) {
         int[] values = read(prefs); List<String> out = new ArrayList<>();
         for (Rule rule : RULES) if (rule.measure(values[rule.a.index], values[rule.b.index]) < rule.least) out.add(rule.reason());
+        if (!sizesFit(values[LETTER_PCT.index], values[NUMBER_PCT.index])) out.add(SIZE_REASON);
         return out;
     }
 
     /** The first broken rule as a short reason, or null. The Appearance screen refuses a change with it. */
     public static String problem(Map<String, ?> prefs) { List<String> all = problems(prefs); return all.isEmpty() ? null : all.get(0); }
 
-    /** True when the stored colors of a view (GRID or CLUES) break a rule. {@link #from} then gives that view its
-     * standard colors, and the Appearance screen holds its colors back until they pass. */
-    public static boolean refused(Map<String, ?> prefs, int group) {
-        int[] values = read(prefs);
-        for (Rule rule : RULES) if (rule.a.group == group && rule.measure(values[rule.a.index], values[rule.b.index]) < rule.least) return true;
-        return false;
-    }
 
     // ----- The All clues list, read as ClueAppearance reads it -----
 
@@ -455,6 +467,18 @@ public final class Appearance {
             if (leastContrast(candidate) >= READ_MARK) return candidate;
         }
         return entered;
+    }
+
+    /** A status or accent color of the clue and review views, readable on the chosen background: the color itself
+     * where it is as readable as it is on the standard background (4.5 to 1 is always enough), else moved toward
+     * the text color as far as that takes. With the standard colors every color comes back unchanged. */
+    public int clueTint(int color) {
+        final double least = Math.min(READ_ENTERED, contrast(color, CLUE_BACKGROUND.standard));
+        for (int step = 0; step < 10; step++) {
+            int candidate = blend(color, clueText, step / 10f);
+            if (contrast(candidate, clueBackground) >= least) return candidate;
+        }
+        return clueText;
     }
 
     /** The lowest contrast of a color against every fill a square can have. */
