@@ -14,7 +14,7 @@ Assignment: `wip-1.1/briefs/10-gallery.md` (audit tool, compact audit output, `L
 - [x] Gallery (`LayoutPicker.java`, `LayoutFilter.java`, `showLayouts`, `fromTemplate`)
 - [x] `tooling/prepare_assets.py` line
 - [x] Pilot (12 daily, 4 Sunday, Curated, `--clock cpu`), records in `tests/evidence/1.1/gallery-pilot/`
-- [ ] Full host check: passed on commits 7f1a302 and 129b5c1; a third run on the last code commit (count line order) was not finished when this line was written (details at the end of Measurements).
+- [x] Full host check: passed on b562e16, the last commit that changes code (and before that on 7f1a302 and 129b5c1; details at the end of Measurements). Later commits change only this file.
 
 Not done, on purpose: the full audit of 288 layouts in three profiles (the coordinator runs it after the engine is frozen; commands below). Not possible here: seeing any screen.
 
@@ -24,7 +24,7 @@ Not done, on purpose: the full audit of 288 layouts in three profiles (the coord
 - `engine/tests/gallery-audit.test.mjs`: 14 tests, synthetic word lists, counted clock.
 - `tests/evidence/1.1/gallery-pilot/`: `pilot-curated-quick-0.json`, `pilot-curated-quick-1.json` (records), `pilot-summary.txt` (commands and result).
 - `fixtures/layout-audit.json`: the compact file, here the pilot's (35,967 bytes).
-- `android/.../LayoutAudit.java`: reader, no views. `LayoutFilter.java`: `showAll`, `list()`, `Listing`, `listedByDefault`, `tier`. `LayoutPicker.java`: marks, count line, Show all.
+- `android/.../LayoutAudit.java`: reader, no views. `LayoutFilter.java`: `showAll`, `list()`, `Listing`, `listedByDefault`, `tier`, `countLine`. `LayoutPicker.java`: marks, count row, Show all.
 - `tests/LayoutAuditTest.java`: registered in `tests/run_java.py`.
 
 ## Decisions
@@ -54,7 +54,7 @@ Not done, on purpose: the full audit of 288 layouts in three profiles (the coord
 
 ## Measurements
 
-Host Node/V8 24.22.3 on a shared four-core machine (load average 3 to 13 while I worked). Never a phone measurement. Every number below came from a command run in this session.
+Host Node/V8 24.22.3 on a shared four-core machine (load average 3 to 23 while I worked). Never a phone measurement. Every number below came from a command run in this session.
 
 - Evaluator edit, output before and after, compared with `cmp` (.json and .txt each time), command `node engine/tools/bench-evaluate.mjs --fills --out X.json <inputs> > X.txt`:
   - `tests/evidence/1.1/interim/sample54-curated-quick-*.json`: identical (checked on the first and on the final version of the edit).
@@ -84,11 +84,11 @@ Host Node/V8 24.22.3 on a shared four-core machine (load average 3 to 13 while I
 - Real count lines with the pilot file (scratch Java program over the packaged catalog and audit): default view Familiar 97 daily (65 hidden) and 10 Sunday (116 hidden); Curated 65 (97 hidden) and 7 (119 hidden); Clean and Broader 102 (60 hidden) and 12 (114 hidden); Show all 162 and 126 with 0 hidden; the starter filter under Show all gives the default view's numbers. Without an audit file every profile shows 97 and 10 (the catalog's starters).
 - Host check, second run (`bash tooling/cloud_session.sh check` on commit 129b5c1; 15:20 to 15:42 UTC, load average 15 to 23, output in `/tmp/gallery-scratch/check2.log`): exit code 0, "Session host checks passed." Engine tests: 93 tests, 93 pass, 0 fail; every Java suite passes (`PASS LayoutAuditTest: 118483 assertions`, `PASS OnePointZeroTest: 6960 assertions`); export checks, the six Javet harnesses, the benchmarks and the frozen traces pass as in the first run (46 cases, 39 verified fills, no failures; the same one unresolved 21 x 21 rebus case). No tracked file changed; the bundle is still 12f77f74; `--verify fixtures/layout-audit.json` afterwards: matches the engine, the data and the catalog, and every starter still holds.
 - After the second check I read `tooling/android_smoke.py` again and found that its line 660 looks for "layouts · 21 × 21", which my count line had split ("N layouts · M hidden · 21 × 21"). I moved the hidden count behind the size, moved the line into `LayoutFilter.countLine` with four assertions in `LayoutAuditTest`, and made the Show all button 44 dp high like its neighbours. `python3 tests/run_java.py`: every suite passes, `PASS LayoutAuditTest: 118487 assertions`.
-- Host check, third run (on the commit with that change, the last one that changes code): NOT finished when this line was written. Until this line is replaced by a result, the check has been seen to pass on 7f1a302 and 129b5c1 only.
+- Host check, third run (`bash tooling/cloud_session.sh check` on commit b562e16, the last commit that changes code; 15:47 to 16:05 UTC, load average about 10, output in `/tmp/gallery-scratch/check3.log`): exit code 0, "Session host checks passed." Engine tests: 93 tests, 93 pass, 0 fail; every Java suite passes (`PASS LayoutAuditTest: 118487 assertions`, `PASS OnePointZeroTest: 6960 assertions`); export checks, the six Javet harnesses, the benchmarks and the frozen traces pass (46 cases, 39 verified fills, no failures; the same one unresolved 21 x 21 rebus case). No tracked file changed; the bundle is still 12f77f74. Commits after b562e16 change only this notes file.
 
 ## The full run (for the coordinator, after the engine and the classifier are frozen)
 
-From the repository root, with Node 24.22.3 on the path. The same two commands serve every chunk: run them again until both logs end with "complete". `--minutes 20` ends a chunk well inside 25 minutes also on a busy machine.
+From the repository root, with Node 24.22.3 on the path. The same two commands serve every chunk: run them again until both logs end with "complete". With `--minutes 20` a chunk ends after the search that is running when the 20 minutes are up; the longest search call of the pilot took 106 s of wall time (45 s of CPU) on a busy machine, so a chunk ends within about 22 minutes.
 
 ```
 node engine/build.mjs
@@ -124,7 +124,7 @@ Leaving out `--stop-when-qualified` gives a second chance at a better starter fo
 
 ## Edits outside my own files
 
-- `engine/tools/bench-evaluate.mjs`: decision 1 (18 lines added, 3 removed).
+- `engine/tools/bench-evaluate.mjs`: decision 1 (17 lines added, 3 removed).
 - `tests/run_java.py`: `'LayoutAuditTest'` added to the `tests` list.
 - `MainActivity.java`: the field `layoutAudit` and the line that loads `layout-audit.json` next to the catalog line; `showLayouts` (the `LayoutPicker` call); `fromTemplate` (the starter). Nothing else.
 - `tooling/prepare_assets.py`: the one line the brief names.
@@ -159,4 +159,4 @@ Leaving out `--stop-when-qualified` gives a second chance at a better starter fo
 ## Open questions
 
 - Seeds and intensity of the full run are the coordinator's choice; the commands above are my suggestion.
-- The pilot file is what a build from this branch packages: the gallery then opens on the layouts with a catalog starter plus the pilot's sixteen, and everything else is under Show all. That is the pilot's state, not the audit's.
+- The pilot file is what a build from this branch packages: the gallery then opens on 107 layouts under Familiar (the catalog's own starters), 72 under Curated and 114 under Clean, and everything else is under Show all. That is the pilot's state, not the audit's.
