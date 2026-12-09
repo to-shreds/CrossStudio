@@ -215,3 +215,46 @@ by side so both meet the same load (`laneA.sh`, `laneB.sh`, log `runs/lanes.log`
   21 x 21, so `engine/tests/generate.test.mjs` (counted clock, 21 x 21 generation with allowances)
   and `required.test.mjs` have to be run on it and the planner's steps measured before and after;
   that did not fit beside the sample measurements on this machine.
+
+## 18:25 to 18:32: a lead after the decision above: the seed squares are chosen badly
+
+While the `p1` daily run was going I probed which squares the seeds stand in (`homeprobe.mjs`,
+`homeprobe2.mjs`, scratch; Q seeded with bonus 8 and scarce 12, Curated, CPU clock).
+
+- theme-rails-15-4-down, 10 Q-seeded builds of 3 s: 107 runs (a run is the search between two
+  restarts; every run seeds again). 58 runs had Q at r5c10 and 48 at r10c5, the two squares with the
+  most room (-21.7 and -22.1 bits); the next squares are 8 bits behind and with the weight
+  exp(bits / 1.5) were chosen once. 5 of the 107 runs filled.
+- The same layout with the seed forced to one square at a time, 4 builds of 2 s per square
+  (filled of 4, runs used, CPU ms for the four builds):
+
+  | Square | Room | Filled | Runs | ms |
+  |---|---|---|---|---|
+  | r5c10 | -21.7 | 3 | 41 | 6,641 |
+  | r10c5 | -22.1 | 2 | 42 | 5,508 |
+  | r6c9 | -29.9 | 1 | 49 | 8,017 |
+  | r8c0 | -30.7 | 4 | 10 | 687 |
+  | r9c6 | -30.8 | 0 | 59 | 8,033 |
+  | r5c4 | -31.0 | 3 | 35 | 4,799 |
+  | r8c1 | -31.4 | 3 | 22 | 2,855 |
+  | r4c5 | -31.4 | 2 | 39 | 5,689 |
+  | r9c0 | -31.4 | 4 | 26 | 3,701 |
+  | r8c2 | -34.7 | 4 | 26 | 3,218 |
+
+  The best square (r8c0: every build fills, in 0.1 to 0.2 s) is fourth by room and was never used.
+- themeless-15-016, Q: best by room r0c1 (-25.8) 2 of 4 in 6.6 s, second r1c0 0 of 4; the tenth
+  square r9c1 (-34.7) 3 of 4 in 3.5 s (fills after 0.2 to 0.8 s).
+- themeless-15-001, Q: best by room r10c10 (-22.8) 1 of 4 in 6.7 s; r0c7 (-29.5) 4 of 4 in 2.0 s;
+  r1c1 (-30.7) 4 of 4 in 2.7 s.
+- theme-rails-15-4-down, Z: seven of the nine squares tried fill 4 of 4; the squares differ less.
+
+So the room a square keeps (the ranking of the first round) does not say which squares lead to a
+fill, and choosing almost only the top one or two squares is what makes Q-seeded builds slow or
+hopeless on these layouts. That is the brief's "choose homes whose crossings survive".
+
+Stage 2 (bundle `h1`): `seedOptions` takes all ranked squares that can still hold the letter (up
+to 24) instead of the top eight, room counts mildly (4 bits behind the best: 1/e as often, was 1.5
+bits), and each ranking entry carries a count of what runs showed: +1 for a run seeded there that
+ended without a fill (weight times 0.3 each), -2 for a fill; bounds -2 and 12 (`noteSeeds`). The
+entries are the runner's (`this.homes`), so later builds of a request start from what earlier
+builds learned. The distance penalty between two seeds is as strong as before.

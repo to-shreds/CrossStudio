@@ -73,6 +73,8 @@ const Fill2=(()=>{
 
   // Propagation work (word-list chunks read) between two looks at the clock inside a step.
   const WORK_SLICE=20000;
+  // Choosing a seed's square among the ranked ones (see seedOptions).
+  const HOME_ROOM_BITS=1.5,HOME_FAIL_FACTOR=0.2;
 
   class FillSearch {
     // cells: '.' block, ' ' open, otherwise a fixed token (one letter, or a rebus of several).
@@ -633,16 +635,26 @@ const Fill2=(()=>{
         return na*nb;
       };
       if(ranked&&ranked.length){
+        // Room alone picks badly on hard layouts: measured per square, the squares whose runs
+        // fill in a tenth of a second were ranked fourth to tenth, eight to nine bits behind
+        // squares whose runs mostly fail. Room stays the first guide (a square HOME_ROOM_BITS
+        // behind the best is chosen 1/e as often), because where builds are easy the roomiest
+        // squares leave the most space for the other scarce letters. What runs showed then
+        // corrects it: every run seeded at a square that ended without a fill makes the square
+        // HOME_FAIL_FACTOR times as likely next time, and a fill raises it (see noteSeeds). All
+        // ranked squares stay eligible. The entries are the caller's, so later builds of the
+        // same request start from what earlier ones learned.
+        let best=-Infinity;
         for(let j=0;j<ranked.length;j++){
           const cell=ranked[j][0];
           if(!usable(cell))continue;
-          const d=near(cell);
-          options.push([cell,ranked[j][1]-(d<4?8:d<7?3:0)]);
+          if(ranked[j][1]>best)best=ranked[j][1];
+          options.push([cell,0,ranked[j]]);
         }
-        options.sort((x,y)=>y[1]-x[1]);
-        if(options.length>8)options.length=8;
-        // Room is a sum of log2 word counts: a square 1.5 bits behind the best is chosen 1/e as often.
-        if(options.length){const best=options[0][1];for(const o of options)o[1]=Math.exp((o[1]-best)/1.5);}
+        for(const o of options){
+          const d=near(o[0]),e=o[2];
+          o[1]=Math.exp((e[1]-best)/HOME_ROOM_BITS)*Math.pow(HOME_FAIL_FACTOR,e[2]||0)*(d<4?0.005:d<7?0.135:1);
+        }
         return options;
       }
       for(let j=0;j<this.openCells.length;j++){
@@ -677,14 +689,26 @@ const Fill2=(()=>{
       let sum=0;for(const o of top)sum+=o[1];
       let r=this.random()*sum,pick=0;
       for(let i=0;i<top.length;i++){r-=top[i][1];if(r<=0){pick=i;break;}}
-      const cell=top.splice(pick,1)[0][0];
+      const chosen=top.splice(pick,1)[0],cell=chosen[0];
       const m=this.mark();this.level++;
-      if(this.setCell(cell,st.bit)&&this.propagate()){st.placed.push(cell);st.top=null;return;}
+      if(this.setCell(cell,st.bit)&&this.propagate()){st.placed.push(cell);if(chosen[2])this.seedHomes.push(chosen[2]);st.top=null;return;}
       this.undo(m);
       if(++st.tries>=3||!top.length)st.top=null;
     }
 
+    // What a run showed about the ranked squares its seeds stood in: a run that ended without a
+    // fill counts against each of them, a fill counts for them twice as much. Kept in the ranking
+    // entries themselves ([square, room, count]), within bounds so that no square is ever ruled out.
+    noteSeeds(filled){
+      const list=this.seedHomes;
+      if(!list||!list.length)return;
+      for(const e of list)e[2]=Math.max(-2,Math.min(12,(e[2]||0)+(filled?-2:1)));
+      list.length=0;
+    }
+
     beginRun(){
+      // The run before this one, if there was one, ended without a fill.
+      if(this.seedHomes)this.noteSeeds(false);else this.seedHomes=[];
       this.undo(this.rootMark);this.level=1;this.frames.length=0;this.runBacktracks=0;this.descend=true;this.depth=-1;
       // A complete run tries every word and backs up one step at a time, so it can end in a proof.
       this.complete=this.completeOnly||(this.proofEvery>0&&this.restarts%this.proofEvery===this.proofEvery-1);
@@ -995,7 +1019,7 @@ const Fill2=(()=>{
             const a=this.chooseSlot();
             if(a<0){
               const solution=this.extract();
-              if(!this.opts.accept||this.opts.accept(solution,this)){this.solution=solution;this.completed=true;return;}
+              if(!this.opts.accept||this.opts.accept(solution,this)){this.solution=solution;this.completed=true;this.noteSeeds(true);return;}
               // Rejected: a dead end that every decision shares.
               this.requiredQueue=before;this.descend=false;
               if(!this.frames.length){this.endOfTree();if(this.completed)return;continue;}
