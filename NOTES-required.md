@@ -10,10 +10,18 @@ The session was continued once from a summary (context ran out at about 14:35 UT
 - [x] Stage 2: planner `engine/src/required.js` with the five ops
 - [x] Stage 3: tests `engine/tests/required.test.mjs` (nine tests: eight on small grids against brute force, one with the shipped word list)
 - [x] Stage 4: API.md section "Required Words" (at the end of the file)
-- [ ] Stage 5: measurements (constrained set before and after: done; gallery runs: running, see below)
-- [ ] Stage 6: full host check (`bash tooling/cloud_session.sh check`), once, at the end
+- [x] Stage 5: measurements (see Measurements)
+- [x] Stage 6: full host check (`bash tooling/cloud_session.sh check`): passed, see below
 
-Commits so far: cce7db3, f138bd8, 33dc8b7 (all marked work in progress).
+Commits: cce7db3, f138bd8, 33dc8b7, 32df4b4, eb742ea, a30b1b0, then the closing commits that change only this file and the evidence folder (see the end of this file).
+
+## Verification record
+
+- `node --test --test-isolation=none engine/tests/required.test.mjs`: 9 tests, 9 pass, 0 fail, on the final file and the final bundle (SHA-256 2be0b7aa...9666), at 15:41 UTC, about 91 s under load (42 s of CPU).
+- `bash tooling/cloud_session.sh check`, started 15:13 UTC on the clean tree of commit eb742ea, finished 15:44 UTC with "Session host checks passed." and exit status 0. In it: engine tests 88 of 88 pass, 0 fail (mine are numbers 80 to 88; the older required-word tests in the fill2 files pass too); the Java model tests, the export tests and the six Javet V8 harnesses pass; the frozen traces report `"passed": true, "failures": [], "cases": 46` for candidate engine 2be0b7aa...9666.
+- No engine source changed after eb742ea (`git diff eb742ea HEAD -- engine/src engine/build.mjs` is empty), so the bundle the check built is the final bundle. After the check started I added two things to `engine/tests/required.test.mjs` (the mirror and no-symmetry assertions, and the step-length assertion for forty words); the whole file was then run as above.
+- At stage 1 (14:13 to 14:18 UTC), after the C3 change: `engine/tests/fill2.test.mjs` 13 of 13 and `engine/tests/fill2-brute.test.mjs` 7 of 7.
+- No em dash: `grep -c` of U+2014 is 0 in every file I wrote or changed.
 
 Baseline before any change (13:45 UTC): `node engine/build.mjs` built 280298 bytes; `node --test --test-isolation=none engine/tests/fill2.test.mjs` gave 13 pass, 0 fail in 84.6 s.
 
@@ -111,8 +119,10 @@ Engine bundles: before = built from e07e80e (SHA-256 12f77f74...b8b69, 280298 by
    | required-15-3 | no completion found at 2001 | the same | identical |
    | required-15-4 | no completion found at 2001 | the same | identical |
    | required-15-5 | complete and qualified, first 21, total 2000 | the same | identical |
+   | required-known-15-1 | no completion found at 2001 | the same | identical |
+   | required-known-21-1 | complete and qualified, first 293, total 2000 | the same | identical |
 
-   Five of five identical, including required-15-5, which differed on the CPU clock. I stopped this run after five cases (each of the long ones took over a minute of CPU per engine) to free a process for the gallery runs. During it the working bundle was rebuilt once (planner code only); the tool now reads each bundle once. Cases still to compare are listed under "not verified" unless a later entry here says otherwise.
+   The first five rows are `constrained-counted-part1.json` (run stopped after five cases to free a process for the gallery runs; during it the working bundle was rebuilt once, planner code only, and the tool now reads each bundle once). The last two rows are `constrained-counted-part2.json`, on the final bundle, with `--ids required-known-15-1,required-known-21-1 --budget21 2000`. Seven of seven identical, among them all three cases that differed on the CPU clock.
 
    This is what one expects from the change: for a required word without limits, the allowed list is every answer it fits, so the new block in `prepareRoot` removes nothing and the search is the same.
 
@@ -182,6 +192,43 @@ Generated layouts (scratch run on the bundle before commit 32df4b4, thread CPU c
 - In `start`, a rebus square of a required word must already be locked in `cells`; only the planner writes rebus squares.
 - Scope `generate` is slow: the generator needs many tries per layout (48 tries for 2 layouts, 64 for 3 in the cases run).
 
-## Open questions
+## Not verified
 
-(none that block; decisions for the coordinator are marked above)
+- Nothing was run on a phone or in the Android app. The new ops were exercised in Node's `vm` only. The host suite's six Javet V8 harnesses load the bundle that contains this code and pass, but they do not call the new ops.
+- Counted-clock comparison of the constrained set: see the Measurements section for which of the 15 cases were compared.
+- Scope `generate`: one word set at 15 x 15 measured, one in the tests; 21 x 21 generation not run at all.
+- Scope `layouts`: measured at 15 x 15 with 24 layouts and two word sets; not at 21 x 21, and not with all 162 layouts in one request (only `requiredCheck` was timed on 162).
+- Symmetric placement was searched under `rotate180` and, by request, `mirrorLeftRight`. `mirrorTopBottom` is only detected in a test; `diagonal` and `antidiagonal` are not exercised. A grid with no symmetry is only detected in a test, not searched.
+- Step lengths are thread-CPU readings on a loaded host (worst 51 ms for a 20 ms request in the gallery runs, 57 ms in the one generated-layouts run). No wall-clock or device figure exists.
+- How this branch merges with the other helpers' edits to `adapter.js`, `fill2.js`, `fillrun.js` and `policy.js` is untested.
+- The solver's own `impossible` answers are passed on as proofs. I cross-checked one such answer (see Measurements) and did not audit the solver's proof code.
+
+## Decisions for the coordinator to confirm
+
+1. `start` with `"solver":2` now answers `ok:false` for a malformed or duplicate required entry instead of skipping or mangling it.
+2. A required word that disagrees with the locked letters of every answer it may use is now reported before any search (`required_no_slot`, `because:"letters"`, state `impossible`), and `proof.type` of such a `start` answer is the first diagnostic's type (`required_no_slot` or `required_locked_elsewhere`). Before, the solver's root reported it as `required_unplaceable`.
+3. Exact symmetry includes the revealer (the theme planner exempts its revealer).
+4. `maxWords` is 40.
+5. `complete` means at least one checked fill holding every required word; fills that lack a fill requirement are returned as provisional, and `qualifying` counts the others.
+6. A fill attempt ends at the first fill that meets the requirements; nothing polishes it afterwards.
+7. When the solver chooses the homes itself (a free attempt): first for a request without preferences that has more than twelve arrangements, as a fallback otherwise, never with a rule that ties the words together.
+8. Defaults: three results, 45 s in all and 5 s per attempt (90 s and 12 s for grids over 300 squares), 60 attempts.
+9. Scope `generate` is limited to 15 x 15 and 21 x 21 and never reports `impossible`.
+10. Step answers are light while searching; `"full":true` gives everything.
+11. `engine/tests/support/brute.mjs` still lets an entirely locked answer satisfy `requiredSlots`; the engine no longer does (C3). No test depends on the difference. Whoever owns that file may want to bring it in line.
+12. New files outside my list: `engine/tools/required-measure.mjs` and `tests/evidence/1.1/required/*.json`.
+
+## What other helpers' work must match
+
+- Ops: `requiredCheck`, `requiredStart`, `requiredStep`, `requiredSnapshot`, `requiredCancel`; the plain `cancel` reaches the planner. Shapes are in `engine/API.md` under "Required Words".
+- `dispatch` (CONTRACT): the first line ends a required-word search when an op in `REQUIRED_ENDED_BY` arrives (`loadDictionary`, `start`, `themeStart`, `repairStart`, `improveStart`). A new op that takes the solver (FOUNDATION's `settle`, if it is one) belongs in that set, which is defined at the top of `required.js`.
+- `startFill2(args,entries)` (FOUNDATION adds a `settle` path at its top): the second parameter is the list from `requiredForStart`; `start` computes it before anything changes.
+- `validateWitness` (CONTRACT): new failure text `required-misplaced:WORD`; it reads `request.required[].slots`.
+- `prepareRoot` in `fill2.js` (SOLVER): the new block reads `this.required[{word,slots}]`, `len`, `fixed`, `fixedWord`, `data[b].index`, `hasBit`, `dom`, `domOff`, `cnt`, `version` and sets `failReason` to `{type:'required_misplaced'|'required_excluded',word,slot}`. These two types can appear in `proof.detail.type`.
+- The planner calls `start(args,true)` and `step({revision,budgetMs})` of the adapter and reads `state`, `searching`, `solution`, `policy`, `validation`, `diagnostics` of the snapshot. It uses `Fill2.FillSearch` (`prepareRoot`, `startRegion`, `stepRegion`, `regionDone`, `regionProof`, `fixed`, `cnt`), `lexiconForProfile`, `slotsFor`, `connected`, `normalizeCells`, `normalizePolicy`, `ensureProfile`, `profileGate`, `seededRandom`, `WordDB.numMatches`, `WordDB.matchingBitmap`, `ThemeLayoutGenerator(args, words, random, count)` and the shared variables `eligible`, `allWords`, `corrections`, `qualityModel`, `runner`, `current`, `revision`, `themePlanner`, `repairPlanner`, `improvePlanner`.
+- Policy report (CLASSIFIER): the planner reads `qualifies`, `pangram.missing`, `duplication.strictConflicts`, `duplication.strict[].key`, `rankMissing`, `rankStrict`, `averageValue`, `valueKind`, `weakAnswers`, `objective`.
+- The Required Words screen (whoever builds it): record fields and problem codes, the control names (`symmetric`, `spread`, `direction`, `avoidIntersections`, `preserveOrder`, `revealerPosition`, `symmetryKind`), states, diagnostic types, `relax` and `relaxations`, and the result fields, all as in API.md.
+
+## Persistence not done by me
+
+The repository instructions ask for `HANDOFF.md` and the ProjectStatus repository to be updated after every change. The helper rules forbid me to edit `HANDOFF.md`, anything under `wip-1.1/`, or another repository, and to push. So neither was updated. The coordinator has to do both after merging.
