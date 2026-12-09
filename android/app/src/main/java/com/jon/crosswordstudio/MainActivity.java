@@ -1033,18 +1033,10 @@ public final class MainActivity extends Activity {
             public void undismissAll() { puzzle.dismissed.clear(); metadataChanged(); }
             public void submission() { showSubmission(); }
             public void themes() { showThemes(); }
-            public void review(QualityScreen.Reviewed done) {
-                // A complete grid gets the full review. A partly filled grid gets the repeat check of
-                // its complete answers, unless the repeat rule is off and there is nothing to ask.
-                try {
-                    String[] solution = displayedSolution();
-                    boolean needed = solution != null || !FillSettings.OFF.equals(r.duplication);
-                    if (engine == null || !needed) { done.result(null, needed); return; }
-                    JSONObject command = solution == null ? PolicyReport.familiesCommand(PolicyReport.slots(puzzle), puzzle.allowedRepeats)
-                        : new JSONObject().put("width", puzzle.size).put("height", puzzle.size).put("cells", new JSONArray(puzzle.cells()))
-                            .put("solution", new JSONArray(solution)).put("policy", FillSettings.policy(puzzle, r));
-                    engine.review(command, (rev, result) -> { if (!destroyed && screen.equals("quality")) done.result(result, result == null); });
-                } catch (Exception error) { done.result(null, true); }
+            public JSONObject engineOptions() throws Exception { return fill().engineOptions(puzzle, ratings); }
+            public void ask(JSONObject command, QualityScreen.Reviewed done) {
+                if (engine == null) { done.result(null, true); return; }
+                engine.review(command, (rev, result) -> { if (!destroyed && screen.equals("quality")) done.result(result, result == null); });
             }
         });
         setContentView(view);

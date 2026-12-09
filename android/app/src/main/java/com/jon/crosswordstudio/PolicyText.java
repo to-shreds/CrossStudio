@@ -23,9 +23,9 @@ public final class PolicyText {
     /** "Meets your requirements" or what the fill misses; empty when the report is absent. */
     public static String requirements(JSONObject report) {
         if (report == null) return "";
-        if (report.optBoolean("qualifies", true)) {
+        PolicyReport r = PolicyReport.of(report);
+        if (r.qualifies) {
             List<String> parts = new ArrayList<>();
-            PolicyReport r = PolicyReport.of(report);
             if (r.pangram != null && !FillSettings.OFF.equals(r.pangram.mode) && r.pangram.all()) parts.add("all 26 letters");
             if (r.repeats != null && r.repeats.checked && r.repeats.strict.isEmpty()) {
                 // An allowed repeat is reported as allowed, never as "no repeats".
@@ -34,10 +34,14 @@ public final class PolicyText {
             }
             return parts.isEmpty() ? "Meets your requirements" : "Meets your requirements: " + String.join(", ", parts);
         }
-        return "Misses: " + String.join("; ", misses(report));
+        List<String> misses = misses(report);
+        return misses.isEmpty() ? "Misses your requirements" : "Misses: " + String.join("; ", misses);
     }
 
-    /** What a nonqualifying fill misses, one phrase per requirement. */
+    /**
+     * What a nonqualifying fill misses, one phrase per requirement. Repeats are counted as
+     * repeated words, and the first two are named with every answer that carries them.
+     */
     public static List<String> misses(JSONObject report) {
         List<String> out = new ArrayList<>();
         PolicyReport r = PolicyReport.of(report);
@@ -58,21 +62,11 @@ public final class PolicyText {
 
     /** Compact alphabet coverage, for example "26 of 26 letters · J1 K2 Q1 V2 X1 Z1". */
     public static String coverage(JSONObject report) {
-        JSONObject pangram = report == null ? null : report.optJSONObject("pangram");
-        if (pangram == null) return "";
-        JSONArray counts = pangram.optJSONArray("counts");
-        int present = 0; if (counts != null) for (int i = 0; i < counts.length(); i++) if (counts.optInt(i) > 0) present++;
-        StringBuilder s = new StringBuilder().append(present).append(" of 26 letters");
-        JSONObject rare = pangram.optJSONObject("rare");
-        if (rare != null && rare.length() > 0) {
-            s.append(" ·");
-            JSONArray names = rare.names(); List<String> letters = new ArrayList<>();
-            for (int i = 0; names != null && i < names.length(); i++) letters.add(names.optString(i));
-            java.util.Collections.sort(letters);
-            for (String l : letters) s.append(' ').append(l).append(rare.optInt(l));
-        }
-        String m = missing(pangram);
-        if (!m.isEmpty()) s.append(" · missing ").append(spaced(m));
+        PolicyReport r = PolicyReport.of(report);
+        if (r == null || r.pangram == null) return "";
+        StringBuilder s = new StringBuilder().append(r.pangram.present).append(" of 26 letters");
+        if (!r.pangram.rare.isEmpty()) s.append(" · ").append(r.pangram.rareText());
+        if (!r.pangram.all()) s.append(" · missing ").append(r.pangram.missingText());
         return s.toString();
     }
 
@@ -105,16 +99,10 @@ public final class PolicyText {
         return out;
     }
 
-    static String missing(JSONObject pangram) {
-        JSONArray m = pangram.optJSONArray("missing"); StringBuilder s = new StringBuilder();
-        for (int i = 0; m != null && i < m.length(); i++) s.append(m.optString(i));
-        return s.toString();
-    }
-
     /** Every answer of a repeated word with its place: "1A TEASET / 7A ARTSET". */
     static String family(PolicyReport.Family family) {
         List<String> words = new ArrayList<>();
-        for (PolicyReport.Member m : family.members) words.add(m.shortLabel() + " " + m.answer);
+        for (PolicyReport.Member m : family.members) words.add(m.number > 0 ? m.shortLabel() + " " + m.answer : m.answer);
         return String.join(" / ", words);
     }
 

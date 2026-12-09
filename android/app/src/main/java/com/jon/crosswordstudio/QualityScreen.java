@@ -3,6 +3,7 @@ package com.jon.crosswordstudio;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -27,7 +28,7 @@ import org.json.JSONObject;
  * them and passes actions to the host. There is no overall score.
  */
 public final class QualityScreen extends LinearLayout {
-    /** Receives the engine's answer: null with failed false when nothing needed asking. */
+    /** Receives the engine's answer; failed means the command could not run. */
     public interface Reviewed { void result(JSONObject review, boolean failed); }
 
     public interface Host {
@@ -47,13 +48,17 @@ public final class QualityScreen extends LinearLayout {
         void undismissAll();
         void submission();
         void themes();
+        /** The puzzle's vocabulary settings as every search sends them (FillSettings.engineOptions). */
+        JSONObject engineOptions() throws Exception;
         /**
-         * Asks the engine about the grid as it is now and calls back on the main thread: a
-         * qualityReview result for a complete grid, a wordFamilies result for a partly filled one
-         * (see {@link PolicyReport#familiesCommand}), or null when nothing needs asking.
+         * Runs one read-only engine command (built by {@link QualityOverview#request}) and calls
+         * back on the main thread with its answer; failed, with a null answer, when it could not run.
          */
-        void review(Reviewed done);
-        /** Rows for Theme and Required Words that other features supply. */
+        void ask(JSONObject command, Reviewed done);
+        /**
+         * Rows for Theme and Required Words that other features supply (missing theme answers,
+         * unplaced required words): see {@link QualityOverview.Input#themeRows}.
+         */
         default List<QualityOverview.Item> themeRows() { return Collections.emptyList(); }
         /** A few words for that row's summary, such as "5 required words". */
         default String themeNote() { return null; }
@@ -89,20 +94,32 @@ public final class QualityScreen extends LinearLayout {
     }
 
     /**
-     * Asks the host for a review of the grid as it is now. What is on screen stays until the answer
-     * arrives; an answer to an earlier request is ignored.
+     * Asks the engine about the grid as it is now. What is on screen stays until the answer
+     * arrives; an answer to an earlier request is ignored. Nothing is asked when nothing needs
+     * checking (a partly filled grid with the repeat rule off).
      */
     public void refresh() {
         final int mine = ++serial;
+        JSONObject command;
+        try { command = QualityOverview.request(input()); } catch (Exception error) { show(null, true); return; }
+        if (command == null) { show(null, false); return; }
         if (!rendered) { removeCallbacks(renderWithoutAnswer); postDelayed(renderWithoutAnswer, PATIENCE_MS); }
-        host.review(new Reviewed() { public void result(JSONObject result, boolean failed) { if (mine == serial) show(result, failed); } });
+        host.ask(command, new Reviewed() { public void result(JSONObject result, boolean failed) { if (mine == serial) show(result, failed); } });
     }
 
-    /** Shows the engine's answer: see {@link Host#review}. failed means the review could not run. */
+    /** Shows the engine's answer; failed means the review could not run. */
     public void show(JSONObject result, boolean failed) {
         removeCallbacks(renderWithoutAnswer);
         review = result; state = failed ? QualityOverview.Review.FAILED : QualityOverview.Review.READY;
         render(null);
+    }
+
+    /** Everything the model is computed from, as it stands now. */
+    private QualityOverview.Input input() throws Exception {
+        QualityOverview.Input in = new QualityOverview.Input();
+        in.puzzle = p; in.rules = rules; in.publisher = publisher; in.preflight = preflight; in.reviewState = state; in.review = review;
+        in.themeRows = host.themeRows(); in.themeNote = host.themeNote(); in.options = host.engineOptions();
+        return in;
     }
 
     @Override protected void onDetachedFromWindow() { removeCallbacks(renderWithoutAnswer); super.onDetachedFromWindow(); }
@@ -110,9 +127,8 @@ public final class QualityScreen extends LinearLayout {
     /** Rebuilds the rows from the model. focus names the row a screen reader should return to. */
     private void render(final String focus) {
         rendered = true;
-        QualityOverview.Input in = new QualityOverview.Input();
-        in.puzzle = p; in.rules = rules; in.publisher = publisher; in.preflight = preflight; in.reviewState = state; in.review = review;
-        in.themeRows = host.themeRows(); in.themeNote = host.themeNote();
+        QualityOverview.Input in;
+        try { in = input(); } catch (Exception error) { in = new QualityOverview.Input(); in.puzzle = p; in.rules = rules; in.publisher = publisher; in.preflight = preflight; in.reviewState = QualityOverview.Review.FAILED; }
         QualityOverview overview = QualityOverview.build(in);
         // Open issues first. The order is fixed once the first answer is in, or as soon as a row is
         // opened, so that rows never move under a finger.
@@ -161,8 +177,8 @@ public final class QualityScreen extends LinearLayout {
     private View panel(final QualityOverview.Category c) {
         LinearLayout panel = new LinearLayout(getContext()); panel.setOrientation(VERTICAL); panel.setPadding(dp(12), 0, dp(10), dp(8));
         for (QualityOverview.Item item : c.items) panel.addView(item(c, item));
-        boolean showSettled = c.items.isEmpty() || settledOpen.contains(c.id);
-        if (!c.settled.isEmpty() && !c.items.isEmpty()) {
+        boolean showSettled = !c.hidesSettled() || settledOpen.contains(c.id);
+        if (c.hidesSettled()) {
             Button more = button((showSettled ? "Hide" : "Show") + " passed checks and statistics (" + c.settled.size() + ")", new Runnable() {
                 public void run() { if (!settledOpen.remove(c.id)) settledOpen.add(c.id); render(c.id); } });
             more.setTextColor(MUTED); more.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
@@ -191,9 +207,9 @@ public final class QualityScreen extends LinearLayout {
         line.addView(text, new LayoutParams(0, -2, 1));
         box.addView(line);
         if (!item.refs.isEmpty()) {
-            Flow chips = new Flow(getContext(), dp(6), dp(6)); chips.setPadding(dp(28), dp(4), 0, dp(2));
+            Flow chips = new Flow(getContext(), dp(6), 0); chips.setPadding(dp(28), 0, 0, 0);
             for (QualityOverview.Ref ref : item.refs) chips.addView(chip(ref));
-            if (item.moreRefs > 0) { TextView more = label("+" + item.moreRefs + " more", 13, MUTED); more.setGravity(Gravity.CENTER_VERTICAL); more.setMinHeight(dp(40)); chips.addView(more); }
+            if (item.moreRefs > 0) { TextView more = label("+" + item.moreRefs + " more", 13, MUTED); more.setGravity(Gravity.CENTER_VERTICAL); more.setMinHeight(dp(48)); chips.addView(more); }
             box.addView(chips);
         }
         if (!item.actions.isEmpty()) {
@@ -207,8 +223,9 @@ public final class QualityScreen extends LinearLayout {
     /** An answer: its number, direction and letters. Tapping goes to it on the grid, or to its clue. */
     private View chip(final QualityOverview.Ref ref) {
         TextView chip = label(ref.text(), 13, TEAL); chip.setTypeface(null, Typeface.BOLD); chip.setGravity(Gravity.CENTER_VERTICAL);
-        chip.setPadding(dp(10), dp(6), dp(10), dp(6)); chip.setMinHeight(dp(40));
-        GradientDrawable shape = new GradientDrawable(); shape.setColor(CHIP); shape.setCornerRadius(dp(8)); chip.setBackground(shape);
+        // A 48 dp touch target around a 40 dp shape, so a dense list of answers stays easy to hit.
+        chip.setPadding(dp(10), dp(4), dp(10), dp(4)); chip.setMinHeight(dp(48));
+        GradientDrawable shape = new GradientDrawable(); shape.setColor(CHIP); shape.setCornerRadius(dp(8)); chip.setBackground(new InsetDrawable(shape, 0, dp(4), 0, dp(4)));
         final Puzzle.Entry entry = entry(ref);
         chip.setContentDescription(ref.spoken() + (ref.clue ? ". Open clue" : ". Show in grid"));
         if (entry != null) {

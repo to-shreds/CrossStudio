@@ -12,15 +12,23 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * The engine's policy report read into plain values (CrossStudio 1.1): the pangram and the
+ * The engine's policy report read into plain values (CrossStudio 1.1): alphabet coverage and the
  * repeated-word families, with the one state rule the grid's indicators and Puzzle Quality share,
- * so both always show the same numbers. No Android view classes; host tests read real engine
- * output through this class (fixtures/quality-1.1/reviews.json).
+ * so both always show the same numbers. This is the app's only reader of that report. No Android
+ * view classes; host tests read real engine output through it (fixtures/quality-1.1/reviews.json).
  *
  * Repeats are families: one per repeated word, listing every answer that carries it. Counts are
  * families, never pairs. Nothing here infers intent from typing, keeping or locking an answer.
  * Only an explicit allowance for the puzzle turns a clear repeat into an allowed one, and an
  * allowed repeat is reported as allowed, never as passed.
+ *
+ * Reading a report:
+ *   PolicyReport r = PolicyReport.of(snapshot.optJSONObject("policy"));   // null while there is no fill
+ *   r.pangram.present, r.pangram.missing, r.pangram.countText()           // 24, [J, Q], "24/26"
+ *   r.repeats.strict, r.repeats.advisory, r.repeats.allowed               // families; size() is the count
+ *   family.key, family.reasonText(), family.members                       // each member: number, across, answer
+ *   r.repeats.lockedRepeats, r.qualifies
+ *   PolicyReport.pangramState(...), PolicyReport.repeatState(...)         // the CheckState to show
  *
  * Three sources give the same objects:
  *   {@link #of} reads a policy report (a fill snapshot, an alternative, a proposal);
@@ -41,11 +49,18 @@ public final class PolicyReport {
 
     private PolicyReport(boolean qualifies, Pangram pangram, Repeats repeats) { this.qualifies = qualifies; this.pangram = pangram; this.repeats = repeats; }
 
-    /** Reads the "policy" object of a fill snapshot, alternative, proposal or review. Null when absent. */
+    /**
+     * Reads the "policy" object of a fill snapshot, alternative, proposal or review. Null when
+     * absent. The fill qualifies only when the engine says so and nothing read here contradicts it.
+     */
     public static PolicyReport of(JSONObject policy) {
         if (policy == null) return null;
-        JSONObject pangram = policy.optJSONObject("pangram"), duplication = policy.optJSONObject("duplication");
-        return new PolicyReport(policy.optBoolean("qualifies", true), pangram == null ? null : Pangram.of(pangram), duplication == null ? null : Repeats.of(duplication));
+        JSONObject pg = policy.optJSONObject("pangram"), dup = policy.optJSONObject("duplication");
+        Pangram pangram = pg == null ? null : Pangram.of(pg);
+        Repeats repeats = dup == null ? null : Repeats.of(dup);
+        boolean unmet = pangram != null && FillSettings.REQUIRE.equals(pangram.mode) && !pangram.all()
+            || repeats != null && FillSettings.REQUIRE.equals(repeats.mode) && !repeats.strict.isEmpty();
+        return new PolicyReport(policy.optBoolean("qualifies", true) && !unmet, pangram, repeats);
     }
 
     /**
@@ -85,7 +100,7 @@ public final class PolicyReport {
         public final String key;
         /** Every word the same answers share. Allowing the repeat allows them all. */
         public final List<String> keys;
-        /** The engine's reason: same, forms, shared, possible or similar. */
+        /** The engine's reason: same, forms, shared, possible or similar. Other values are read tolerantly. */
         public final String reason;
         /** Every answer that carries the word, in grid order, each listed once. */
         public final List<Member> members;
@@ -102,13 +117,13 @@ public final class PolicyReport {
         /** The key under which an advisory family is dismissed for the puzzle (the 1.0 key, so saved dismissals still apply). */
         public String dismissKey() { return "near:" + key; }
 
-        /** The reason in a few words. */
+        /** The reason in a few words. A reason this reader does not know reads by the family's kind. */
         public String reasonText() {
             if ("same".equals(reason)) return "Same answer";
             if ("forms".equals(reason)) return "Same word, another form";
             if ("shared".equals(reason)) return "Shared word";
             if ("similar".equals(reason)) return "Nearly the same";
-            return "Possible repeat";
+            return kind == Kind.ADVISORY ? "Possible repeat" : "Repeated word";
         }
 
         /**
@@ -159,31 +174,41 @@ public final class PolicyReport {
         public final List<Family> advisory;
         /** Clear repeats covered by an allowance for the puzzle. */
         public final List<Family> allowed;
-        /** How many groups of locked answers repeat one another, as the engine counts them. */
+        /**
+         * Groups of locked answers that clearly repeat one another, each with the shared word and
+         * only its locked answers. No fill can cure these; under a required rule the engine stops
+         * searching and says so.
+         */
+        public final List<Family> lockedRepeats;
+        /** How many such groups there are, as the engine counts them. */
         public final int lockedConflicts;
 
-        private Repeats(String mode, boolean checked, boolean partial, List<Family> strict, List<Family> advisory, List<Family> allowed, int lockedConflicts) {
+        private Repeats(String mode, boolean checked, boolean partial, List<Family> strict, List<Family> advisory, List<Family> allowed, List<Family> lockedRepeats, int lockedConflicts) {
             this.mode = mode; this.checked = checked; this.partial = partial; this.lockedConflicts = lockedConflicts;
             this.strict = Collections.unmodifiableList(strict); this.advisory = Collections.unmodifiableList(advisory); this.allowed = Collections.unmodifiableList(allowed);
+            this.lockedRepeats = Collections.unmodifiableList(lockedRepeats);
+        }
+
+        private static Repeats none(String mode, boolean checked, boolean partial) {
+            return new Repeats(mode, checked, partial, new ArrayList<Family>(), new ArrayList<Family>(), new ArrayList<Family>(), new ArrayList<Family>(), 0);
         }
 
         /** The rule is on but nothing could be compared. */
-        public static Repeats unchecked(String mode) {
-            return new Repeats(level(mode), false, false, new ArrayList<Family>(), new ArrayList<Family>(), new ArrayList<Family>(), 0);
-        }
+        public static Repeats unchecked(String mode) { return none(level(mode), false, false); }
 
         /** Reads the "duplication" object of a policy report. */
         public static Repeats of(JSONObject duplication) {
             String mode = level(duplication.optString("mode"));
-            List<List<Member>> lockedGroups = new ArrayList<>();
+            List<Family> lockedRepeats = new ArrayList<>();
             JSONArray locked = duplication.optJSONArray("lockedRepeats");
             for (int i = 0; locked != null && i < locked.length(); i++) {
-                JSONObject group = locked.optJSONObject(i);
-                if (group != null) lockedGroups.add(members(group.optJSONArray("answers")));
+                JSONObject group = locked.optJSONObject(i); if (group == null) continue;
+                List<Member> members = members(group.optJSONArray("answers"));
+                if (members.size() >= 2) lockedRepeats.add(new Family(Kind.STRICT, group.optString("key"), keys(group), "locked", members, new ArrayList<Member>(), true));
             }
             return new Repeats(mode, !FillSettings.OFF.equals(mode), false,
-                readFamilies(duplication.optJSONArray("strict"), Kind.STRICT, lockedGroups), readFamilies(duplication.optJSONArray("advisory"), Kind.ADVISORY, lockedGroups),
-                readFamilies(duplication.optJSONArray("allowed"), Kind.ALLOWED, lockedGroups), duplication.optInt("lockedConflicts", lockedGroups.size()));
+                readFamilies(duplication.optJSONArray("strict"), Kind.STRICT, lockedRepeats), readFamilies(duplication.optJSONArray("advisory"), Kind.ADVISORY, lockedRepeats),
+                readFamilies(duplication.optJSONArray("allowed"), Kind.ALLOWED, lockedRepeats), lockedRepeats, duplication.optInt("lockedConflicts", lockedRepeats.size()));
         }
 
         /**
@@ -194,30 +219,48 @@ public final class PolicyReport {
          */
         public static Repeats ofFamilies(JSONObject result, List<Slot> slots, String mode, Collection<String> allowedRepeats) {
             String rule = level(mode);
-            if (FillSettings.OFF.equals(rule)) return new Repeats(rule, false, true, new ArrayList<Family>(), new ArrayList<Family>(), new ArrayList<Family>(), 0);
+            if (FillSettings.OFF.equals(rule)) return none(rule, false, true);
             JSONArray list = result == null || !result.optBoolean("ok", false) ? null : result.optJSONArray("families");
             if (list == null) return unchecked(rule);
-            List<Family> strict = new ArrayList<>(), advisory = new ArrayList<>(), allowed = new ArrayList<>();
-            int lockedConflicts = 0;
+            List<Family> strict = new ArrayList<>(), advisory = new ArrayList<>(), allowed = new ArrayList<>(), lockedRepeats = new ArrayList<>();
+            List<String> seen = new ArrayList<>();
             for (int i = 0; i < list.length(); i++) {
                 JSONObject f = list.optJSONObject(i); if (f == null) continue;
                 Kind kind = kind(f.optString("kind")); if (kind == null) continue;
                 List<Member> members = slotMembers(f.optJSONArray("indexes"), f.optJSONArray("answers"), slots);
                 if (members.size() < 2) continue;
-                int lockedOpen = 0;
-                for (Member m : members) if (m.locked && (allowedRepeats == null || !allowedRepeats.contains(m.answer))) lockedOpen++;
-                boolean conflict = kind == Kind.STRICT && lockedOpen >= 2;
-                if (conflict) lockedConflicts++;
+                // The engine's rule for locked answers: a clear repeat stays open while two or
+                // more of them are not allowed by name. Groups with the same answers count once.
+                List<Member> held = new ArrayList<>(); int open = 0;
+                for (Member m : members) if (m.locked) { held.add(m); if (allowedRepeats == null || !allowedRepeats.contains(m.answer)) open++; }
+                boolean conflict = kind == Kind.STRICT && open >= 2;
                 Family family = new Family(kind, f.optString("key"), keys(f), f.optString("reason"), members, slotMembers(f.optJSONArray("alsoIndexes"), f.optJSONArray("also"), slots), conflict);
                 (kind == Kind.STRICT ? strict : kind == Kind.ADVISORY ? advisory : allowed).add(family);
+                if (!conflict) continue;
+                Family group = new Family(Kind.STRICT, family.key, new ArrayList<>(family.keys), "locked", held, new ArrayList<Member>(), true);
+                String id = group.membersText();
+                if (!seen.contains(id)) { seen.add(id); lockedRepeats.add(group); }
             }
-            return new Repeats(rule, true, true, strict, advisory, allowed, lockedConflicts);
+            return new Repeats(rule, true, true, strict, advisory, allowed, lockedRepeats, lockedRepeats.size());
         }
 
         /** Every family: clear repeats, then possible ones, then allowed ones. */
         public List<Family> families() {
             List<Family> all = new ArrayList<>(strict); all.addAll(advisory); all.addAll(allowed);
             return all;
+        }
+
+        /** The families of one kind. Their number is the count to show; it is never a number of pairs. */
+        public List<Family> families(Kind kind) { return kind == Kind.STRICT ? strict : kind == Kind.ADVISORY ? advisory : allowed; }
+
+        /** How many repeated words there are of a kind. */
+        public int count(Kind kind) { return families(kind).size(); }
+
+        /** The family shown under this word, of any kind; null when there is none. */
+        public Family family(String key) {
+            for (Family f : families()) if (f.key.equals(key)) return f;
+            for (Family f : families()) if (f.keys.contains(key)) return f;
+            return null;
         }
 
         /** Possible repeats the constructor has not dismissed for this puzzle. */
@@ -284,25 +327,33 @@ public final class PolicyReport {
         /** With the double pangram goal: letters appearing fewer than twice. */
         public final List<String> doubleMissing;
 
-        private Pangram(String mode, int[] counts, List<String> missing, Map<String, Integer> rare, int rareTarget, boolean doubleGoal, List<String> doubleMissing) {
-            this.mode = mode; this.counts = counts; this.missing = Collections.unmodifiableList(missing); this.rare = Collections.unmodifiableMap(rare);
-            this.rareTarget = rareTarget; this.doubleGoal = doubleGoal; this.doubleMissing = Collections.unmodifiableList(doubleMissing);
-            int n = 0; for (int c : counts) if (c > 0) n++;
-            this.present = n;
+        private Pangram(String mode, int[] counts, Map<String, Integer> rare, int rareTarget, boolean doubleGoal) {
+            this.mode = mode; this.counts = counts; this.rare = Collections.unmodifiableMap(rare); this.rareTarget = rareTarget; this.doubleGoal = doubleGoal;
+            // One source for every number shown: the letter counts.
+            List<String> missing = new ArrayList<>(), doubleMissing = new ArrayList<>(); int n = 0;
+            for (int c = 0; c < 26; c++) {
+                String letter = String.valueOf((char) ('A' + c));
+                if (counts[c] > 0) n++; else missing.add(letter);
+                if (doubleGoal && counts[c] < 2) doubleMissing.add(letter);
+            }
+            this.present = n; this.missing = Collections.unmodifiableList(missing); this.doubleMissing = Collections.unmodifiableList(doubleMissing);
         }
 
         /** Reads the "pangram" object of a policy report. */
         public static Pangram of(JSONObject pangram) {
             int[] counts = new int[26];
             JSONArray c = pangram.optJSONArray("counts");
-            List<String> missing = strings(pangram.optJSONArray("missing"));
-            if (c != null) for (int i = 0; i < 26 && i < c.length(); i++) counts[i] = c.optInt(i);
-            else for (int i = 0; i < 26; i++) counts[i] = missing.contains(String.valueOf((char) ('A' + i))) ? 0 : 1;
+            if (c != null) for (int i = 0; i < 26 && i < c.length(); i++) counts[i] = Math.max(0, c.optInt(i));
+            else {
+                // A short form without counts lists the missing letters only.
+                List<String> missing = strings(pangram.optJSONArray("missing"));
+                for (int i = 0; i < 26; i++) counts[i] = missing.contains(String.valueOf((char) ('A' + i))) ? 0 : 1;
+            }
             Map<String, Integer> rare = new TreeMap<>();
             JSONObject r = pangram.optJSONObject("rare");
             JSONArray names = r == null ? null : r.names();
             for (int i = 0; names != null && i < names.length(); i++) rare.put(names.optString(i), r.optInt(names.optString(i)));
-            return new Pangram(level(pangram.optString("mode")), counts, missing, rare, pangram.optInt("rareTarget", 2), pangram.optBoolean("doublePangram", false), strings(pangram.optJSONArray("doubleMissing")));
+            return new Pangram(level(pangram.optString("mode")), counts, rare, pangram.optInt("rareTarget", 2), pangram.optBoolean("doublePangram", false));
         }
 
         /**
@@ -316,15 +367,10 @@ public final class PolicyReport {
                 if (token == null) continue;
                 for (int k = 0; k < token.length(); k++) { int c = token.charAt(k) - 'A'; if (c >= 0 && c < 26) counts[c]++; }
             }
-            List<String> missing = new ArrayList<>(), doubleMissing = new ArrayList<>();
-            for (int c = 0; c < 26; c++) {
-                if (counts[c] == 0) missing.add(String.valueOf((char) ('A' + c)));
-                if (doubleGoal && counts[c] < 2) doubleMissing.add(String.valueOf((char) ('A' + c)));
-            }
             Map<String, Integer> rare = new TreeMap<>();
             String letters = rareLetters == null ? FillSettings.DEFAULT_RARE : rareLetters.toUpperCase(Locale.ROOT);
             for (int k = 0; k < letters.length(); k++) { int c = letters.charAt(k) - 'A'; if (c >= 0 && c < 26) rare.put(String.valueOf(letters.charAt(k)), counts[c]); }
-            return new Pangram(level(mode), counts, missing, rare, Math.max(1, Math.min(3, rareTarget)), doubleGoal, doubleMissing);
+            return new Pangram(level(mode), counts, rare, Math.max(1, Math.min(3, rareTarget)), doubleGoal);
         }
 
         /** Every letter appears. */
@@ -354,9 +400,9 @@ public final class PolicyReport {
 
     /**
      * The pangram state, for the grid's indicator and Puzzle Quality alike. gridComplete says
-     * whether every white square shows a letter; waived says whether the constructor kept a fill
-     * without a pangram for this puzzle. A rule that is off is never passed, and a waiver is never
-     * passed.
+     * whether every white square shows a letter; waived says whether the constructor's waiver
+     * covers this grid (see {@link #waiverCovers}). A rule that is off is never passed, and a
+     * waiver is never passed.
      */
     public static CheckState pangramState(Pangram pangram, boolean gridComplete, boolean waived) {
         if (pangram == null) return CheckState.UNCHECKED;
@@ -369,10 +415,10 @@ public final class PolicyReport {
 
     /**
      * The repeated-word state, for the grid's indicator and Puzzle Quality alike. waived says
-     * whether the constructor kept a fill with repeats for this puzzle; dismissed holds the
-     * puzzle's dismissed advisory keys. Clear repeats are a problem under Require and an advisory
-     * under Prefer; allowed repeats and waivers are never passed; a rule that is off or a check
-     * that could not run is never passed.
+     * whether the constructor's waiver covers this grid (see {@link #waiverCovers}); dismissed
+     * holds the puzzle's dismissed advisory keys. Clear repeats are a problem under Require and an
+     * advisory under Prefer; allowed repeats and waivers are never passed; a rule that is off or a
+     * check that could not run is never passed.
      */
     public static CheckState repeatState(Repeats repeats, boolean gridComplete, boolean waived, Collection<String> dismissed) {
         if (repeats == null) return CheckState.UNCHECKED;
@@ -383,6 +429,34 @@ public final class PolicyReport {
         if (!repeats.openAdvisories(dismissed).isEmpty()) state = CheckState.worst(state, CheckState.ADVISORY);
         if (!repeats.strict.isEmpty()) state = CheckState.worst(state, waived ? CheckState.WAIVED : FillSettings.REQUIRE.equals(repeats.mode) ? CheckState.PROBLEM : CheckState.ADVISORY);
         return state;
+    }
+
+    /**
+     * Whether the constructor's waiver of a rule ("pangram" or "duplication") covers the grid on
+     * screen. The waiver is given when a fill that misses the rule is kept, so it covers a grid
+     * whose every white square holds an entered letter. Once a search has put other letters on
+     * screen the rule is open again until that fill is kept too.
+     */
+    public static boolean waiverCovers(Puzzle p, String rule) {
+        if (!p.waivers.contains(rule)) return false;
+        for (int i = 0; i < p.manual.length; i++) if (!p.blocks[i] && p.manual[i] == ' ') return false;
+        return true;
+    }
+
+    /**
+     * The squares no search may change, one value per square in the engine's form: "." for a block,
+     * the letters of a locked square, " " for every other square. Only an explicit lock counts:
+     * a typed or kept letter is not locked. An old lock on a partly typed answer holds only the
+     * squares that have letters.
+     *
+     * LOCK MODEL: when the lock model is merged, build this from the puzzle's locked tokens
+     * (Puzzle.lockedTokens()), so placed theme answers that lock by default are included.
+     */
+    public static String[] lockCells(Puzzle p) {
+        String[] cells = new String[p.manual.length];
+        for (int i = 0; i < cells.length; i++) cells[i] = p.blocks[i] ? "." : " ";
+        for (Puzzle.Entry e : p.entries()) if (Boolean.TRUE.equals(p.entryLocks.get(e.key()))) for (int cell : e.cells) cells[cell] = p.fixedToken(cell);
+        return cells;
     }
 
     /** One answer position of a grid, for checking a partly filled grid. */
@@ -397,24 +471,20 @@ public final class PolicyReport {
     }
 
     /**
-     * Every answer position of the puzzle in grid order, which is the engine's order. An answer
-     * counts as locked here when every one of its squares is fixed, the rule the engine applies
-     * to the squares fixed in a review request.
+     * Every answer position of the puzzle in grid order, which is the engine's order. An answer is
+     * locked when every one of its squares is locked in lockCells (see {@link #lockCells}), the
+     * rule the engine applies to the cells of a request. Null lockCells means the puzzle's own.
      */
-    public static List<Slot> slots(Puzzle p) {
+    public static List<Slot> slots(Puzzle p, String[] lockCells) {
+        String[] held = lockCells != null && lockCells.length == p.manual.length ? lockCells : lockCells(p);
         List<Slot> out = new ArrayList<>();
         for (Puzzle.Entry e : p.entries()) {
             boolean locked = true;
-            for (int cell : e.cells) if (" ".equals(p.fixedToken(cell))) locked = false;
-            out.add(slot(p, e, locked));
+            for (int cell : e.cells) if (held[cell] == null || held[cell].trim().isEmpty()) locked = false;
+            String word = p.displayedWord(e);
+            out.add(new Slot(e.number, e.across, e.cells, e.cells.length >= 3 && word.matches("[A-Z]{3,252}") ? word : null, locked));
         }
         return out;
-    }
-
-    /** One position with the answer the puzzle shows there; locked is the caller's lock rule. */
-    public static Slot slot(Puzzle p, Puzzle.Entry e, boolean locked) {
-        String word = p.displayedWord(e);
-        return new Slot(e.number, e.across, e.cells, e.cells.length >= 3 && word.matches("[A-Z]{3,252}") ? word : null, locked);
     }
 
     /**
@@ -438,15 +508,17 @@ public final class PolicyReport {
         return null;
     }
 
-    private static List<Family> readFamilies(JSONArray list, Kind kind, List<List<Member>> lockedGroups) {
+    private static List<Family> readFamilies(JSONArray list, Kind kind, List<Family> lockedRepeats) {
         List<Family> out = new ArrayList<>();
         for (int i = 0; list != null && i < list.length(); i++) {
             JSONObject f = list.optJSONObject(i); if (f == null) continue;
             List<Member> members = members(f.optJSONArray("answers"));
+            // A family is two or more answers; anything less is not a repeat.
+            if (members.size() < 2) continue;
             // The engine lists the locked answers that repeat one another; a group belongs to
             // every clear family that holds all of its answers.
             boolean conflict = false;
-            if (kind == Kind.STRICT) for (List<Member> group : lockedGroups) if (group.size() >= 2 && containsAll(members, group)) conflict = true;
+            if (kind == Kind.STRICT) for (Family group : lockedRepeats) if (containsAll(members, group.members)) conflict = true;
             out.add(new Family(kind, f.optString("key"), keys(f), f.optString("reason"), members, members(f.optJSONArray("also")), conflict));
         }
         return out;
@@ -471,7 +543,10 @@ public final class PolicyReport {
             boolean across = d instanceof Number ? ((Number) d).intValue() == 0 : "across".equalsIgnoreCase(String.valueOf(d));
             JSONArray c = a.optJSONArray("cells"); int[] cells = new int[c == null ? 0 : c.length()];
             for (int k = 0; k < cells.length; k++) cells[k] = c.optInt(k);
-            out.add(new Member(a.optInt("number"), across, a.optString("word"), a.optBoolean("locked", a.optBoolean("authored", false)), cells));
+            Member m = new Member(a.optInt("number"), across, a.optString("word"), a.optBoolean("locked", a.optBoolean("authored", false)), cells);
+            // Each answer is listed once, whatever the report says.
+            boolean listed = false; for (Member other : out) if (other.same(m)) listed = true;
+            if (!listed) out.add(m);
         }
         return out;
     }
@@ -482,7 +557,9 @@ public final class PolicyReport {
             int at = indexes.optInt(i, -1);
             if (at < 0 || at >= slots.size()) continue;
             Slot s = slots.get(at);
-            out.add(new Member(s.number, s.across, answers == null ? String.valueOf(s.answer) : answers.optString(i, String.valueOf(s.answer)), s.locked, s.cells));
+            Member m = new Member(s.number, s.across, answers == null ? String.valueOf(s.answer) : answers.optString(i, String.valueOf(s.answer)), s.locked, s.cells);
+            boolean listed = false; for (Member other : out) if (other.same(m)) listed = true;
+            if (!listed) out.add(m);
         }
         return out;
     }

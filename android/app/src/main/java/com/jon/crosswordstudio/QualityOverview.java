@@ -43,9 +43,6 @@ public final class QualityOverview {
         Basis(String label) { this.label = label; }
     }
 
-    /** Says whether an answer is locked, when the host has its own lock model. */
-    public interface Locks { boolean locked(Puzzle.Entry entry); }
-
     /** Everything the overview is computed from. */
     public static final class Input {
         public Puzzle puzzle;
@@ -60,12 +57,27 @@ public final class QualityOverview {
          * {@link PolicyReport#familiesCommand}), or null when nothing was asked.
          */
         public JSONObject review;
-        /** Rows the host adds to Theme and Required Words. */
+        /**
+         * Rows other features add to Theme and Required Words (missing theme answers, unplaced
+         * required words). Each is an {@link Item} with its own state, answers and actions; the
+         * category's state, order and counts follow from them, and the screen draws them like any
+         * other row.
+         */
         public List<Item> themeRows = new ArrayList<>();
         /** A few words the host adds to that category's summary, such as "5 required words". */
         public String themeNote;
-        /** The host's lock rule for a partly filled grid; null means every square of the answer is fixed. */
-        public Locks locks;
+        /**
+         * The squares no search may change, in the engine's form: "." for a block, the letters of
+         * a locked square, " " elsewhere. Null means {@link PolicyReport#lockCells}. The same
+         * array goes to the engine and decides which answers this model calls locked.
+         */
+        public String[] lockCells;
+        /**
+         * The vocabulary settings of the puzzle as every search sends them
+         * (FillSettings.engineOptions), so the review is judged under the same word list and
+         * scoring as the fill. May be null.
+         */
+        public JSONObject options;
     }
 
     /** An answer an item points at. Tapping it goes to the answer on the grid, or to its clue. */
@@ -180,6 +192,12 @@ public final class QualityOverview {
             return this;
         }
 
+        /**
+         * True when the satisfied checks and statistics stay behind one more tap: whenever the
+         * category has open items to show first. A category with nothing open shows them at once.
+         */
+        public boolean hidesSettled() { return !items.isEmpty() && !settled.isEmpty(); }
+
         /** The first item whose title starts with the text, open or settled; null when none does. */
         public Item item(String titleStart) {
             for (Item item : items) if (item.title.startsWith(titleStart)) return item;
@@ -209,6 +227,26 @@ public final class QualityOverview {
         List<String> ids = new ArrayList<>();
         for (Category c : categories) ids.add(c.id);
         return ids;
+    }
+
+    /**
+     * What to ask the engine about the grid as it is now, or null when nothing needs asking: a
+     * quality review of a complete grid; for a partly filled grid the repeated-word check of its
+     * complete answers, unless the repeat rule is off. Give the answer to {@link #build} as
+     * {@link Input#review}.
+     */
+    public static JSONObject request(Input in) throws Exception {
+        Puzzle p = in.puzzle;
+        String[] locks = in.lockCells != null && in.lockCells.length == p.manual.length ? in.lockCells : PolicyReport.lockCells(p);
+        if (!p.complete()) {
+            if (FillSettings.OFF.equals(PolicyReport.level(in.rules.duplication))) return null;
+            return PolicyReport.familiesCommand(PolicyReport.slots(p, locks), p.allowedRepeats);
+        }
+        JSONArray solution = new JSONArray();
+        for (int i = 0; i < p.manual.length; i++) solution.put(p.blocks[i] ? "." : p.displayedToken(i));
+        JSONObject command = in.options == null ? new JSONObject() : new JSONObject(in.options.toString());
+        return command.put("op", "qualityReview").put("width", p.size).put("height", p.size).put("cells", new JSONArray(locks))
+            .put("solution", solution).put("policy", FillSettings.policy(p, in.rules));
     }
 
     public static QualityOverview build(Input in) {
@@ -268,12 +306,7 @@ public final class QualityOverview {
             this.status = status; this.review = review; this.answers = answers; this.report = report; this.repeats = repeats;
         }
 
-        List<PolicyReport.Slot> slots() {
-            if (in.locks == null) return PolicyReport.slots(p);
-            List<PolicyReport.Slot> out = new ArrayList<>();
-            for (Puzzle.Entry e : entries) out.add(PolicyReport.slot(p, e, in.locks.locked(e)));
-            return out;
-        }
+        List<PolicyReport.Slot> slots() { return PolicyReport.slots(p, in.lockCells); }
 
         boolean current(JSONArray reviewed) {
             if (reviewed == null || reviewed.length() != entries.size()) return false;
@@ -347,7 +380,7 @@ public final class QualityOverview {
         Category pangram() {
             Category c = new Category(PANGRAM, "Pangram and rare letters");
             PolicyReport.Pangram pg = report != null && report.pangram != null ? report.pangram : PolicyReport.Pangram.count(tokens(), rules.pangram, rules.rareLetters, rules.rareTarget, rules.doublePangram);
-            CheckState state = PolicyReport.pangramState(pg, complete, p.waivers.contains("pangram"));
+            CheckState state = PolicyReport.pangramState(pg, complete, PolicyReport.waiverCovers(p, "pangram"));
             String rule = FillSettings.REQUIRE.equals(pg.mode) ? "Pangram required" : FillSettings.PREFER.equals(pg.mode) ? "Pangram preferred" : "Pangram rule off";
             if (state == CheckState.OFF) c.add(new Item(CheckState.OFF, Basis.RULE, rule, pg.all() ? "All 26 letters appear" : pg.countText() + " · missing " + pg.missingText()));
             else if (state == CheckState.PASSED) c.add(new Item(CheckState.PASSED, Basis.RULE, "All 26 letters appear", rule));
@@ -380,25 +413,29 @@ public final class QualityOverview {
                 return c.add(item).finish(CheckState.UNCHECKED, status == Review.FAILED ? "Could not run" : "Not checked");
             }
             if (!repeats.checked) return c.add(new Item(CheckState.UNCHECKED, Basis.FACT, "Repeats need the word-quality data, which could not be loaded", "").action(Action.Kind.RETRY, "Retry")).finish(CheckState.UNCHECKED, "Not checked");
-            boolean waived = p.waivers.contains("duplication"), require = FillSettings.REQUIRE.equals(rule);
+            boolean waived = PolicyReport.waiverCovers(p, "duplication"), require = FillSettings.REQUIRE.equals(rule);
             CheckState state = PolicyReport.repeatState(repeats, complete, waived, p.dismissed);
+            // One row per repeated word. The title says what kind it is, so a clear repeat, a
+            // possible one and an allowed one read differently whatever the rule and the color.
             for (PolicyReport.Family f : repeats.strict) {
                 Item item = new Item(waived ? CheckState.WAIVED : require ? CheckState.PROBLEM : CheckState.ADVISORY, Basis.RULE, f.key,
                     f.reasonText() + " · " + f.members.size() + " answers" + (f.lockedConflict ? " · locked answers repeat" : "") + (waived ? " · waived: you kept this fill" : ""));
+                item.word = waived ? "Waived repeat" : "Repeat";
                 members(item, f); improve(item, f);
                 if (!f.allowKeys().isEmpty()) item.action(Action.Kind.ALLOW, "Allow in this puzzle", f.allowKeys());
                 c.add(item);
             }
             for (PolicyReport.Family f : repeats.advisory) {
                 if (dismissed(f.dismissKey())) continue;
-                Item item = new Item(CheckState.ADVISORY, Basis.HEURISTIC, f.key, f.reasonText() + " · " + f.members.size() + " answers");
+                Item item = new Item(CheckState.ADVISORY, Basis.HEURISTIC, f.key + " · possible", f.reasonText() + " · " + f.members.size() + " answers");
+                item.word = "Possible repeat";
                 members(item, f); improve(item, f);
                 if (!f.allowKeys().isEmpty()) item.action(Action.Kind.ALLOW, "Allow in this puzzle", f.allowKeys());
                 c.add(item.dismiss(f.dismissKey()));
             }
             for (PolicyReport.Family f : repeats.allowed) {
-                Item item = new Item(CheckState.WAIVED, Basis.RULE, f.key, "Allowed in this puzzle · " + f.reasonText().toLowerCase(Locale.ROOT) + " · " + f.members.size() + " answers");
-                item.word = "Allowed";
+                Item item = new Item(CheckState.WAIVED, Basis.RULE, f.key + " · allowed", "Allowed in this puzzle · " + f.reasonText().toLowerCase(Locale.ROOT) + " · " + f.members.size() + " answers");
+                item.word = "Allowed repeat";
                 members(item, f);
                 List<String> by = f.allowedBy(p.allowedRepeats);
                 if (!by.isEmpty()) item.action(Action.Kind.STOP_ALLOWING, "Stop allowing", by);
@@ -416,11 +453,15 @@ public final class QualityOverview {
             for (PolicyReport.Member m : f.possible) item.ref(ref(m, "possible"));
         }
 
-        /** Improve works on a complete fill and cannot change a locked answer: offer the last unlocked one. */
+        /**
+         * Improve works on a complete fill and cannot change a locked answer. The shortest unlocked
+         * answer is offered, the one a search replaces most easily. Nothing is offered when locked
+         * answers repeat one another: no search can cure that, only an unlock or an allowance.
+         */
         void improve(Item item, PolicyReport.Family f) {
-            if (!complete) return;
+            if (!complete || f.lockedConflict) return;
             PolicyReport.Member target = null;
-            for (PolicyReport.Member m : f.members) if (!m.locked) target = m;
+            for (PolicyReport.Member m : f.members) if (!m.locked && (target == null || m.cells.length <= target.cells.length)) target = m;
             if (target != null) item.action(Action.Kind.IMPROVE_AROUND, "Improve around " + target.shortLabel(), ref(target, ""));
         }
 

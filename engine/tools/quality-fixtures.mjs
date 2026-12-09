@@ -1,15 +1,21 @@
 // Real engine output for the Puzzle Quality host tests (CrossStudio 1.1).
 //
 // Every "result" in fixtures/quality-1.1/reviews.json is the unmodified answer of the bundled
-// engine to the "request" stored beside it. The Java suites (tests/PolicyReportTest.java,
-// tests/QualityOverviewTest.java, tests/PolicyTextTest.java) read these cases, so the Java readers
-// are tested against the report the engine really produces, never against a shape written from
-// memory. engine/tests/quality-fixtures.test.mjs regenerates every case and compares it with the
-// file, so a change to the engine's report cannot leave the Java tests reading stale output.
+// engine to the "request" stored beside it. The Java suites (tests/PolicyReportTest.java and
+// tests/QualityOverviewTest.java) read these cases, so the Java readers are tested against the
+// report the engine really produces, never against a shape written from memory.
+// engine/tests/quality-fixtures.test.mjs regenerates every case and compares it with the file, so
+// a change to the engine's report cannot leave the Java tests reading stale output.
+//
+// The Java suites assert shapes, agreement between the Java reading and the engine's own counts,
+// and the repeat cases docs/PLAN-1.1.md fixes (case "families-plan"). They do not assert which
+// words of a catalog fill the classifier ties together, so the file can be regenerated after any
+// classifier change and the suites still hold. The "note" of a case describes what the case is
+// for, not what the classifier answered.
 //
 // Run from the repository root after `node engine/build.mjs`:
-//   node engine/tools/quality-fixtures.mjs           one summary line per case
-//   node engine/tools/quality-fixtures.mjs --write   regenerate fixtures/quality-1.1/reviews.json
+//   node engine/tools/quality-fixtures.mjs           regenerate fixtures/quality-1.1/reviews.json
+//   node engine/tools/quality-fixtures.mjs --print   one summary line per case, nothing written
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
@@ -97,9 +103,13 @@ export function generate() {
     return {...g,solution};
   };
   const app=appEngine(true);
+  // The request the app sends (QualityOverview.request): the puzzle's vocabulary settings as
+  // WordRatings.engineOptions writes them, then the grid, the locked squares, the fill and the
+  // policy. tests/QualityOverviewTest.java builds the same request in Java and compares.
+  const options=profile=>({minScore:50,banned:banned(),familiarOnly:true,...(profile==='advanced'?{advanced:true}:{})});
   const review=(id,note,profile,g,p)=>{
     app.profile(profile);
-    const request={op:'qualityReview',width:g.width,height:g.height,cells:g.cells,solution:g.solution,policy:p};
+    const request={...options(profile),op:'qualityReview',width:g.width,height:g.height,cells:g.cells,solution:g.solution,policy:p};
     cases.push({id,note,profile,request,result:sure(app.call(request))});
   };
   // What the app asks for a grid that still has open squares: every answer in grid order, null
@@ -112,45 +122,50 @@ export function generate() {
   };
 
   const clean15=grid('open-daily-15-004'),families15=grid('original-15-4'),families21=grid('original-21-4');
-  review('daily-clean','15 x 15, both rules required: every letter present and no repeated word.','advanced',clean15,policy());
-  review('daily-families','15 x 15, both rules required, nothing locked: four clear repeat families, one with three answers.','advanced',families15,policy());
+  review('daily-clean','15 x 15 pangram fill, both rules required, nothing locked.','advanced',clean15,policy());
+  review('daily-families','15 x 15 fill with several answers that share words (STAY SAT, STAY PUT, STAY MAD, TRIP SAT, GOES MAD), both rules required, nothing locked.','advanced',families15,policy());
   review('daily-families-prefer','The same fill with both rules preferred.','advanced',families15,policy({pangram:'prefer',duplication:'prefer'}));
   review('daily-families-off','The same fill with both rules off: nothing is checked.','advanced',families15,policy({pangram:'off',duplication:'off'}));
-  review('daily-locked-all','The same fill with every square locked: no fill can cure the repeats.','advanced',{...families15,cells:families15.solution.slice()},policy());
-  review('daily-locked-pair','The same fill with 3 Down and 13 Down locked: one locked conflict, other repeats still open.','advanced',locked(families15,[[3,1],[13,1]]),policy());
-  review('daily-locked-one','The same fill with only 58 Across locked: a locked member, no locked conflict.','advanced',locked(families15,[[58,0]]),policy());
-  review('daily-allowed-key','The same fill with the repeated word STAY allowed in this puzzle.','advanced',families15,policy({allowedRepeats:['STAY']}));
-  review('daily-allowed-answer','The same fill with the answer STAYMAD allowed: it stops counting, so MAD is allowed and STAY stays a repeat.','advanced',families15,policy({allowedRepeats:['STAYMAD']}));
-  review('daily-allowed-all','The same fill with every repeated word allowed: nothing unresolved, four allowed families.','advanced',families15,policy({allowedRepeats:['MAD','SAT','STAY','TIE']}));
+  review('daily-locked-all','The same fill with every square locked: no fill can change anything.','advanced',{...families15,cells:families15.solution.slice()},policy());
+  review('daily-locked-pair','The same fill with 3 Down (STAYSAT) and 13 Down (STAYPUT) locked.','advanced',locked(families15,[[3,1],[13,1]]),policy());
+  review('daily-locked-one','The same fill with only 58 Across (STAYMAD) locked.','advanced',locked(families15,[[58,0]]),policy());
+  review('daily-allowed-key','The same fill with the word STAY allowed in this puzzle.','advanced',families15,policy({allowedRepeats:['STAY']}));
+  review('daily-allowed-answer','The same fill with the answer STAYMAD allowed by name.','advanced',families15,policy({allowedRepeats:['STAYMAD']}));
+  review('daily-allowed-all','The same fill with MAD, SAT, STAY and TIE allowed.','advanced',families15,policy({allowedRepeats:['MAD','SAT','STAY','TIE']}));
   review('daily-allowed-locked','Locked answers and an allowance together: 3 Down and 13 Down locked, STAY allowed.','advanced',locked(families15,[[3,1],[13,1]]),policy({allowedRepeats:['STAY']}));
-  review('daily-advisory','15 x 15: one clear repeat and two possible repeats, one of them with four answers.','advanced',grid('themed-daily-15-053'),policy());
-  review('daily-advisory-only','15 x 15: every letter present, one possible repeat and no clear one.','advanced',grid('themed-daily-15-009'),policy());
-  review('daily-also','15 x 15: a clear repeat that a third answer may share.','advanced',grid('original-15-1'),policy());
-  review('daily-crossing','15 x 15: a weak answer, two rare answers crossing and a partial phrase.','advanced',grid('original-15-2'),policy());
+  review('daily-advisory','Another 15 x 15 catalog fill, one letter short of a pangram.','advanced',grid('themed-daily-15-053'),policy());
+  review('daily-advisory-only','Another 15 x 15 pangram fill.','advanced',grid('themed-daily-15-009'),policy());
+  review('daily-also','Another 15 x 15 catalog fill.','advanced',grid('original-15-1'),policy());
+  review('daily-crossing','A 15 x 15 fill with a weak answer, two rare answers crossing and a partial phrase.','advanced',grid('original-15-2'),policy());
   review('daily-standard','The same fill reviewed with Advanced off: values are source scores.','standard',grid('original-15-2'),policy());
   review('daily-double','15 x 15 with the double pangram goal and a custom rare-letter target.','advanced',clean15,policy({doublePangram:true,rareLetters:'JQXZ',rareTarget:3}));
-  review('sunday-families','21 x 21, both rules required: four clear repeat families and two possible ones.','advanced',families21,policy());
-  review('sunday-locked-allowed','The same 21 x 21 fill with 126 Across and 127 Across locked and THAI allowed.','advanced',locked(families21,[[126,0],[127,0]]),policy({allowedRepeats:['THAI']}));
-  review('sunday-clean','21 x 21: every letter present and no repeated word.','advanced',grid('sunday-144-21-013'),policy());
+  review('sunday-families','21 x 21 catalog fill, both rules required, nothing locked.','advanced',families21,policy());
+  review('sunday-locked-allowed','The same 21 x 21 fill with 126 Across and 127 Across (NEED, NEEDS) locked and THAI allowed.','advanced',locked(families21,[[126,0],[127,0]]),policy({allowedRepeats:['THAI']}));
+  review('sunday-clean','21 x 21 pangram fill.','advanced',grid('sunday-144-21-013'),policy());
   for(const size of [15,21]){
     const f=JSON.parse(text('fixtures/phase2/rebus-'+size+'.json'));
     const cells=f.cells.slice();
     review('rebus-'+size,size+' x '+size+' with one locked rebus square holding '+f.rebusToken+'.','advanced',{width:f.width,height:f.height,cells,solution:f.solution},policy());
   }
 
-  // Lower left corner emptied: 38 Down TIEVOTE is incomplete, so TIE is no longer a repeat.
+  // Lower left corner emptied, so the answers through it (38 Down TIEVOTE among them) are incomplete.
   const partial15=emptied(families15,12,14,0,3);
-  partial('partial-15','15 x 15 with the lower left corner emptied: repeats among the answers that are complete.',partial15,[]);
+  partial('partial-15','15 x 15 with the lower left corner emptied: only the complete answers are compared.',partial15,[]);
   partial('partial-15-allowed','The same partial grid with STAY allowed.',partial15,['STAY']);
   // Lower left corner emptied: 126 Across NEED is incomplete.
   partial('partial-21','21 x 21 with the lower left corner emptied.',emptied(families21,18,20,0,4),[]);
   partial('partial-empty','An empty 15 x 15 grid: no complete answer, nothing to compare.',{...families15,solution:families15.cells.slice()},[]);
   app.profile('advanced');
   for(const [id,note,words] of [
-    ['families-reasons','One family of each reason the engine reports: same, forms, shared, possible and similar.',
+    // docs/PLAN-1.1.md section 5 fixes these: an exact duplicate, JET and JETS, LEGO SET and ART
+    // SET, ICE CREAM and ICE CUBE are clear repeats; SET and ASSET, CAT and CATCH are not repeats;
+    // EMS against OR SO IT SEEMS is not a clear repeat. The Java suites assert exactly that.
+    ['families-plan','The repeat cases the 1.1 plan fixes.',
+      ['OREO','OREO','JET','JETS','LEGOSET','ARTSET','ICECREAM','ICECUBE','CAT','CATCH','ASSET','SET','EMS','ORSOITSEEMS']],
+    ['families-reasons','Answers related in different ways: the same answer, another form, a shared word, a lexicalized form, two long near-identical answers.',
       ['OREO','OREO','JET','JETS','ICECREAM','ICECUBE','EVEN','EVENING','UNDERSTAND','UNDERSTUDY']],
-    ['families-also','A clear repeat (KIND, KINDS) that a third answer (KINDNESS) may share.',['KINDNESS','KIND','KINDS']],
-    ['families-controls','Shared letters inside unrelated words are not repeats.',['CAT','CATCH','SET','ASSET','ART','PART','EMS','ORSOITSEEMS']]]){
+    ['families-also','KIND and KINDS with a derived word (KINDNESS).',['KINDNESS','KIND','KINDS']],
+    ['families-controls','Shared letters inside unrelated words.',['CAT','CATCH','SET','ASSET','ART','PART','EMS','ORSOITSEEMS']]]){
     const request={op:'wordFamilies',words,allowedRepeats:[]};
     cases.push({id,note,profile:'advanced',request,result:sure(app.call(request))});
   }
@@ -187,9 +202,10 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
     console.log(c.id+': '+(d?'missing '+(r.policy.pangram.missing.join('')||'none')+'; strict '+d.strict.map(family).join(' ')+'; advisory '+d.advisory.map(family).join(' ')+
       '; allowed '+d.allowed.map(family).join(' ')+'; locked '+d.lockedConflicts:r.families.map(f=>f.kind+':'+family(f)).join(' ')));
   }
-  if(process.argv.includes('--write')){
+  if(process.argv.includes('--print'))console.log('Nothing written (--print).');
+  else{
     fs.mkdirSync(new URL('fixtures/quality-1.1/',root),{recursive:true});
     fs.writeFileSync(new URL(FIXTURE,root),serialize(doc));
-    console.log('Wrote '+FIXTURE+' ('+doc.cases.length+' cases).');
+    console.log('Wrote '+FIXTURE+' ('+doc.cases.length+' cases). Now run: python3 tests/run_java.py');
   }
 }
