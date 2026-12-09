@@ -207,6 +207,9 @@ public final class ClueListView extends LinearLayout {
             // Answer and clue share a text baseline; each is at least the row height, so a tap anywhere in the row lands on one of them.
             line = new LinearLayout(getContext()); line.setOrientation(HORIZONTAL);
             answer = label("", 14, INK); answer.setTypeface(Typeface.MONOSPACE, Typeface.BOLD); answer.setIncludeFontPadding(false); answer.setClickable(true);
+            // The status mark is drawn from a symbol font whose line is taller than the text font's. Left
+            // to itself that makes the answer, and with it the row, taller than the row height asks for.
+            answer.setFallbackLineSpacing(false);
             answer.setBackgroundResource(android.R.drawable.list_selector_background);
             answer.setOnClickListener(v -> host.openEntry(entry));
             line.addView(answer, new LayoutParams(answerWidth, -2));

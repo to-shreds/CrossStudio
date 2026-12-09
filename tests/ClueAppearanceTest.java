@@ -268,7 +268,7 @@ public final class ClueAppearanceTest {
         String code = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
         for (String used : new String[] { "ClueAppearance.from(prefs.getAll())", "header.setMinimumHeight(dp(ClueAppearance.HEADER_DP))", "dp(ClueAppearance.TOOLS_DP)", "dp(ClueAppearance.NAV_DP)",
             "dp(ClueAppearance.REFERENCE_DP)", "ClueAppearance.SECTION_SP", "dp(ClueAppearance.SECTION_PAD_TOP_DP)", "dp(ClueAppearance.SECTION_PAD_BOTTOM_DP)", "look.spacePx(", "setTextSize(look.fontSp)",
-            "clue.setIncludeFontPadding(false)", "answer.setIncludeFontPadding(false)", "clue.setBackground(null)", "hairline.setSize(1, 1)" })
+            "clue.setIncludeFontPadding(false)", "answer.setIncludeFontPadding(false)", "answer.setFallbackLineSpacing(false)", "clue.setBackground(null)", "hairline.setSize(1, 1)" })
             check(code.contains(used), "ClueListView lays out with the dimensions these numbers are computed from; missing: " + used);
         // Every part of the header, the tools row and the navigation row takes its height from the same constant.
         same(2, count(code, "dp(ClueAppearance.HEADER_DP)"), "Header: its least height and the back button");
