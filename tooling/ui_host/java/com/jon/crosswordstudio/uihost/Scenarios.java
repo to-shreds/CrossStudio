@@ -93,6 +93,14 @@ public final class Scenarios {
             ui.waitFor("the drop-down list", 10000, () -> ui.windows() > 1);
             ui.settle().snapshot("settings-options");
         });
+        add("help", "How to use, page by page, then About / credits, both opened from the menu", ui -> {
+            ui.project("daily-15").launch().settle();
+            ui.menu("How to use");
+            ui.snapshotPages("help", 12);
+            ui.tap("Done");
+            ui.menu("About / credits");
+            ui.snapshotPages("credits", 8);
+        });
         add("words", "The word list for the selected entry of the fresh 15 x 15 puzzle", ui -> {
             ui.launch().waitForFill(FILL_MS);
             ui.tap("Words");

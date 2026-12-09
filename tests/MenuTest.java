@@ -39,6 +39,33 @@ public final class MenuTest {
         { "Settings", "Settings" }, { "How to use", "How to use" }, { "About / credits", "About / credits" },
     };
 
+    /** Narration taken off the screens in 1.1 (the start of each text is enough to find it). */
+    private static final String[] REMOVED = {
+        "Your construction desk", "your construction is not changed", "Solved! Every square is right.", "Puzzle saved.", "Vocabulary tracking cleared.",
+        "Checkpoint restored. Your previous puzzle is in history.", "Enter all letters for this one square.", "Editor view: answers shown. Read only.",
+        "Solver view: no answers are shown. Read only.", "Enter your theme answers. The placement search tests", "Only complete, checked plans will appear below.",
+        "Prepare a puzzle, check the selected publication", "Exports use a snapshot of the displayed answer grid.", "The ZIP contains the crossword file",
+        "is the default for every puzzle. “This puzzle” overrides it here only.", "These are your own construction standards, not publisher rules.",
+        "Use your existing managed AI gateway. Provider selection", "Red: changes · Blue: locked", "tap to stop allowing", "This shows every answer in the test solve.",
+    };
+
+    /** Counts the "Menu > Heading" routes named in a text and checks each against the menu; " > Action" after a heading must be one of its actions. */
+    private static int routes(String text, String where) {
+        int count = 0;
+        for (int at = text.indexOf("Menu > "); at >= 0; at = text.indexOf("Menu > ", at + 1)) {
+            String rest = text.substring(at + 7); int group = -1;
+            for (int g = 0; g < MenuModel.GROUPS.length; g++) if (rest.startsWith(MenuModel.GROUPS[g])) group = g;
+            check(group >= 0, where + " names a menu heading that exists: Menu > " + rest.substring(0, Math.min(30, rest.length())));
+            count++;
+            rest = rest.substring(MenuModel.GROUPS[group].length());
+            if (!rest.startsWith(" > ")) continue;
+            rest = rest.substring(3); boolean found = group == 1 && rest.startsWith("Required words");
+            for (String item : MenuModel.items(group, true)) if (rest.startsWith(MenuModel.stays(item) ? "Symmetry" : item)) found = true;
+            check(found, where + " names an action that is under " + MenuModel.GROUPS[group] + ": " + rest.substring(0, Math.min(40, rest.length())));
+        }
+        return count;
+    }
+
     public static void main(String[] args) throws Exception {
         String root = args.length > 0 ? args[0] : ".";
 
@@ -54,7 +81,7 @@ public final class MenuTest {
                 check(items.length > 0, MenuModel.GROUPS[g] + " has actions");
                 for (String item : items) {
                     check(!item.trim().isEmpty() && item.equals(item.trim()), "An action has a plain label: [" + item + "]");
-                    check(item.indexOf('—') < 0, "No em dash in a label: " + item);
+                    check(item.indexOf('\u2014') < 0, "No em dash in a label: " + item);
                     check(now.put(item, MenuModel.GROUPS[g]) == null, "An action is offered once: " + item);
                 }
                 check(Arrays.equals(items, MenuModel.items(g, symmetry)) && items != MenuModel.items(g, symmetry), "A group's actions are the same on every reading, and a caller cannot change them");
@@ -102,6 +129,33 @@ public final class MenuTest {
         // The menu is drawn from the model and has no title of its own.
         check(code.contains("MenuModel.items(group, puzzle.symmetry)") && code.contains("new MenuModel()"), "MainActivity draws the menu from MenuModel");
         check(!code.contains("Your construction desk"), "The narrating menu title is gone");
+
+        // Help and the quick start name menu routes as "Menu > Heading > Action". Each must be a real route.
+        int helpFrom = code.indexOf("private void help() {"), helpTo = code.indexOf("private String versionName()");
+        check(helpFrom > 0 && helpTo > helpFrom, "MainActivity has help()");
+        String help = code.substring(helpFrom, helpTo);
+        String guide = new String(Files.readAllBytes(Paths.get(root, "docs/QUICK-START.md")), StandardCharsets.UTF_8);
+        int routes = routes(help, "Help") + routes(guide, "QUICK-START.md");
+        check(routes >= 10, "Help and the quick start name menu routes: " + routes);
+        for (String heading : MenuModel.GROUPS) check(guide.contains("| " + heading + " | "), "The quick start's menu table has the heading " + heading);
+        for (int g = 0; g < MenuModel.GROUPS.length; g++) {
+            // The table row of a heading lists its actions in the menu's order. "Required words" may be listed before its screen is merged.
+            String start = "| " + MenuModel.GROUPS[g] + " | "; int at = guide.indexOf(start), end = guide.indexOf(" |\n", at);
+            check(at >= 0 && end > at, "The quick start's menu table has a row for " + MenuModel.GROUPS[g]);
+            List<String> listed = new ArrayList<>(Arrays.asList(guide.substring(at + start.length(), end).split(", ")));
+            if (!offered.containsKey("Required words")) listed.remove("Required words");
+            List<String> actual = new ArrayList<>();
+            for (String item : MenuModel.items(g, true)) actual.add(MenuModel.stays(item) ? "Symmetry" : item);
+            check(listed.equals(actual), "The quick start lists the actions of " + MenuModel.GROUPS[g] + " as the menu has them: " + listed + " against " + actual);
+        }
+        // Help does not lean on colors (Appearance changes them), and the narration taken off the screens stays off.
+        for (String color : new String[] { "Dark letters", "Gray letters", "amber", " red ", " blue " }) check(!help.contains(color) && !guide.contains(color), "Help and the quick start do not describe a mark by its color: " + color.trim());
+        check(help.indexOf('\u2014') < 0 && guide.indexOf('\u2014') < 0, "No em dash in Help or the quick start");
+        StringBuilder app = new StringBuilder();
+        try (java.util.stream.Stream<java.nio.file.Path> files = Files.list(Paths.get(root, "android/app/src/main/java/com/jon/crosswordstudio"))) {
+            for (java.nio.file.Path file : (Iterable<java.nio.file.Path>) files::iterator) if (file.toString().endsWith(".java")) app.append(new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
+        }
+        for (String gone : REMOVED) check(app.indexOf(gone) < 0, "A removed text is back in the app: " + gone);
 
         // The accordion: closed at first, at most one heading open, a second tap closes.
         int groups = MenuModel.GROUPS.length;
