@@ -39,10 +39,10 @@ public final class LayoutFilter {
             : publisher == 3 ? SubmissionProfiles.Publisher.LAT : SubmissionProfiles.Publisher.GENERAL;
     }
 
-    /** Clears every filter but keeps the size, favorites and recent list. */
+    /** Clears every filter but keeps the size, favorites, recent list and the Show all choice (which is not a filter). */
     public void reset() {
         publisher = kind = day = sort = 0; minWords = maxWords = maxBlocks = minLongest = minThemeSlot = maxThreePercent = 0;
-        starterOnly = favoritesOnly = includeExceptions = showAll = false;
+        starterOnly = favoritesOnly = includeExceptions = false;
     }
 
     /** Sunday is a 21 × 21 day; weekdays are 15 × 15. Choosing a day sets the size to match. */

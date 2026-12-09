@@ -156,6 +156,8 @@ public final class LayoutAuditTest {
             same(state(a, layout("x", 70, OPEN), "curated"), LayoutAudit.State.UNCHECKED, "a fill that does not fit is not a fill: " + rows[0]);
             same(a.starter(layout("x", 70, OPEN), "curated"), null, "and is not offered");
         }
+        a = LayoutAudit.parse(file(new JSONObject().put("x", entry(CORNERS, "qqq", fill("familiar,curated,clean", P).put("qualifies", true)))).toString());
+        same(state(a, layout("x", 70, CORNERS), "curated"), LayoutAudit.State.UNCHECKED, "letters where the layout has blocks are not a fill"); same(a.starter(layout("x", 70, CORNERS), "curated"), null, "and are not offered");
         a = LayoutAudit.parse(file(new JSONObject().put("x", entry(OPEN, "qqq", fill("familiar,curated,clean", wide).put("qualifies", true), fill("curated", N)))).toString());
         same(state(a, layout("x", 70, OPEN), "curated"), LayoutAudit.State.FILLED, "the next fill that fits is used"); same(a.verdict(layout("x", 70, OPEN), "curated").missing, "YZ", "its letters are counted here");
         same(state(a, layout("x", 70, OPEN), "familiar"), LayoutAudit.State.UNCHECKED, "but only for the profiles it is valid for");
@@ -239,10 +241,12 @@ public final class LayoutAuditTest {
         f.publisher = 0; f.kind = 0; f.size = 21; d = f.list(catalog, a, "curated"); same(d.shown.size() + d.hidden, 0, "another size"); f.size = 15;
         // The starter filter keeps layouts with a checked fill for the profile, also under Show all.
         f.showAll = true; f.starterOnly = true; d = f.list(catalog, a, "curated"); same(ids(d.shown), "a,q,f", "starter only"); same(d.hidden, 0, "filtered out, not hidden"); f.starterOnly = false;
-        // The choice is saved with the other filters, old saved filters open on the default, and reset returns to it.
+        // The choice is saved with the filters, and an old saved filter opens on the default. Reset clears
+        // the filters only: like the size, Show all is a choice of view and stays as the user set it.
         check(LayoutFilter.fromJson(new JSONObject(f.toJson().toString()), 15).showAll, "show all persists");
         JSONObject old = f.toJson(); old.remove("showAll"); check(!LayoutFilter.fromJson(old, 15).showAll, "a 1.0 saved filter opens on the verified view");
-        f.reset(); check(!f.showAll, "reset returns to the verified view");
+        f.maxWords = 73; f.reset(); check(f.showAll && f.maxWords == 0 && f.size == 15, "reset clears the filters and keeps the view");
+        same(ids(f.list(catalog, a, "curated").shown), "a,q,f,n,u,i", "after reset, everything is still shown"); f.showAll = false;
         // Without any audit the catalog's own starters are what is verified.
         JSONArray plain = new JSONArray(Arrays.asList(withStarter(layout("s", 70, OPEN), N), layout("t", 70, OPEN)));
         d = f.list(plain, LayoutAudit.empty(), "curated"); same(ids(d.shown), "s", "fallback list"); same(d.hidden, 1, "fallback hidden");

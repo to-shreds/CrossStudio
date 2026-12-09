@@ -38,6 +38,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
 import {createEvaluator} from './bench-evaluate.mjs';
 
 const root=path.resolve(import.meta.dirname,'../..');
@@ -468,8 +469,11 @@ export function verifyCompact(compact,catalog,auditor,catalogSha256) {
   return stale;
 }
 
-// ---- Command line.
-if(import.meta.url===`file://${process.argv[1]}`){
+// ---- Command line. Runs when this file is the program (also through a symbolic link), not when it is imported.
+const isProgram=()=>{try{return import.meta.url===pathToFileURL(fs.realpathSync(process.argv[1])).href;}catch{return false;}};
+// A refusal (stale records, an unknown layout, a missing argument) is one line and exit code 1.
+if(isProgram())try{main();}catch(error){console.error(process.env.GALLERY_AUDIT_DEBUG?error.stack:'gallery-audit: '+String(error&&error.message||error));process.exitCode=1;}
+function main(){
   const argv=process.argv.slice(2);
   const opt=(name,fallback)=>{const i=argv.indexOf('--'+name);if(i<0)return fallback;const v=argv[i+1];argv.splice(i,2);return v;};
   const flag=name=>{const i=argv.indexOf('--'+name);if(i<0)return false;argv.splice(i,1);return true;};
@@ -482,6 +486,11 @@ if(import.meta.url===`file://${process.argv[1]}`){
   const budget={15:Number(opt('budget15','15000')),21:Number(opt('budget21','40000'))};
   const shard=opt('shard','0/1'),ids=opt('ids',null),sizes=opt('sizes',null),spread=opt('spread',null);
   if(!['wall','cpu'].includes(clock))throw Error('--clock must be wall or cpu');
+  // What is left are record files (--summary, --export). Anything else was not understood, and a
+  // run with a mistyped option would silently use a default, so it is refused.
+  const unknown=argv.filter(a=>a.startsWith('--')||!(summaryOnly||exportTo));
+  if(unknown.length)throw Error('Unknown argument: '+unknown.join(' '));
+  if(!seeds.length||seeds.some(n=>!Number.isInteger(n)))throw Error('--seeds must be whole numbers, for example 1,2');
   const catalogText=read(catalogPath),catalog=JSON.parse(catalogText).templates,catalogSha256=sha256(catalogText);
   const dataText=new Map();
   const data=name=>{if(!dataText.has(name))dataText.set(name,read('data/'+name));return dataText.get(name);};

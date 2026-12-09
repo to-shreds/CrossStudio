@@ -24,6 +24,9 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+// True when this file was started as the program (also through a symbolic link), false when it is imported.
+const isProgram=()=>{try{return import.meta.url===pathToFileURL(fs.realpathSync(process.argv[1])).href;}catch{return false;}};
 const root=path.resolve(import.meta.dirname,'../..');
 const read=file=>fs.readFileSync(path.resolve(root,file),'utf8');
 const argv=process.argv.slice(2);
@@ -225,7 +228,7 @@ const pct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'n/a';
 const quant=(values,p)=>{const a=values.filter(v=>v!==null&&v!==undefined).sort((x,y)=>x-y);return a.length?a[Math.min(a.length-1,Math.floor(a.length*p))]:null;};
 
 // The command line: everything below runs only when this file is the program, not when it is imported.
-if(import.meta.url===`file://${process.argv[1]}`){
+if(isProgram()){
 const data=n=>read('data/'+n);
 const banned=data('default-exclusions.txt').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith('#'));
 const {judge,checkImpossible}=createEvaluator({source:read(referencePath),data,banned});
