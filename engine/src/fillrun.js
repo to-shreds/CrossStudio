@@ -154,7 +154,8 @@ class FillRunner {
     let unranked='';
     for(const L of this.seedLetters)if(!this.homes||!this.homes.has(L))unranked+=L;
     if(unranked){
-      if(!this.homeSearch)this.homeSearch=new Fill2.FillSearch(this.lex,ctx.width,ctx.height,ctx.cells,ctx.slots,{random:this.random});
+      // The ranking sees the words the builds see: the wordlist and the request's required words.
+      if(!this.homeSearch)this.homeSearch=new Fill2.FillSearch(this.lex,ctx.width,ctx.height,ctx.cells,ctx.slots,{random:this.random,required:this.required});
       this.homeSearch.startHomes(unranked);
       this.homeJob=true;this.search=null;
       return;

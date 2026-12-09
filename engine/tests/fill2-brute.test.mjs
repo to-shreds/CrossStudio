@@ -134,6 +134,37 @@ test('a required word from outside the wordlist counts when a partly locked answ
   assert.equal(first.diagnostics.some(d=>d.type==='no_candidates'),true);
 });
 
+// Found on December 9, 2026 while the seeded builds were written: asking a search for letter homes
+// a second time after its first propagation had failed read a root that was never made, and threw.
+test('home ranking: a request whose first propagation fails has no homes, however often it is asked',()=>{
+  const Fill2=core();
+  // Row 1 is AB?, which only ABX fits; no word starts with X, so the third column has no word.
+  // Every answer has words of its own: the contradiction appears only when the request is propagated.
+  const w=3,h=3,cells='AB       '.split('');
+  const lex=new Fill2.Lexicon([['ABX',50],['AAA',50],['BBB',50],['BAB',50],['ABA',50]]);
+  const s=new Fill2.FillSearch(lex,w,h,cells,slotsFor(w,h,cells),{random:seeded(1)});
+  assert.equal(!!s.infeasible,false,'one by one, the answers all have words');
+  for(const letters of ['QZ','JX','QZ']){
+    s.startHomes(letters);
+    for(let guard=0;!s.homesDone&&guard<1000;guard++)s.stepHomes(5);
+    assert.equal(s.homesDone,true);
+    assert.equal(Array.from(s.homes.values()).every(list=>list.length===0),true,'no square is ranked');
+  }
+  // A request that can be filled: squares are ranked, and a letter is ranked once.
+  const open='         '.split('');
+  const lex2=new Fill2.Lexicon([['ABC',50],['BCA',50],['CAB',50],['AAA',50],['ACB',50],['BAC',50],['CBA',50]]);
+  const t=new Fill2.FillSearch(lex2,w,h,open,slotsFor(w,h,open),{random:seeded(1)});
+  t.startHomes('A');
+  for(let guard=0;!t.homesDone&&guard<1000;guard++)t.stepHomes(5);
+  assert.equal(t.homesDone,true);
+  assert.equal(t.homes.get('A').length>0,true,'A has ranked squares');
+  const first=JSON.stringify(t.homes.get('A'));
+  t.startHomes('AB');
+  for(let guard=0;!t.homesDone&&guard<1000;guard++)t.stepHomes(5);
+  assert.equal(JSON.stringify(t.homes.get('A')),first,'the ranking of A is kept');
+  assert.equal(t.homes.get('B').length>0,true,'B has ranked squares');
+});
+
 // ---- Random comparisons.
 const CORE_TEMPLATES=[
   [5,5,'.   .|     |     |     |.   .'],[5,5,'..   |.    |     |    .|   ..'],[5,5,'   ..|    .|     |.    |..   '],

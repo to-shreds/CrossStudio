@@ -812,7 +812,8 @@ const Fill2=(()=>{
       const deadline=Date.now()+budgetMs;
       if(this.homeStage===0){
         this.homeStage=1;
-        if((!this.rootReady&&!this.prepareRoot())||this.infeasible){this.homesDone=true;return;}
+        // A request whose first propagation fails has no root to rank from: no homes, however often it is asked.
+        if((!this.rootReady&&!this.prepareRoot())||this.infeasible||!this.rootMark){this.homesDone=true;return;}
         if(!this.homeRooted){this.homeRooted=true;this.undo(this.rootMark);this.homeRoot=this.roomNow();}
         if(Date.now()>=deadline)return;
       }
