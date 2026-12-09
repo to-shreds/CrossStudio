@@ -870,12 +870,13 @@ public final class MainActivity extends Activity {
                 if (entry != null) { puzzle.selected = entry.cells[0]; puzzle.across = entry.across; }
                 showClueWorkshop();
             }
-        }, prefs.getInt("clueListFilter", 0), prefs.getBoolean("clueListCompact", false));
+        }, prefs.getInt(ClueListView.FILTER_KEY, 0));
         setContentView(view[0]);
     }
 
+    /** The list saves its density itself, through ClueAppearance; the 1.0 clueListCompact value is no longer written. */
     private void saveClueListState(ClueListView view) {
-        if (view != null) getSharedPreferences("studio", 0).edit().putInt("clueListFilter", view.filter()).putBoolean("clueListCompact", view.compact()).apply();
+        if (view != null) getSharedPreferences("studio", 0).edit().putInt(ClueListView.FILTER_KEY, view.filter()).apply();
     }
 
     private void showClueWorkshop() {
