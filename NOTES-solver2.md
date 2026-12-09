@@ -18,7 +18,10 @@ All measurements are development evidence on a shared cloud host with the CPU cl
 
 ## Edits outside my own files
 
-(none so far)
+- `engine/tests/fill2-brute.test.mjs`: one test added ("searches that borrow their lookup tables one
+  after another behave exactly like searches with their own"). No existing test was changed.
+- Nothing else: `engine/src/generate.js`, `policy.js`, `adapter.js`, `required.js`, the app, the
+  fixtures, `HANDOFF.md` and `wip-1.1/` are untouched. `engine/dist` is not tracked.
 
 ## Log
 
@@ -463,5 +466,132 @@ that area ran out of its 60 s ("out of time"), so the claim is neither confirmed
 In the base record and in `p1` at seed 1 the same proof search used its whole share (9.1 s) without
 finishing and the answer was `no_completion_found`. No run of mine or in the base record has a
 Curated fill of this layout. The request found no fill, so no area attempt ran and the code path is
-the base engine's. Checks started 19:27 (`laneE.sh`): the evaluator's check of the named area with
-a longer allowance (`confirm.mjs`, 420 s), and the base bundle on the same request and seed.
+the base engine's. Checks, 19:29 to 19:32 (`laneE.sh`):
+
+- `confirm.mjs` calls the evaluator's own check (`checkImpossible` of
+  `engine/tools/bench-evaluate.mjs`, unchanged, imported) on that record with an allowance of 420 s
+  instead of 60 s. Result after 118 s of CPU (`runs/confirm-031.txt`): `confirmed`, "every lettering
+  of the named area (54 squares) fails". So sunday-21-031 has no Curated fill, like sunday-21-023,
+  and the engine's answer was right. In the evaluator's summary it still counts as "not confirmed
+  here" because the program's allowance is 60 s.
+- The base bundle on the same request and seed (`trace.mjs sunday-21-031 curated 2 engines/base.js
+  quick 40000`, `runs/trace-031-s2-base.txt`): `no_completion_found`, proof time 9,093 ms used
+  without finishing; start call 2,164 ms there against 1,634 ms in the `p1` run that finished the
+  proof. The area proof of this layout needs about as much as its share (9.1 s of the 40 s) on
+  this host, so it finishes only when the machine is fast. Lead, not implemented: let the area
+  proof go on when its share is used up and no fill has been found; the request would then end as
+  a proven `impossible` instead of running to 40 s without an answer. The same may hold for
+  sunday-21-007 (no fill in any run, proof share used up); not examined.
+- Consequence for reading the Sunday numbers: of the 16 sample layouts two (sunday-21-023, -031)
+  have no Curated fill, so at most 28 of the 32 runs can be filled; base fills 25, `p1` 26.
+
+Sunday sample with both seeds in one evaluator group (copies of the four result files whose seed
+list says 1,2, `runs/merged/`, `runs/p1-sunday-both.eval.txt`): `p1` 32 runs, 26 filled (81.3%),
+24 both (75.0%), mean quality 63.4, weak per fill 7.5, largest step 78 ms, p95 of the runs'
+largest step 36 ms, 1 run with a step over 50 ms, said impossible 3 (2 confirmed within the
+evaluator's 60 s, the third confirmed as above), 0 invalid fills. Base record: 32 runs, 25 filled
+(78.1%), 24 both (75.0%), 63.1, 7.8, 66 ms, p95 62 ms, 3 runs over 50 ms, said impossible 2 (2
+confirmed).
+
+## 19:26 to 19:43: the daily sample a second time with `p1`, on the quiet machine
+
+`laneF.sh` (tag `p1-daily-r2`, seeds 1 and 2, the two halves one after the other next to one other
+process of mine; load average about 2), evaluator `runs/p1-daily-r2.eval.txt`:
+
+| Daily sample, 108 runs | Filled | Both | Mean quality | Weak per fill | Largest step | p95 of the runs' largest step | Runs with a step over 50 ms | Median start call |
+|---|---|---|---|---|---|---|---|---|
+| base (coordinator's record) | 103 (95.4%) | 84 (77.8%) | 63.9 | 4.0 | 78 ms | 48 ms | 4 | 2,502 ms |
+| `p1`, run 1 (18:37, loaded machine, my stray process next to it) | 100 (92.6%) | 84 (77.8%) | 64.2 | 3.9 | 120 ms | 32 ms | 1 | 2,714 ms |
+| `p1`, run 2 (19:26, quiet machine) | 103 (95.4%) | 82 (75.9%) | 64.3 | 4.1 | 49 ms | 30 ms | 0 | 2,223 ms |
+
+Run 2 against the base record: both gained on themed-daily-15-063 s1; both lost on
+theme-rails-15-11-down s2 (lacks X), themed-daily-15-042 s2 (lacks Q), themeless-15-016 s2 (lacks
+QZ); fills gained on themeless-15-013 s2 and -025 s1, lost on themeless-15-004 s2 and -025 s2.
+Run 2 against run 1 of the same bundle and seeds: 11 of 108 runs end in another class (both
+gained 1, lost 3; fills gained 5, lost 2). So two runs of one bundle differ by 3 fills and 2 runs
+meeting both on this sample. Every difference between base and `p1` in any of the four sets lies
+inside that, and so did the 83 of the seed-square experiment `h2`.
+
+## 19:20 to 19:42: steps with a collection forced after each start call (daily sample, seed 1)
+
+`node --expose-gc stepgc.mjs <bundle> <the 54 daily sample layouts> 1`: the benchmark's loop (fresh
+context per case, CPU clock, 20 ms steps), with `gc()` twice after each start call so that the
+previous case's engine is not collected inside a step. One process per bundle, `p1` 19:20 to 19:29,
+base 19:34 to 19:42 (`runs/stepgc-daily-p1.txt`, `runs/stepgc-daily-base.txt`).
+
+| Bundle | Steps | Largest step | Steps over 50 ms | Steps over 40 ms | Steps over 30 ms | Requests with a step over 50 ms |
+|---|---|---|---|---|---|---|
+| base | 14,420 | 133 ms | 19 | 22 | 23 | 10 of 54 |
+| `p1` | 15,413 | 54 ms | 1 | 1 | 1 | 1 of 54 |
+
+Every long step of the base is in the repair stage (20 of the 21 over 38 ms) or polish (1), that
+is, in area attempts: themed-daily-15-024, -042, -057, themeless-15-001, -004, -007, -010, -016,
+-019, -028. The one long step of `p1` (54 ms) is in the construct stage of original-15-5, where
+nothing of mine changed (builds, the square ranking and proofs still allocate their own tables);
+it was not traced. All other 15,412 steps of `p1` are at most 30 ms. Forcing a collection changes
+when V8 collects next, so these counts are for this condition and are not the benchmark's counts.
+
+## Tests on the delivered tree (engine files of 8f73856, bundle SHA-256 44be9735dee9...)
+
+- 18:51 `node --test --test-isolation=none engine/tests/fill2.test.mjs engine/tests/fill2-brute.test.mjs
+  engine/tests/contract.test.mjs engine/tests/required.test.mjs engine/tests/settle.test.mjs`:
+  58 tests, 58 pass (`runs/tests-final.txt`).
+- 19:20 to 19:25 `node --test --test-isolation=none engine/tests/*.test.mjs` (all 14 files): 135
+  tests, 135 pass, 0 fail, 304 s (`runs/tests-all-engine.txt`).
+- 19:25 `bash tooling/cloud_session.sh compile`: exit 0, "Compiled 71 sources."
+- 19:25 `python3 tests/run_java.py`: exit 0, 16 PASS lines, no failure.
+- 19:26 `EngineFlowCheck` (the app's request code against `engine/dist/crossword-engine.js`): exit 0,
+  "PASS EngineFlowCheck: 148 checks against the real engine, 34 searches in 30 s, 33 s in all."
+- `engine/tools/fill2-identity.mjs` base against `p1`, `--only 3,5,6,8,14,20,21`: "7 requests, 0
+  different" (18:10, before the test was added; the engine files have not changed since).
+- Not run: `bash tooling/cloud_session.sh check` (the wave 2 brief says not to), anything on a
+  phone or an emulator, the held-out set.
+
+## Final state and table
+
+Delivered: commit 8f73856 (engine code and test) plus notes commits; engine files unchanged since.
+What it does: the area attempts of the repair and polish stages borrow their three large lookup
+tables from the runner instead of allocating them for each attempt. Same search, same answers for a
+given seed and step schedule. Not delivered: any gain in the share of runs meeting both
+requirements, and nothing for `engine/src/generate.js`.
+
+| Set | Engine | Runs | Filled | Both | Mean quality | Weak per fill | Largest step | Runs with a step over 50 ms |
+|---|---|---|---|---|---|---|---|---|
+| daily, seeds 1, 2 | base (coordinator's record) | 108 | 103 (95.4%) | 84 (77.8%) | 63.9 | 4.0 | 78 ms | 4 |
+| daily, seeds 1, 2 | final, run 1 | 108 | 100 (92.6%) | 84 (77.8%) | 64.2 | 3.9 | 120 ms | 1 |
+| daily, seeds 1, 2 | final, run 2 | 108 | 103 (95.4%) | 82 (75.9%) | 64.3 | 4.1 | 49 ms | 0 |
+| sunday, seeds 1, 2 | base (coordinator's record) | 32 | 25 (78.1%) | 24 (75.0%) | 63.1 | 7.8 | 66 ms | 3 |
+| sunday, seeds 1, 2 | final | 32 | 26 (81.3%) | 24 (75.0%) | 63.4 | 7.5 | 78 ms | 1 |
+| dailyc, seed 1 | base (my run) | 54 | 48 (88.9%) | 45 (83.3%) | 65.2 | 3.5 | 45 ms | 0 |
+| dailyc, seed 1 | final | 54 | 49 (90.7%) | 44 (81.5%) | 65.3 | 3.6 | 49 ms | 0 |
+| sundayc, seed 1 | base (my run) | 16 | 12 (75.0%) | 10 (62.5%) | 63.7 | 7.6 | 83 ms | 1 |
+| sundayc, seed 1 | final | 16 | 12 (75.0%) | 11 (68.8%) | 63.8 | 6.8 | 46 ms | 0 |
+
+No invalid fill in any run. Said impossible: Sunday base 2 (sunday-21-023 at both seeds, confirmed),
+Sunday final 3 (the same two, and sunday-21-031 at seed 2, confirmed by the evaluator's check with a
+longer allowance, see above); none in the other sets.
+
+## Not verified, not done
+
+- The share of runs meeting both requirements is not raised; the target of the brief is not met.
+- "No step over 50 ms": met in three of the five final runs (daily run 2, dailyc, sundayc), not in
+  daily run 1 (one run, 120 ms) and Sunday (one run, 78 ms, sunday-21-031 seed 1). The 120 ms step
+  was not itself traced; a rerun of that case with the trace had no step over 25 ms and showed the
+  collection of the previous case's engine (83.9 ms). The 78 ms step and the 54 ms step of the
+  forced-collection run were not traced. They are not in area attempts (the first request found no
+  fill, the second step is in the construct stage).
+- `engine/src/generate.js`: untouched (see "Not done").
+- The Sunday layouts without a fill were not run with a longer allowance. sunday-21-023 and -031
+  are proved to have no Curated fill; sunday-21-007 is open.
+- themeless-15-022: no Curated fill known and no proof.
+- Nothing was measured on a phone. All times are host CPU times on a shared machine.
+- ProjectStatus is not updated and `HANDOFF.md` is not edited (the briefs leave both to the
+  coordinator; the repository's `CLAUDE.md` asks for the ProjectStatus update after a change).
+
+## Process notes
+
+- Three heavy processes instead of two: the stray test process 18:12 to 18:42 (see 18:42), my home
+  probes at 18:28, a one-minute `stepgc` trace at 18:48, and evaluator runs (20 s to 2 minutes each)
+  next to two benchmark processes at 19:09, 19:12, 19:18 and 19:21.
+- Time: started 17:41, measurements ended 19:43; about 20 minutes over the two hours.
+- At the end `ps` shows no process of mine.
