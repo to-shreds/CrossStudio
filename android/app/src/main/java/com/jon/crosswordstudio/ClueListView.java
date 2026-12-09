@@ -120,7 +120,8 @@ public final class ClueListView extends LinearLayout {
             @Override public void onNothingSelected(AdapterView<?> p) { }
         });
         tools.addView(picker, new LayoutParams(0, dp(ClueAppearance.TOOLS_DP), 1.1f));
-        search = new EditText(context); search.setHint("Search answers and clues"); search.setTextSize(14); search.setSingleLine(true);
+        // One word, so the hint is whole on a 360 dp phone and beside the Drafts button; the description says what is searched.
+        search = new EditText(context); search.setHint("Search"); search.setTextSize(14); search.setSingleLine(true);
         search.setInputType(InputType.TYPE_CLASS_TEXT); search.setContentDescription("Search answers and clues"); search.setPadding(dp(6), 0, dp(6), 0);
         search.addTextChangedListener(new Watcher(s -> applyFilter()));
         tools.addView(search, new LayoutParams(0, dp(ClueAppearance.TOOLS_DP), 1.3f));
