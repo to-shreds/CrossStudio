@@ -1086,3 +1086,58 @@ test('shipped list: one more ban, one rating or a ban taken back patches a kept 
   assert.deepEqual(audit(base),same);
   assert.equal(call({op:'eligibility',words:[returned],...base}).words[0].eligible,false);
 });
+
+test('shipped list: every reply carries the check and the report of the fill it shows, and while that fill falls short the request says it is still searching',t=>{
+  const banned=exclusions();
+  const familiar={banned,familiarOnly:true};
+  const call=engine(data('wordlist.txt'),{...shipped(),...familiar});
+  const layout=JSON.parse(fs.readFileSync(new URL('../../fixtures/layout-catalog.json',import.meta.url),'utf8')).templates.find(t=>t.id==='open-15-4');
+  const cells=layout.rows.flatMap(r=>r.split('').map(c=>c==='#'?'.':' '));
+  // The first fill of a search with both rules off. It is then shown as hints to a request that
+  // requires a pangram and no repeats, so the fills that request shows first need not qualify.
+  let s=call({op:'start',solver:2,revision:1,width:15,height:15,cells,seed:1,policy:{pangram:'off',duplication:'off',intensity:'quick',budgetMs:3000},...familiar});
+  for(let n=0;s.searching&&!s.solution&&n<20000;n++)s=call({op:'step',revision:1,budgetMs:20});
+  assert.ok(s.solution,'a first fill');
+  const hints=s.solution;
+  const policy={pangram:'require',duplication:'require',intensity:'quick',budgetMs:600};
+  s=call({op:'start',solver:2,revision:2,width:15,height:15,cells,hints,seed:1,policy,...familiar});
+  assert.equal(s.state,'searching');
+  let shown=0,short=0,serial=null;
+  for(let n=0;n<20000;n++){
+    assert.equal(s.searching,s.state==='searching'||s.state==='filled');
+    if(!s.solution){
+      assert.equal(s.validation,null);assert.equal(s.policy,null);
+      assert.equal(s.policyState,s.searching?'searching':'not_found');
+    }else{
+      // What the reply says about the requirements follows from the fill it shows: qualified when
+      // the fill meets them, else still searching while the search runs and not_found after it
+      // (impossible only with a proof, which this request never has).
+      assert.equal(s.validation.valid,true);
+      assert.equal(s.policyState,s.policy.qualifies?'qualified':s.searching?'searching':'not_found');
+      if(s.searching&&!s.policy.qualifies)short++;
+      if(s.resultSerial!==serial){
+        // A new fill. The separate check and report of this very fill are the ones in the reply.
+        serial=s.resultSerial;shown++;
+        const again=call({op:'policyReport',solution:s.solution,policy});
+        assert.deepEqual(again.policy,s.policy);assert.deepEqual(again.validation,s.validation);
+        // And read off the squares here: the letters the report calls missing are the ones the fill lacks.
+        const letters=new Set(s.solution.join('').replace(/[^A-Z]/g,''));
+        assert.deepEqual(s.policy.pangram.missing,'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter(c=>!letters.has(c)));
+        assert.equal(s.policy.qualifies,s.policy.pangram.satisfied&&s.policy.duplication.satisfied);
+        if(s.policy.qualifies)assert.deepEqual(s.policy.pangram.missing,[]);
+        // The locked squares (here only the blocks) are as given.
+        for(let i=0;i<cells.length;i++)assert.equal(s.solution[i]==='.',cells[i]==='.');
+      }
+    }
+    if(!s.searching)break;
+    s=call({op:'step',revision:2,budgetMs:20});
+  }
+  assert.equal(s.searching,false);assert.equal(s.state,'complete');assert.ok(shown>=1);
+  assert.deepEqual(s.policyDiagnostics,[]);
+  // How it ended says the same thing as the report.
+  assert.ok(['settled','settled_unmet','budget','budget_unmet'].includes(s.policyReason),s.policyReason);
+  assert.equal(['settled','budget'].includes(s.policyReason),s.policy.qualifies);
+  // Not asserted, because it depends on the route the search takes: with this build 21 replies show
+  // a fill that falls short (first K, Q, X and Z are missing, then X) before one that qualifies.
+  t.diagnostic('fills shown: '+shown+'; replies showing a fill that falls short while searching: '+short);
+});

@@ -186,7 +186,7 @@ The snapshot adds `generation` (`layouts`, `tries`, `rejected` reasons with coun
 
 ## 1.1 additions
 
-This section is the contract of the 1.1 fill request and of the operations around it, as the engine behaves now; `engine/tests/contract.test.mjs` pins each rule.
+This section is the contract of the 1.1 fill request and of the operations around it, as the engine behaves now; `engine/tests/contract.test.mjs` pins its rules for states, revisions, cancel, vocabulary profiles, diagnostics, locked repeats and what a reply says about the fill it shows.
 
 A request without `"solver":2` still runs the 1.0 search and fills as 1.0 did. Four things around it changed for every request: `duplicate_fixed` is one entry per repeated word (Diagnostics); `snapshot` and `cancel` flag a revision that is not the current one (Revisions); `candidates` without a current grid is refused in the standard error shape; and an operation that asks about another vocabulary no longer changes the word list of a request in progress (Vocabulary profiles).
 
