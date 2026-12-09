@@ -26,6 +26,8 @@ public final class Scenarios {
 
     /** How long a scenario lets the engine take before it gives up. */
     private static final long FILL_MS = 120000, ENGINE_MS = 180000;
+    /** A scenario whose name starts with this tests the harness itself and runs only when it is named. */
+    public static final String SELFTEST = "selftest-";
     private static final Map<String, Entry> ALL = new LinkedHashMap<>();
 
     private static void add(String name, String about, Scenario scenario) { ALL.put(name, new Entry(about, scenario)); }
@@ -35,9 +37,11 @@ public final class Scenarios {
             ui.launch().waitForFill(FILL_MS).waitForEngine(ENGINE_MS);
             ui.snapshot("grid-15");
         });
-        add("grid-15-typed", "Main screen after typing PLANET into the fresh puzzle, and the answer actions (long press)", ui -> {
+        add("grid-15-typed", "Main screen after typing PLANET into 1 Across of the fresh puzzle, and the answer actions (long press)", ui -> {
             ui.launch().waitForFill(FILL_MS);
-            ui.tapCell(0, 0).type("PLANET");
+            // The first square is already selected, and a second tap on the selected square turns the
+            // direction, so the scenario goes there by way of its neighbor.
+            ui.tapCell(0, 1).tapCell(0, 0).type("PLANET");
             ui.waitForFillOrGiveUp(60000);
             ui.snapshot("grid-15-typed");
             ui.longPressCell(0, 0);
@@ -58,7 +62,7 @@ public final class Scenarios {
         add("menu", "The menu over the main screen, page by page", ui -> {
             ui.project("daily-15").launch().settle();
             ui.tap("Menu");
-            ui.snapshotPages("menu", 6);
+            ui.snapshotPages("menu", 12);
         });
         add("settings", "Settings, page by page", ui -> {
             ui.project("daily-15").launch().settle();
@@ -110,6 +114,11 @@ public final class Scenarios {
                     ui.keyboard(300).measureRows("clue-rows", note);
                 }
             }
+        });
+        add(SELFTEST + "missing", "Harness self-test: taps a control that does not exist and must fail with \"control not found\"", ui -> {
+            ui.project("daily-15").launch().settle();
+            ui.snapshot("selftest-missing-before");
+            ui.tap("No such control", "Nor this one");
         });
     }
 

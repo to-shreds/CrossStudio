@@ -20,6 +20,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 from pathlib import Path
@@ -234,7 +235,8 @@ def main():
         work.mkdir(parents=True, exist_ok=True)
         classpath, sdk = build(root, work, jars)
         listing = run(java_command(classpath, sdk, out, [], args.render, 256) + ['--list'])
-        known = [line.split()[0] for line in listing.splitlines() if line.strip()]
+        # Every scenario except the harness self-tests, which run only when they are named.
+        known = [line.split()[0] for line in listing.splitlines() if line.strip() and not line.startswith('selftest-')]
         if args.list:
             say(listing)
             return 0
@@ -255,7 +257,6 @@ def main():
             with open(log, 'w') as record:
                 process = subprocess.Popen(command, cwd=work, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
                 deadline = time.time() + args.timeout
-                import threading
                 killer = threading.Timer(args.timeout, process.kill)
                 killer.start()
                 try:

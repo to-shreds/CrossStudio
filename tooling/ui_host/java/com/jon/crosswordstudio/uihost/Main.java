@@ -16,7 +16,8 @@ public final class Main {
 
     public static void main(String[] args) {
         if (args.length > 0 && args[0].equals("--list")) {
-            for (Map.Entry<String, String> entry : Scenarios.list().entrySet()) System.out.println(String.format("%-14s %s", entry.getKey(), entry.getValue()));
+            for (Map.Entry<String, String> entry : Scenarios.list().entrySet())
+                System.out.println(String.format("%-16s %s%s", entry.getKey(), entry.getValue(), entry.getKey().startsWith(Scenarios.SELFTEST) ? " (runs only when named)" : ""));
             return;
         }
         String wanted = System.getProperty("uihost.scenarios", "");

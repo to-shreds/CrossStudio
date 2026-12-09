@@ -267,6 +267,13 @@ public final class UiHost implements AutoCloseable {
         reportToasts();
     }
 
+    /** Moves the app's clock forward by exactly this much and runs what falls due, whatever the wall clock did meanwhile. */
+    private void advance(long millis) {
+        ShadowLooper.shadowMainLooper().idleFor(Duration.ofMillis(millis));
+        clockNanos = System.nanoTime();
+        reportToasts();
+    }
+
     private static void nap() {
         try { Thread.sleep(2); } catch (InterruptedException error) { Thread.currentThread().interrupt(); throw new Failure("Interrupted."); }
     }
@@ -518,9 +525,12 @@ public final class UiHost implements AutoCloseable {
         View rootView = view.getRootView();
         int[] at = new int[2]; view.getLocationInWindow(at);
         float x = at[0] + px, y = at[1] + py;
+        // The press lasts exactly holdMillis on the app's clock, however long the host took to draw:
+        // on a busy machine a tap timed by the wall clock can turn into a long press.
+        pump();
         long down = SystemClock.uptimeMillis();
         dispatch(rootView, MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, x, y, 0));
-        pause(holdMillis);
+        advance(holdMillis);
         dispatch(rootView, MotionEvent.obtain(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x, y, 0));
         return pause(120);
     }
