@@ -342,7 +342,7 @@ def protect_rows():
 
 
 # ---------------------------------------------------------------------------------------------
-# The lock migration of 1.1 (Puzzle.migrateLocks, wip-1.1/README.md D7), restated from the saved data
+# The lock migration of 1.1 (Puzzle.migrateLocks; decision D7 of wip-1.1/README.md in commit b9591ea), restated from the saved data
 # so the device result can be compared with what the documented rule says.
 
 def entries(doc):

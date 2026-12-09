@@ -1,7 +1,0 @@
-brute force: 24 fills exist, for example MMMM/NOPQ/TUVW
-word list: 5098 four-letter and 304 three-letter words
-core, complete:true, seeds 1..20: 9 found a fill, 11 claimed a proof that none exists (seeds 2,3,5,6,7,8,9,10,13,15,18)
-public API, solver 2, seeds 1..20: complete 10, impossible 10, other 0
-{"seed":2,"state":"impossible","solution":null,"diagnostics":[{"type":"exhaustive_contradiction","message":"No full completion exists with the current locked letters, required words and vocabulary settings. Every remaining word assignment has been ruled out.","detail":{"type":"exhausted","detail":null}}],"policyReason":"impossible"}
-{"seed":6,"state":"impossible","solution":null,"diagnostics":[{"type":"exhaustive_contradiction","message":"No full completion exists with the current locked letters, required words and vocabulary settings. Every remaining word assignment has been ruled out.","detail":{"type":"exhausted","detail":null}}],"policyReason":"impossible"}
-EXIT 0

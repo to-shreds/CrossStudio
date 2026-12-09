@@ -1,2 +1,0 @@
-{"variant":"p1","cases":203,"skipped":97,"failures":0,"need_proof":122,"keys_proof":152,"keys_ordinary_proof":152,"accept_proof":118,"interleaved complete proof":155,"interleaved ordinary proof":155,"interleaved region proof":106,"need_fill":81,"interleaved region open":97,"keys_fill":51,"keys_ordinary_fill":51,"accept_fill":85,"interleaved complete fill":48,"interleaved ordinary fill":48}
-EXIT 0
