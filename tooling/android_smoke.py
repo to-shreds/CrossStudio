@@ -80,6 +80,11 @@ def swipe_up(nodes):
         adb("shell","input","swipe","355","1060","355","390","400")
 
 
+def same(value, text):
+    """Labels compare without case: Android may draw a button's text in capitals (KEEP FILL)."""
+    return (value or "").casefold() == (text or "").casefold()
+
+
 def matches(node, text, prefix, desc):
     value = node.get("content-desc" if desc else "text", "")
     return value.casefold().startswith(text.casefold()) if prefix else value.casefold()==text.casefold()
@@ -116,7 +121,7 @@ def find_containing(fragment, tries=16):
     for _ in range(tries):
         nodes = ui()
         for node in nodes:
-            if fragment in node.get("text",""):
+            if fragment.casefold() in node.get("text","").casefold():
                 return node
         time.sleep(.5)
     raise AssertionError("Missing text containing "+fragment+"; visible: "+visible(nodes))
@@ -127,7 +132,7 @@ def click_any(*texts, tries=12):
     for _ in range(tries):
         nodes = ui()
         for node in nodes:
-            if node.get("text","") in texts: tap(node); return node.get("text")
+            if any(same(node.get("text",""), t) for t in texts): tap(node); return node.get("text")
         time.sleep(.5)
     raise AssertionError("None of "+str(texts)+"; visible: "+visible(nodes))
 
@@ -229,8 +234,8 @@ def wait_for(text, seconds, fail=()):
     deadline = time.monotonic()+seconds
     while time.monotonic() < deadline:
         texts = [n.get("text","") for n in ui()]
-        if text in texts: return
-        if any(t in texts for t in fail): raise AssertionError("Unexpected result: "+str(texts)[:1500])
+        if any(same(t, text) for t in texts): return
+        if any(same(t, f) for t in texts for f in fail): raise AssertionError("Unexpected result: "+str(texts)[:1500])
         time.sleep(1)
     raise TimeoutError("No "+text+" within "+str(seconds)+" s")
 
@@ -543,7 +548,7 @@ def check_upgrade(seeded):
     key("KEYCODE_" + letter)
     # Opening a saved puzzle clears Undo, so an enabled Undo shows the letter was taken.
     for _ in range(12):
-        undo = next((n for n in ui() if n.get("text") == "Undo"), None)
+        undo = next((n for n in ui() if same(n.get("text"), "Undo")), None)
         if undo is not None and undo.get("enabled") == "true": break
         time.sleep(.5)
     else: raise AssertionError("typing " + letter + " in square " + str(cell) + " made no Undo step")
@@ -577,7 +582,7 @@ def tour():
     click("Construction")
     for _ in range(6):
         nodes = ui()
-        if not any(n.get("text") == "Rebus / circle this square" for n in nodes) and any(n.get("content-desc") == "Construction, collapsed" for n in nodes): break
+        if not any(same(n.get("text"), "Rebus / circle this square") for n in nodes) and any(n.get("content-desc") == "Construction, collapsed" for n in nodes): break
         time.sleep(.5)
     else: raise AssertionError("Construction did not close: "+visible(nodes))
     click("Close"); find("Menu")
@@ -585,7 +590,7 @@ def tour():
     step("1.1 tour: New fill from the toolbar")
     undo = find("Undo"); assert undo.get("enabled") == "false", "Undo before New fill"
     click("New fill")
-    wait_fill(180, after=lambda nodes: any(n.get("text") == "Undo" and n.get("enabled") == "true" for n in nodes)
+    wait_fill(180, after=lambda nodes: any(same(n.get("text"), "Undo") and n.get("enabled") == "true" for n in nodes)
               and not any("New fill search running" in n.get("content-desc","") for n in nodes))
     shot("new-fill")
     passed("New fill from the toolbar ended in a checked fill applied as one Undo step")
@@ -614,7 +619,7 @@ def tour():
     passed("Layout gallery, theme workshop and submission desk open offline")
     step("1.1 tour: Keep word, then Delete word")
     # Keep word needs a shown fill and an answer with letters not yet entered (MainActivity.refreshSelection).
-    wait_fill(150, after=lambda nodes: any(n.get("text") == "Keep word" and n.get("enabled") == "true" for n in nodes))
+    wait_fill(150, after=lambda nodes: any(same(n.get("text"), "Keep word") and n.get("enabled") == "true" for n in nodes))
     click("Keep word"); time.sleep(.8); click("Delete word"); time.sleep(.8)
     menu("Word ratings"); find_containing("1 deleted this session"); key("KEYCODE_BACK"); find("Menu")
     passed("Delete word cleared the kept answer and declined it for this session only")
@@ -681,7 +686,7 @@ def select_download(filename):
     for enter in ("KEYCODE_ENTER","KEYCODE_DPAD_CENTER"):
         key(enter)
         time.sleep(1)
-        if any(n.get("package") == pkg and n.get("text") == anchor() for n in ui()):
+        if any(n.get("package") == pkg and same(n.get("text"), anchor()) for n in ui()):
             return
     raise AssertionError("The system did not open its focused document: " + filename)
 
@@ -727,7 +732,7 @@ def qa_checks(seeded):
     before = adb("shell","run-as",pkg,"ls",versions)
     # The next Across answer has no clue yet; write one in the clue workshop.
     click("Entry ›"); click("Clues")
-    if not any(n.get("text","") == "Clue workshop" for n in ui()): click("One clue")
+    if not any(same(n.get("text",""), "Clue workshop") for n in ui()): click("One clue")
     click("Write an original clue…", scroll=True)
     adb("shell","input","text","SyntheticDraft"); click("‹ Grid"); find("Menu")
     key("KEYCODE_HOME"); time.sleep(.8)
