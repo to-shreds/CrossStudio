@@ -372,3 +372,34 @@ Rule for adopting `h2`, fixed now:
 
 If any of the four fails, the delivered engine stays `p1` (commit 2081c99) and `h2` is reported as
 an experiment with these numbers.
+
+## 19:00: `h2` on the daily sample: the rule is not met, `h2` is not adopted
+
+`./measure.sh h2-daily engines/h2.js daily curated 1,2 2` (18:51 to 19:00; the machine was quieter:
+start call median 2,093 ms), evaluator (`runs/h2-daily.eval.txt`):
+
+| Daily sample, 108 runs | Filled | Both | Mean quality | Weak per fill | Largest step | p95 of the runs' largest step | Runs with a step over 50 ms | Median start call |
+|---|---|---|---|---|---|---|---|---|
+| base (coordinator's record) | 103 | 84 | 63.9 | 4.0 | 78 ms | 48 ms | 4 | 2,502 ms |
+| `p1` (delivered) | 100 | 84 | 64.2 | 3.9 | 120 ms | 32 ms | 1 | 2,714 ms |
+| `h2` (experiment) | 102 | 83 | 64.3 | 4.3 | 55 ms | 36 ms | 1 | 2,093 ms |
+
+Rule 1 asked for at least 89 runs meeting both; `h2` has 83. Against `p1` (`cmp.mjs`): both gained
+on themed-daily-15-042 s1, -057 s1, themeless-15-019 s1; lost on theme-rails-15-4-down s1,
+themed-daily-15-057 s2, -063 s1, themeless-15-016 s2. So the lead does not carry over to whole
+requests. Why, from the runner's stats of the two runs: on the 40 runs of the hard layouts
+(themeless, theme-rails, themed-daily-15-012, -033, -042, -057, -063) seeded builds finished 35
+times and ran out of their share 71 times with `p1`, and 39 and 81 times with `h2`. The runner
+raises the number of seeds after a build that finishes quickly and lowers it after one that runs
+out, so quicker seeded builds are turned into builds with more seeds that run out again; and the
+fills that come out still lack one of J, X, Z, which a seed square for Q does not help. The other
+three points of the rule were not measured (the `h2` control and Sunday runs were stopped at once).
+
+State: the delivered engine is `p1` (commit 2081c99, engine files as in 8f73856). `h2` stays in the
+history as commit 3a6bcaf.
+
+Remaining measurements, started 19:00 (`laneA3.sh`, `laneB3.sh`): control sample dailyc at seed 1,
+base and `p1` on swapped halves side by side; Sunday sample `p1` seed 1; control sample sundayc at
+seed 1, base and `p1`; Sunday sample `p1` seed 2. Then `laneC.sh`: the daily sample at seed 1 run
+through `stepgc.mjs` with `node --expose-gc` and a collection forced after each start call, base
+and `p1`, to see the steps without the previous case's engine in the heap.
