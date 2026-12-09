@@ -15,7 +15,8 @@ Start: Wed Dec 9 13:36:58 UTC 2026 (`date -u`). Worktree `/home/user/wt/quality`
 - 14:47 Committed 3cc42d7: a collapsed row always says why it is open (grid summary, theme summary for host rows).
 - 14:50 Regenerated the fixtures in a scratch copy with the CLASSIFIER helper's in-progress engine and ran the suites against them: one assertion of the overview suite failed. Fixed and committed 334312c at 14:59.
 - 15:00 More host renders (rows opened, repeat families at 15 and 21, narrow, large font). Found: answer chips had no side padding. Fixed, rendered again at 15:03 and looked at: the chips have their padding and wrap on the narrow screen.
-- 15:05 Notes completed. The full check and its result are in the last section.
+- 15:07 Host renders of the actions (Allow, Stop allowing, Dismiss, Show again, Improve around) and of landscape.
+- 15:09 to 15:31 The full check, run once: passed (section "Final check").
 
 ## Review of what was there (verdict: sound design, kept; fixes listed)
 
@@ -61,7 +62,7 @@ Mine:
 4. CheckState order puts OFF before PASSED. WAIVED, OFF, PASSED and NOT_APPLICABLE rows are settled and keep the usual order; rows with PROBLEM, ADVISORY, INCOMPLETE or UNCHECKED come first, in that priority.
 5. Repeat rows say what they are in words, not only in color: title "KEY" with the word "Repeat" for a clear one, "KEY · possible" for an advisory one, "KEY · allowed" for an allowed one; tags "Your rule" against "Heuristic". Under Prefer both are amber and still read differently.
 6. Improve targets the shortest unlocked answer of a family (of equals the later one). It is not offered when locked answers repeat one another (no search can cure that) or when the grid is incomplete. An allowed repeat offers only "Stop allowing".
-7. "Allow in this puzzle" saves every word of the family (`Family.allowKeys()`), 2 to 21 letters each. It is not offered for an uncertain split, where the engine honors no allowance. The 1.0 toast "Allowed in this puzzle..." is gone (no routine success toasts); the row itself changes to "allowed".
+7. "Allow in this puzzle" saves every word of the family (`Family.allowKeys()`), 2 to 21 letters each. It is not offered for an uncertain split (reason "possible"), where the engine's family rule honors no allowance (`repeatFamilies` in `engine/src/policy.js`; the CLASSIFIER working copy at 15:15 keeps that rule). 1.0 offered Allow there; Dismiss remains. If the engine starts honoring allowances for possible repeats, `Family.allowKeys()` is the one place to change. The 1.0 toast "Allowed in this puzzle..." is gone (no routine success toasts); the row itself changes to "allowed".
 8. A review that answers another grid, or was asked under another repeat rule, is not shown: the row reads "Could not run" with Retry. The pangram is counted locally when the report answers another rule, so the pangram row never waits and never shows a stale rule.
 9. Each row counts its own dismissed advisories (" · N dismissed" in the summary and a line with "Show again" for that row; Host method `undismiss(keys)`). The footer with the total and "Show again" for all stays. A dismissed possible repeat leaves the Repeats row Passed with "No repeated words · 1 dismissed", so a row is never quietly clean.
 10. A collapsed row always says why it is open: the Grid row names the three-letter advisory ("24 three-letter answers (31%)"), the Theme row counts open host rows when the host gives no note.
@@ -128,6 +129,12 @@ Host renders (Robolectric 4.17 on the JVM, the HARNESS helper's `tooling/ui_shot
 - Behavior after the other helpers' work is merged: the lock model (theme answers locked by default), per-request profiles, the new classifier, FOUNDATION's rewrite of MainActivity.
 - The screen classes (`QualityScreen`) have no automated test in the repository; only the model is tested. The HARNESS scenario `quality` renders it.
 - The mutation check was not repeated after 125bfc7.
+
+## Final check
+
+- `bash tooling/cloud_session.sh check`, run once, started 15:09:11 and finished 15:31:26 on a machine with a load average near 20 (other helpers were running their checks): "Session host checks passed.", exit 0. It ran on the code of commit 378400f. The commits after it change only this notes file.
+- From its output: engine tests "# tests 81", "# pass 81", "# fail 0"; the 13 Java suites pass with the counts given above; "PASS: 75 exporter and publisher preflight checks"; "PASS: 10 independent PUZ import checks"; the six Javet V8 host programs report passed; the frozen traces report `"passed": true, "failures": [], "cases": 46`.
+- After it: `git status` clean, no process of mine left running.
 
 ## Open questions
 
