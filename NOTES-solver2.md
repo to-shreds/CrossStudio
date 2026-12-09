@@ -258,3 +258,38 @@ bits), and each ranking entry carries a count of what runs showed: +1 for a run 
 ended without a fill (weight times 0.3 each), -2 for a fill; bounds -2 and 12 (`noteSeeds`). The
 entries are the runner's (`this.homes`), so later builds of a request start from what earlier
 builds learned. The distance penalty between two seeds is as strong as before.
+
+### Lab comparison of stage 2 (`h1`) against `p1`, and why it is not in the delivered engine
+
+`labset3.sh` (`build.mjs`, 8 seeded builds per layout that share one ranking, so what one build
+learns the next one has; cap 4 s; bonus 8, scarce 12; Curated; CPU clock; `p1` and `h1` side by
+side), outputs `runs/lab3-p1.txt` and `runs/lab3-h1.txt`. Filled of 8 (median ms of the fills),
+pangrams:
+
+| Layout, seeds | `p1` | `h1` |
+|---|---|---|
+| theme-rails-15-4-down, QZ | 0 | 1 (3,398), 0 |
+| themeless-15-016, Q | 0 | 3 (1,964), 0 |
+| theme-rails-15-11-down, QZJ | 4 (2,647), 0 | 4 (2,764), 0 |
+| themed-daily-15-063, QZJX | 4 (2,118), 3 | 4 (1,064), 3 |
+| themeless-15-001, QZ | 1 (2,917), 0 | 4 (1,546), 0 |
+| themed-daily-15-042, QZ | 1 (1,338), 0 | 0 |
+| open-daily-15-002, QZJX (an easy layout) | 8 (144), 8 pangrams | 8 (148), 4 pangrams (W, K, V missing twice each) |
+
+Hard layouts together: 10 of 48 seeded builds fill with `p1`, 16 of 48 with `h1`. On the easy
+layout the fills are as fast but half as often a pangram: with room counting less, the seeds stand
+in squares that leave less space for the other scarce letters. So `h1` as written trades a gain on
+hard layouts for a loss on the 44 easy ones, where today one seeded build is a pangram.
+
+Variant `h2` (commit 3a6bcaf, taken out again by 2081c99): room weighted as sharply as today (1.5
+bits), all ranked squares eligible, a failed run costs a factor 0.2. Before any run has failed it
+chooses as the base engine does, so easy layouts should be unaffected, and failures then move the
+choice to other squares. Lab run queued (`runs/lab3-h2.txt`).
+
+Neither variant is in the delivered engine: the brief asks for a sample comparison before a change
+of behavior is kept, and one daily sample takes about 25 minutes here now (my two processes get
+about 45% of a core each), with the full table for the delivered bundle still to measure. The
+experiment is in the branch history (3a6bcaf) with its test ("seed squares: ...") so the next
+round can start from it. What is known: the mechanism (per-square fill rates differ by a factor of
+ten and room does not predict them) and the lab numbers above. What is not known: the effect on
+whole requests.
