@@ -133,9 +133,12 @@ def click_any(*texts, tries=12):
 
 
 def edit_field(index=0):
-    fields = [n for n in ui() if n.get("class") == "android.widget.EditText"]
-    assert len(fields) > index, "no text field "+str(index)+"; visible: "+visible(ui())
-    return fields[index]
+    for _ in range(8):
+        nodes = ui()
+        fields = [n for n in nodes if n.get("class") == "android.widget.EditText"]
+        if len(fields) > index: return fields[index]
+        time.sleep(.5)
+    raise AssertionError("no text field "+str(index)+"; visible: "+visible(nodes))
 
 
 def replace_text(field, text):
@@ -300,6 +303,22 @@ def open_history():
     if APP["version"] == "1.0": click("Puzzles"); click("History of this puzzle")
     else: menu("Puzzle history / checkpoints")
     find("Puzzle history")
+
+
+def move_to_unlocked(doc):
+    """Typing into a square of a locked answer first asks to unlock it (MainActivity.enterLetter). Press
+    Entry ›, which selects the first square of the next answer in the current direction (Puzzle.nextEntry),
+    until the selected square of this saved or exported project is in no locked answer. Returns it."""
+    found = entries(doc)
+    held = {i for k, run in found.items() if k in doc.get("lockTokens", {}) for i in run}
+    order = [run for k, run in found.items() if k.startswith("A:" if doc.get("across", True) else "D:")]
+    cell = doc.get("selected", 0)
+    position = next((i for i, run in enumerate(order) if cell in run), -1)
+    for _ in range(len(order) + 1):
+        if cell not in held and doc["cells"][cell] != ".": return cell
+        click("Entry ›")
+        position = (position + 1) % len(order); cell = order[position][0]
+    raise AssertionError("every answer is locked")
 
 
 def protect_rows():
@@ -519,7 +538,16 @@ def check_upgrade(seeded):
     open_history(); find("★ UpgradeCheckpoint", prefix=True); click("Close")
     passed("Settings after install-over: this puzzle Standard and Clean, Pangram Prefer for all puzzles; the pinned checkpoint is listed")
     step("1.1: a typed letter undone, then a restart")
-    click("Entry ›"); key("KEYCODE_X"); time.sleep(1); click("Undo"); time.sleep(1.5)
+    cell = move_to_unlocked(first)
+    letter = "X" if first["cells"][cell] != "X" else "J"
+    key("KEYCODE_" + letter)
+    # Opening a saved puzzle clears Undo, so an enabled Undo shows the letter was taken.
+    for _ in range(12):
+        undo = next((n for n in ui() if n.get("text") == "Undo"), None)
+        if undo is not None and undo.get("enabled") == "true": break
+        time.sleep(.5)
+    else: raise AssertionError("typing " + letter + " in square " + str(cell) + " made no Undo step")
+    tap(undo); time.sleep(1.5)
     adb("shell","am","force-stop",pkg); launch()
     restarted = export_project("UpgradeMarker")
     assert restarted["cells"] == seeded["first"]["cells"], "Undo and restart kept the upgraded letters"
@@ -585,17 +613,27 @@ def tour():
     menu("Submission suite / PDF / PUZ"); find("Submission desk"); find("Target day", scroll=True); key("KEYCODE_BACK"); find("Menu")
     passed("Layout gallery, theme workshop and submission desk open offline")
     step("1.1 tour: Keep word, then Delete word")
+    # Keep word needs a shown fill and an answer with letters not yet entered (MainActivity.refreshSelection).
+    wait_fill(150, after=lambda nodes: any(n.get("text") == "Keep word" and n.get("enabled") == "true" for n in nodes))
     click("Keep word"); time.sleep(.8); click("Delete word"); time.sleep(.8)
     menu("Word ratings"); find_containing("1 deleted this session"); key("KEYCODE_BACK"); find("Menu")
     passed("Delete word cleared the kept answer and declined it for this session only")
     step("1.1 tour: Required words accepts a word")
     menu("Required words"); find("Required words")
     tap(edit_field()); adb("shell","input","text","JUKEBOX")
-    wait_for("1 of 40", 40); shot("required-words")
+    # The count line (RequiredWords.countLine): "1 of 40", plus " · 1 custom" when the word is outside
+    # the puzzle's word list; " · 1 to fix" would mean it was not accepted.
+    deadline = time.monotonic() + 40
+    while True:
+        counts = [n.get("text","") for n in ui() if re.fullmatch(r"1 of \d+(?: · 1 custom)?", n.get("text",""))]
+        if counts: break
+        if time.monotonic() > deadline: raise AssertionError("JUKEBOX was not counted as a ready required word: " + visible(ui()))
+        time.sleep(1)
+    evidence["requiredWordsCount"] = counts[0]; shot("required-words")
     # Clear the list again: every later search would have to place the word.
     tap(edit_field()); adb("shell","input","keyevent","KEYCODE_MOVE_END",*(["KEYCODE_DEL"]*12)); time.sleep(1)
     click("‹ Grid"); find("Menu")
-    passed("Required words opened and counted JUKEBOX as 1 of 40")
+    passed("Required words opened and counted JUKEBOX as a ready word: " + counts[0])
 
 
 # ---------------------------------------------------------------------------------------------
@@ -729,9 +767,8 @@ def qa_checks(seeded):
     step("1.1 QA: an ordinary save failure")
     path = "files/puzzles/" + copy_file
     old = json.loads(adb("exec-out","run-as",pkg,"cat",path))
-    held = {i for k, run in entries(old).items() if k in old.get("lockTokens", {}) for i in run}
-    assert old["selected"] not in held, "the selected square of the copy is locked; typing would ask to unlock"
-    letter = "Q" if old["cells"][old["selected"]] != "Q" else "J"
+    cell = move_to_unlocked(old); time.sleep(.8)
+    letter = "Q" if old["cells"][cell] != "Q" else "J"
     adb("shell","run-as",pkg,"chmod","500","files/puzzles")
     try:
         key("KEYCODE_"+letter)
@@ -743,7 +780,7 @@ def qa_checks(seeded):
     click("OK")
     key("KEYCODE_HOME"); time.sleep(.8)
     retried = json.loads(adb("exec-out","run-as",pkg,"cat",path))
-    assert retried["cells"][old["selected"]] == letter, "the pending edit was saved on retry"
+    assert retried["cells"][cell] == letter, "the pending edit was saved on retry"
     passed("An ordinary save failure was reported, kept the prior file intact and saved the pending edit on retry")
     step("1.1 QA: a standard IPUZ through import and export")
     fixture = json.loads((ROOT/"fixtures/benchmarks/daily15-reviewed.json").read_text())
