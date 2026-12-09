@@ -33,10 +33,15 @@ public final class ClueAppearance {
 
     /** Chrome of the All clues screen in dp: header, tools row and navigation row. ClueListView lays out with these. */
     public static final int HEADER_DP = 48, TOOLS_DP = 40, NAV_DP = 44;
+    /** The one-line reference bar above the navigation row, present only while its opt-in setting is on. */
+    public static final int REFERENCE_DP = 28;
     /** Section heading (Across, Down): text size in sp and the space above and below it in dp. */
     public static final int SECTION_SP = 13, SECTION_PAD_TOP_DP = 6, SECTION_PAD_BOTTOM_DP = 2;
-    /** Roboto's ascent plus descent per unit of text size: one text line with font padding off. */
-    public static final double LINE = 1.172;
+    /**
+     * One text line with font padding off, per unit of text size: Roboto's ascent plus descent
+     * (1900 + 500 of 2048 units). A device whose default font is another has slightly other rows.
+     */
+    public static final double LINE = 2400 / 2048.0;
 
     public final String density;
     public final int fontSp, rowPadDp, rowHeightDp;
@@ -81,10 +86,19 @@ public final class ClueAppearance {
         return (int) Math.max(low, Math.min(high, Math.round(v)));
     }
 
+    /** A length in pixels on a screen of this density, rounded the way the views round it. */
+    public static int px(int dp, float density) { return (int) (dp * density + .5f); }
+
     /**
-     * Height in dp of a row whose clue takes this many lines, at this font scale. The text is
-     * centered in a one-line row: the space above and below it is the padding, or more when the
-     * least row height asks for it. The list computes the same thing in pixels from the real font.
+     * Pixels of space the list puts above and below a row's text, for one text line this many
+     * pixels tall on a screen of this density: the padding, or more when the least row height asks
+     * for it, so one line sits centered in a row of that height.
+     */
+    public int spacePx(float density, int linePx) { return Math.max(px(rowPadDp, density), (px(rowHeightDp, density) - linePx + 1) / 2); }
+
+    /**
+     * Height in dp of a row whose clue takes this many lines, at this font scale: the same
+     * arithmetic as {@link #spacePx} without the rounding to pixels, for Roboto's line height.
      */
     public double rowDp(int lines, double fontScale) {
         double line = fontSp * fontScale * LINE;
@@ -97,10 +111,14 @@ public final class ClueAppearance {
 
     /**
      * Whole one-line rows visible at the top of the list, under one section heading, in a view this
-     * tall (the keyboard already subtracted). A hairline of dividerDp separates rows.
+     * tall (the keyboard already subtracted). A hairline of dividerDp separates rows. Computed from
+     * the dimensions the list lays out with; it is not a measurement of a screen.
      */
-    public int visibleRows(double viewDp, double fontScale, double dividerDp) {
-        double list = viewDp - HEADER_DP - TOOLS_DP - NAV_DP - sectionDp(fontScale);
+    public int visibleRows(double viewDp, double fontScale, double dividerDp) { return visibleRows(viewDp, fontScale, dividerDp, false); }
+
+    /** The same with the reference bar showing, which takes {@link #REFERENCE_DP} from the list. */
+    public int visibleRows(double viewDp, double fontScale, double dividerDp, boolean referenceBar) {
+        double list = viewDp - HEADER_DP - TOOLS_DP - NAV_DP - (referenceBar ? REFERENCE_DP : 0) - sectionDp(fontScale);
         return (int) Math.max(0, Math.floor(list / (rowDp(1, fontScale) + dividerDp)));
     }
 }

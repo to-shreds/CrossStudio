@@ -1,5 +1,6 @@
 package com.jon.crosswordstudio;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Paint;
@@ -62,7 +63,9 @@ public final class ClueListView extends LinearLayout {
     static final String FILTER_KEY = "clueListFilter";
     private static final int INK = 0xff132d32, PAPER = 0xfff4f5f1, TEAL = 0xff16736b, MUTED = 0xff546569, AMBER = 0xff855b14;
     private static final int WHITE = 0xffffffff, SOFT = 0xffbfd5d0, SELECTED = 0x2416736b, HAIRLINE = 0x26132d32, HINT = 0x99546569;
-    private static final int REFERENCE_ITEM = 10;
+    private static final int REFERENCE_ITEM = 10, SPACING_ITEM = 11;
+    /** Lines of a long clue shown before its field scrolls. */
+    static final int MAX_LINES = 6;
     private final Host host;
     private final SharedPreferences prefs;
     private final LinearLayout rows;
@@ -136,7 +139,7 @@ public final class ClueListView extends LinearLayout {
         empty.addView(button("Show all", () -> { search.setText(""); picker.setSelection(0); if (filter != 0) { filter = 0; prefs.edit().putInt(FILTER_KEY, 0).apply(); } applyFilter(); }), new LayoutParams(-2, dp(40)));
 
         referenceLine = label("", 13, INK); referenceLine.setSingleLine(true); referenceLine.setEllipsize(TextUtils.TruncateAt.END);
-        referenceLine.setGravity(Gravity.CENTER_VERTICAL); referenceLine.setPadding(dp(10), 0, dp(10), 0); referenceLine.setMinHeight(dp(28));
+        referenceLine.setGravity(Gravity.CENTER_VERTICAL); referenceLine.setPadding(dp(10), 0, dp(10), 0); referenceLine.setMinHeight(dp(ClueAppearance.REFERENCE_DP));
         referenceLine.setBackgroundColor(0xffe3ede9); referenceLine.setOnClickListener(v -> openReference());
         referenceLine.setVisibility(references ? VISIBLE : GONE); addView(referenceLine, new LayoutParams(-1, -2));
 
@@ -163,17 +166,18 @@ public final class ClueListView extends LinearLayout {
             boolean all = i == 1, current = all == allClues;
             Button part = new Button(context); part.setText(all ? "All clues" : "One clue"); part.setAllCaps(false); part.setTextSize(13);
             part.setTypeface(null, current ? Typeface.BOLD : Typeface.NORMAL); part.setTextColor(current ? INK : WHITE);
-            part.setMinWidth(0); part.setMinimumWidth(0); part.setMinHeight(0); part.setMinimumHeight(0);
-            part.setPadding(Math.round(10 * density), 0, Math.round(10 * density), 0); part.setStateListAnimator(null);
+            part.setMinWidth(0); part.setMinimumWidth(0); part.setMinHeight(0); part.setMinimumHeight(0); part.setStateListAnimator(null);
             GradientDrawable shape = new GradientDrawable(); shape.setColor(current ? WHITE : 0x00000000); shape.setStroke(Math.max(1, Math.round(density)), SOFT);
             float left = all ? 0 : radius, right = all ? radius : 0;
             shape.setCornerRadii(new float[] { left, left, right, right, right, right, left, left });
-            // The touch target is the full header height; the drawn part is inset.
+            // The touch target is the full header height; the drawn part is inset. A view takes its
+            // padding from its background, so the padding is set after it.
             part.setBackground(new InsetDrawable(shape, 0, inset, 0, inset));
+            part.setPadding(Math.round(10 * density), 0, Math.round(10 * density), 0);
             part.setContentDescription(all ? (current ? "All clues, shown" : "Show all clues") : (current ? "One clue at a time, shown" : "Show one clue at a time"));
             part.setSelected(current);
             if (current) part.setClickable(false); else part.setOnClickListener(v -> other.run());
-            box.addView(part, new LayoutParams(-2, Math.round(48 * density)));
+            box.addView(part, new LayoutParams(-2, Math.round(ClueAppearance.HEADER_DP * density)));
         }
         return box;
     }
@@ -190,7 +194,7 @@ public final class ClueListView extends LinearLayout {
         loading = false; refreshAll(); restyle(); applyFilter();
         // Bring the current answer into view, without opening the keyboard.
         Puzzle.Entry selected = p.selectedEntry();
-        if (selected != null) for (final Row r : all) if (r.entry.key().equals(selected.key())) { mark(r); scroll.post(() -> scroll.scrollTo(0, Math.max(0, r.view.getTop() - dp(40)))); break; }
+        if (selected != null) for (final Row r : all) if (r.entry.key().equals(selected.key())) { mark(r); reference(r); scroll.post(() -> scroll.scrollTo(0, Math.max(0, r.view.getTop() - dp(40)))); break; }
     }
 
     private final class Row {
@@ -207,9 +211,9 @@ public final class ClueListView extends LinearLayout {
             answer.setOnClickListener(v -> host.openEntry(entry));
             line.addView(answer, new LayoutParams(answerWidth, -2));
             clue = new EditText(getContext()); clue.setBackground(null); clue.setIncludeFontPadding(false); clue.setTextColor(INK); clue.setHintTextColor(HINT);
-            clue.setHint("Clue for " + e.label());
+            clue.setHint("Clue");
             clue.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-            clue.setHorizontallyScrolling(false); clue.setMaxLines(6); clue.setImeOptions(EditorInfo.IME_ACTION_NEXT);
+            clue.setHorizontallyScrolling(false); clue.setMaxLines(MAX_LINES); clue.setImeOptions(EditorInfo.IME_ACTION_NEXT);
             clue.setFilters(new InputFilter[] { new InputFilter.LengthFilter(2000) }); clue.setContentDescription("Clue for " + e.label());
             Puzzle.Clue c = p.clue(e); clue.setText(c == null ? "" : c.text);
             clue.setOnEditorActionListener((v, action, event) -> { if (action == EditorInfo.IME_ACTION_NEXT) { move(1); return true; } return false; });
@@ -234,7 +238,7 @@ public final class ClueListView extends LinearLayout {
             answer.setTextSize(look.fontSp); clue.setTextSize(look.fontSp);
             Paint.FontMetricsInt metrics = clue.getPaint().getFontMetricsInt(); int text = metrics.descent - metrics.ascent;
             // Center one line of text in the least row height; never less than the padding.
-            int space = Math.max(dp(look.rowPadDp), (dp(look.rowHeightDp) - text + 1) / 2);
+            int space = look.spacePx(getResources().getDisplayMetrics().density, text);
             answer.setPadding(dp(4), space, dp(4), space); clue.setPadding(dp(4), space, dp(6), space);
             if (status != null) status.setTextSize(Math.max(11, look.fontSp - 2));
         }
@@ -334,7 +338,7 @@ public final class ClueListView extends LinearLayout {
         look = ClueAppearance.from(prefs.getAll());
         for (Row r : all) r.style();
         densityButton.setText(ClueAppearance.label(look.density) + " ▾");
-        densityButton.setContentDescription("Row density: " + ClueAppearance.label(look.density) + ". Change the density or the reference line.");
+        densityButton.setContentDescription("Row density: " + ClueAppearance.label(look.density) + ". Change the density, the text and spacing, or the reference line.");
         sizeColumns();
     }
 
@@ -372,9 +376,11 @@ public final class ClueListView extends LinearLayout {
         for (int i = 0; i < ClueAppearance.DENSITIES.length; i++) menu.getMenu().add(1, i, i, ClueAppearance.label(ClueAppearance.DENSITIES[i]));
         menu.getMenu().setGroupCheckable(1, true, true);
         for (int i = 0; i < ClueAppearance.DENSITIES.length; i++) if (ClueAppearance.DENSITIES[i].equals(look.density)) menu.getMenu().findItem(i).setChecked(true);
+        menu.getMenu().add(2, SPACING_ITEM, SPACING_ITEM, "Text and spacing…");
         menu.getMenu().add(2, REFERENCE_ITEM, REFERENCE_ITEM, "NYT reference line").setCheckable(true).setChecked(references);
         menu.setOnMenuItemClickListener((MenuItem item) -> {
             if (item.getItemId() == REFERENCE_ITEM) { ReferenceTools.setAutomatic(getContext(), ReferenceTools.LIST, !references, this::referencesChanged); return true; }
+            if (item.getItemId() == SPACING_ITEM) { showSpacing(); return true; }
             if (item.getItemId() >= 0 && item.getItemId() < ClueAppearance.DENSITIES.length) setDensity(ClueAppearance.DENSITIES[item.getItemId()]);
             return true;
         });
@@ -382,13 +388,61 @@ public final class ClueListView extends LinearLayout {
     }
 
     private void setDensity(String density) {
-        final Row anchor = focusedRow() != null ? focusedRow() : marked;
         // The chosen density's own spacing replaces any custom spacing; a custom text size stays.
         SharedPreferences.Editor edit = prefs.edit().putString(ClueAppearance.DENSITY, density);
         for (String key : ClueAppearance.SPACING_KEYS) edit.remove(key);
         edit.apply();
+        restyleInPlace();
+    }
+
+    /** Restyles every row and keeps the row being worked on where it was. */
+    private void restyleInPlace() {
+        final Row anchor = focusedRow() != null ? focusedRow() : marked;
         restyle();
         if (anchor != null) scroll.post(() -> scroll.scrollTo(0, Math.max(0, anchor.view.getTop() - dp(40))));
+    }
+
+    /**
+     * Text size, row padding and least row height, each inside its range. Every step is saved and
+     * shows at once in the list behind. Reset returns the three to the chosen density.
+     */
+    private void showSpacing() {
+        LinearLayout body = new LinearLayout(getContext()); body.setOrientation(VERTICAL); body.setPadding(dp(20), dp(4), dp(12), 0);
+        final List<Runnable> shows = new ArrayList<>();
+        stepper(body, shows, "Text size", "sp", ClueAppearance.FONT_SP, ClueAppearance.FONT_MIN, ClueAppearance.FONT_MAX);
+        stepper(body, shows, "Row padding", "dp", ClueAppearance.ROW_PAD_DP, ClueAppearance.PAD_MIN, ClueAppearance.PAD_MAX);
+        stepper(body, shows, "Least row height", "dp", ClueAppearance.ROW_HEIGHT_DP, ClueAppearance.HEIGHT_MIN, ClueAppearance.HEIGHT_MAX);
+        AlertDialog dialog = new AlertDialog.Builder(getContext()).setTitle("Text and spacing").setView(body).setPositiveButton("Done", null).setNeutralButton("Reset", null).create();
+        // The dialog sits at the bottom and does not dim the list, so the rows changing behind it can be seen.
+        if (dialog.getWindow() != null) { dialog.getWindow().setGravity(Gravity.BOTTOM); dialog.getWindow().setDimAmount(0f); }
+        dialog.show();
+        // Reset keeps the dialog open, so its listener is set on the button itself.
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            prefs.edit().remove(ClueAppearance.FONT_SP).remove(ClueAppearance.ROW_PAD_DP).remove(ClueAppearance.ROW_HEIGHT_DP).apply();
+            restyleInPlace(); for (Runnable show : shows) show.run();
+        });
+    }
+
+    private int custom(String key) { return ClueAppearance.FONT_SP.equals(key) ? look.fontSp : ClueAppearance.ROW_PAD_DP.equals(key) ? look.rowPadDp : look.rowHeightDp; }
+
+    private void stepper(LinearLayout body, List<Runnable> shows, String name, final String unit, final String key, final int low, final int high) {
+        LinearLayout line = row();
+        line.addView(label(name, 15, INK), new LayoutParams(0, -2, 1));
+        final TextView value = label("", 15, INK); value.setGravity(Gravity.CENTER);
+        final Button less = button("−", null), more = button("+", null); less.setTextSize(20); more.setTextSize(20);
+        less.setContentDescription(name + ": less"); more.setContentDescription(name + ": more");
+        final Runnable show = () -> {
+            int now = custom(key); value.setText(now + " " + unit); value.setContentDescription(name + " " + now + " " + unit);
+            less.setEnabled(now > low); more.setEnabled(now < high); less.setAlpha(now > low ? 1f : .35f); more.setAlpha(now < high ? 1f : .35f);
+        };
+        View.OnClickListener step = v -> {
+            // Saved under the key the Appearance settings read.
+            prefs.edit().putInt(key, Math.max(low, Math.min(high, custom(key) + (v == more ? 1 : -1)))).apply();
+            restyleInPlace(); show.run();
+        };
+        less.setOnClickListener(step); more.setOnClickListener(step);
+        line.addView(less, new LayoutParams(dp(48), dp(48))); line.addView(value, new LayoutParams(dp(64), -2)); line.addView(more, new LayoutParams(dp(48), dp(48)));
+        body.addView(line); shows.add(show); show.run();
     }
 
     private void referencesChanged() {
@@ -407,26 +461,8 @@ public final class ClueListView extends LinearLayout {
     }
 
     private void showReference(Row row, ReferenceLookup.Result result) {
-        String label = row.entry.number + (row.entry.across ? "A" : "D"), text;
-        referenceState = result.state;
-        switch (result.state) {
-            case LOADING: text = label + " · looking up clue history…"; break;
-            case UNAVAILABLE: text = label + " · clue history unavailable · tap to retry"; break;
-            case INCOMPLETE: text = label + " · answer incomplete"; break;
-            case READY: {
-                List<ReferenceTools.ClueRow> top = result.top(true, 3);
-                if (result.rows.isEmpty()) text = label + " · no results";
-                else if (top.isEmpty()) text = label + " · no NYT results · " + result.rows.size() + " other";
-                else {
-                    StringBuilder line = new StringBuilder(label).append(" · NYT ").append(result.nytCount()).append(": ");
-                    for (int i = 0; i < top.size(); i++) line.append(i > 0 ? " · " : "").append(top.get(i).text).append(" (").append(top.get(i).year).append(" ×").append(top.get(i).uses).append(")");
-                    text = line.toString();
-                }
-                break;
-            }
-            default: text = ""; break;
-        }
-        referenceLine.setText(text);
+        String text = ReferenceText.line(row.entry.number + (row.entry.across ? "A" : "D"), result);
+        referenceState = result.state; referenceLine.setText(text);
         referenceLine.setContentDescription(text.isEmpty() ? "Clue references" : text.replace("×", "uses ") + (result.state == ReferenceLookup.State.READY && !result.rows.isEmpty() ? ". Opens the full history." : ""));
     }
 

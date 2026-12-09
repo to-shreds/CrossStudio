@@ -622,7 +622,7 @@ public final class MainActivity extends Activity {
     }
 
     /**
-     * One shallow menu: six groups on one scrolling sheet, one tap to any action. Daily actions
+     * One shallow menu: seven groups on one scrolling sheet, one tap to any action. Daily actions
      * (grid, clues, words, keep, Undo/Redo, new fill, Repair, quality) stay on the main screen.
      */
     private void showMenu() {
@@ -632,6 +632,7 @@ public final class MainActivity extends Activity {
         menuGroup(body, dialog, "Construction", new String[] { "Rebus / circle this square", "Symmetry: " + (puzzle.symmetry ? "on" : "off"), "Clear this entry", "Keep entire suggested fill", "Theme workshop / word placement" });
         menuGroup(body, dialog, "Fill & repair", new String[] { "Improve fill", "Improve around this square", "Alternative fills", "Repair workshop", "Search longer", "New fill", "Word ratings", "Protected answers" });
         menuGroup(body, dialog, "Review & submission", new String[] { "Puzzle quality", "Submission preview", "Test solve", "Submission suite / PDF / PUZ" });
+        menuGroup(body, dialog, "Clues", new String[] { "All clues", "Individual clues" });
         menuGroup(body, dialog, "Import & export", new String[] { "Export project", "Export IPUZ", "Import project / IPUZ / PUZ" });
         menuGroup(body, dialog, "Settings & help", new String[] { "Settings", "How to use", "About / credits" });
         ScrollView scroll = new ScrollView(this); scroll.addView(body);
@@ -675,6 +676,8 @@ public final class MainActivity extends Activity {
             case "Puzzle quality": showQuality(); break;
             case "Submission preview": showPreview(); break;
             case "Test solve": showSolve(); break;
+            case "All clues": showAllClues(); break;
+            case "Individual clues": showClueWorkshop(); break;
             case "Export project": export(false); break;
             case "Export IPUZ": export(true); break;
             case "Import project / IPUZ / PUZ":

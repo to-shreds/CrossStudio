@@ -7,6 +7,10 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -125,7 +129,35 @@ public final class ReferenceLookupTest {
         connection();
         endToEnd();
         randomized();
+        sources(Paths.get(args.length > 0 ? args[0] : "."));
         System.out.println("PASS: " + checks + " clue reference lookup checks (no network).");
+    }
+
+    /**
+     * What 1.1 removed stays removed. 1.0 printed a sentence about what is sent under every
+     * answer's results and a hint under the clue field; now the disclosure is asked once, when a
+     * setting is switched on, and the details are shown on request, both from ReferenceTools. No
+     * clue view carries such a sentence, and no other file names the service's host, so no other
+     * code can build an address for it.
+     */
+    private static void sources(Path root) throws Exception {
+        Path dir = root.resolve("android/app/src/main/java/com/jon/crosswordstudio");
+        check(Files.isDirectory(dir), "The app sources are where this suite expects them: " + dir);
+        int files = 0; Set<String> views = new HashSet<>(Arrays.asList("ClueEditorView.java", "ClueListView.java", "ReferencePanel.java", "ReferenceText.java")), seen = new HashSet<>();
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir, "*.java")) {
+            for (Path file : stream) {
+                files++;
+                String name = file.getFileName().toString(), code = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+                check(!code.contains("Only this answer is sent"), "The 1.0 sentence under each answer's results is gone: " + name);
+                check(!code.contains("not a guarantee of original wording"), "The 1.0 hint under the clue field is gone: " + name);
+                check(name.equals("ReferenceTools.java") || name.equals("ReferenceLookup.java") || !code.toLowerCase(java.util.Locale.ROOT).contains("crosshare.org"), "No other file names the clue service's host: " + name);
+                if (views.contains(name)) {
+                    seen.add(name);
+                    check(!java.util.regex.Pattern.compile("\\b(sent|sends|send)\\b", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(code).find(), "No clue view says what a lookup sends; that is asked once, at opt-in: " + name);
+                }
+            }
+        }
+        check(files > 10, "The app sources were read"); same(views, seen, "Every clue view was read");
     }
 
     /** The request is the fixed address plus the answer. Nothing else can be put into it. */
