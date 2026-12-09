@@ -1,0 +1,472 @@
+{
+ "format": "crossword-studio",
+ "version": 2,
+ "id": "uihost-daily-15",
+ "title": "Harness daily 15",
+ "size": 15,
+ "cells": [
+  "S",
+  "H",
+  "A",
+  "F",
+  "T",
+  "S",
+  ".",
+  "M",
+  "O",
+  "D",
+  "E",
+  "M",
+  ".",
+  ".",
+  ".",
+  "P",
+  "A",
+  "U",
+  "L",
+  "I",
+  "E",
+  ".",
+  "E",
+  "P",
+  "A",
+  "L",
+  "A",
+  "B",
+  ".",
+  ".",
+  "I",
+  "S",
+  "S",
+  "U",
+  "E",
+  "D",
+  ".",
+  "L",
+  "E",
+  "T",
+  "S",
+  "P",
+  "A",
+  "S",
+  "S",
+  "L",
+  "O",
+  "S",
+  ".",
+  "S",
+  "A",
+  "T",
+  ".",
+  "N",
+  "E",
+  "E",
+  ".",
+  "H",
+  "O",
+  "C",
+  "L",
+  "U",
+  "I",
+  "S",
+  ".",
+  "N",
+  "A",
+  "M",
+  "E",
+  "S",
+  ".",
+  "S",
+  "A",
+  "M",
+  "E",
+  "S",
+  "T",
+  "E",
+  "E",
+  "R",
+  ".",
+  "P",
+  "A",
+  "D",
+  ".",
+  "R",
+  "O",
+  "M",
+  "A",
+  "N",
+  ".",
+  ".",
+  ".",
+  "P",
+  "A",
+  "T",
+  "E",
+  "L",
+  ".",
+  "R",
+  "E",
+  "S",
+  "A",
+  "L",
+  "E",
+  "D",
+  "R",
+  "S",
+  ".",
+  "C",
+  "A",
+  "R",
+  "T",
+  "O",
+  "O",
+  "N",
+  ".",
+  "S",
+  "I",
+  "S",
+  "R",
+  "E",
+  "L",
+  "I",
+  "E",
+  "D",
+  ".",
+  "E",
+  "A",
+  "T",
+  "E",
+  "R",
+  ".",
+  ".",
+  ".",
+  "I",
+  "P",
+  "A",
+  "D",
+  "S",
+  ".",
+  "P",
+  "S",
+  "T",
+  ".",
+  "W",
+  "O",
+  "R",
+  "S",
+  "T",
+  "L",
+  "E",
+  "N",
+  "A",
+  ".",
+  "S",
+  "A",
+  "E",
+  "E",
+  "D",
+  ".",
+  "Y",
+  "E",
+  "T",
+  "I",
+  "L",
+  "A",
+  "D",
+  ".",
+  "M",
+  "A",
+  "T",
+  ".",
+  "S",
+  "E",
+  "C",
+  ".",
+  "D",
+  "A",
+  "N",
+  "S",
+  "T",
+  "E",
+  "P",
+  "O",
+  "V",
+  "E",
+  "R",
+  ".",
+  "B",
+  "A",
+  "R",
+  "I",
+  "N",
+  "G",
+  ".",
+  ".",
+  "R",
+  "A",
+  "V",
+  "E",
+  "N",
+  "S",
+  ".",
+  "T",
+  "R",
+  "A",
+  "N",
+  "C",
+  "E",
+  ".",
+  ".",
+  ".",
+  "P",
+  "E",
+  "S",
+  "T",
+  "S",
+  ".",
+  "S",
+  "T",
+  "O",
+  "K",
+  "E",
+  "D"
+ ],
+ "selected": 0,
+ "across": true,
+ "symmetry": true,
+ "minScore": 50,
+ "modified": 1796774400000,
+ "familiarOnly": true,
+ "clues": {
+  "A:0,1,2,3,4,5,": {
+   "text": "Mine passages",
+   "answer": "SHAFTS",
+   "source": ""
+  },
+  "D:0,15,30,45,60,75,": {
+   "text": "Tips over a glass, say",
+   "answer": "SPILLS",
+   "source": ""
+  },
+  "D:1,16,31,46,61,76,": {
+   "text": "Settles by arguing, with \"it\"",
+   "answer": "HASOUT",
+   "source": ""
+  },
+  "D:2,17,32,47,62,77,": {
+   "text": "Sydney native",
+   "answer": "AUSSIE",
+   "source": ""
+  },
+  "D:3,18,33,": {
+   "text": "Winter bug",
+   "answer": "FLU",
+   "source": ""
+  },
+  "D:4,19,34,49,": {
+   "text": "Little piggies",
+   "answer": "TOES",
+   "source": ""
+  },
+  "D:5,20,35,50,65,": {
+   "text": "Four-door car",
+   "answer": "SEDAN",
+   "source": ""
+  },
+  "A:7,8,9,10,11,": {
+   "text": "Router's partner",
+   "answer": "MODEM",
+   "source": ""
+  },
+  "D:7,22,37,": {
+   "text": "Brooks of comedy",
+   "answer": "MEL",
+   "source": ""
+  },
+  "D:8,23,38,53,68,83,": {
+   "text": "Unwrapped",
+   "answer": "OPENED",
+   "source": ""
+  },
+  "D:9,24,39,54,69,": {
+   "text": "Calendar squares",
+   "answer": "DATES",
+   "source": ""
+  },
+  "D:10,25,40,55,": {
+   "text": "Otherwise",
+   "answer": "ELSE",
+   "source": ""
+  },
+  "D:11,26,41,": {
+   "text": "Atlas page",
+   "answer": "MAP",
+   "source": ""
+  },
+  "A:15,16,17,18,19,20,": {
+   "text": "\"Rocky\" brother-in-law",
+   "answer": "PAULIE",
+   "source": ""
+  },
+  "A:22,23,24,25,26,27,": {
+   "text": "Where emissions are tested, for short",
+   "answer": "EPALAB",
+   "source": ""
+  },
+  "D:27,42,57,72,87,102,117,": {
+   "text": "Nassau's country, with \"the\"",
+   "answer": "BAHAMAS",
+   "source": ""
+  },
+  "A:30,31,32,33,34,35,": {
+   "text": "Put out, as a statement",
+   "answer": "ISSUED",
+   "source": ""
+  },
+  "A:37,38,39,40,41,42,43,44,": {
+   "text": "Waves through",
+   "answer": "LETSPASS",
+   "source": ""
+  },
+  "A:45,46,47,": {
+   "text": "___ Angeles",
+   "answer": "LOS",
+   "source": ""
+  },
+  "A:49,50,51,": {
+   "text": "Took a chair",
+   "answer": "SAT",
+   "source": ""
+  },
+  "A:57,58,59,": {
+   "text": "Ad ___ committee",
+   "answer": "HOC",
+   "source": ""
+  },
+  "A:60,61,62,63,": {
+   "text": "San ___ Obispo",
+   "answer": "LUIS",
+   "source": ""
+  },
+  "A:65,66,67,68,69,": {
+   "text": "Items on a guest list",
+   "answer": "NAMES",
+   "source": ""
+  },
+  "A:71,72,73,74,": {
+   "text": "A few",
+   "answer": "SOME",
+   "source": ""
+  },
+  "A:75,76,77,78,79,": {
+   "text": "Take the wheel",
+   "answer": "STEER",
+   "source": ""
+  },
+  "A:81,82,83,": {
+   "text": "Place for notes",
+   "answer": "PAD",
+   "source": ""
+  },
+  "A:85,86,87,88,89,": {
+   "text": "Like Roman numerals",
+   "answer": "ROMAN",
+   "source": ""
+  },
+  "A:93,94,95,96,97,": {
+   "text": "Actor Dev of \"Slumdog Millionaire\"",
+   "answer": "PATEL",
+   "source": ""
+  },
+  "A:99,100,101,102,103,104,": {
+   "text": "Thrift shop transaction",
+   "answer": "RESALE",
+   "source": ""
+  },
+  "A:105,106,107,": {
+   "text": "Hosp. staffers",
+   "answer": "DRS",
+   "source": ""
+  },
+  "A:109,110,111,112,113,114,115,": {
+   "text": "Saturday-morning staple that might star a wisecracking rabbit, a coyote with a mail-order habit or a family of four from Springfield",
+   "answer": "CARTOON",
+   "source": ""
+  },
+  "A:117,118,119,": {
+   "text": "Bro's sibling",
+   "answer": "SIS",
+   "source": ""
+  },
+  "A:120,121,122,123,124,125,": {
+   "text": "Counted (on)",
+   "answer": "RELIED",
+   "source": ""
+  },
+  "A:127,128,129,130,131,": {
+   "text": "Picky ___",
+   "answer": "EATER",
+   "source": ""
+  },
+  "A:135,136,137,138,139,": {
+   "text": "Tablets since 2010",
+   "answer": "IPADS",
+   "source": ""
+  },
+  "A:145,146,147,148,149,": {
+   "text": "Least good",
+   "answer": "WORST",
+   "source": ""
+  },
+  "A:150,151,152,153,": {
+   "text": "Actress Headey of \"Game of Thrones\"",
+   "answer": "LENA",
+   "source": ""
+  },
+  "A:155,156,157,158,159,": {
+   "text": "Actor Jaffrey",
+   "answer": "SAEED",
+   "source": ""
+  },
+  "A:161,162,163,164,": {
+   "text": "Himalayan legend",
+   "answer": "YETI",
+   "source": ""
+  },
+  "A:169,170,171,": {
+   "text": "Welcome ___",
+   "answer": "MAT",
+   "source": ""
+  },
+  "A:180,181,182,183,184,185,186,187,": {
+   "text": "Soccer feint",
+   "answer": "STEPOVER",
+   "source": ""
+  },
+  "A:189,190,191,192,193,194,": {
+   "text": "Exposing",
+   "answer": "BARING",
+   "source": ""
+  },
+  "A:197,198,199,200,201,202,": {
+   "text": "Baltimore team",
+   "answer": "RAVENS",
+   "source": ""
+  },
+  "A:204,205,206,207,208,209,": {
+   "text": "Hypnotic state",
+   "answer": "TRANCE",
+   "source": ""
+  },
+  "A:213,214,215,216,217,": {
+   "text": "Ants at a picnic, e.g.",
+   "answer": "PESTS",
+   "source": ""
+  },
+  "A:219,220,221,222,223,224,": {
+   "text": "Really excited",
+   "answer": "STOKED",
+   "source": ""
+  }
+ }
+}
