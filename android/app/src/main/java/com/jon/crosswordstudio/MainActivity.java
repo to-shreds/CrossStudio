@@ -989,9 +989,9 @@ public final class MainActivity extends Activity {
 
     private void allowedRepeats() {
         List<String> keys = new ArrayList<>(puzzle.allowedRepeats);
-        if (keys.isEmpty()) { new AlertDialog.Builder(this).setTitle("Allowed repeats").setMessage("No repeats are allowed in this puzzle. When Quality shows a repeated word you meant, such as a theme built on one word, choose Allow in this puzzle there.").setPositiveButton("OK", null).show(); return; }
-        String[] labels = new String[keys.size()]; for (int i = 0; i < labels.length; i++) labels[i] = keys.get(i) + " · tap to stop allowing";
-        new AlertDialog.Builder(this).setTitle("Allowed repeats in this puzzle").setItems(labels, (d, w) -> {
+        if (keys.isEmpty()) { new AlertDialog.Builder(this).setTitle("Allowed repeats").setMessage("None in this puzzle.").setPositiveButton("OK", null).show(); return; }
+        String[] labels = keys.toArray(new String[0]);
+        new AlertDialog.Builder(this).setTitle("Stop allowing a repeat").setItems(labels, (d, w) -> {
             remember(); puzzle.allowedRepeats.remove(keys.get(w)); puzzle.suggestion = null; flow.edited(); metadataChanged(); if (screen.equals("settings")) showSettings();
         }).setNegativeButton("Done", null).show();
     }
@@ -1002,7 +1002,6 @@ public final class MainActivity extends Activity {
                 VocabularyTracker t = vocabulary(); t.clear(); puzzle.overused.clear();
                 // Stay indexed, so cleared counts are not rebuilt from older saves; new saves count again.
                 getSharedPreferences("vocabulary", 0).edit().putString("index", t.toJson().toString()).putBoolean("indexed", true).apply();
-                toast("Vocabulary tracking cleared.");
             }).show();
     }
 
@@ -1247,7 +1246,7 @@ public final class MainActivity extends Activity {
     private SolveScreen solveView;
 
     private void showSolve() {
-        if (!SolveSession.ready(puzzle)) { toast("Complete every square before test-solving. The test solve uses the letters shown now."); return; }
+        if (!SolveSession.ready(puzzle)) { toast("Complete every square before test-solving."); return; }
         leaveWorkspace(); screen = "solve"; themeView = null;
         solveView = new SolveScreen(this, puzzle, () -> { solveView = null; showGrid(); });
         setContentView(solveView);
@@ -1270,8 +1269,7 @@ public final class MainActivity extends Activity {
         int cell = puzzle.selected;
         if (puzzle.blocks[cell]) { toast("Choose a white square first."); return; }
         LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(18), 0, dp(18), 0);
-        body.addView(text("Enter all letters for this one square. Both crossing answers use the complete token.", 14, INK));
-        EditText token = new EditText(this); token.setSingleLine(true); token.setHint("For example, STAR");
+        EditText token = new EditText(this); token.setSingleLine(true); token.setHint("Letters for this square, such as STAR");
         token.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
         token.setFilters(new InputFilter[] { new InputFilter.LengthFilter(12) });
         token.setText(puzzle.fixedToken(cell).trim()); body.addView(token);
@@ -1454,7 +1452,7 @@ public final class MainActivity extends Activity {
         }
         if (proposals.isEmpty()) {
             String why = "invalid_grid".equals(state) || "nothing_to_change".equals(state) ? note : note.isEmpty() ? "No verified repair was found within this search." : note;
-            new AlertDialog.Builder(this).setTitle("No repair found").setMessage(why + (rejected > 0 ? "\n\n" + rejected + " result(s) failed the app's own check and were discarded." : "") + "\n\nNothing changed.")
+            new AlertDialog.Builder(this).setTitle("No repair found").setMessage(why + (rejected > 0 ? "\n\n" + rejected + " result(s) failed the app's own check and were discarded." : ""))
                 .setNeutralButton("Locked answers", (d, w) -> protectedAnswers()).setPositiveButton("OK", null).show();
             return;
         }
@@ -1477,7 +1475,7 @@ public final class MainActivity extends Activity {
         catch (Exception error) { toast("This repair no longer matches the grid. Search again."); return; }
         LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(16), dp(4), dp(16), 0);
         body.addView(text(p.summary() + "\n" + android.text.TextUtils.join("\n", p.changes) + (p.requirements.isEmpty() ? "" : "\n" + p.requirements), 14, INK));
-        body.addView(text("Red: changes · Blue: locked", 12, Color.rgb(84,96,98)));
+        body.addView(text("Corner flag: changes · Corner square: locked", 12, Color.rgb(84,96,98)));
         GridView view = new GridView(this, (cell, repeat) -> { });
         view.bind(preview); view.showTrouble(new HashSet<>(p.changedCells)); view.showProtected(new HashSet<>(p.baseProtected));
         body.addView(view, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(300)));
@@ -1547,9 +1545,9 @@ public final class MainActivity extends Activity {
         final List<String> declined = new ArrayList<>(puzzle.declined);
         if (left.isEmpty() && declined.isEmpty()) { new AlertDialog.Builder(this).setTitle("This puzzle only").setMessage("No words are left out of this puzzle.").setPositiveButton("OK", null).show(); return; }
         List<String> options = new ArrayList<>();
-        for (String word : left) options.add(word + " · left out · tap to allow");
-        for (String word : declined) options.add(word + " · deleted this session · tap to allow");
-        new AlertDialog.Builder(this).setTitle("This puzzle only").setItems(options.toArray(new String[0]), (d,w) -> {
+        for (String word : left) options.add(word + " · left out");
+        for (String word : declined) options.add(word + " · deleted this session");
+        new AlertDialog.Builder(this).setTitle("Allow again in this puzzle").setItems(options.toArray(new String[0]), (d,w) -> {
             remember();
             if (w < left.size()) puzzle.rejected.remove(left.get(w)); else puzzle.declined.remove(declined.get(w - left.size()));
             refreshed();
@@ -1589,6 +1587,7 @@ public final class MainActivity extends Activity {
         getSharedPreferences("studio",0).edit().putStringSet("banned", bans).putBoolean("defaultBansAdded", true).apply();
     }
 
+    /** Saves the puzzle. A successful save is no longer announced; `announce` is kept so the callers stay unchanged. */
     private boolean saveNow(boolean announce) {
         handler.removeCallbacks(saveLater);
         if (store == null || puzzle == null) return false;
@@ -1604,7 +1603,6 @@ public final class MainActivity extends Activity {
         } catch (Exception error) {
             reportSaveError("Your current puzzle was saved, but its history could not be updated. " + error.getMessage());
         }
-        if (announce) toast("Puzzle saved.");
         return true;
     }
 
@@ -1651,7 +1649,6 @@ public final class MainActivity extends Activity {
                 engine.pause(); revision = -1; handler.removeCallbacks(saveLater);
                 puzzle = next; scheduledPuzzle = ""; edits.clear();
                 buildUi(); requestFill(); scheduleHistory();
-                toast("Checkpoint restored. Your previous puzzle is in history.");
             }
         }).show();
     }

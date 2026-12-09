@@ -44,7 +44,6 @@ public final class SubmissionScreen extends LinearLayout {
         super(context); this.host=host;setOrientation(VERTICAL);setBackgroundColor(0xfff4f5f1);setFitsSystemWindows(true);
         LinearLayout header=row();header.addView(button("‹ Grid",()->host.back()),new LayoutParams(dp(72),dp(46)));header.addView(text("Submission desk",20),new LayoutParams(0,-2,1));header.addView(button("Clues",()->host.clues()),new LayoutParams(dp(74),dp(46)));addView(header);
         ScrollView scroll=new ScrollView(context);LinearLayout body=new LinearLayout(context);body.setOrientation(VERTICAL);body.setPadding(dp(14),dp(2),dp(14),dp(16));scroll.addView(body);addView(scroll,new LayoutParams(-1,0,1));
-        body.addView(text("Prepare a puzzle, check the selected publication’s requirements, and save files to send yourself.",14));
         publisher=new Spinner(context);String[] names=new String[SubmissionProfiles.Publisher.values().length];for(int i=0;i<names.length;i++)names[i]=SubmissionProfiles.Publisher.values()[i].label;
         publisher.setAdapter(new ArrayAdapter<String>(context,android.R.layout.simple_spinner_dropdown_item,names));publisher.setSelection(SubmissionProfiles.Publisher.from(host.puzzle().publicationProfile).ordinal());body.addView(publisher);
         guidance=text("",13);body.addView(guidance);body.addView(button("Open official submission instructions",()->openInstructions()),new LayoutParams(-1,dp(44)));
@@ -71,7 +70,7 @@ public final class SubmissionScreen extends LinearLayout {
         field(body,"Constructor notes",p.notes,true,v->host.puzzle().notes=v);
         body.addView(button("Mark theme answers / revealer",()->markThemes()),new LayoutParams(-1,dp(46)));
         report=text("",14);body.addView(report);body.addView(button("Refresh submission check",()->refresh()),new LayoutParams(-1,dp(42)));
-        exportStatus=text("Exports use a snapshot of the displayed answer grid. Your project and clues remain editable.",12);body.addView(exportStatus);
+        exportStatus=text("",12);body.addView(exportStatus);
         body.addView(button("Export PUZ · Unicode",()->exportPuz(false)),new LayoutParams(-1,dp(46)));
         body.addView(button("Export PUZ · legacy compatibility",()->new AlertDialog.Builder(getContext()).setTitle("Legacy PUZ 1.3").setMessage(PuzFormat.LEGACY_NOTE).setNegativeButton("Cancel",null).setPositiveButton("Prepare legacy file",(d,w)->exportPuz(true)).show()),new LayoutParams(-1,dp(46)));
         editorPdf=button("PDF · editor review packet",()->exportPdf(SubmissionPdf.Mode.EDITOR));body.addView(editorPdf,new LayoutParams(-1,dp(46)));
@@ -80,7 +79,6 @@ public final class SubmissionScreen extends LinearLayout {
         body.addView(button("WSJ tab-delimited submission text",()->exportText()),new LayoutParams(-1,dp(46)));
         body.addView(button("Cover message draft",()->exportCover()),new LayoutParams(-1,dp(46)));
         body.addView(button("Prepare complete submission ZIP",()->exportPackage()),new LayoutParams(-1,dp(48)));
-        body.addView(text("The ZIP contains the crossword file, editor review PDF, cover-message draft, and a checklist. Nothing is sent to a publisher. WSJ and LAT submission formats differ from printable PDF output. The NYT profile uses the supplied November 25, 2026 instructions.",12));
         publisher.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> v){}public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int at,long id){host.puzzle().publicationProfile=profile().name().toLowerCase(java.util.Locale.ROOT);host.saved();refresh();}});
         refresh();
     }
@@ -141,7 +139,7 @@ public final class SubmissionScreen extends LinearLayout {
     private static void put(ZipOutputStream zip,String name,byte[] bytes)throws Exception{zip.putNextEntry(new ZipEntry(name));zip.write(bytes);zip.closeEntry();}
     private void run(String name,String mime,ExportJob job){
         if(busy){message("Preparing export","Wait for the current document to finish.");return;}busy=true;exportStatus.setText("Preparing "+name+"…");
-        new Thread(()->{try{byte[] bytes=job.make();main.post(()->{busy=false;if(!active())return;exportStatus.setText("Prepared "+name+". Choose where to save it.");host.export(name,mime,bytes);});}catch(Exception error){main.post(()->{busy=false;if(!active())return;exportStatus.setText("The export needs attention.");message("Export",error.getMessage()==null?"The file could not be prepared.":error.getMessage());});}},"Crossword export").start();
+        new Thread(()->{try{byte[] bytes=job.make();main.post(()->{busy=false;if(!active())return;exportStatus.setText("Prepared "+name+".");host.export(name,mime,bytes);});}catch(Exception error){main.post(()->{busy=false;if(!active())return;exportStatus.setText("The export needs attention.");message("Export",error.getMessage()==null?"The file could not be prepared.":error.getMessage());});}},"Crossword export").start();
     }
     private boolean active(){if(!isAttachedToWindow())return false;if(getContext() instanceof android.app.Activity){android.app.Activity a=(android.app.Activity)getContext();return !a.isFinishing()&&!a.isDestroyed();}return true;}
     private void message(String title,String message){new AlertDialog.Builder(getContext()).setTitle(title).setMessage(message).setPositiveButton("OK",null).show();}
