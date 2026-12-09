@@ -95,6 +95,14 @@ const Fill2=(()=>{
     //   domainLimit   Map slot index -> Uint32Array bitset the slot's words must come from
     //   required      [{word, slots:[slot indexes]}]: each word must fill one of its slots
     //   accept        (solution, search) -> false to reject a complete fill and keep searching
+    //   tables        an object the caller keeps ({} at first): the three large lookup tables of a
+    //                 search (crossing counts, their versions, support indexes) are taken from it
+    //                 instead of being allocated. For searches of one grid and one lexicon that
+    //                 run strictly one after another (area attempts): a search may not be stepped
+    //                 once a later one has been built with the same object. Results are unchanged;
+    //                 what changes is that hundreds of short searches no longer allocate about
+    //                 a megabyte each, which made the JavaScript engine collect garbage in full,
+    //                 and a full collection inside a step is what the longest steps were.
     constructor(lex,width,height,cells,slots,opts={}){
       this.lex=lex;this.width=width;this.height=height;this.cells=cells;this.slots=slots;this.opts=opts;
       this.random=opts.random||Math.random;
@@ -180,8 +188,24 @@ const Fill2=(()=>{
       this.wordOwner=new Map();this.keyOwner=new Map();
       this.scratch=new Int32Array(64);this.tmp=new Uint32Array(maxW);
       // Per (slot, offset, letter) crossing counts, valid for the slot's current domain version.
-      this.version=new Int32Array(S).fill(1);this.ccVer=new Int32Array(S*32*26);this.ccVal=new Int32Array(S*32*26);
-      this.res=new Int32Array(S*32*26);
+      this.version=new Int32Array(S).fill(1);
+      const tables=this.opts.tables,size=S*32*26;
+      if(tables){
+        // Borrowed tables (see the option). They hold the entries of the search that used them
+        // last. A count is valid only for the version it was stored with, so this search's
+        // versions start above every version that search reached; a support index is checked
+        // against the words before it is trusted, and is a chunk of the same answer's list.
+        let last=tables.last||0;
+        if(tables.version)for(let a=0;a<tables.version.length;a++)if(tables.version[a]>last)last=tables.version[a];
+        if(!tables.ccVer||tables.size!==size||tables.lex!==lex||last>0x3fffffff){
+          tables.ccVer=new Int32Array(size);tables.ccVal=new Int32Array(size);tables.res=new Int32Array(size);tables.size=size;tables.lex=lex;last=0;
+        }
+        tables.last=last;tables.version=this.version;
+        this.version.fill(last+1);
+        this.ccVer=tables.ccVer;this.ccVal=tables.ccVal;this.res=tables.res;
+      }else{
+        this.ccVer=new Int32Array(size);this.ccVal=new Int32Array(size);this.res=new Int32Array(size);
+      }
       this.infeasible=false;
       for(let a=0;a<S;a++){
         if(this.fixed[a]){this.cnt[a]=1;this.assigned[a]=1;continue;}

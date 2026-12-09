@@ -1,0 +1,166 @@
+# NOTES-solver2 (helper SOLVER2, branch wt/solver2)
+
+Started: Wed Dec 9 17:40:59 UTC 2026. Briefs: `wip-1.1/briefs/00-common.md`, `20-common-wave2.md`, `21-solver2.md`.
+
+All measurements are development evidence on a shared cloud host with the CPU clock
+(`engine/tools/bench.mjs --clock cpu`), never a phone timing.
+
+## Setup
+
+- Scratch directory (outside every worktree): `/home/user/solver2-scratch` (`engines/`, `runs/`, scripts).
+- Base engine: `node engine/build.mjs` on commit 72b31b0, SHA-256 12601bf523bc... (identical to
+  `/home/user/work/integ/engines/i1.js`), kept as `/home/user/solver2-scratch/engines/base.js`.
+- Samples as in the coordinator's `measure.sh`: daily = 15 x 15 catalog cases at index 0 mod 3 (54),
+  sunday = 21 x 21 at index 0 mod 8 (16), controls dailyc (1 mod 3) and sundayc (4 mod 8).
+  `heldout.json` is never run.
+- Configuration: Curated, Advanced scoring, pangram Require, repeats Require, Quick, 15 s per
+  15 x 15 and 40 s per 21 x 21 (CPU clock), `"solver":2`, seeds 1 and 2.
+
+## Edits outside my own files
+
+(none so far)
+
+## Log
+
+- 17:41 base bundle built and hash checked.
+- 17:45 diagnosis of the coordinator's base records (`/home/user/work/integ/runs/i1-daily-curated-*.json`)
+  with `/home/user/solver2-scratch/diag.mjs` (see "Diagnosis").
+- 17:49 long runs of the no-fill layouts started (`longfill.sh`, base engine, CPU clock).
+- 17:50 to 17:56 two search-level experiments in the lab (X1, X2 below): no gain, reverted.
+
+## Diagnosis (base engine, coordinator's records; my own lab runs where said)
+
+Daily sample, the 24 runs that do not meet both (command:
+`node diag.mjs /home/user/work/integ/runs/i1-daily-curated.eval.json /home/user/work/integ/runs/i1-daily-curated-[0-9].json`):
+
+- 5 runs have no fill: themeless-15-013 s2, -022 s1 and s2, -007 s2, -025 s1. All of the 15 s went to
+  the construct race (11.6 to 14.7 s) and the area proof attempt (0.1 to 3.2 s, no result).
+- 19 runs have a fill that lacks letters. Missing sets: Q alone 8 times, J alone 2, X alone 1, then
+  JX, JQ, QX (twice), JQX, JXZ, JQXZ, FJQUXZ. Q is missing in 13 of the 19. No fill has a clear repeat.
+- Where the time went in those 19 runs: construct 8.5 to 13.1 s (5 to 12 builds, of which 2 to 6
+  seeded builds ran out of their share: outcome `build_time`), letter repair 0.3 to 6.1 s for 0 to 4
+  letters gained. In repair almost all time is block attempts that run out of their 120 ms
+  (`region_time` 30 to 50 per run); named-square attempts are ruled out at their first propagation
+  (hundreds per run, a few ms each in total).
+- Of the 84 runs that meet both, 4 do so with the first fill and 65 within 1.5 s of it, almost all by
+  one seeded build (`build_seeded:1`). The runs that qualify later (2 to 11 s after the first fill)
+  are on the same layouts that fail at the other seed (theme-rails, themed-daily-15-033, -042, -057,
+  -063, themeless-15-016): there the outcome is luck of the random stream.
+- Themeless layouts: 20 runs, 1 qualifies (themeless-15-016 s2).
+
+Lab, base engine, whole-grid builds on themeless layouts (`build.mjs`, CPU clock, Curated, 6 or 8
+builds, cap 4 or 5 s each):
+
+| Layout | Build | Filled | Pangrams | Median ms | Letters missing per fill | Missing |
+|---|---|---|---|---|---|---|
+| themeless-15-001 | open | 8 of 8 | 0 | 1,111 | 3.25 | Q 8, X 7, J 5, Z 5, V 1 |
+| themeless-15-001 | seed Q (bonus 8, scarce 12) | 7 of 8 | 1 | 1,770 | 1.71 | J 5, Z 4, X 3 |
+| themeless-15-001 | seed QZ (bonus 5, scarce 6) | 3 of 8 | 0 | 1,855 | 2.33 | J 3, X 3, B 1 |
+| themeless-15-010 | seed Q | 3 of 6 | 0 | 1,487 | 3.33 | J 3, X 3, F 2, Z 2 |
+| themeless-15-010 | seed QZ | 0 of 8 | | | | |
+| themeless-15-016 | open | 5 of 6 | 0 | 2,142 | 3.20 | J 5, Q 5, Z 4, X 2 |
+| themeless-15-016 | seed Q | 0 of 6 | | | | |
+| themeless-15-016 | seed QZ | 1 of 8 | 0 | 4,559 | 2.00 | J 1, X 1 |
+| themeless-15-019 | open | 6 of 6 | 0 | 582 | 3.50 | Q 6, Z 6, J 5, X 3, W 1 |
+| themeless-15-019 | seed Q | 6 of 6 | 0 | 687 | 2.67 | Z 6, X 4, J 3, V 1, F 1, W 1 |
+| themeless-15-028 | open | 0 of 6 | | | | |
+| themeless-15-028 | seed Q | 0 of 6 | | | | |
+| themeless-15-022 | open | 0 of 8 (5 s each) | | | | |
+
+Reading: on the themeless layouts one whole-grid build costs 0.6 to 2.5 s when it fills at all, an
+open fill lacks three or more of Q, X, J, Z, and every letter placed in advance costs fills: one
+seed is carried by some layouts (001, 019), none by others (016, 028), two by almost none. The
+runner starts its seeded rounds with two letters on such layouts (`seedCount` 2 when the first
+build took over 1 s), so most of those builds run out of their share. A pangram within 15 s on
+these ten layouts is a rare event with the present search (1 pangram in 61 lab fills above), not
+a matter of the time split alone.
+
+### No-fill layouts with a longer allowance (step 3 of the brief)
+
+`longfill.sh` (`trace.mjs <id> <profile> <seed> engines/base.js quick <budget>`), CPU clock, outputs
+`/home/user/solver2-scratch/runs/long-*.txt`:
+
+| Layout | Profile | Seed | Allowance | Result |
+|---|---|---|---|---|
+| themeless-15-022 | Curated | 1 | 90 s | no fill, no proof (construct 89.4 s, proof attempt 0.3 s) |
+| themeless-15-022 | Clean | 1 | 60 s | first fill 2.3 s after the start call; lacks JKQVWXZ, ends lacking six letters |
+| themeless-15-013 | Curated | 2 | 60 s | no fill, no proof (seed 1 fills after 13.9 s in the base record) |
+| themeless-15-007 | Curated | 2 | 60 s | first fill 7.6 s after the start call (the 15 s base run at this seed had none); ends lacking Q and Z |
+| themeless-15-025 | Curated | 1 | 60 s | no fill, no proof (seed 2 fills after 6.8 s in the base record) |
+
+So -013, -007 and -025 have Curated fills (another seed or a longer run finds one): their first
+fill is heavy-tailed, 7 to 14 s when it comes. For -022 no Curated fill is known: 90 s at seed 1,
+15 s at seed 2 and 40 s of lab builds found none, and Clean fills it in 2.3 s, so the Curated list
+is what is short there. Whether a Curated fill exists is not proved either way.
+
+## Experiments
+
+### X1. Placing a wanted letter during the search when few squares can still hold it (dropped)
+
+`FillSearch` option `placeAt`: before choosing the next answer, a missing letter that at most N
+squares can still hold gets a decision of its own (try up to three of those squares, then go on
+without the letter). Lab, themeless-15-001, open builds, 8 each: N 6: 8 fills, 3.00 letters missing
+(base open 3.25); N 12: 8 fills, 2.13 missing, 1 pangram, twice the build time (16.1 s against
+7.3 s for the 8); N 24: 6 fills, 2.67 missing. A trace (`due.mjs`) shows why: the letters come due
+at depth 17 to 30 of about 70, hundreds of placements pass propagation and then fail below, and the
+branch goes on without the letter. Late squares are consistent on paper only. Not better per
+second than a Q seed. Reverted. Patch kept: `/home/user/solver2-scratch/patch-placeAt-rareSample.diff`.
+
+### X2. Adding scarce-letter words to the candidate sample (dropped)
+
+`candidates()` ranks a random sample of 192 words when an answer has more; words with Q, Z, J, X are
+a few in a hundred, so the letter bonus rarely sees them. Option `rareSample` added up to 24 such
+words. Lab (`labset.sh`, five themeless layouts, 6 open builds each, letters missing per fill, base
+then with the option): 001 3.17 to 2.83; 010 5.00 to 4.50; 016 3.20 to 3.83; 019 3.50 to 3.50; Q
+still missing in 22 of 23 fills. No effect beyond the spread. Reverted (same patch file).
+
+## Step 4: what the long steps are, and the fix (stage 1, kept)
+
+Finding: the long steps are not search work. They are full garbage collections (V8 Mark-Compact)
+that fall inside a step.
+
+- `stepgc.mjs` (scratch; runs cases as `bench.mjs` does, fresh context per case, CPU clock, step
+  budget 20 ms) with `node --trace-gc`, base engine, themeless-15-019 and sunday-144-21-025, seeds 1
+  and 2 (`runs/stepgc-trace.log`): 1,671 steps, four over 38 ms: 102, 53 and 120 ms in
+  themeless-15-019 seed 2 (repair) and 82 ms in sunday-144-21-025 seed 2 (polish). Each lies exactly
+  on a Mark-Compact line of the trace with a pause of 101.9, 51.5, 105.4 and 61.8 ms. Every other
+  step is at most 33 ms. An earlier run of the same tool without the trace gave 114, 60, 54 and
+  104 ms on the same layouts.
+- With the wall clock and the first round's `steptime.mjs` on theme-rails-15-4-down seed 1 (the run
+  with the 78 ms step in the coordinator's record): 805 steps, largest 25.4 ms, largest single piece
+  of engine work 10.5 ms (`prepareRoot`). The same case through `bench.mjs --clock cpu` here: largest
+  step 28 ms at seed 1 and 27 ms at seed 2. So the 78 ms is not reproducible work of that request.
+- Why the collections happen: every area attempt (letter repair, polish) builds a `FillSearch`,
+  and each one allocated three tables of answers x 32 x 26 Int32 entries (crossing counts, their
+  versions, support indexes): 0.72 MB at 72 answers, 1.4 MB at 140. A run makes 300 to 1,500
+  attempts, so 200 MB to 1 GB of typed-array memory per request, and V8 answers memory allocated
+  outside its heap with full collections (8 Mark-Compacts in two 15 s runs of
+  theme-rails-15-4-down, 697 attempts, about 500 MB: one per 63 MB).
+- Why they are so long in the benchmark: a full collection's pause grows with the live heap. One
+  engine holds about 113 MB (5 to 22 ms pauses in the first case of a process); from the second
+  case on the benchmark process also holds the previous case's engine (236 MB live), and the pauses
+  were 51 to 105 ms. The app keeps one engine, so the benchmark overstates the pause length, but a
+  phone is slower, so fewer full collections matter there too.
+
+Fix: area attempts borrow the three tables from one object the runner keeps (`FillSearch` option
+`tables`, `FillRunner.tables`, passed in `startTask` only: area attempts run strictly one after
+another; whole-grid builds, the home ranking and proofs keep tables of their own because several
+of them are alive at once). A stored count is valid only for the version it was stored with, so a
+search that borrows tables starts its versions above every version the previous search reached; a
+support index is only a hint and is checked against the words before use.
+
+Measured (same tool, same four runs, bundle `p1`, `runs/stepgc-trace-p1.log`): Mark-Compacts 10 to 2
+(one while loading, one between cases), 1,655 steps, largest 27 ms, none over 30 ms.
+
+Behavior unchanged: `node engine/tools/fill2-identity.mjs --a base.js --b p1.js --budget 3000
+--only 3,5,6,8,14,20,21`: "7 requests, 0 different" (original-15-5, theme-rails-15-2,
+theme-rails-15-11-down, themeless-15-001, original-21-4, locked-conflict-15-1, typed-known-15-6;
+the digest covers every fill, the step count, words tried and the runner's stats).
+
+Test added: `engine/tests/fill2-brute.test.mjs`, "searches that borrow their lookup tables one
+after another behave exactly like searches with their own" (60 chains of six searches on random
+small grids, each compared field by field with a search that has its own tables; a grid of another
+size gets new tables; versions of a later search lie above the earlier one's). Checked that it
+fails when the version rule is removed (`this.version.fill(1)`): it does.
+`node --test --test-isolation=none engine/tests/fill2.test.mjs engine/tests/fill2-brute.test.mjs`
+on `p1` before the test was added: 21 of 21 pass.

@@ -92,6 +92,8 @@ class FillRunner {
     const custom=(ctx.required||[]).filter(r=>r.custom);
     if(custom.length)this.lex=this.lex.withExtra(custom.map(r=>[r.word,60]));
     this.hostTries=new Map();this.weakTries=new Map();this.impossibleLetters=new Set();this.noHome=new Set();
+    // Lookup tables shared by the area attempts, which run one after another (Fill2 option `tables`).
+    this.tables={};
     this.missedCount=new Map();this.builds=0;this.letterTasks=0;
     // Seeded builds: the home ranking (made once per letter, on demand), how many letters the
     // next build places first, and the end of the current round of builds.
@@ -488,7 +490,7 @@ class FillRunner {
       for(const L of options.seeds||'')keep|=1<<(L.charCodeAt(0)-65);
     }
     const search=new Fill2.FillSearch(this.lex,ctx.width,ctx.height,cells,ctx.slots,this.searchOptions({
-      warm:options.cold?null:base,needLetters:keep,avoid:options.avoid||null,restartBase:20,
+      warm:options.cold?null:base,needLetters:keep,avoid:options.avoid||null,restartBase:20,tables:this.tables,
       // A small area can be searched completely, which ends the attempt as soon as nothing better exists.
       proofEvery:ctx.slots.reduce((n,slot)=>n+(slot.cells.some(i=>freed.has(i))?1:0),0)<=16?2:0,
       ...(options.seeds?{seedLetters:options.seeds,scarce:12,letterBonus:8}:{}),
