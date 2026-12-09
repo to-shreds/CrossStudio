@@ -10,10 +10,15 @@ const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const FUNCTION_WORDS=new Set('A AN THE AND OR NOR BUT OF TO IN ON AT BY FOR WITH FROM AS INTO ONTO UPON IS IT ITS BE AM ARE WAS WERE BEEN I ME MY WE US OUR YOU YOUR HE HIM HIS SHE HER THEY THEM THEIR THIS THAT SO NO NOT DO DOES DID HAS HAVE HAD'.split(' '));
 // Shared particles (TAKE OUT / WORK OUT) are worth a look but are not a clear repeat.
 const PARTICLES=new Set('OUT UP OFF DOWN OVER AWAY BACK'.split(' '));
+// Structural words that phrases share constantly (ALL IN / ALL EARS, GET LOST / GET A RAISE):
+// worth a look, never a clear repeat. Contractions are written without their apostrophe.
+const LIGHT_WORDS=new Set('ALL ANY SOME ONE ONES NOW HOW WHO WHAT WHEN WHERE WHY YES HERE THERE THEN THAN TOO VERY JUST ALSO ONLY MORE MOST MUCH MANY WILL WOULD CAN COULD SHOULD MAY MIGHT MUST LETS DONT CANT WONT ISNT ARENT WASNT DIDNT ITS IM ILL IVE YOURE THATS WHATS THERES HERES WHOS HOWS GET GETS GOT GO GOES LET'.split(' '));
+// Short words an answer may run together around its meaningful words (OR SO IT SEEMS).
+const JOINING_WORDS=new Set('A I AN AS AT BY IN IS IT ME MY NO OF ON OR SO TO UP US WE'.split(' '));
 // Words that look inflected but are not the plural or verb form of the shorter word.
 const NOT_INFLECTED=new Set('EVENING CEILING STERLING SHILLING PUDDING SIBLING NEWS GOODS MEANS ODDS ARMS WITS SPECTACLES'.split(' '));
 const DERIVATIONAL=['NESS','MENT','LESS','FUL','ABLE','IBLE','ATION','TION','ITY','ISM','IST','IZE','ISH','ER','ERS','LY'];
-const POLICY_DEFAULT_MS={quick:20000,balanced:30000,best:60000};
+const POLICY_DEFAULT_MS={quick:20000,balanced:30000,best:60000,deep:180000};
 // Neighborhood sizes and per-attempt allowances by search intensity. Quick stops at the first fill
 // that meets the requirements; Balanced and Best keep improving until the allowance ends or the
 // search stops finding improvements (so it never spins without purpose).
@@ -29,7 +34,7 @@ const familyCache=new Map(),flagCache=new Map(),runCache=new Map();
 function normalizePolicy(p) {
   if(!p||typeof p!=='object')throw Error('A fill policy must be an object.');
   const level=v=>v==='prefer'||v==='require'?v:'off';
-  const intensity=['quick','balanced','best'].includes(p.intensity)?p.intensity:'balanced';
+  const intensity=['quick','balanced','best','deep'].includes(p.intensity)?p.intensity:'balanced';
   const rare=Array.from(new Set(String(p.rareLetters===undefined?'JKQVXZ':p.rareLetters).toUpperCase().replace(/[^A-Z]/g,''))).join('');
   const target=Math.max(1,Math.min(3,Math.round(Number(p.rareTarget)||2)));
   const budget=Number(p.budgetMs);
@@ -49,8 +54,11 @@ function inflectionBase(word) {
   if(/(S|X|Z|CH|SH)ES$/.test(word))tries.push(word.slice(0,-2));
   if(word.endsWith('IES')&&n>=5)tries.push(word.slice(0,-3)+'Y');
   if(word.endsWith('IED')&&n>=5)tries.push(word.slice(0,-3)+'Y');
-  if(word.endsWith('ED')&&n>=5){const s=word.slice(0,-2);tries.push(s,s+'E');if(/(.)\1$/.test(s))tries.push(s.slice(0,-1));}
-  if(word.endsWith('ING')&&n>=6){const s=word.slice(0,-3);tries.push(s,s+'E');if(/(.)\1$/.test(s))tries.push(s.slice(0,-1));}
+  // A stem ending consonant-vowel-consonant doubles its last letter before -ED and -ING (RAT,
+  // RATTED), so an undoubled form belongs to the word with a final E (RATE, RATED).
+  const stems=s=>/[^AEIOU][AEIOU][^AEIOUWXY]$/.test(s)?[s+'E',s]:[s,s+'E'];
+  if(word.endsWith('ED')&&n>=5){const s=word.slice(0,-2);tries.push(...stems(s));if(/(.)\1$/.test(s))tries.push(s.slice(0,-1));}
+  if(word.endsWith('ING')&&n>=6){const s=word.slice(0,-3);tries.push(...stems(s));if(/(.)\1$/.test(s))tries.push(s.slice(0,-1));}
   for(const base of tries)if(base.length>=3&&knownWord(base))return base;
   return null;
 }
@@ -58,6 +66,59 @@ function inflectionBase(word) {
 function zipfOf(word) {
   const a=qualityModel.analyze(word);
   return a.kind==='whole'?a.zipf:0;
+}
+
+// The words an answer is made of, for repeat checks. A WordNet phrase supplies its own word breaks
+// and is trusted. A single known word has no parts. Anything else is split here: every part must
+// be a joining word or function word, or a word of three or more letters that is common in its
+// own right (Zipf 3 or more), with at least one such word; the split with the most common parts
+// wins. The split is sure when every meaningful part is a common word (Zipf 4 or more), so a name
+// broken into rarer pieces (HEN REID) is only worth a look, and a run of letters that only splits
+// into rare fragments (OR SOI TSE EMS for OR SO IT SEEMS) gives no parts at all.
+const partsCache=new Map();
+function answerParts(word) {
+  let hit=partsCache.get(word);
+  if(hit!==undefined)return hit;
+  if(partsCache.size>=60000)partsCache.clear();
+  // The same order of evidence as the quality model: a WordNet phrase, then a single known word.
+  const whole=qualityModel.tokenZipf(word);
+  let a=null;
+  if(qualityModel.isLemma(word))a=qualityModel.analyze(word);
+  if(a&&a.kind==='phrase'&&a.parts.length>=2)hit={parts:a.parts.slice(),sure:true};
+  else if(whole!==undefined||word.length<5)hit=null;
+  else{
+    const n=word.length,memo=new Map();
+    const best=(pos,count,content)=>{
+      if(pos===n)return count>=2&&content>=1?{cost:0,parts:[]}:null;
+      if(count>=6)return null;
+      const id=pos*32+count*4+content;
+      if(memo.has(id))return memo.get(id);
+      let found=null;
+      for(let end=pos+1;end<=n;end++){
+        const part=word.slice(pos,end);
+        const joining=JOINING_WORDS.has(part)||FUNCTION_WORDS.has(part);
+        const z=part.length>=3||joining?qualityModel.tokenZipf(part)||0:0;
+        if(!joining&&z<3)continue;
+        const rest=best(end,count+1,content||(!joining?1:0));
+        if(!rest)continue;
+        // A joining word costs about as much as a common word, so rare fragments never beat it
+        // (ITS A START, not ITS AST ART).
+        // Each extra part costs as much as a fairly common word, so AS AN ASIDE beats AS AN A SIDE.
+        const cost=rest.cost+1e-4+(joining?Math.pow(10,-Math.max(z,4.5)):Math.pow(10,-z));
+        if(!found||cost<found.cost)found={cost,parts:[part,...rest.parts]};
+      }
+      memo.set(id,found);
+      return found;
+    };
+    const split=best(0,0,0);
+    if(!split)hit=null;
+    else{
+      const content=split.parts.filter(p=>p.length>=3&&!FUNCTION_WORDS.has(p)&&!PARTICLES.has(p)&&!LIGHT_WORDS.has(p));
+      hit={parts:split.parts,sure:content.length>=1&&content.every(p=>(qualityModel.tokenZipf(p)||0)>=4)};
+    }
+  }
+  partsCache.set(word,hit);
+  return hit;
 }
 
 // Family keys of one answer. Strict keys mark clear repeats (same word, its plural or verb form,
@@ -72,18 +133,11 @@ function familyKeys(word) {
   if(inflected&&NOT_INFLECTED.has(word)){strict.add(word);advisory.add(inflected);}
   else{base=inflected||word;strict.add(base);}
   if(qualityModel){
-    const a=qualityModel.analyze(base);
-    if((a.kind==='phrase'||a.kind==='segmented')&&a.parts.length>=2){
-      const content=a.parts.filter(p=>p.length>=3&&!FUNCTION_WORDS.has(p)&&!PARTICLES.has(p));
-      // A WordNet phrase supplies its own word breaks. An unproven split (which always has at least
-      // two real parts) is trusted only when every meaningful part is a common word (Zipf 4 or
-      // more), so a name split into rarer pieces (HEN REID) is only worth a look.
-      const sure=a.kind==='phrase'||content.length>=1&&content.every(p=>zipfOf(p)>=4);
-      for(const part of a.parts){
-        if(part.length<3||FUNCTION_WORDS.has(part))continue;
-        const key=inflectionBase(part)||part;
-        if(PARTICLES.has(part)||!sure)advisory.add(key);else strict.add(key);
-      }
+    const split=answerParts(base);
+    if(split)for(const part of split.parts){
+      if(part.length<3||FUNCTION_WORDS.has(part))continue;
+      const key=inflectionBase(part)||part;
+      if(PARTICLES.has(part)||LIGHT_WORDS.has(part)||!split.sure)advisory.add(key);else strict.add(key);
     }
   }
   for(const suffix of DERIVATIONAL){
@@ -93,7 +147,7 @@ function familyKeys(word) {
   }
   for(const k of strict)advisory.delete(k);
   f={strict,advisory};
-  if(familyCache.size>=60000)familyCache.clear();
+  if(familyCache.size>=250000)familyCache.clear();
   familyCache.set(word,f);
   return f;
 }
@@ -149,6 +203,8 @@ function answerContribution(word,policy) {
 function evaluatePolicy(solution,ctx) {
   const p=ctx.policy,slots=ctx.slots;
   const words=slots.map(s=>s.cells.map(i=>solution[i]).join(''));
+  // An answer is locked when the request fixes every one of its squares. Locks say nothing about
+  // whether a repeat is intended: only an explicit allowance does.
   const authored=slots.map(s=>s.cells.every(i=>ctx.cells[i]!==' '));
   const counts=new Array(26).fill(0);
   // Each white square counts once, whichever answers cross it; a rebus square counts every letter it holds.
@@ -163,14 +219,23 @@ function evaluatePolicy(solution,ctx) {
   const doubleMissing=[];for(let c=0;c<26;c++)if(counts[c]<2)doubleMissing.push(LETTERS[c]);
   const pangram={mode:p.pangram,counts,missing,rare,rareTarget:p.rareTarget,rareDeficits,satisfied:missing.length===0,
     ...(p.doublePangram?{doublePangram:true,doubleMissing}:{})};
-  const answer=a=>({number:slots[a].number,direction:slots[a].direction,word:words[a],authored:authored[a],cells:slots[a].cells.slice()});
-  const strict=[],advisory=[],intentional=[],allowedPairs=[];
-  if(p.duplication!=='off')for(const v of repeatPairs(words,authored,p.allowed)){
-    const item={key:v.key,kind:v.kind,answers:[answer(v.a),answer(v.b)]};
-    ({strict,advisory,intentional,allowed:allowedPairs})[v.kind].push(item);
+  const answer=a=>({number:slots[a].number,direction:slots[a].direction,word:words[a],locked:authored[a],authored:authored[a],cells:slots[a].cells.slice()});
+  const strict=[],advisory=[],allowedFamilies=[];
+  if(p.duplication!=='off')for(const f of repeatFamilies(words,p.allowed)){
+    const item={key:f.key,keys:f.keys,kind:f.kind,reason:f.reason,answers:f.members.map(answer),also:f.also.map(answer)};
+    ({strict,advisory,allowed:allowedFamilies})[f.kind].push(item);
   }
-  const duplication={mode:p.duplication,strictConflicts:strict.length,advisories:advisory.length,strict,advisory,intentional,allowed:allowedPairs,
-    satisfied:strict.length===0};
+  // Locked answers that clearly repeat one another cannot be cured by any fill: the report says so
+  // (lockedConflicts, lockedRepeats) and the searches stop trying. The check reads the locked
+  // answers alone, so a family that also has an unlocked member is still counted.
+  let lockedRepeats=[];
+  if(strict.length){
+    const lockedIndex=[];authored.forEach((v,a)=>{if(v)lockedIndex.push(a);});
+    if(lockedIndex.length>1)lockedRepeats=repeatFamilies(lockedIndex.map(a=>words[a]),p.allowed).filter(f=>f.kind==='strict')
+      .map(f=>({key:f.key,answers:f.members.map(m=>answer(lockedIndex[m]))}));
+  }
+  const duplication={mode:p.duplication,strictConflicts:strict.length,advisories:advisory.length,lockedConflicts:lockedRepeats.length,lockedRepeats,
+    strict,advisory,allowed:allowedFamilies,satisfied:strict.length===0};
   // Objective over automatic answers only.
   let objective=0,total=0,count=0,weak=[];
   const advanced=!!(ordering&&ordering.quality);
@@ -201,35 +266,67 @@ function evaluatePolicy(solution,ctx) {
     rankMissing:p.pangram==='off'?0:missing.length,rankStrict:p.duplication==='off'?0:strict.length};
 }
 
-// Pairs of answers that share a family key. A pair is 'allowed' when the constructor allowed the
-// shared word or either answer, 'intentional' when both were typed, 'strict' when both keys are
-// clear, and 'advisory' otherwise. Long answers that are nearly the same are advisory.
-function repeatPairs(words,authored,allowed) {
-  const byKey=new Map(),seen=new Map();
+// Repeated-word families among a list of answers (CrossStudio 1.1). words may hold null for an
+// answer that is not complete yet. A family is one shared key with every answer that carries it,
+// each answer listed once:
+//   strict    two or more answers carry the key clearly (the same word, its plural or verb form,
+//             or a meaningful word of a phrase) and no allowance covers them;
+//   allowed   the same, but the constructor allowed the key or enough of the answers that fewer
+//             than two remain unresolved; shown as waived, never as passed;
+//   advisory  worth a look only: an uncertain split, a shared particle or light word, a derived
+//             word, or two long answers that are nearly the same.
+// Nothing here looks at who entered an answer or whether it is locked. Families with the same
+// members are merged, keeping every key, so one pair of answers is never counted twice.
+function repeatFamilies(words,allowed) {
+  allowed=allowed||new Set();
+  const byKey=new Map();
   words.forEach((w,a)=>{
+    if(!w)return;
     const f=familyKeys(w);
-    for(const k of f.strict){if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push([a,true]);}
-    for(const k of f.advisory){if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push([a,false]);}
+    const add=(k,clear)=>{let m=byKey.get(k);if(!m){m=new Map();byKey.set(k,m);}if(clear||!m.has(a))m.set(a,clear||m.get(a)===true);};
+    for(const k of f.strict)add(k,true);
+    for(const k of f.advisory)add(k,false);
   });
-  const record=(a,b,key,strong)=>{
-    const id=Math.min(a,b)+':'+Math.max(a,b);
-    const ok=allowed.has(key)||allowed.has(words[a])||allowed.has(words[b]);
-    const kind=ok?'allowed':authored[a]&&authored[b]?'intentional':strong?'strict':'advisory';
-    const rank={strict:3,intentional:2,allowed:1,advisory:0}[kind];
-    const old=seen.get(id);
-    if(old&&old.rank>=rank)return;
-    seen.set(id,{a,b,key,kind,rank});
-  };
-  for(const [key,list] of byKey)if(list.length>1)for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++)
-    if(list[i][0]!==list[j][0])record(list[i][0],list[j][0],key,list[i][1]&&list[j][1]);
-  const long=words.map((w,a)=>[w,a]).filter(([w])=>w.length>=8);
-  for(let i=0;i<long.length;i++)for(let j=i+1;j<long.length;j++){
-    const [wa,a]=long[i],[wb,b]=long[j];
-    if(seen.has(Math.min(a,b)+':'+Math.max(a,b)))continue;
-    const run=commonRun(wa,wb);
-    if(run.length>=6&&run.length>=0.6*Math.min(wa.length,wb.length))record(a,b,run.text,false);
+  const merged=new Map();
+  for(const [key,m] of byKey){
+    if(m.size<2)continue;
+    const all=Array.from(m.keys()).sort((x,y)=>x-y),clear=all.filter(a=>m.get(a));
+    let kind,members,also;
+    if(clear.length>=2){
+      const open=clear.filter(a=>!allowed.has(words[a]));
+      kind=allowed.has(key)||open.length<2?'allowed':'strict';members=clear;also=all.filter(a=>!m.get(a));
+    }else{kind='advisory';members=all;also=[];}
+    const id=kind+'|'+members.join(',');
+    const old=merged.get(id);
+    if(old){old.keys.push(key);for(const a of also)if(!old.also.includes(a))old.also.push(a);}
+    else merged.set(id,{kind,members,also,keys:[key]});
   }
-  return Array.from(seen.values()).sort((x,y)=>x.a-y.a||x.b-y.b);
+  const families=[];
+  for(const f of merged.values()){
+    const memberWords=f.members.map(a=>words[a]);
+    // The key shown is a whole answer when one is the shared word itself, else the longest key.
+    f.keys.sort((x,y)=>y.length-x.length||(x<y?-1:1));
+    const whole=f.keys.find(k=>memberWords.some(w=>w===k||inflectionBase(w)===k));
+    const key=whole||f.keys[0];
+    const same=memberWords.every(w=>w===memberWords[0]);
+    const forms=!same&&memberWords.every(w=>w===key||inflectionBase(w)===key);
+    const reason=f.kind==='advisory'?'possible':same?'same':forms?'forms':'shared';
+    f.also.sort((x,y)=>x-y);
+    families.push({key,keys:f.keys,kind:f.kind,reason,members:f.members,also:f.also});
+  }
+  // Long answers that are nearly the same and share no family yet.
+  const together=new Set();
+  for(const f of families)for(let i=0;i<f.members.length;i++)for(let j=i+1;j<f.members.length;j++)together.add(f.members[i]+':'+f.members[j]);
+  const long=[];words.forEach((w,a)=>{if(w&&w.length>=8)long.push(a);});
+  for(let i=0;i<long.length;i++)for(let j=i+1;j<long.length;j++){
+    const a=long[i],b=long[j];
+    if(together.has(a+':'+b))continue;
+    const run=commonRun(words[a],words[b]);
+    if(run.length>=6&&run.length>=0.6*Math.min(words[a].length,words[b].length))
+      families.push({key:run.text,keys:[run.text],kind:allowed.has(run.text)||allowed.has(words[a])||allowed.has(words[b])?'allowed':'advisory',reason:'similar',members:[a,b],also:[]});
+  }
+  const rank={strict:0,allowed:1,advisory:2};
+  return families.sort((x,y)=>rank[x.kind]-rank[y.kind]||x.members[0]-y.members[0]||(x.key<y.key?-1:1));
 }
 
 // True when report a ranks above report b: requirements met first, then fewer missing letters,
@@ -242,10 +339,15 @@ function policyBetter(a,b) {
   return a.objective>b.objective+1e-9;
 }
 
+// Whether a required repeat rule is defeated by the locked answers themselves.
+function lockedRepeatBlocks(report) {
+  return !!report&&report.duplication.mode==='require'&&report.duplication.lockedConflicts>0;
+}
+
 function policyState(report,searching,proof) {
   if(!report)return 'searching';
   if(report.qualifies)return 'qualified';
-  if(proof)return 'impossible';
+  if(proof||lockedRepeatBlocks(report))return 'impossible';
   return searching?'searching':'not_found';
 }
 
@@ -292,7 +394,7 @@ class FillPool {
 class PolicyRunner {
   constructor(ctx,best) {
     this.kind='policy';this.ctx=ctx;this.policy=ctx.policy;this.completed=false;
-    this.candidateVisits=0;this.visitBase=0;this.limits=POLICY_LIMITS[this.policy.intensity];
+    this.candidateVisits=0;this.visitBase=0;this.limits=POLICY_LIMITS[this.policy.intensity]||POLICY_LIMITS.best;
     this.random=seededRandom(((Number(ctx.seed)|0)*7919+104729)|0);
     // Larger grids get one larger window size as well.
     this.limits={...this.limits,windows:ctx.width*ctx.height>300?this.limits.windows.concat([this.limits.windows[this.limits.windows.length-1]+2]):this.limits.windows};

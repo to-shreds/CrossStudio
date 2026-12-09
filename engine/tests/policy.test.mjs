@@ -1,4 +1,4 @@
-// CrossStudio 1.0 editorial policies: pangram coverage, repeated-word families, the policy search,
+// CrossStudio editorial policies (1.0 search, 1.1 repeat families): pangram coverage, repeated-word families, the policy search,
 // Improve fill and alternatives. Synthetic fixtures make the expected answers exact; real-data
 // cases use the shipped wordlist and quality inputs with a counted virtual clock so they repeat.
 import test from 'node:test';
@@ -67,7 +67,7 @@ const dup=(level,extra={})=>({pangram:'off',duplication:level,intensity:'balance
 
 test('repeated-word families on the shipped data: clear repeats, false-positive controls and advisories',()=>{
   const call=engine(data('wordlist.txt'),{qualityTokens:data('quality-tokens.txt'),phraseLemmas:data('phrase-lemmas.txt'),scoreCorrections:data('score-corrections.txt')});
-  const kinds=words=>call({op:'wordFamilies',words}).pairs.map(p=>p.kind+':'+p.key);
+  const kinds=words=>call({op:'wordFamilies',words}).families.map(f=>f.kind+':'+f.key);
   assert.deepEqual(kinds(['LEGOSET','ARTSET']),['strict:SET']);
   assert.deepEqual(kinds(['SET','SETS']),['strict:SET']);
   assert.deepEqual(kinds(['ICECREAM','ICECUBE']),['strict:ICE']);
@@ -83,13 +83,27 @@ test('repeated-word families on the shipped data: clear repeats, false-positive 
   assert.deepEqual(kinds(['EVEN','EVENING']),['advisory:EVEN']);
   assert.deepEqual(kinds(['TAKEOUT','WORKOUT']),['advisory:OUT']);
   assert.deepEqual(kinds(['KINDNESS','KIND']),['advisory:KIND']);
-  // Typed answers are intentional; allowed words are allowed.
-  const typed=call({op:'wordFamilies',words:['LEGOSET','ARTSET'],authored:[true,true]}).pairs;
-  assert.equal(typed[0].kind,'intentional');
-  const oneTyped=call({op:'wordFamilies',words:['LEGOSET','ARTSET'],authored:[true,false]}).pairs;
-  assert.equal(oneTyped[0].kind,'strict');
-  assert.equal(call({op:'wordFamilies',words:['LEGOSET','ARTSET'],allowedRepeats:['set']}).pairs[0].kind,'allowed');
-  assert.equal(call({op:'wordFamilies',words:['LEGOSET','ARTSET'],allowedRepeats:['ARTSET']}).pairs[0].kind,'allowed');
+  assert.deepEqual(kinds(['JET','JETS']),['strict:JET']);
+  // OR SO IT SEEMS holds SEEMS, a form of SEEM; it does not hold the unrelated letters EMS.
+  assert.deepEqual(kinds(['ORSOITSEEMS','SEEMS']),['strict:SEEM']);
+  assert.deepEqual(kinds(['EMS','ORSOITSEEMS']),[]);
+  // One family per repeated word, with every answer that holds it: three answers are one family,
+  // not three pairs, and two repeated words are two families.
+  const three=call({op:'wordFamilies',words:['LEGOSET','OAK','ARTSET','SETS']}).families;
+  assert.equal(three.length,1);
+  assert.deepEqual([three[0].kind,three[0].key,three[0].reason,three[0].answers,three[0].indexes],['strict','SET','shared',['LEGOSET','ARTSET','SETS'],[0,2,3]]);
+  assert.deepEqual(kinds(['LEGOSET','ARTSET','SETS','ICECREAM','ICECUBE']),['strict:SET','strict:ICE']);
+  assert.equal(call({op:'wordFamilies',words:['SET','SETS']}).families[0].reason,'forms');
+  // Typing or locking an answer says nothing about intent: the repeat stays a clear repeat.
+  for(const authored of [[true,true],[true,false]])
+    assert.equal(call({op:'wordFamilies',words:['LEGOSET','ARTSET'],authored}).families[0].kind,'strict');
+  // Only an explicit allowance (the shared word, or one of the answers) clears it, and it stays listed.
+  assert.equal(call({op:'wordFamilies',words:['LEGOSET','ARTSET'],allowedRepeats:['set']}).families[0].kind,'allowed');
+  assert.equal(call({op:'wordFamilies',words:['LEGOSET','ARTSET'],allowedRepeats:['ARTSET']}).families[0].kind,'allowed');
+  // Allowing one answer does not clear a repeat between the others.
+  assert.equal(call({op:'wordFamilies',words:['LEGOSET','ARTSET','SET'],allowedRepeats:['ARTSET']}).families[0].kind,'strict');
+  // An incomplete answer (null) is skipped, so a partial grid can be checked.
+  assert.deepEqual(call({op:'wordFamilies',words:['LEGOSET',null,'ARTSET']}).families.map(f=>f.indexes),[[0,2]]);
 });
 
 test('Require avoidance finds the fill without a repeat; it proves none exists when every fill repeats',()=>{
@@ -115,7 +129,7 @@ test('Require avoidance finds the fill without a repeat; it proves none exists w
   assert.equal(p.policy.qualifies,true);assert.equal(p.policy.duplication.strictConflicts,1);assert.equal(p.policyState,'qualified');
 });
 
-test('typed answers: automatic fill avoids repeating a typed answer; two typed answers are intentional; allowed repeats qualify',()=>{
+test('fixed answers: automatic fill avoids repeating one; two fixed answers that repeat are reported, never assumed intended; allowed repeats qualify',()=>{
   for(let seed=1;seed<=4;seed++){
     const call=engine(dictionary(fillA,fillC),synthQuality);
     call({op:'start',revision:1,width:6,height:3,cells:typedRows(fillA,1),seed,policy:dup('require')});
@@ -125,8 +139,20 @@ test('typed answers: automatic fill avoids repeating a typed answer; two typed a
   const both=engine(dictionary(fillA,fillC),synthQuality);
   both({op:'start',revision:1,width:6,height:3,cells:typedRows(fillA,2),seed:1,policy:dup('require')});
   const s=run(both,1);
-  assert.deepEqual(rowsOf(s),fillA);assert.equal(s.policy.qualifies,true);
-  assert.equal(s.policy.duplication.intentional.length,1);assert.equal(s.policy.duplication.strictConflicts,0);
+  // The fill is shown, the repeat is still a clear repeat, and the engine says no search can cure it.
+  assert.deepEqual(rowsOf(s),fillA);assert.equal(s.policy.qualifies,false);
+  assert.equal('intentional' in s.policy.duplication,false);
+  assert.equal(s.policy.duplication.strictConflicts,1);assert.equal(s.policy.duplication.lockedConflicts,1);
+  assert.deepEqual(s.policy.duplication.lockedRepeats.map(f=>[f.key,f.answers.map(a=>a.word)]),[['SET',['TEASET','ARTSET']]]);
+  assert.equal(s.policyState,'impossible');
+  const locked=s.policyDiagnostics.find(d=>d.type==='locked_repeat');
+  assert.deepEqual(locked.families.map(f=>f.answers.map(a=>a.word)),[['TEASET','ARTSET']]);
+  // The same two fixed answers with the repeat allowed qualify, and the family stays listed as allowed.
+  const waived=engine(dictionary(fillA,fillC),synthQuality);
+  waived({op:'start',revision:1,width:6,height:3,cells:typedRows(fillA,2),seed:1,policy:dup('require',{allowedRepeats:['SET']})});
+  const w=run(waived,1);
+  assert.equal(w.policy.qualifies,true);assert.equal(w.policy.duplication.lockedConflicts,0);
+  assert.deepEqual(w.policy.duplication.allowed.map(f=>f.key),['SET']);
   const allowed=engine(dictionary(fillA),synthQuality);
   allowed({op:'start',revision:1,width:6,height:3,cells:open36(),seed:1,policy:dup('require',{allowedRepeats:['SET']})});
   const a=run(allowed,1);
@@ -222,7 +248,7 @@ for(const [id,seed] of [['open-15-4',1],['original-21-4',2]])test('a qualifying 
   const counts=letterCounts(s.solution);
   assert.equal(Object.keys(counts).length,26,'all 26 letters in the squares');
   const list=independentlyValid(s.solution,L);
-  const families=call({op:'wordFamilies',words:list}).pairs.filter(p=>p.kind==='strict');
+  const families=call({op:'wordFamilies',words:list}).families.filter(f=>f.kind==='strict');
   assert.deepEqual(families,[]);
   // Best so far only moves up.
   for(let i=1;i<s.reports.length;i++)assert.equal(better(s.reports[i-1],s.reports[i]),false,'report '+i+' ranks below '+(i-1));

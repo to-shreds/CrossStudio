@@ -173,20 +173,26 @@ function validateWitness(solution,request,slots) {
     }
   }
   const used=new Set();
-  let minWordScore=100,totalScore=0,scored=0,manualExceptions=0;
+  let minWordScore=100,totalScore=0,scored=0,manualExceptions=0,requiredExceptions=0;
+  // A required word outside the wordlist is allowed as that one answer; nothing else is.
+  const requiredWords=Array.isArray(request.required)?request.required:[];
+  const custom=new Set(requiredWords.filter(r=>r.custom).map(r=>r.word));
   for(const slot of slots) {
     const word=slot.cells.map(i=>solution[i]).join('');
     if(used.has(word))failures.push('duplicate:'+word);
     used.add(word);
     const manual=slot.cells.every(i=>request.cells[i]!==' ');
     if(!eligible.has(word)) {
-      if(manual)manualExceptions++;else failures.push('ineligible:'+word);
+      if(manual)manualExceptions++;else if(custom.has(word))requiredExceptions++;else failures.push('ineligible:'+word);
     } else {
       const s=eligible.get(word);minWordScore=Math.min(minWordScore,s);totalScore+=s;scored++;
     }
   }
+  // Every required word must be a complete answer of the fill.
+  for(const r of requiredWords)if(!used.has(r.word))failures.push('required-missing:'+r.word);
   const result={valid:failures.length===0,failures,minWordScore:scored?minWordScore:null,
-    averageWordScore:scored?Math.round(totalScore/scored*10)/10:null,manualExceptions,entryCount:slots.length};
+    averageWordScore:scored?Math.round(totalScore/scored*10)/10:null,manualExceptions,entryCount:slots.length,
+    ...(requiredWords.length?{requiredWords:requiredWords.length,requiredExceptions}:{})};
   if(ordering)Object.assign(result,personalSummary(solution,request,slots));
   return result;
 }
@@ -328,13 +334,16 @@ function start(args,fromTheme=false) {
   runner=null;revision=Number(args.revision);
   if(!Number.isSafeInteger(revision)||revision<0)throw Error('A nonnegative integer revision is required.');
   const advanced=args.advanced===true;
-  const policy=args.policy?normalizePolicy(args.policy):null;
+  const solver=Number(args.solver)===2?2:1;
+  // The 1.1 runner always works under a policy; a request without one asks for no requirements.
+  const policy=args.policy?normalizePolicy(args.policy):solver===2?normalizePolicy({pangram:'off',duplication:'off',intensity:'quick'}):null;
   if(policy&&policy.duplication!=='off'&&!qualityModel)throw Error('Repeated-word checks need the word-quality inputs, which have not been loaded.');
   ensureProfile(minScore,args.banned||[],familiarOnly,advanced,args.ratings||null);
   const slots=slotsFor(width,height,cells);
   current={revision,width,height,cells,slots,minScore,familiarOnly,advanced,state:'searching',solution:null,
     diagnostics:[],started:Date.now(),improvements:0,steps:0,validation:null,resultSerial:++resultSerial,
-    planning:fromTheme,hasRebus:cells.some(c=>c.length>1),previousVisits:0,phase:'global',phaseIndex:0,restarts:0,seed:args.seed===undefined?1:Number(args.seed),strategy:args.strategy||DEFAULT_STRATEGY};
+    planning:fromTheme,hasRebus:cells.some(c=>c.length>1),previousVisits:0,phase:'global',phaseIndex:0,restarts:0,seed:args.seed===undefined?1:Number(args.seed),strategy:args.strategy||DEFAULT_STRATEGY,
+    ...(solver===2?{solver:2}:{})};
   if(policy)Object.assign(current,{policy,settle:args.settle===true,deadline:current.started+policy.budgetMs,pool:new FillPool(slots,6),
     report:null,proof:null,policyDiagnostics:[],policyReason:null});
   const short=slots.filter(s=>s.cells.length<3);
@@ -354,6 +363,7 @@ function start(args,fromTheme=false) {
     }
   }
   if(current.diagnostics.length){current.state='impossible';return snapshot();}
+  if(current.solver===2)return startFill2(args);
   let warm=args.warmSolution;
   if(!warm&&previous&&previous.width===width&&previous.height===height)warm=previous.solution;
   if(warm&&!args.reroll) {
@@ -371,6 +381,54 @@ function start(args,fromTheme=false) {
   return snapshot();
 }
 
+// CrossStudio 1.1 fill: one runner builds the fill, repairs missing letters and polishes it.
+// cells holds only what is locked; hints (optional, same shape) holds the letters now shown,
+// which the search may keep or replace. required lists words that must appear as whole answers.
+function startFill2(args) {
+  const slots=current.slots;
+  const required=[];
+  for(const item of Array.isArray(args.required)?args.required:[]){
+    const word=String(item&&item.word!==undefined?item.word:item).toUpperCase().replace(/[^A-Z]/g,'');
+    if(!word)continue;
+    if(required.some(r=>r.word===word))continue;
+    const direction=item&&item.direction!==undefined&&item.direction!==null?Number(item.direction):null;
+    const numbers=item&&Array.isArray(item.slots)?item.slots.map(Number):null;
+    const fits=slots.filter(s=>s.expandedLength===word.length&&(direction===null||s.direction===direction)&&(!numbers||numbers.includes(s.index)));
+    if(!fits.length&&!slots.some(s=>s.pattern===word)){
+      current.diagnostics.push({type:'required_no_slot',message:word+' has no answer of '+word.length+' letters to go in.',word});
+      continue;
+    }
+    required.push({word,slots:fits.map(s=>s.index),custom:!eligible.has(word)});
+  }
+  if(current.diagnostics.length){current.state='impossible';current.proof={type:'required_no_slot'};return snapshot();}
+  current.required=required;
+  let hints=Array.isArray(args.hints)&&args.hints.length===current.cells.length?args.hints.map(t=>t===null||t===''?' ':String(t).toUpperCase()):null;
+  if(!hints&&Array.isArray(args.warmSolution)&&args.warmSolution.length===current.cells.length)hints=args.warmSolution.map(String);
+  current.warm=args.reroll?null:hints;
+  current.phase='construct';
+  current.onBetter=b=>{
+    current.solution=b.solution.slice();current.validation=b.validation;current.report=b.report;current.improvements++;current.resultSerial=++resultSerial;
+    if(current.firstWitnessMs===undefined)current.firstWitnessMs=Date.now()-current.started;
+    current.state='filled';
+  };
+  runner=new FillRunner(current);
+  syncFill2();
+  return snapshot();
+}
+
+function syncFill2() {
+  if(!runner||runner.kind!=='fill2')return;
+  current.phase=runner.stage;current.policyDiagnostics=runner.diagnostics;current.policyReason=runner.reason;current.policyStats=runner.stats;
+  // A proof about the requirements (no fill can meet them) is reported as soon as it is known.
+  if(runner.best&&runner.policyProof)current.proof=runner.policyProof;
+  if(!runner.completed)return;
+  if(runner.best)current.state='complete';
+  else if(runner.proof){
+    current.proof=runner.proof;current.state='impossible';
+    if(!current.diagnostics.some(d=>d.type==='exhaustive_contradiction'))current.diagnostics.push({type:'exhaustive_contradiction',message:'No full completion exists with the current locked letters, required words and vocabulary settings. Every remaining word assignment has been ruled out.',detail:runner.proof});
+  }else current.state='no_completion_found';
+}
+
 function snapshot(extra) {
   if(!current)return {ok:true,state:'idle',revision,...extra};
   return {ok:true,revision:current.revision,state:current.state,
@@ -386,8 +444,13 @@ function snapshot(extra) {
 
 function policySnapshot() {
   const searching=!!runner&&!runner.completed&&current.state!=='cancelled';
+  let policyDiagnostics=current.policyDiagnostics;
+  if(current.solution&&lockedRepeatBlocks(current.report)&&!policyDiagnostics.some(d=>d.type==='locked_repeat')){
+    policyDiagnostics=policyDiagnostics.concat([{type:'locked_repeat',message:'Locked answers repeat a word, so no fill can meet the repeat rule. Unlock one of them or allow the repeat.',
+      families:current.report.duplication.lockedRepeats.map(f=>({key:f.key,answers:f.answers.map(a=>({number:a.number,direction:a.direction,word:a.word}))}))}]);
+  }
   return {policy:current.report,policyState:current.solution?policyState(current.report,searching,current.proof):searching?'searching':'not_found',
-    policyDiagnostics:current.policyDiagnostics,policyReason:current.policyReason,policyStats:current.policyStats||null,alternativesCount:current.pool.items.length,
+    policyDiagnostics,policyReason:current.policyReason,policyStats:current.policyStats||null,alternativesCount:current.pool.items.length,
     intensity:current.policy.intensity,budgetMs:current.policy.budgetMs};
 }
 
@@ -438,6 +501,7 @@ function step(args) {
   if(args.revision!==undefined&&Number(args.revision)!==current.revision)return snapshot({stale:true});
   if(!runner||runner.completed||current.state==='cancelled')return snapshot();
   const budget=Math.max(1,Math.min(50,Number(args.budgetMs)||20));
+  if(runner.kind==='fill2'){runner.step(budget);current.steps++;syncFill2();return snapshot();}
   const started=Date.now();runner.step(budget);current.steps++;current.phaseSearchMs+=Date.now()-started;
   syncPolicy();
   if(current.policy&&runner.kind!=='policy'&&current.solution)beginPolicy();
@@ -507,11 +571,13 @@ function dispatch(args) {
     case 'wordFamilies':{
       // Repeated-word check for a list of answers (for fixtures and the Quality screen).
       if(!qualityModel)throw Error('Repeated-word checks need the word-quality inputs, which have not been loaded.');
-      const words=(args.words||[]).map(w=>String(w).toUpperCase().replace(/[^A-Z]/g,''));
-      if(words.some(w=>w.length<3||w.length>252))throw Error('Each answer needs at least three letters.');
-      const authored=words.map((_,i)=>Array.isArray(args.authored)&&args.authored[i]===true);
-      return {ok:true,keys:words.map(w=>{const f=familyKeys(w);return {word:w,strict:Array.from(f.strict).sort(),advisory:Array.from(f.advisory).sort()};}),
-        pairs:repeatPairs(words,authored,new Set(normalizeWords(args.allowedRepeats))).map(v=>({key:v.key,kind:v.kind,answers:[words[v.a],words[v.b]],indexes:[v.a,v.b]}))};
+      // An entry that is null, empty or still has a blank is an incomplete answer: it is skipped
+      // and keeps its index, so a partly filled grid can be checked as it stands.
+      const words=(args.words||[]).map(w=>w===null||w===undefined||/[^A-Za-z]/.test(String(w))||!String(w).length?null:String(w).toUpperCase());
+      if(words.some(w=>w!==null&&(w.length<3||w.length>252)))throw Error('Each answer needs at least three letters.');
+      return {ok:true,keys:words.map(w=>{if(w===null)return null;const f=familyKeys(w);return {word:w,strict:Array.from(f.strict).sort(),advisory:Array.from(f.advisory).sort()};}),
+        families:repeatFamilies(words,new Set(normalizeWords(args.allowedRepeats))).map(f=>({key:f.key,keys:f.keys,kind:f.kind,reason:f.reason,
+          answers:f.members.map(a=>words[a]),indexes:f.members,also:f.also.map(a=>words[a]),alsoIndexes:f.also}))};
     }
     case 'policyReport':{
       // A policy report for any complete fill of the current grid (for the Quality screen).

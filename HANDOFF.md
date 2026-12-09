@@ -9,13 +9,17 @@ Phase record (update at every pushed checkpoint):
 | Phase | State |
 |---|---|
 | Preflight | Done. Both repositories readable and writable from the session. v1.0.0 release assets match the plan (APK SHA-256 6c6966dc..., source ZIP b46d750a...). Host checks pass on unmodified main (54 engine tests, 11 model suites, 6 Javet harnesses, 46 frozen Standard traces). |
-| A Benchmark harness and 1.0 baseline | Not started |
-| C Solver and Curated vocabulary | Not started |
-| B Lock model | Not started |
-| D Repeat detection and indicators | Not started |
-| E Required Words | Not started |
+| A Benchmark harness and 1.0 baseline | In progress. `engine/tools/bench.mjs` runs any engine bundle over a fixture set (`fixtures/bench-1.1/catalog.json` holds all 288 gallery layouts as cold cases). The 1.0.0 engine is reproduced: 97 of 162 daily layouts filled and 26 meeting both requirements, 11 of 126 Sunday filled and none qualifying (tests/evidence/1.1/README.md). Still to write: `engine/tools/bench-evaluate.mjs` (independent check of every recorded fill with one repeat classifier for both engines), held-out and constrained fixture sets, several seeds, and a branch workflow that runs both engines in the same GitHub job and prints results to the log. |
+| C Solver and Curated vocabulary | In progress. New search core `engine/src/fill2.js` (typed-array constraint search with reversible bitsets, dom/wdeg, restarts, optional letter coverage, required words) and runner `engine/src/fillrun.js` (open first build, then races of seeded and open rebuilds, letter repair by window re-solves, polish of weak answers, proofs for impossible letters, unavoidable repeats and small grids). A request opts in with `"solver":2`; requests without it run the 1.0 search unchanged and the 46 frozen traces still reproduce. Interim sample (35 daily layouts, Quick, Familiar): 22 meet both requirements against 6 for 1.0.0, median first fill 1.3 s against 2.9 s. Not done: Curated profile in the engine and app, Familiar/Curated/Clean comparison, Sunday measurements, Deep mode, audit of the 288 layouts with verified starters, removal of unused search options in fill2.js (slotOrder modes 1 to 5, lookahead, probe, lastConflict), wiring the app to solver 2. |
+| B Lock model | Engine side started: solver 2 treats `cells` as locks only and `hints` as an expendable starting fill (`reroll:true` ignores them). App side not started. |
+| D Repeat detection and indicators | Engine classifier done: `repeatFamilies` in `engine/src/policy.js` reports one family per repeated word with every answer, kind (strict, allowed, advisory) and reason; typing or locking never implies intent; repeats among locked answers are reported as `lockedRepeats` with a `locked_repeat` diagnostic and state `impossible`; `wordFamilies` accepts incomplete answers (null) for partial grids. The policy report no longer has `intentional`; the Java consumers (QualityScreen, ProjectStore, PolicyText) are not updated yet. App highlights and indicators not started. |
+| E Required Words | Engine side started: solver 2 accepts `required` (words, optional direction and slot limits), admits a required word outside the wordlist for that request only, and the independent validation fails a fill that lacks one. Placement modes (Symmetric, Spread out) and the app workflow are not started. |
 | F Interface | Not started |
 | G Verification and release | Not started |
+
+Engine tests at this checkpoint: 64 pass (10 new in `engine/tests/fill2.test.mjs`); `bash tooling/cloud_session.sh check` passes.
+
+GitHub Actions minutes: the repository is private and the account's free plan includes 2,000 minutes a month. About 530 were used in December before this work and a release needs about 400, so benchmark runs on GitHub are capped at about 500 minutes in total.
 
 Cloud-session tooling: `bash tooling/cloud_session.sh setup` then `check` runs the host suite in a session without the Android SDK (dl.google.com is blocked; Node 24.22.3 comes from nodejs.org and the Android API 36 classes from Maven Central as a compile classpath only). `compile` compiles the app and tests in a few seconds. APK builds, emulator tests and signing still run only in GitHub Actions. A pull request to main starts the checks workflow on every push, so push checkpoints to the branch first and open the pull request when Android checks are needed.
 

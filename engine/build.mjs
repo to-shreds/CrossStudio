@@ -85,7 +85,9 @@ for(const [name,source] of Object.entries(modules)){
 bundle+=fs.readFileSync(path.join(here,'../scripts/data/familiarity.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'../scripts/data/quality.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/witness.js'),'utf8');
+bundle+=fs.readFileSync(path.join(here,'src/fill2.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/policy.js'),'utf8');
+bundle+=fs.readFileSync(path.join(here,'src/fillrun.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/improve.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/generate.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/theme.js'),'utf8');
