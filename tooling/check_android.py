@@ -27,7 +27,7 @@ def run(*argv):
     subprocess.run(list(map(str, argv)), cwd=ROOT, env=env, check=True)
 
 
-PREVIOUS_RELEASE = "dc9a6b290b42be0dcc7505fee5bbe88edfaf7179"  # v0.4.1 release commit
+PREVIOUS_RELEASE = "c979d6e41ad8bcce90463374fcb361b77c16d8f5"  # v1.0.0 release commit (tag v1.0.0, published APK SHA-256 6c6966dc...ba86)
 
 
 def old_build(folder, signed):
@@ -38,7 +38,7 @@ def old_build(folder, signed):
         source.extractall(folder,filter="data")
     run("node",folder/"engine/build.mjs")
     run(sys.executable,folder/"tooling/prepare_assets.py")
-    target=OUT/("previous-0.4.1-signed.apk" if signed else "previous-0.4.1-qa.apk")
+    target=OUT/("previous-1.0.0-signed.apk" if signed else "previous-1.0.0-qa.apk")
     run(sys.executable,"tooling/build_apk.py","--app",folder/"android/app/src/main","--output",target,
         "--abis","x86_64",*([] if signed else ["--emulator-test"]))
     return target

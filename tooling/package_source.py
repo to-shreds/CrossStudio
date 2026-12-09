@@ -54,6 +54,7 @@ EXCLUDED_PARTS = {
     '.git', '.signing', '.build-tools', '.data-tools', 'build', 'dist',
     '__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache', '.cache',
     '.gradle', '.venv', 'venv', 'node_modules', 'site-packages',
+    'wip-1.1',  # internal working notes and helper briefs of the 1.1 work; never distributed
 }
 PRIVATE_SUFFIXES = {'.p12', '.pfx', '.jks', '.keystore', '.key', '.pem', '.pyc'}
 REQUIRED_FILES = {
@@ -69,6 +70,9 @@ REQUIRED_FILES = {
     'engine/vendor/crosshare/LICENSE', 'engine/src/adapter.js',
     'engine/src/witness.js', 'scripts/data/familiarity.js',
     'tooling/package_source.py', 'tooling/dependency-lock.json',
+    # 1.1 rebuild inputs: the APK packages the first three, the engine bundle embeds the fourth.
+    'data/curated-rules.txt', 'data/CURATED_NOTICE.md', 'fixtures/layout-audit.json', 'data/repeat-rules.txt',
+    'tooling/apk-validation.json',
 }
 REQUIRED_RELEASE_DOCS = {'HANDOFF.md', 'docs/QUICK-START.md', 'docs/VERIFICATION.md'}
 PRIVATE_MATERIAL = re.compile(
