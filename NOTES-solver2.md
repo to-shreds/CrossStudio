@@ -164,3 +164,54 @@ size gets new tables; versions of a later search lie above the earlier one's). C
 fails when the version rule is removed (`this.version.fill(1)`): it does.
 `node --test --test-isolation=none engine/tests/fill2.test.mjs engine/tests/fill2-brute.test.mjs`
 on `p1` before the test was added: 21 of 21 pass.
+
+### Lab: what a seeded build gives on the near-miss layouts (base engine)
+
+`labset2.sh` (`build.mjs`, 8 builds, cap 4 s, ranked homes, bonus 8, scarce 12, Curated, CPU clock),
+outputs `runs/lab2-k1.txt` to `lab2-k4.txt`. Filled of 8, pangrams, median ms of the fills:
+
+| Layout | Q | QZ | QZJ | QZJX |
+|---|---|---|---|---|
+| theme-rails-15-4-down | 3, 1 pangram, 919 | 0 | 0 | 0 |
+| theme-rails-15-11-down | 8, 0, 2,170 | 8, 0, 1,238 | 5, 0, 2,289 (all five lack only X) | 1, 0, 1,353 |
+| themed-daily-15-063 | 8, 0, 337 | 7, 1, 1,236 | 6, 2, 743 | 4, 3, 2,876 |
+| themed-daily-15-042 | not finished | 2, 0, 3,688 | not run | not run |
+
+Reading: these layouts are coin flips inside 15 s. A build with enough seeds to be a pangram takes 1
+to 3 s when it fills at all and is a pangram in a quarter to a third of the fills (063), or it
+leaves one letter that repair then has to find (rails-11-down: X), or the layout carries one seed
+at most (rails-4-down). The runner's adaptive seed count already moves toward the count a layout
+carries; the cost is one or two rounds that run out of their share (1.5 s or more each) on the
+way. I looked for a rule that would clearly beat it and did not find one I could verify:
+
+- Keeping a build that ran out of its share and going on with it in the next round: by the numbers
+  above not better than what the runner does now (063: QZJX needs about 3 s for a 3 in 4 chance of
+  a pangram when it fills, half the time; dropping to QZJ gives a fill in 0.7 s and a pangram in 1
+  of 3; per second the two are about equal). Not implemented.
+- Lower starting seed counts: would save about one round on a dozen layouts. Expected gain one or
+  two runs in 108, which is less than two measurements of the same code differ by (5 runs, first
+  round's c5 against c6). Not implemented: it could not be told from noise.
+
+## Decision at 18:20: what is delivered
+
+The search-level experiments (X1, X2) gave nothing, and no change of the time split promises a gain
+that can be told from the spread between seeds. The delivered change is therefore stage 1 alone
+(bundle `p1`, SHA-256 44be9735dee9...): same search, same results for a given seed and step
+schedule, no full garbage collections from area attempts. The share of runs meeting both
+requirements is expected to be the base engine's within noise; the measurements below check that
+and the step bound.
+
+Measurement plan (CPU clock, Curated, Quick, 15 s and 40 s; the machine gives each of my two
+processes about 45% of a core, load average 7 to 10): `p1` on daily and sunday at seeds 1 and 2
+(base = the coordinator's records of the same base bundle, made earlier under another load); on the
+control samples dailyc and sundayc base and `p1` at seed 1, the two engines on swapped halves side
+by side so both meet the same load (`laneA.sh`, `laneB.sh`, log `runs/lanes.log`).
+
+## Not done
+
+- `engine/src/generate.js` (the Required Words planner's long steps while layouts are generated):
+  not touched. The edit itself is small (give control back after `rails()`/`place()` and every 50
+  moves instead of 200 at 21 x 21), but it changes how often the theme planner reads the clock at
+  21 x 21, so `engine/tests/generate.test.mjs` (counted clock, 21 x 21 generation with allowances)
+  and `required.test.mjs` have to be run on it and the planner's steps measured before and after;
+  that did not fit beside the sample measurements on this machine.
