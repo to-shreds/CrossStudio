@@ -71,6 +71,9 @@ const Fill2=(()=>{
   // Luby restart sequence: 1,1,2,1,1,2,4,...
   function luby(i){let k=1;while((1<<k)-1<i)k++;while(i!==(1<<k)-1){i-=(1<<(k-1))-1;k=1;while((1<<k)-1<i)k++;}return 1<<(k-1);}
 
+  // Propagation work (word-list chunks read) between two looks at the clock inside a step.
+  const WORK_SLICE=20000;
+
   class FillSearch {
     // cells: '.' block, ' ' open, otherwise a fixed token (one letter, or a rebus of several).
     // slots: slotsFor() output. opts:
@@ -80,6 +83,8 @@ const Fill2=(()=>{
     //   keysOf        word -> iterable of clear repeat-family keys, or null to check exact repeats only
     //   allowed       Set of words and family keys the constructor allowed to repeat
     //   seedLetters   letters to place first, rarest first (a heuristic; '' for none)
+    //   homes         Map letter -> [[square, room], ...] from a home ranking (startHomes), best
+    //                 first: where to place a seed letter. Without it seeds go by crossing counts.
     //   qualityWeight weight of word quality in the candidate order
     //   letterBonus   candidate-order bonus per letter the fill still lacks
     //   warm          a previous fill, used only as the first word tried in each slot
@@ -100,12 +105,12 @@ const Fill2=(()=>{
       this.cap=opts.cap||8;this.tryLimit=opts.tryLimit||8;this.restartBase=opts.restartBase||40;this.completeOnly=opts.complete===true;
       this.seedPlan=String(opts.seedLetters||'');
       this.scarce=opts.scarce===undefined?0:Number(opts.scarce);this.bonusBuf=new Float64Array(26);
-      this.proofEvery=opts.proofEvery|0;this.lastDead=-1;this.probes=0;this.probeJumps=0;
-      this.lookahead=opts.lookahead|0;this.lookaheadMin=opts.lookaheadMin||2;this.lookaheadQuality=opts.lookaheadQuality===undefined?1:opts.lookaheadQuality;this.inLookahead=false;this.lookaheadDead=0;
-      this.useProbe=opts.probe===true;this.useLast=opts.lastConflict===true;
-      this.slotOrder=opts.slotOrder|0;this.degreePower=opts.degreePower===undefined?1:opts.degreePower;
+      this.proofEvery=opts.proofEvery|0;
       this.kind='fill2';this.completed=false;this.solution=null;this.exhausted=false;this.proof=false;
       this.nodes=0;this.backtracks=0;this.restarts=0;this.candidateVisits=0;this.jumps=0;this.failReason=null;
+      // Propagation work done, in word-list chunks read. step() looks at the clock after a fixed
+      // amount of it, so the time between two looks does not grow with the size of the word lists.
+      this.work=0;
       this.build();
     }
 
@@ -165,8 +170,14 @@ const Fill2=(()=>{
       this.wIdx=new Int32Array(1<<14);this.wVal=new Uint32Array(1<<14);this.wTop=0;
       this.tCell=[];this.tMask=[];this.tKeys=[];
       this.stamp=new Int32Array(S).fill(-1);this.cellStamp=new Int32Array(N).fill(-1);this.level=0;
-      this.queue=new Int32Array(S+1);this.inQueue=new Uint8Array(S);this.qHead=0;this.qTail=0;this.qSize=0;
+      // Slots waiting to be revised. The one with the fewest words is taken first: a slot about
+      // to run out is found before work is spent on slots with thousands of words.
+      this.queue=new Int32Array(S+1);this.inQueue=new Uint8Array(S);this.qSize=0;
       this.activeKeys=new Map();this.usedWords=new Map();
+      // The answer that holds each word and each family key in use (answers settled by the
+      // search only; a fixed answer depends on no decision), so a repeat can be blamed on the
+      // decisions that put that answer there instead of on every decision.
+      this.wordOwner=new Map();this.keyOwner=new Map();
       this.scratch=new Int32Array(64);this.tmp=new Uint32Array(maxW);
       // Per (slot, offset, letter) crossing counts, valid for the slot's current domain version.
       this.version=new Int32Array(S).fill(1);this.ccVer=new Int32Array(S*32*26);this.ccVal=new Int32Array(S*32*26);
@@ -198,7 +209,7 @@ const Fill2=(()=>{
       // Phase memory: the word each slot last held (and held in the fullest partial fill so far).
       // A restart tries those words first, so it keeps what worked and reorders the rest.
       this.phase=new Int32Array(S).fill(-1);this.bestPhase=new Int32Array(S).fill(-1);this.bestDepth=0;
-      this.usePhase=this.opts.phase|0;this.diverse=this.opts.diverse|0;
+      this.usePhase=this.opts.phase|0;
       this.warmIds=null;
       if(this.opts.warm&&this.opts.warm.length===cells.length){
         this.warmIds=new Int32Array(S).fill(-1);
@@ -273,12 +284,12 @@ const Fill2=(()=>{
       while(this.tCell.length>m.cells){const i=this.tCell.pop();this.cellMask[i]=this.tMask.pop();this.cellStamp[i]=-1;}
       while(this.tKeys.length>m.keys){
         const k=this.tKeys.pop();
-        if(typeof k==='string'){const n=this.activeKeys.get(k)-1;if(n)this.activeKeys.set(k,n);else this.activeKeys.delete(k);}
-        else{const n=this.usedWords.get(k.w)-1;if(n)this.usedWords.set(k.w,n);else this.usedWords.delete(k.w);}
+        if(typeof k==='string'){const n=this.activeKeys.get(k)-1;if(n)this.activeKeys.set(k,n);else this.activeKeys.delete(k);this.keyOwner.delete(k);}
+        else{const n=this.usedWords.get(k.w)-1;if(n)this.usedWords.set(k.w,n);else this.usedWords.delete(k.w);this.wordOwner.delete(k.w);}
       }
-      if(this.qSize){this.qHead=this.qTail=this.qSize=0;this.inQueue.fill(0);}
+      if(this.qSize){const q=this.queue,inQueue=this.inQueue;for(let i=this.qSize-1;i>=0;i--)inQueue[q[i]]=0;this.qSize=0;}
     }
-    push(a){if(this.inQueue[a])return;this.inQueue[a]=1;this.queue[this.qTail]=a;this.qTail=this.qTail===this.S?0:this.qTail+1;this.qSize++;}
+    push(a){if(this.inQueue[a])return;this.inQueue[a]=1;this.queue[this.qSize++]=a;}
 
     // ---- reasons and conflicts ----
     // Slot b was narrowed because of slot a (or, with a < 0, by a grid-wide rule: every decision so far).
@@ -310,14 +321,34 @@ const Fill2=(()=>{
       return false;
     }
 
+    // The decisions behind a repeat of word: those that put the answers holding the word or one
+    // of its family keys where they are. ORed into target at offset (a depth bitset).
+    blameRepeat(word,target,offset){
+      const R=this.R,r=this.reason;
+      let h=this.wordOwner.get(word);
+      if(h!==undefined){const o=h*R;for(let k=0;k<R;k++)target[offset+k]|=r[o+k];}
+      if(!this.keysOf||this.allowed.has(word))return;
+      for(const key of this.keysOf(word)){
+        if(this.allowed.has(key))continue;
+        h=this.keyOwner.get(key);
+        if(h!==undefined){const o=h*R;for(let k=0;k<R;k++)target[offset+k]|=r[o+k];}
+      }
+    }
+
     // A slot whose domain became one word: no other slot may repeat it or its family.
     settle(a){
       const d=this.data[a],id=this.singleId(a),w=d.words[id];
-      // A repeat involves another answer somewhere in the grid: blame every decision.
-      if(this.repeats(w)){this.weight[a]+=1;return this.fail(-1,-1);}
+      // A repeat involves another answer of the grid: blame the decisions behind both answers.
+      if(this.repeats(w)){
+        this.weight[a]+=1;
+        const R=this.R,c=this.conflict,r=this.reason,o=a*R;
+        for(let k=0;k<R;k++)c[k]=r[o+k];
+        this.blameRepeat(w,c,0);
+        return false;
+      }
       this.saveSlot(a);this.assigned[a]=1;
-      this.usedWords.set(w,(this.usedWords.get(w)||0)+1);this.tKeys.push({w});
-      if(this.keysOf&&!this.allowed.has(w))for(const k of this.keysOf(w)){if(this.allowed.has(k))continue;this.activeKeys.set(k,(this.activeKeys.get(k)||0)+1);this.tKeys.push(k);}
+      this.usedWords.set(w,(this.usedWords.get(w)||0)+1);this.tKeys.push({w});this.wordOwner.set(w,a);
+      if(this.keysOf&&!this.allowed.has(w))for(const k of this.keysOf(w)){if(this.allowed.has(k))continue;this.activeKeys.set(k,(this.activeKeys.get(k)||0)+1);this.tKeys.push(k);this.keyOwner.set(k,a);}
       const L=this.len[a],chunk=id>>>5,bit=1<<(id&31);
       for(let b=0;b<this.S;b++){
         if(b===a||this.fixed[b]||this.len[b]!==L)continue;
@@ -337,11 +368,14 @@ const Fill2=(()=>{
     narrow(b,o,next,removed,cause){
       const d=this.data[b],W=d.W,off=this.domOff[b],masks=d.masks,dom=this.dom,tmp=this.tmp,act=this.act;
       let n=this.actN[b];
+      this.work+=n+8;
       let nNext=next;nNext-=(nNext>>>1)&0x55555555;nNext=(nNext&0x33333333)+((nNext>>>2)&0x33333333);nNext=(((nNext+(nNext>>>4))&0x0F0F0F0F)*0x01010101)>>>24;
       let nGone=removed;nGone-=(nGone>>>1)&0x55555555;nGone=(nGone&0x33333333)+((nGone>>>2)&0x33333333);nGone=(((nGone+(nGone>>>4))&0x0F0F0F0F)*0x01010101)>>>24;
       const allow=nNext<=nGone;
-      let m=allow?next:removed,first=true;
-      while(m){
+      let m=allow?next:removed,first=true,one=-1;
+      // One letter (the usual case once a crossing answer is chosen) is read straight from its row.
+      if((m&(m-1))===0)one=(o*26+31-Math.clz32(m))*W;
+      else while(m){
         const c=31-Math.clz32(m&-m);m&=m-1;
         const base=(o*26+c)*W;
         if(first){for(let i=0;i<n;i++){const w=act[off+i];tmp[w]=masks[base+w];}first=false;}
@@ -349,8 +383,8 @@ const Fill2=(()=>{
       }
       let changed=false,saved=false,total=0;
       for(let i=0;i<n;i++){
-        const w=act[off+i],old=dom[off+w];
-        let v=allow?old&tmp[w]:old&~tmp[w];
+        const w=act[off+i],old=dom[off+w],t=one>=0?masks[one+w]:tmp[w];
+        let v=allow?old&t:old&~t;
         if(v!==old){
           if(!saved){saved=true;this.saveSlot(b);}
           changed=true;
@@ -377,6 +411,7 @@ const Fill2=(()=>{
       const d=this.data[a],W=d.W,off=this.domOff[a],L=d.L,n=this.cnt[a],dom=this.dom,masks=d.masks,letters=d.letters;
       const start=this.posStart[a],end=this.posStart[a+1];
       const act=this.act,an=this.actN[a];
+      this.work+=an+8;
       if(n<=32){
         // Few words: read their letters directly.
         const m=this.listIds(a),ids=this.scratch;
@@ -395,14 +430,31 @@ const Fill2=(()=>{
         // Many words: test each letter's last known supporting chunk first (a residue), and scan
         // only when that support is gone.
         const res=this.res,rbase=(a<<5)*26;
+        let listed=-1;
         for(let k=start;k<end;k++){
           const cell=this.posCell[k],po=this.posOff[k],o=po*26,cur=this.cellMask[cell];
-          let next=0,m=cur;
+          let next=0,m=cur,lost=0;
           while(m){
             const c=31-Math.clz32(m&-m);m&=m-1;
-            const base=(o+c)*W,rk=rbase+o+c,hint=res[rk];
-            if(dom[off+hint]&masks[base+hint]){next|=1<<c;continue;}
-            for(let i=0;i<an;i++){const w=act[off+i];if(dom[off+w]&masks[base+w]){next|=1<<c;res[rk]=w;break;}}
+            const base=(o+c)*W,hint=res[rbase+o+c];
+            if(dom[off+hint]&masks[base+hint])next|=1<<c;else lost|=1<<c;
+          }
+          if(lost){
+            // Letters whose remembered support is gone. One scan of the slot's chunks per letter,
+            // or, when that would cost more than reading every remaining word once, the words.
+            let nLost=lost;nLost-=(nLost>>>1)&0x55555555;nLost=(nLost&0x33333333)+((nLost>>>2)&0x33333333);nLost=(((nLost+(nLost>>>4))&0x0F0F0F0F)*0x01010101)>>>24;
+            if(nLost*an>2*n+64){
+              if(listed<0)listed=this.listIds(a);
+              const ids=this.scratch;
+              for(let j=0;j<listed&&lost;j++){
+                const id=ids[j],c=letters[id*L+po],bit=1<<c;
+                if(lost&bit){lost&=~bit;next|=bit;res[rbase+o+c]=id>>>5;}
+              }
+            }else while(lost){
+              const c=31-Math.clz32(lost&-lost);lost&=lost-1;
+              const base=(o+c)*W;
+              for(let i=0;i<an;i++){const w=act[off+i];if(dom[off+w]&masks[base+w]){next|=1<<c;res[rbase+o+c]=w;break;}}
+            }
           }
           if(next!==cur){
             if(next===0)return this.fail(a,-1);
@@ -416,8 +468,11 @@ const Fill2=(()=>{
     }
 
     drain(){
+      const queue=this.queue,cnt=this.cnt;
       while(this.qSize){
-        const a=this.queue[this.qHead];this.qHead=this.qHead===this.S?0:this.qHead+1;this.qSize--;this.inQueue[a]=0;
+        let at=0,a=queue[0],fewest=cnt[a];
+        for(let i=1,n=this.qSize;i<n;i++){const b=queue[i];if(cnt[b]<fewest){fewest=cnt[b];a=b;at=i;}}
+        queue[at]=queue[--this.qSize];this.inQueue[a]=0;
         if(this.fixed[a])continue;
         if(this.cnt[a]===0)return this.fail(a,-1);
         if(this.cnt[a]===1&&!this.assigned[a]){if(!this.settle(a))return false;}
@@ -479,6 +534,7 @@ const Fill2=(()=>{
       if(this.ccVer[key]===this.version[b])return this.ccVal[key];
       const d=this.data[b],W=d.W,off=this.domOff[b],base=(o*26+c)*W,dom=this.dom,masks=d.masks;
       let n=0;const act=this.act,an=this.actN[b];
+      this.work+=an;
       for(let i=0;i<an;i++){const w=act[off+i];let v=dom[off+w]&masks[base+w];if(v){v-=(v>>>1)&0x55555555;v=(v&0x33333333)+((v>>>2)&0x33333333);n+=(((v+(v>>>4))&0x0F0F0F0F)*0x01010101)>>>24;}}
       this.ccVer[key]=this.version[b];this.ccVal[key]=n;
       return n;
@@ -528,46 +584,84 @@ const Fill2=(()=>{
       return true;
     }
 
-    // Place the rarest letters first, each in an open square where both crossing slots keep many
-    // words for it. Random among the best squares, so restarts differ. Heuristic only.
-    seed(){
-      const placed=[];
-      for(const letter of this.seedPlan){
-        const c=letter.charCodeAt(0)-65,bit=1<<c;
-        if(!(this.missingLetters()&bit))continue;
-        const options=[];
-        for(let j=0;j<this.openCells.length;j++){
-          const cell=this.openCells[j],m=this.cellMask[cell];
-          if(!(m&bit)||(m&(m-1))===0)continue;
-          const a=this.cellSlotA[cell],b=this.cellSlotB[cell];
-          if(a<0||b<0)continue;
-          const na=this.fixed[a]?1:this.crossCount(a,this.cellOffA[cell],c),nb=this.fixed[b]?1:this.crossCount(b,this.cellOffB[cell],c);
-          if(!na||!nb)continue;
-          let score=Math.sqrt(na*nb);
-          // Keep seeds apart so they do not fight over the same corner.
-          const x=cell%this.width,y=(cell/this.width)|0;let near=99;
-          for(const p of placed){const dist=Math.abs(p%this.width-x)+Math.abs(((p/this.width)|0)-y);if(dist<near)near=dist;}
-          if(near<4)score*=0.15;else if(near<7)score*=0.6;
-          options.push([cell,score]);
+    // Seeding: place the letters of the seed plan first, one after another, each in an open square
+    // that suits it. A heuristic only: a seed that cannot be placed is skipped, and a run that
+    // fails under its seeds proves nothing. Random among the best squares, so restarts differ.
+    //
+    // The squares a letter may be seeded in, as [square, weight]. With a home ranking: the ranked
+    // squares that can still take the letter, by the room the grid kept when the letter stood
+    // there alone. Without one: by the words both crossing answers keep for it. Squares near an
+    // earlier seed count less, so seeds do not fight over one corner.
+    seedOptions(letter,placed){
+      const c=letter.charCodeAt(0)-65,bit=1<<c,width=this.width,options=[];
+      const ranked=this.opts.homes&&this.opts.homes.get(letter);
+      const near=cell=>{
+        const x=cell%width,y=(cell/width)|0;let d=99;
+        for(const p of placed){const dist=Math.abs(p%width-x)+Math.abs(((p/width)|0)-y);if(dist<d)d=dist;}
+        return d;
+      };
+      const usable=cell=>{
+        const m=this.cellMask[cell];
+        if(!(m&bit)||(m&(m-1))===0)return 0;
+        const a=this.cellSlotA[cell],b=this.cellSlotB[cell];
+        if(a<0||b<0)return 0;
+        const na=this.fixed[a]?1:this.crossCount(a,this.cellOffA[cell],c),nb=this.fixed[b]?1:this.crossCount(b,this.cellOffB[cell],c);
+        return na*nb;
+      };
+      if(ranked&&ranked.length){
+        for(let j=0;j<ranked.length;j++){
+          const cell=ranked[j][0];
+          if(!usable(cell))continue;
+          const d=near(cell);
+          options.push([cell,ranked[j][1]-(d<4?8:d<7?3:0)]);
         }
-        if(!options.length)continue;
         options.sort((x,y)=>y[1]-x[1]);
-        const top=options.slice(0,10);
-        for(let tries=0;tries<3&&top.length;tries++){
-          let sum=0;for(const o of top)sum+=o[1]*o[1];
-          let r=this.random()*sum,pick=0;
-          for(let i=0;i<top.length;i++){r-=top[i][1]*top[i][1];if(r<=0){pick=i;break;}}
-          const [cell]=top.splice(pick,1)[0];
-          const m=this.mark();this.level++;
-          if(this.setCell(cell,bit)&&this.propagate()){placed.push(cell);break;}
-          this.undo(m);
-        }
+        if(options.length>8)options.length=8;
+        // Room is a sum of log2 word counts: a square 1.5 bits behind the best is chosen 1/e as often.
+        if(options.length){const best=options[0][1];for(const o of options)o[1]=Math.exp((o[1]-best)/1.5);}
+        return options;
       }
-      this.seeded=placed.length;
+      for(let j=0;j<this.openCells.length;j++){
+        const cell=this.openCells[j],nn=usable(cell);
+        if(!nn)continue;
+        let score=Math.sqrt(nn);
+        const d=near(cell);
+        if(d<4)score*=0.15;else if(d<7)score*=0.6;
+        options.push([cell,score*score]);
+      }
+      options.sort((x,y)=>y[1]-x[1]);
+      if(options.length>10)options.length=10;
+      return options;
+    }
+    // One seeding move: pick the squares for the next letter of the plan, or try one of them. Kept
+    // to one propagation per call so that step() can look at the clock between moves.
+    seedNext(){
+      const st=this.seeding;
+      if(!st.top){
+        while(st.at<this.seedPlan.length){
+          const letter=this.seedPlan[st.at++],bit=1<<(letter.charCodeAt(0)-65);
+          if(!(this.missingLetters()&bit))continue;
+          const options=this.seedOptions(letter,st.placed);
+          if(!options.length)continue;
+          st.top=options;st.bit=bit;st.tries=0;
+          return;
+        }
+        this.seeded=st.placed.length;this.seeding=null;this.level++;
+        return;
+      }
+      const top=st.top;
+      let sum=0;for(const o of top)sum+=o[1];
+      let r=this.random()*sum,pick=0;
+      for(let i=0;i<top.length;i++){r-=top[i][1];if(r<=0){pick=i;break;}}
+      const cell=top.splice(pick,1)[0][0];
+      const m=this.mark();this.level++;
+      if(this.setCell(cell,st.bit)&&this.propagate()){st.placed.push(cell);st.top=null;return;}
+      this.undo(m);
+      if(++st.tries>=3||!top.length)st.top=null;
     }
 
     beginRun(){
-      this.undo(this.rootMark);this.level=1;this.frames.length=0;this.runBacktracks=0;this.descend=true;this.depth=-1;this.lastDead=-1;
+      this.undo(this.rootMark);this.level=1;this.frames.length=0;this.runBacktracks=0;this.descend=true;this.depth=-1;
       // A complete run tries every word and backs up one step at a time, so it can end in a proof.
       this.complete=this.completeOnly||(this.proofEvery>0&&this.restarts%this.proofEvery===this.proofEvery-1);
       this.restartLimit=this.completeOnly?Infinity:this.restartBase*luby(this.restarts+1)*(this.complete?4:1);
@@ -578,65 +672,21 @@ const Fill2=(()=>{
         if(this.usePhase===1)this.runPhase=this.phase;
         else if(this.restarts%4!==3)this.runPhase=this.restarts%2?this.bestPhase:this.phase;
       }
-      this.seeded=0;
-      if(this.seedPlan&&!this.complete)this.seed();
-      this.level++;
+      // Seeds are placed by step(), one move at a time (seedNext), before the first decision.
+      this.seeded=0;this.seeding=this.seedPlan&&!this.complete?{at:0,placed:[],top:null,bit:0,tries:0}:null;
+      if(!this.seeding)this.level++;
       // Required words with the fewest possible homes are placed first.
       this.requiredQueue=this.required.filter(r=>!r.done).sort((x,y)=>x.slots.length-y.slots.length);
     }
 
+    // The next slot to fill: the one with the fewest words left relative to how often it has run
+    // out of them (dom/wdeg).
     chooseSlot(){
       let best=-1,bestScore=Infinity;
       const cnt=this.cnt,weight=this.weight,assigned=this.assigned;
-      // The slot that last ran out of words is settled first, so the search finds out at once
-      // whether the latest change cured it.
-      if(this.lastDead>=0){if(!assigned[this.lastDead])return this.lastDead;this.lastDead=-1;}
-      const mode=this.slotOrder,g=this.degreePower;
-      if(mode===4){
-        // Grow outward from what is already filled: among slots that cross a settled square the one
-        // with the fewest words; with nothing filled yet, the slot with the least room per square.
-        let seed=-1,seedScore=Infinity;
-        const mask=this.cellMask,posCell=this.posCell,posStart=this.posStart;
-        for(let a=0;a<this.S;a++){
-          if(assigned[a])continue;
-          let open=0,total=posStart[a+1]-posStart[a];
-          for(let k=posStart[a],e=posStart[a+1];k<e;k++){const m=mask[posCell[k]];if(m&(m-1))open++;}
-          const touched=open<total||this.len[a]>total;
-          if(touched){const score=cnt[a]/(1+g*Math.log(weight[a]));if(score<bestScore){bestScore=score;best=a;}}
-          else{const score=Math.log(cnt[a])/(total+0.5)/(1+g*Math.log(weight[a]));if(score<seedScore){seedScore=score;seed=a;}}
-        }
-        return best>=0?best:seed;
-      }
-      if(mode===5){
-        // Fewest words first, weighted by how often this slot and the slots it crosses have run
-        // out of words. A hard region is taken up first as a whole; inside it the tightest slot
-        // still leads, because neighbours share most of their weight.
-        const posCross=this.posCross,posStart=this.posStart;
-        for(let a=0;a<this.S;a++){
-          if(assigned[a])continue;
-          let heat=weight[a];
-          for(let k=posStart[a],e=posStart[a+1];k<e;k++){const b=posCross[k];if(b>=0)heat+=weight[b];}
-          const score=cnt[a]/Math.pow(heat,g);
-          if(score<bestScore){bestScore=score;best=a;}
-        }
-        return best;
-      }
       for(let a=0;a<this.S;a++){
         if(assigned[a])continue;
-        let score;
-        if(mode===1){
-          // Words left per open crossing, long and heavily crossed slots first.
-          let deg=0;for(let k=this.posStart[a],e=this.posStart[a+1];k<e;k++){const b=this.posCross[k];if(b>=0&&!assigned[b])deg++;}
-          score=cnt[a]/(weight[a]*Math.pow(deg+1,g));
-        }else if(mode===2){
-          // Information left per open square.
-          let open=0;for(let k=this.posStart[a],e=this.posStart[a+1];k<e;k++){const m=this.cellMask[this.posCell[k]];if(m&(m-1))open++;}
-          score=Math.log(cnt[a])/((open+0.5)*Math.pow(weight[a],g));
-        }else if(mode===3){
-          // Fewest words first, with a slot's failure history counted on a log scale: enough to start
-          // in the hard region, never enough to outweigh the size of the choice.
-          score=cnt[a]/(1+g*Math.log(weight[a]));
-        }else score=cnt[a]/weight[a];
+        const score=cnt[a]/weight[a];
         if(score<bestScore){bestScore=score;best=a;}
       }
       return best;
@@ -673,12 +723,7 @@ const Fill2=(()=>{
       const scored=[];
       const qw=this.qualityWeight,lb=this.letterBonus;
       let warm=this.warmIds?this.warmIds[a]:-1;
-      // The first few decisions of a run shape everything below them. After a restart they are
-      // ranked with more chance and without the remembered word, so each run starts from a
-      // different combination instead of failing under the same one again.
-      const shake=this.diverse>0&&this.restarts>0&&!this.complete&&this.depth<this.diverse;
-      const noise=shake?0.5+Math.min(12,this.restarts):0.5;
-      if(this.runPhase&&!shake){const ph=this.runPhase[a];if(ph>=0&&this.hasBit(a,ph)){warm=ph;if(taken&&!taken.has(ph)){taken.add(ph);sample.push(ph);}}}
+      if(this.runPhase){const ph=this.runPhase[a];if(ph>=0&&this.hasBit(a,ph)){warm=ph;if(taken&&!taken.has(ph)){taken.add(ph);sample.push(ph);}}}
       const R=this.R,reason=this.reason,conf=new Uint32Array(R);
       {const o=a*R;for(let k=0;k<R;k++)conf[k]=reason[o+k];}
       let repeatSkipped=false;
@@ -696,7 +741,7 @@ const Fill2=(()=>{
           promise+=Math.log2(1+cc);
         }
         if(dead)continue;
-        let score=promise+qw*d.quality[id]+this.random()*noise;
+        let score=promise+qw*d.quality[id]+this.random()*0.5;
         if(missing){
           let gain=d.letterSet[id]&missing;
           if(gain){if(bonus){while(gain){score+=bonus[31-Math.clz32(gain&-gain)];gain&=gain-1;}}else score+=lb*pop32(gain);}
@@ -705,26 +750,6 @@ const Fill2=(()=>{
         scored.push([id,score]);
       }
       scored.sort((x,y)=>y[1]-x[1]);
-      // Look ahead: place each of the best few words, propagate, and rank them by the room the
-      // whole grid has left afterwards. Words whose propagation fails drop out with their reasons.
-      const M=this.lookahead;
-      if(M>0&&scored.length>1&&!this.inLookahead&&n>=this.lookaheadMin){
-        this.inLookahead=true;
-        const mark=this.mark(),keepDepth=this.depth,top=scored.splice(0,M),kept=[];
-        for(const entry of top){
-          this.level++;
-          if(this.assign(a,entry[0])){
-            let room=0;const cnt=this.cnt,assigned=this.assigned;
-            for(let b=0;b<this.S;b++)if(!assigned[b])room+=Math.log2(cnt[b]);
-            entry[2]=room+(entry[1]-Math.floor(entry[1]))*0+qw*d.quality[entry[0]]*this.lookaheadQuality+this.random()*0.5+(entry[0]===warm?1e6:0);
-            kept.push(entry);
-          }else{const c=this.conflict;for(let q=0;q<R;q++)conf[q]|=c[q];this.lookaheadDead++;}
-          this.undo(mark);
-        }
-        this.depth=keepDepth;this.inLookahead=false;
-        kept.sort((x,y)=>y[2]-x[2]);
-        scored.unshift(...kept);
-      }
       // A word skipped as a repeat depends on an answer somewhere else in the grid: every decision.
       if(repeatSkipped)this.allDepths(conf,0);
       return {order:scored.map(x=>x[0]),ids:n>K?ids:null,taken,conf};
@@ -738,8 +763,8 @@ const Fill2=(()=>{
         for(;;){
           if(frame.live>=this.cap||frame.tries>=this.tryLimit||frame.at>=frame.order.length)return -1;
           const id=frame.order[frame.at++];
-          // A word from a family already in the grid depends on an answer anywhere: every decision.
-          if(this.keysOf&&this.repeats(words[id])){this.allDepths(frame.conf,0);continue;}
+          // A word from a family already in the grid depends on the answer that holds the family.
+          if(this.keysOf&&this.repeats(words[id])){this.blameRepeat(words[id],frame.conf,0);continue;}
           frame.tries++;
           return id;
         }
@@ -777,6 +802,63 @@ const Fill2=(()=>{
       return this.propagate();
     }
 
+    // ---- letter homes ----
+    // Rank the squares where each given letter could stand. For a letter and a square: place the
+    // letter there alone in the otherwise untouched request, propagate, and measure the room the
+    // grid keeps (the sum over open answers of log2 of their remaining words, less the same sum
+    // before). The squares tried are the `keep` with the most words through both crossing
+    // answers. this.homes maps each letter to [[square, room], ...], most room first. A ranking
+    // only guides where seeds go; it proves nothing. Use a search made without seeds, letter
+    // requirements or a repeat rule. Calling startHomes again adds letters to the same ranking.
+    startHomes(letters,keep=24){
+      if(!this.homes){this.homes=new Map();this.homeRooted=false;this.homeRoot=0;}
+      this.homesDone=false;this.homeLetters=String(letters);this.homeKeep=keep;
+      this.homeStage=0;this.homeJobs=[];this.homeAt=0;
+    }
+    roomNow(){
+      let room=0;const cnt=this.cnt;
+      for(let a=0;a<this.S;a++)if(!this.fixed[a])room+=Math.log2(cnt[a]);
+      return room;
+    }
+    stepHomes(budgetMs){
+      if(this.homesDone)return;
+      const deadline=Date.now()+budgetMs;
+      if(this.homeStage===0){
+        this.homeStage=1;
+        // A request whose first propagation fails has no root to rank from: no homes, however often it is asked.
+        if((!this.rootReady&&!this.prepareRoot())||this.infeasible||!this.rootMark){this.homesDone=true;return;}
+        if(!this.homeRooted){this.homeRooted=true;this.undo(this.rootMark);this.homeRoot=this.roomNow();}
+        if(Date.now()>=deadline)return;
+      }
+      while(this.homeStage<=this.homeLetters.length){
+        // The squares to try for one letter.
+        const letter=this.homeLetters[this.homeStage-1],c=letter.charCodeAt(0)-65,bit=1<<c,options=[];
+        this.homeStage++;
+        if(c<0||c>25||this.homes.has(letter))continue;
+        this.homes.set(letter,[]);
+        for(let j=0;j<this.openCells.length;j++){
+          const cell=this.openCells[j],m=this.cellMask[cell];
+          if(!(m&bit)||(m&(m-1))===0)continue;
+          const a=this.cellSlotA[cell],b=this.cellSlotB[cell];
+          if(a<0||b<0)continue;
+          const na=this.fixed[a]?1:this.crossCount(a,this.cellOffA[cell],c),nb=this.fixed[b]?1:this.crossCount(b,this.cellOffB[cell],c);
+          if(na&&nb)options.push([cell,na*nb]);
+        }
+        options.sort((x,y)=>y[1]-x[1]||x[0]-y[0]);
+        for(let j=0;j<options.length&&j<this.homeKeep;j++)this.homeJobs.push([letter,options[j][0]]);
+        if(Date.now()>=deadline)return;
+      }
+      while(this.homeAt<this.homeJobs.length){
+        const job=this.homeJobs[this.homeAt++],bit=1<<(job[0].charCodeAt(0)-65);
+        const m=this.mark();this.level++;
+        if(this.setCell(job[1],bit)&&this.propagate())this.homes.get(job[0]).push([job[1],this.roomNow()-this.homeRoot]);
+        this.undo(m);
+        if(Date.now()>=deadline)return;
+      }
+      for(const list of this.homes.values())list.sort((x,y)=>y[1]-x[1]||x[0]-y[0]);
+      this.homesDone=true;
+    }
+
     // ---- region proof ----
     // A complete search of one area, letter by letter instead of word by word. Each step fixes one
     // square of the area to one of the letters it can still hold (the square with the fewest
@@ -790,16 +872,22 @@ const Fill2=(()=>{
       const cells=new Set();
       for(const a of slotIndexes)if(!this.fixed[a])for(const cell of this.slots[a].cells)cells.add(cell);
       this.regionCells=Array.from(cells);
-      if(!this.rootReady&&!this.prepareRoot()){this.regionDone=true;this.regionProof=true;return;}
-      if(this.infeasible){this.regionDone=true;this.regionProof=true;return;}
-      this.undo(this.rootMark);this.level++;this.depth=0;
+      // The request is propagated by the first stepRegion call, not here, so that building the
+      // search and its first propagation can fall into different step calls.
+      this.regionRooted=false;
     }
     stepRegion(budgetMs){
       if(this.regionDone)return;
+      if(!this.regionRooted){
+        this.regionRooted=true;
+        if((!this.rootReady&&!this.prepareRoot())||this.infeasible){this.regionDone=true;this.regionProof=true;return;}
+        this.undo(this.rootMark);this.level++;this.depth=0;
+        return;
+      }
       const deadline=Date.now()+budgetMs,cells=this.regionCells,mask=this.cellMask,stack=this.regionStack;
-      let ticks=0;
+      let ticks=0,checkAt=this.work+WORK_SLICE;
       for(;;){
-        if((++ticks&7)===0&&Date.now()>=deadline)return;
+        if((++ticks&7)===0||this.work>=checkAt){if(Date.now()>=deadline)return;checkAt=this.work+WORK_SLICE;}
         if(this.regionDescend){
           let best=-1,fewest=99;
           for(let j=0;j<cells.length;j++){const m=mask[cells[j]];if(m&(m-1)){const k=pop32(m);if(k<fewest){fewest=k;best=cells[j];}}}
@@ -840,9 +928,13 @@ const Fill2=(()=>{
         this.beginRun();
       }
       const R=this.R;
-      let ticks=0;
+      // The clock is read every eighth move, and sooner when the moves are heavy: after WORK_SLICE
+      // chunks of propagation. One move (a word tried, with its propagation) is the unit that
+      // cannot be interrupted.
+      let ticks=0,checkAt=this.work+WORK_SLICE;
       for(;;){
-        if((++ticks&7)===0&&Date.now()>=deadline)return;
+        if((++ticks&7)===0||this.work>=checkAt){if(Date.now()>=deadline)return;checkAt=this.work+WORK_SLICE;}
+        if(this.seeding){this.seedNext();continue;}
         if(this.descend){
           // Next decision: a required word that is not in the grid yet, else the tightest slot.
           const before=this.requiredQueue;let made=null;
@@ -889,7 +981,7 @@ const Fill2=(()=>{
             const c=this.candidates(a);
             // Words missing from this slot were removed by the decisions in its reason set, and the
             // words dropped while ranking by the reasons candidates() collected.
-            made={slot:a,order:c.order,ids:c.ids,taken:c.taken,rest:null,at:0,tries:0,live:0,conf:c.conf,direct:true,tried:[]};
+            made={slot:a,order:c.order,ids:c.ids,taken:c.taken,rest:null,at:0,tries:0,live:0,conf:c.conf};
           }
           made.mark=this.mark();made.queueBefore=before;made.queueAfter=this.requiredQueue;
           this.frames.push(made);this.nodes++;this.descend=false;
@@ -916,10 +1008,9 @@ const Fill2=(()=>{
             if(id<0)break;
             this.candidateVisits++;
             this.level++;
-            if(this.assign(frame.slot,id)){ok=true;frame.direct=false;frame.live++;break;}
-            frame.tried.push(id);
+            if(this.assign(frame.slot,id)){ok=true;frame.live++;break;}
             const c=this.conflict,f=frame.conf;for(let k=0;k<R;k++)f[k]|=c[k];
-            if((++ticks&7)===0&&Date.now()>=deadline)return;
+            if((++ticks&7)===0||this.work>=checkAt){if(Date.now()>=deadline)return;checkAt=this.work+WORK_SLICE;}
           }
         }
         if(ok){
@@ -940,11 +1031,7 @@ const Fill2=(()=>{
         // Return to the most recent earlier decision that contributed (one step in a complete run).
         const conf=frame.conf;
         let target=depth-1;
-        if(!frame.required&&this.useLast)this.lastDead=frame.slot;
-        if(!frame.required&&frame.direct&&this.useProbe&&depth>0){
-          target=this.probeBack(depth,frame);
-          if(target<depth-1)this.probeJumps++;
-        }else if(!this.complete){
+        if(!this.complete){
           target=-1;
           for(let k=R-1;k>=0&&target<0;k--){
             let v=conf[k];
@@ -964,48 +1051,6 @@ const Fill2=(()=>{
         for(let k=0;k<R;k++)upper.conf[k]|=conf[k];
         if(this.runBacktracks>=this.restartLimit){this.restarts++;this.beginRun();}
       }
-    }
-
-    // Slot a ran out of words without any of them surviving propagation. Undo earlier decisions one
-    // at a time, most recent first, and test the slot again: the first decision whose removal lets
-    // the slot take a word is the one to change. Decisions the failure cannot depend on are skipped
-    // without a test in ordinary runs. Returns the depth to resume at, or -1 when the slot is dead
-    // with no decisions at all.
-    probeBack(depth,frame){
-      const a=frame.slot,conf=frame.conf;
-      for(let j=depth-1;j>=0;j--){
-        if(!this.complete&&!((conf[j>>>5]>>>(j&31))&1))continue;
-        const fj=this.frames[j];
-        this.undo(fj.mark);
-        this.probes++;
-        if(this.alive(a,frame,fj.mark))return j;
-      }
-      return -1;
-    }
-    // True when slot a can take at least one word in the current state without propagation failing.
-    alive(a,frame,mark){
-      const tried=frame.tried;
-      const test=id=>{
-        if(!this.hasBit(a,id)||this.repeats(this.data[a].words[id]))return false;
-        this.level++;this.depth=this.frames.length;
-        const ok=this.assign(a,id);
-        this.undo(mark);
-        return ok;
-      };
-      for(let i=0;i<tried.length;i++)if(test(tried[i]))return true;
-      const seen=new Set(tried);
-      if(this.complete){
-        const m=this.listIds(a),ids=Array.from(this.scratch.subarray(0,m));
-        for(let i=0;i<ids.length;i++)if(!seen.has(ids[i])&&test(ids[i]))return true;
-        return false;
-      }
-      const c=this.candidates(a);let extra=0;
-      for(let i=0;i<c.order.length&&extra<this.tryLimit;i++){
-        if(seen.has(c.order[i]))continue;
-        extra++;
-        if(test(c.order[i]))return true;
-      }
-      return false;
     }
 
     // The tree under this run's root is used up.

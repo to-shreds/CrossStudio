@@ -131,6 +131,8 @@ function runCase(source,load,banned,c,config,seed,engineInfo){
     timedOut,startMs,firstFillMs:first,engineQualifiedMs:firstQualified,totalMs,cpuMs:Math.round((cpu.user+cpu.system)/1000),
     peakRssMb:Math.round(peakRss/1048576),steps,maxStepMs,restarts:s.restarts||0,visits:s.candidateVisits||0,
     engineQualifies:s.policy?s.policy.qualifies:null,
+    // The 1.1 runner's own account of where its time went (per stage: attempts, improvements, ms).
+    ...(s.policyStats?{stats:s.policyStats}:{}),
     // What an engine that reports "impossible" says the reason is; the evaluator checks the claim itself.
     ...(s.state==='impossible'?{impossibleBecause:(s.diagnostics||[]).map(d=>({type:d.type,...(d.area?{area:true}:{}),...(d.required?{required:true}:{}),
       ...(d.cells?{cells:d.cells}:{}),...(d.number?{number:d.number,direction:d.direction}:{}),...(d.word?{word:d.word}:{})}))}:{}),

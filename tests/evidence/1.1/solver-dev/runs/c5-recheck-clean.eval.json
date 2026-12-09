@@ -1,0 +1,74 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "/home/user/solver-scratch/engines/base.js",
+ "summaries": [
+  {
+   "engine": "/home/user/solver-scratch/engines/c5.js",
+   "engineSha256": "bbd18fab2e79345218e1875f325a58d904545c0986b280401496d294eff45909",
+   "set": "catalog",
+   "config": null,
+   "profile": "clean",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 40000,
+   "solver": 2,
+   "seeds": [
+    1
+   ],
+   "size": 21,
+   "kind": "cold",
+   "runs": 2,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 0,
+   "invalidFills": 0,
+   "pangram": 0,
+   "noStrictRepeat": 0,
+   "joint": 0,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 1,
+   "impossibleConfirmed": [],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [
+    {
+     "id": "sunday-21-023",
+     "seed": 1,
+     "why": "out of time",
+     "ms": 20590
+    }
+   ],
+   "engineSaidQualified": 0,
+   "firstFillMs": {
+    "median": null,
+    "p95": null
+   },
+   "startMs": {
+    "median": 2795
+   },
+   "totalMs": {
+    "median": 42609,
+    "p95": 42609
+   },
+   "cpuMs": {
+    "median": 43521
+   },
+   "peakRssMb": 389,
+   "maxStepMs": 39,
+   "averageQuality": null,
+   "weakPerFill": null,
+   "outsideCuratedPerFill": null,
+   "invalid": [],
+   "unfilled": [
+    "sunday-21-023",
+    "sunday-21-031"
+   ],
+   "filledNotQualifying": []
+  }
+ ]
+}

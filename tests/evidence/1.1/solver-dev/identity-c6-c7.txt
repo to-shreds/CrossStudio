@@ -1,0 +1,9 @@
+same      #0 open-15-2 curated seed 1 require/require/quick: complete settled fills 18 steps 86 visits 56653 55b5a49f9b87c16e
+same      #3 original-15-5 curated seed 1 require/require/quick: complete settled fills 7 steps 102 visits 67338 181ea8c00c24f614
+same      #7 themed-daily-15-012 familiar seed 1 require/require/quick: complete budget_unmet fills 3 steps 168 visits 90194 af4d6dd981e023c2
+same      #15 sunday-21-063 curated seed 1 require/require/quick: complete settled fills 15 steps 93 visits 55857 d97ef919ae4f4c5e
+same      #26 required-15-1 familiar seed 2 require/require/quick: complete settled fills 19 steps 87 visits 63127 ac704a83e06df6ac
+same      #27 required-15-2 familiar seed 2 require/require/quick: impossible impossible fills 0 steps 109 visits 39738 2288ad5a8c3865f8
+same      #28 required-15-3 familiar seed 2 require/require/quick: no_completion_found budget_no_fill fills 0 steps 159 visits 100699 383f24feb142dfe8
+same      #29 required-15-4 familiar seed 2 require/require/quick: impossible impossible fills 0 steps 108 visits 28790 02add3d225e43636
+8 requests, 0 different. A 62645274789d B e09531da90cf

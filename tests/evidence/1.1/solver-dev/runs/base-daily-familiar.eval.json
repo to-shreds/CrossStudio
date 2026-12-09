@@ -1,0 +1,374 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "/home/user/solver-scratch/engines/base.js",
+ "summaries": [
+  {
+   "engine": "/home/user/solver-scratch/engines/base.js",
+   "engineSha256": "12f77f74318b12e49ff9154e8a80f4985eb13cdd931abaf2f98cc2a093ab8b69",
+   "set": "catalog",
+   "config": null,
+   "profile": "familiar",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 15000,
+   "solver": 2,
+   "seeds": [
+    1,
+    2
+   ],
+   "size": 15,
+   "kind": "cold",
+   "runs": 108,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 77,
+   "invalidFills": 0,
+   "pangram": 31,
+   "noStrictRepeat": 77,
+   "joint": 31,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 0,
+   "impossibleConfirmed": [],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 31,
+   "firstFillMs": {
+    "median": 1926,
+    "p95": 10047
+   },
+   "startMs": {
+    "median": 1284
+   },
+   "totalMs": {
+    "median": 16077,
+    "p95": 16543
+   },
+   "cpuMs": {
+    "median": 16834
+   },
+   "peakRssMb": 638,
+   "maxStepMs": 58,
+   "averageQuality": 68.2,
+   "weakPerFill": 0.5,
+   "outsideCuratedPerFill": 0.5,
+   "invalid": [],
+   "unfilled": [
+    "original-15-5",
+    "theme-rails-15-4-down",
+    "theme-rails-15-4-down@2",
+    "theme-rails-15-11-down",
+    "theme-rails-15-11-down@2",
+    "themed-daily-15-033",
+    "themed-daily-15-042",
+    "themed-daily-15-042@2",
+    "themed-daily-15-063",
+    "themed-daily-15-063@2",
+    "open-daily-15-038",
+    "open-daily-15-038@2",
+    "themeless-15-001",
+    "themeless-15-001@2",
+    "themeless-15-004",
+    "themeless-15-004@2",
+    "themeless-15-007",
+    "themeless-15-007@2",
+    "themeless-15-010",
+    "themeless-15-010@2",
+    "themeless-15-013",
+    "themeless-15-013@2",
+    "themeless-15-016",
+    "themeless-15-016@2",
+    "themeless-15-019",
+    "themeless-15-022",
+    "themeless-15-022@2",
+    "themeless-15-025",
+    "themeless-15-025@2",
+    "themeless-15-028",
+    "themeless-15-028@2"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "original-15-2",
+     "seed": 1,
+     "missing": "QX",
+     "strictRepeats": []
+    },
+    {
+     "id": "original-15-2",
+     "seed": 2,
+     "missing": "Z",
+     "strictRepeats": []
+    },
+    {
+     "id": "original-15-5",
+     "seed": 2,
+     "missing": "JKQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-2",
+     "seed": 1,
+     "missing": "BJKQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-2",
+     "seed": 2,
+     "missing": "BJQWX",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-9",
+     "seed": 1,
+     "missing": "QZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-9",
+     "seed": 2,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-1-down",
+     "seed": 1,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-1-down",
+     "seed": 2,
+     "missing": "X",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-012",
+     "seed": 1,
+     "missing": "JKQX",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-012",
+     "seed": 2,
+     "missing": "JQY",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-015",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-015",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-018",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-021",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-021",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-024",
+     "seed": 1,
+     "missing": "JQZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-024",
+     "seed": 2,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-027",
+     "seed": 1,
+     "missing": "QZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-027",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-030",
+     "seed": 1,
+     "missing": "JZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-030",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-033",
+     "seed": 2,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-045",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-045",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-048",
+     "seed": 1,
+     "missing": "JQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-048",
+     "seed": 2,
+     "missing": "JZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-051",
+     "seed": 1,
+     "missing": "JQX",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-051",
+     "seed": 2,
+     "missing": "QV",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-054",
+     "seed": 1,
+     "missing": "JQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-054",
+     "seed": 2,
+     "missing": "JQZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-057",
+     "seed": 1,
+     "missing": "JQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-057",
+     "seed": 2,
+     "missing": "JKWXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-060",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-060",
+     "seed": 2,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-069",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "open-daily-15-002",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "open-daily-15-005",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "open-daily-15-008",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "open-daily-15-008",
+     "seed": 2,
+     "missing": "Z",
+     "strictRepeats": []
+    },
+    {
+     "id": "open-daily-15-017",
+     "seed": 1,
+     "missing": "X",
+     "strictRepeats": []
+    },
+    {
+     "id": "open-daily-15-020",
+     "seed": 1,
+     "missing": "QXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "open-daily-15-020",
+     "seed": 2,
+     "missing": "Z",
+     "strictRepeats": []
+    },
+    {
+     "id": "open-daily-15-023",
+     "seed": 2,
+     "missing": "J",
+     "strictRepeats": []
+    },
+    {
+     "id": "open-daily-15-035",
+     "seed": 2,
+     "missing": "QZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-019",
+     "seed": 2,
+     "missing": "JQXZ",
+     "strictRepeats": []
+    }
+   ]
+  }
+ ]
+}
