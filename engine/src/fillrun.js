@@ -3,8 +3,10 @@
 // A request that asks for this runner ("solver":2) is filled in three stages:
 //   construct  one whole-grid search. Locked squares are fixed, required words are placed, clear
 //              repeats are excluded while words are chosen, and letters the fill still lacks are
-//              favoured (not forced: forcing rare letters in first was measured to cost far more
-//              completed fills than it gained);
+//              favoured. The first build places no letter in advance, so the first fill arrives as
+//              soon as it can. Later builds place the letters that fills kept missing first, each
+//              in a square ranked by the room the grid keeps with the letter there, and place
+//              fewer of them whenever a build does not finish in its share of the time;
 //   repair     while a required pangram lacks letters: reopen the area around a square that can
 //              hold a missing letter, put the letter there and search that area again, keeping
 //              every letter the fill already has;
@@ -17,12 +19,30 @@ const FILL_DEFAULT_MS={quick:15000,balanced:30000,best:60000,deep:180000};
 // longest polish after the requirements are met, fresh whole-grid builds a preferred (not
 // required) pangram may use, and the size of one letter-repair burst (attempts without progress,
 // and time) before a fresh build.
+// A first build this quick (ms) makes fresh seeded builds the cheapest way to a missing letter.
+const FAST_BUILD_MS=300;
+// The letters with the fewest homes. A fill that lacks one of them is rebuilt with the letter
+// placed first; a fill that lacks only commoner letters goes to letter repair first.
+const SCARCE_LETTERS='QZJX';
+// Letter repair: every REPAIR_BLOCK_EVERY-th attempt reopens a large block for REPAIR_BLOCK_TASKS
+// times the time of an ordinary attempt.
+const REPAIR_BLOCK_EVERY=4,REPAIR_BLOCK_TASKS=6;
+// A search is not started in a step call that has worked already and has less than this left (ms).
+const START_MARGIN_MS=7;
+// While there is no fill, a whole-grid search that has used this much time (ms, 15 x 15 and
+// larger grids) is replaced by a fresh one, and each replacement gets twice as long. First fills
+// are heavy-tailed: the same layout fills in a second from one start and not in twenty from
+// another, so starting again costs less than waiting.
+const FRESH_AFTER_MS=[1500,3000];
 const FILL_LIMITS={
   quick:{taskMs:60,stall:60,polishMs:1500,rebuilds:2,repairStall:25,repairMs:1200},
   balanced:{taskMs:90,stall:220,polishMs:Infinity,rebuilds:4,repairStall:40,repairMs:2500},
   best:{taskMs:140,stall:600,polishMs:Infinity,rebuilds:8,repairStall:60,repairMs:5000},
   deep:{taskMs:250,stall:4000,polishMs:Infinity,rebuilds:1000,repairStall:120,repairMs:12000}
 };
+// Letters from the scarcest in crossword answers to the most common: which letter to place first
+// when several are to be seeded, and which to prefer among letters missed equally often.
+const SEED_ORDER='QZJXKVWFYBGHPMCUDLOTNRAISE';
 let fillLexicon=null;
 
 // The word list of the current profile as a Fill2 lexicon, rebuilt whenever the eligible list is
@@ -69,6 +89,9 @@ class FillRunner {
     if(custom.length)this.lex=this.lex.withExtra(custom.map(r=>[r.word,60]));
     this.hostTries=new Map();this.weakTries=new Map();this.impossibleLetters=new Set();this.noHome=new Set();
     this.missedCount=new Map();this.builds=0;this.letterTasks=0;
+    // Seeded builds: the home ranking (made once per letter, on demand), how many letters the
+    // next build places first, and the end of the current round of builds.
+    this.homeSearch=null;this.homes=null;this.homeJob=false;this.seedCount=-1;this.seedLetters='';this.roundUntil=0;this.roundFirst=false;
     this.openSlots=slots.filter(s=>s.cells.some(i=>ctx.cells[i]===' ')).length;
     // Each answer's bounding box, to count the answers a window would cut.
     this.boxes=slots.map(s=>{const a=s.cells[0],b=s.cells[s.cells.length-1];return [a%ctx.width,Math.floor(a/ctx.width),b%ctx.width,Math.floor(b/ctx.width)];});
@@ -81,29 +104,62 @@ class FillRunner {
   }
 
   // The two ways a whole-grid build chooses words. Both rank words with scarce letters higher.
-  // open: nothing placed in advance; it completes the most layouts (68 of 70 sample runs in 4 s)
-  // and its fills lack about three letters. seeded: Q is placed first (it has the fewest homes),
-  // and later builds also place up to two letters the fills so far kept missing; its fills lack
-  // fewer letters (1.8, with one build in nine a pangram outright) but it completes fewer layouts
-  // (61 of 70), and some only after a long search. Measured: forcing four or more letters in
-  // first cost far more completed fills than it gained.
+  // open: nothing placed in advance; it completes the most layouts and its fills lack about three
+  // letters. seeded: the letters chosen by chooseSeeds() are placed first, in ranked squares.
   buildOptions(kind) {
     if(!this.wantLetters)return {seedLetters:'',scarce:0,letterBonus:2.5};
     if(kind==='open')return {seedLetters:'',scarce:6,letterBonus:5};
-    let seeds='Q';
-    const hard=Array.from(this.missedCount.entries()).filter(e=>e[0]!=='Q'&&!this.impossibleLetters.has(e[0])).sort((x,y)=>y[1]-x[1]||(this.random()<0.5?-1:1)).map(e=>e[0]);
-    if(this.builds>1&&hard.length)seeds+=hard.slice(0,1+(this.builds%2)).join('');
-    return {seedLetters:seeds,scarce:12,letterBonus:8};
+    return {seedLetters:this.seedLetters,homes:this.homes,scarce:12,letterBonus:8};
+  }
+
+  // The letters the next build places first: those the fills so far missed most often (the four
+  // scarcest letters stand in while fewer have been missed), as many as seedCount allows, placed
+  // scarcest first.
+  chooseSeeds() {
+    if(this.seedCount<=0)return '';
+    const count=new Map();
+    for(const L of 'QZJX')count.set(L,0);
+    for(const [L,n] of this.missedCount)count.set(L,n);
+    const order=Array.from(count.entries()).filter(e=>!this.impossibleLetters.has(e[0]))
+      .sort((x,y)=>y[1]-x[1]||SEED_ORDER.indexOf(x[0])-SEED_ORDER.indexOf(y[0])).slice(0,this.seedCount).map(e=>e[0]);
+    return order.sort((x,y)=>SEED_ORDER.indexOf(x)-SEED_ORDER.indexOf(y)).join('');
+  }
+
+  // A round of fresh whole-grid builds beside the fill in hand. The round gets a share of the
+  // time, not all of it: several times what the first fill took, and never more than a quarter
+  // of what remains. Builds follow one another inside the round while they finish quickly.
+  startRound() {
+    const now=Date.now();
+    this.rebuilds++;this.stall=0;this.hostTries.clear();this.noHome.clear();
+    this.roundUntil=Math.min(this.deadline,now+Math.max(1500,Math.min(4*(this.firstBuildMs||600),(this.deadline-now)/4)));
+    this.roundShare=this.roundUntil-now;
+    this.nextBuild();
+  }
+
+  // Choose the next build's seed letters and rank their homes first when that has not been done.
+  nextBuild() {
+    const ctx=this.ctx;
+    this.stage='construct';
+    if(this.seedCount<0){const first=this.firstBuildMs||600;this.seedCount=first<=FAST_BUILD_MS?4:first<=1000?3:2;}
+    this.seedLetters=this.wantLetters?this.chooseSeeds():'';
+    let unranked='';
+    for(const L of this.seedLetters)if(!this.homes||!this.homes.has(L))unranked+=L;
+    if(unranked){
+      if(!this.homeSearch)this.homeSearch=new Fill2.FillSearch(this.lex,ctx.width,ctx.height,ctx.cells,ctx.slots,{random:this.random});
+      this.homeSearch.startHomes(unranked);
+      this.homeJob=true;this.search=null;
+      return;
+    }
+    this.startConstruct(null);
   }
 
   // Start a whole-grid build. The first build is open only, so the first fill arrives as soon as
-  // it can. Every later build races both ways in alternating, growing time slices (seeded first:
-  // its fills are the ones worth waiting for) and gets a share of the time, not all of it:
-  // several times what the first fill took, and never more than a quarter of what remains.
+  // it can. Every later build belongs to a round (startRound) and is seeded, or open when seeding
+  // has been given up for this layout (seedCount 0).
   startConstruct(warm) {
     const ctx=this.ctx;
     this.stage='construct';this.stageStarted=Date.now();
-    const kinds=this.wantLetters&&this.best?['seeded','open']:['open'];
+    const kinds=this.wantLetters&&this.best&&this.seedLetters?['seeded']:['open'];
     this.builds++;this.buildWarm=warm;
     this.race=kinds.map(kind=>this.racer(kind));
     // While there is no fill at all, a build that has not finished soon gets help: first a second
@@ -118,7 +174,7 @@ class FillRunner {
     this.completeAt=this.best||!this.required.length?Infinity:this.stageStarted+1500;
     this.raceIndex=0;this.raceSlice=150;this.raceUsed=0;this.raceTurns=0;
     this.search=this.race[this.raceIndex].search;
-    this.buildUntil=this.best?Math.min(this.deadline,Date.now()+Math.max(600,Math.min(4*(this.firstBuildMs||600),(this.deadline-Date.now())/4))):this.deadline;
+    this.buildUntil=this.best?Math.max(this.roundUntil,Math.min(this.deadline,this.stageStarted+1)):this.deadline;
     this.stats.construct[0]++;
   }
 
@@ -136,7 +192,7 @@ class FillRunner {
     if(kind==='complete')return {kind,used:0,complete:true,search:new Fill2.FillSearch(this.lex,ctx.width,ctx.height,ctx.cells,ctx.slots,
       {random:this.random,required:this.required,complete:true})};
     const options=kind==='plain'?{wantLetters:0,seedLetters:'',scarce:0,letterBonus:0}:this.buildOptions(kind);
-    return {kind,used:0,search:new Fill2.FillSearch(this.lex,ctx.width,ctx.height,ctx.cells,ctx.slots,
+    return {kind,used:0,life:FRESH_AFTER_MS[ctx.width*ctx.height>300?1:0],search:new Fill2.FillSearch(this.lex,ctx.width,ctx.height,ctx.cells,ctx.slots,
       this.searchOptions({warm:this.buildWarm,required:this.required,proofEvery:open<=14?3:0,...options}))};
   }
 
@@ -163,15 +219,29 @@ class FillRunner {
   step(budgetMs=20) {
     if(this.completed)return;
     const until=Date.now()+budgetMs;
+    let worked=false;
     while(!this.completed&&Date.now()<until){
       if(Date.now()>=this.deadline){this.finish(this.best?(this.best.report.qualifies?'budget':'budget_unmet'):'budget_no_fill');return;}
       const slice=Math.max(1,Math.min(until,this.deadline)-Date.now());
+      // Starting a search (building it and propagating the request once) cannot be interrupted.
+      // When this call has already done work and little of its time is left, the start waits
+      // for the next call, so that a call does not run far past its time.
+      if(worked&&slice<START_MARGIN_MS&&(this.stage==='construct'?this.homeJob||(this.search&&!this.search.rootReady&&!this.search.regionCells):!this.task))return;
       if(this.stage==='construct')this.stepConstruct(slice);
       else this.stepArea(slice);
+      worked=true;
     }
   }
 
   stepConstruct(slice) {
+    if(this.homeJob){
+      // Rank the homes of the next build's seed letters (once per letter), then start the build.
+      const began=Date.now();
+      this.homeSearch.stepHomes(slice);
+      this.stats.construct[2]+=Date.now()-began;
+      if(this.homeSearch.homesDone){this.homeJob=false;this.homes=this.homeSearch.homes;this.outcomes.homes=(this.outcomes.homes||0)+1;this.startConstruct(null);}
+      return;
+    }
     if(!this.best){
       const now=Date.now();
       if(now>=this.plainAt){this.plainAt=Infinity;this.race.push(this.racer('plain'));}
@@ -214,6 +284,15 @@ class FillRunner {
           message:'No answer that fits the fixed letters and the selected wordlist can hold '+letters.join(', ')+', so no complete fill of this grid can use every letter.'});
       }
     }
+    if(!this.best&&!s.solution&&!s.exhausted&&entry.life&&entry.used>=entry.life){
+      // No fill yet and this search has had its time: a fresh one takes its place (other random
+      // choices, nothing remembered), for twice as long.
+      const fresh=this.racer(entry.kind);
+      fresh.life=entry.life*2;
+      this.race[this.raceIndex]=fresh;this.search=fresh.search;
+      this.outcomes.fresh=(this.outcomes.fresh||0)+1;
+      return;
+    }
     if(racing&&!s.solution&&!s.exhausted&&this.raceUsed>=this.raceSlice){
       this.raceIndex=(this.raceIndex+1)%this.race.length;this.raceUsed=0;
       if(++this.raceTurns%this.race.length===0)this.raceSlice=Math.round(this.raceSlice*1.6);
@@ -221,13 +300,28 @@ class FillRunner {
       return;
     }
     if(s.solution){
-      if(this.firstBuildMs===undefined)this.firstBuildMs=Date.now()-this.stageStarted;
+      const first=!this.best,took=Date.now()-this.stageStarted;
+      if(this.firstBuildMs===undefined)this.firstBuildMs=took;
       this.outcomes['build_'+entry.kind]=(this.outcomes['build_'+entry.kind]||0)+1;
       const kept=this.offer(s.solution);
       if(kept)this.stats.construct[1]++;
       this.search=null;
       if(!this.best){this.startConstruct(null);return;}
       if(this.lastReport)for(const L of this.lastReport.pangram.missing)this.missedCount.set(L,(this.missedCount.get(L)||0)+1);
+      const r=this.best.report;
+      if(first){
+        // A first fill that lacks one of the scarcest letters, or a layout that builds quickly,
+        // gets a round of seeded builds before any repair: a build with the letter placed first
+        // reaches it more often than repair does, and on a quick layout it also costs less.
+        this.roundFirst=took<=FAST_BUILD_MS||this.lacksScarce(r);
+        this.afterFill();
+        return;
+      }
+      // A build of a round finished. When it took less than half the round's share the next one
+      // places one more letter first. Go on with the round while the fill in hand still lacks a
+      // scarce letter and another build fits in; commoner letters are left to repair.
+      if(this.seedCount<6&&took*2<=this.roundShare)this.seedCount++;
+      if(!r.qualifies&&this.lettersWanted(r)&&(this.lacksScarce(r)||r.pangram.missing.length>2)&&Date.now()+took<this.roundUntil){this.nextBuild();return;}
       this.afterFill();
       return;
     }
@@ -248,10 +342,22 @@ class FillRunner {
       this.search=null;this.afterFill();return;
     }
     if(this.best&&Date.now()>=this.buildUntil){
-      // The fresh build ran out of its share: go back to the fill in hand.
+      // The fresh build ran out of its share: go back to the fill in hand, and place one letter
+      // fewer first in the next build.
       this.outcomes.build_time=(this.outcomes.build_time||0)+1;
+      if(this.seedCount>0)this.seedCount--;
       this.search=null;this.afterFill();
     }
+  }
+
+  // True when the fill lacks one of the scarcest letters (and some fill could hold it).
+  lacksScarce(r) {
+    return r.pangram.missing.some(L=>SCARCE_LETTERS.includes(L)&&!this.impossibleLetters.has(L));
+  }
+
+  // True while a wanted pangram lacks letters that some fill could hold.
+  lettersWanted(r) {
+    return this.policy.pangram!=='off'&&!this.policyProof&&r.pangram.missing.some(L=>!this.impossibleLetters.has(L));
   }
 
   // Decide what follows a fill: letter repair, polish, or the end.
@@ -268,9 +374,14 @@ class FillRunner {
       // proves none exists, which repair attempts never could.
       this.proved=true;this.startProof();return;
     }
-    if(p.pangram!=='off'&&!this.policyProof&&r.pangram.missing.some(L=>!this.impossibleLetters.has(L))){
+    if(this.lettersWanted(r)){
+      if(this.roundFirst){
+        this.roundFirst=false;
+        if((p.pangram==='require'||this.rebuilds<this.limits.rebuilds)&&Date.now()+500<this.deadline){this.startRound();return;}
+      }
       this.stage='repair';this.stageStarted=Date.now();return;
     }
+    this.roundFirst=false;
     this.stage='polish';this.stageStarted=Date.now();this.polishUntil=Math.min(this.deadline,Date.now()+this.limits.polishMs);
   }
 
@@ -428,12 +539,12 @@ class FillRunner {
     // alternating like this until the allowance ends, a preferred one for a limited number of builds.
     if(this.stall>=this.limits.repairStall||Date.now()-this.stageStarted>=this.limits.repairMs){
       const more=this.policy.pangram==='require'||this.rebuilds<this.limits.rebuilds;
-      if(more&&Date.now()+500<this.deadline){this.rebuilds++;this.stall=0;this.hostTries.clear();this.noHome.clear();this.startConstruct(null);return false;}
+      if(more&&Date.now()+500<this.deadline){this.startRound();return false;}
       this.stage='polish';this.stageStarted=Date.now();this.polishUntil=Math.min(this.deadline,Date.now()+this.limits.polishMs);this.stall=0;return false;
     }
     const placeable=missing.filter(L=>!this.noHome.has(L));
     const letter=(placeable.length?placeable:missing)[Math.floor(this.random()*(placeable.length||missing.length))],code=letter.charCodeAt(0)-65;
-    if((this.letterTasks++)%4===3||!placeable.length){
+    if((this.letterTasks++)%REPAIR_BLOCK_EVERY===REPAIR_BLOCK_EVERY-1||!placeable.length){
       // Every fourth attempt reopens a large block and lets the search choose the letter's home
       // inside it (the square where both crossing lists support it best), instead of naming one.
       const size=[9,11,13][Math.floor(this.random()*3)],w=Math.min(size,ctx.width),h=Math.min(size,ctx.height);
@@ -448,7 +559,7 @@ class FillRunner {
         if(!pos||cut<pos[0])pos=[cut,x,y];
       }
       const freed=this.box(pos[1],pos[2],w,h);
-      this.startTask('letter',freed,{seeds:letter,pinSingles:true,cold:this.letterTasks%8===7,ms:this.limits.taskMs*6,tag:'region_'});
+      this.startTask('letter',freed,{seeds:letter,pinSingles:true,cold:this.letterTasks%8===7,ms:this.limits.taskMs*REPAIR_BLOCK_TASKS,tag:'region_'});
       return true;
     }
     // Squares where the letter sits naturally in both answers (a large share of the words of each

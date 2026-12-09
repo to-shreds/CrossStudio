@@ -109,7 +109,41 @@ sunday-21-039, -047, -063 (seed 1 only; each fills at seed 2, in 5 to 31 s). So 
 21 x 21 is heavy-tailed: the same layout fills in 5 s at one seed and not in 40 s at the other.
 Filled without Q: sunday-21-015 (s2), sunday-21-047 (s2). Largest step 84 ms.
 
-(Familiar base runs are still running; their part of the diagnosis follows below.)
+### Base, daily sample, Familiar (108 runs: 54 layouts x seeds 1 and 2)
+
+Engine's own report (`runs/base-daily-familiar-0.json`; the evaluator's figures are in the E2 table
+further down once it has been run on this file): filled 77 (71.3%), both 31 (28.7%); seed 1: 37
+filled and 16 both, seed 2: 40 and 15. First fill median 1,926 ms and p95 10,047 ms, of which the
+`start` call is 1,284 ms. Largest step 58 ms, peak RSS 638 MB.
+
+- No fill, 31 runs. Both seeds on 14 layouts: theme-rails-15-4-down, theme-rails-15-11-down,
+  themed-daily-15-042, -063, open-daily-15-038, themeless-15-001, -004, -007, -010, -013, -016,
+  -022, -025, -028. One seed: original-15-5 (s1), themed-daily-15-033 (s1), themeless-15-019 (s1).
+  All 31 runs ended `no_completion_found`; none claimed an impossibility.
+- A fill without all 26 letters, 46 runs: Q missing in 37, J 21, Z 18, X 14, K 4, B 2, W 2, V 1,
+  Y 1. In 20 of the 46 exactly one letter is missing. No strict repeat was the obstacle in any.
+- Where the time went, all 108 runs together: construct 770 s (164 open, 33 seeded and 14 plain
+  builds finished, 143 rebuilds ran out of their share), letter repair 432 s, polish 47 s, area
+  proof attempts 79 s. In repair, 1,131 large-block attempts ran out of time (360 ms each, about
+  407 s of the 432 s) against 106 block attempts that improved the fill.
+
+So with Familiar the picture is the Curated one, stronger: the first fill is the limit on the
+open layouts (the word list is smaller), Q is the letter that is missing, the fresh builds mostly
+do not finish in their share, and almost all the repair time goes to block attempts that time out.
+The same holds in the Curated runs: 711 block attempts timed out (about 256 s of the 277 s of
+repair in 108 runs) for 127 that improved the fill; rebuilds took about 180 s for 26 improvements.
+
+### Base, Sunday sample, Familiar: partial
+
+The Sunday Familiar base run was stopped after 7 of its 32 runs (decision at 15:02: the machine
+load average was 21 on 4 cores, each benchmark process was getting about 40% of a core, and the
+run would have held one of the two benchmark slots for another 40 minutes; the slots are needed
+for candidate comparisons). The 7 runs, kept as `runs/base-sunday-familiar-partial.log`:
+original-21-4 filled and met both at both seeds (first fill 1,866 and 1,754 ms); original-21-1
+(both seeds), theme-rails-21-12 (both seeds) and theme-rails-21-13-down (seed 1) ended without a
+fill after 40 s. The other 25 runs were not made. The 1.0.0 baseline filled 11 of 126 Sunday
+layouts with Familiar words, so few fills are to be expected there with either engine; this is
+not verified for the 1.1 solver beyond these 7 runs and the 14 rechecks of step 5.
 
 ## Experiments (step 2)
 
@@ -121,8 +155,8 @@ and the independent evaluator.
 
 Base engine, Curated, whole-grid `open` builds, 16 builds each on theme-rails-15-2 (median ms):
 default 655, `lookahead` 4 453, `lookahead` 8 738, `tryLimit` 24 645, `slotOrder` 3 912 (14 of 16
-filled), `lastConflict` 482. Repeating the two that looked better with other random streams put them
-inside the spread of the default (the median of 16 builds moves by 30% between streams).
+filled), `lastConflict` 482. The default's own median was 788 ms in another set of 16 builds, so
+the two that look better (lookahead 4, lastConflict) are inside the spread between random streams.
 `restartBase` 15, 100, 200, 1000 and "never restart" and `tryLimit` 24, 32, 192 did not fill
 themeless-15-022 in 20 s of one build. Conclusion: none of the unused options is worth keeping
 for speed or for first fills; they go in the cleanup (step 7).
@@ -134,11 +168,11 @@ home ranking, searching the whole grid instead of a window. theme-rails-15-11-do
 150 ms: 2 successes; attempts stall at depth 11 to 36 of 68. Not better than the window repair that
 exists. Dropped.
 
-### E0c. Seeded builds: `scarce` and `letterBonus` values (no effect beyond noise)
+### E0c. Seeded builds: other `scarce` and `letterBonus` values (no effect beyond noise)
 
-`scarce` 6, 12, 24 and `letterBonus` 5, 8, 16 for seeded builds on theme-rails-15-11-down and
-original-15-5, 12 builds each: missing-letter averages within 0.3 of each other, no ordering that
-repeats with another random stream. Left as they are.
+Other values of `scarce` and `letterBonus` for seeded builds were tried in the lab on
+theme-rails-15-11-down and original-15-5. The differences in missing letters per fill were inside
+the spread between random streams; the individual numbers were not kept. Left as they are.
 
 ### E1. Cheaper propagation and exact blame for repeat skips (kept)
 
