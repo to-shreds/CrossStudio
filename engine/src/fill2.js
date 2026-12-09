@@ -21,6 +21,7 @@
 // without a fill is reported as proof that none exists.
 const Fill2=(()=>{
   const ALL26=0x3ffffff;
+  const e0=(search,a)=>search.posStart[a+1]-search.posStart[a];
   const pop32=v=>{v-=(v>>>1)&0x55555555;v=(v&0x33333333)+((v>>>2)&0x33333333);return(((v+(v>>>4))&0x0F0F0F0F)*0x01010101)>>>24;};
 
   // Words of one length: letters, per position and letter bitsets, and a 0-100 quality value.
@@ -197,7 +198,7 @@ const Fill2=(()=>{
       // Phase memory: the word each slot last held (and held in the fullest partial fill so far).
       // A restart tries those words first, so it keeps what worked and reorders the rest.
       this.phase=new Int32Array(S).fill(-1);this.bestPhase=new Int32Array(S).fill(-1);this.bestDepth=0;
-      this.usePhase=this.opts.phase|0;
+      this.usePhase=this.opts.phase|0;this.diverse=this.opts.diverse|0;
       this.warmIds=null;
       if(this.opts.warm&&this.opts.warm.length===cells.length){
         this.warmIds=new Int32Array(S).fill(-1);
@@ -294,6 +295,7 @@ const Fill2=(()=>{
     fail(b,a){
       const R=this.R,r=this.reason,c=this.conflict;
       if(b<0){c.fill(0);this.allDepths(c,0);return false;}
+      this.failSlot=b;
       const ob=b*R;for(let k=0;k<R;k++)c[k]=r[ob+k];
       if(a>=0){const oa=a*R;for(let k=0;k<R;k++)c[k]|=r[oa+k];}
       this.weight[b]+=1;
@@ -495,7 +497,9 @@ const Fill2=(()=>{
       this.rootReady=true;
       if(this.infeasible)return false;
       for(let a=0;a<this.S;a++)if(!this.fixed[a])this.push(a);
-      if(!this.propagate()){this.failReason=this.failReason||{type:this.need&&this.missingLetters()?'letters':'contradiction'};return false;}
+      this.failSlot=-1;
+      // On a contradiction, `slot` is the answer whose last candidate went: where to look in the grid.
+      if(!this.propagate()){this.failReason=this.failReason||(this.need&&this.missingLetters()?{type:'letters'}:{type:'contradiction',...(this.failSlot>=0?{slot:this.failSlot}:{})});return false;}
       // Required words: each must already be a fixed answer or still fit one of its slots.
       for(const r of this.required){
         r.done=this.usedWords.has(r.word);
@@ -564,7 +568,8 @@ const Fill2=(()=>{
       this.seeded=0;
       if(this.seedPlan&&!this.complete)this.seed();
       this.level++;
-      this.requiredQueue=this.required.filter(r=>!r.done);
+      // Required words with the fewest possible homes are placed first.
+      this.requiredQueue=this.required.filter(r=>!r.done).sort((x,y)=>x.slots.length-y.slots.length);
     }
 
     chooseSlot(){
@@ -655,7 +660,12 @@ const Fill2=(()=>{
       const scored=[];
       const qw=this.qualityWeight,lb=this.letterBonus;
       let warm=this.warmIds?this.warmIds[a]:-1;
-      if(this.runPhase){const ph=this.runPhase[a];if(ph>=0&&this.hasBit(a,ph)){warm=ph;if(taken&&!taken.has(ph)){taken.add(ph);sample.push(ph);}}}
+      // The first few decisions of a run shape everything below them. After a restart they are
+      // ranked with more chance and without the remembered word, so each run starts from a
+      // different combination instead of failing under the same one again.
+      const shake=this.diverse>0&&this.restarts>0&&!this.complete&&this.depth<this.diverse;
+      const noise=shake?0.5+Math.min(12,this.restarts):0.5;
+      if(this.runPhase&&!shake){const ph=this.runPhase[a];if(ph>=0&&this.hasBit(a,ph)){warm=ph;if(taken&&!taken.has(ph)){taken.add(ph);sample.push(ph);}}}
       const R=this.R,reason=this.reason,conf=new Uint32Array(R);
       {const o=a*R;for(let k=0;k<R;k++)conf[k]=reason[o+k];}
       let repeatSkipped=false;
@@ -673,7 +683,7 @@ const Fill2=(()=>{
           promise+=Math.log2(1+cc);
         }
         if(dead)continue;
-        let score=promise+qw*d.quality[id]+this.random()*0.5;
+        let score=promise+qw*d.quality[id]+this.random()*noise;
         if(missing){
           let gain=d.letterSet[id]&missing;
           if(gain){if(bonus){while(gain){score+=bonus[31-Math.clz32(gain&-gain)];gain&=gain-1;}}else score+=lb*pop32(gain);}
@@ -754,6 +764,49 @@ const Fill2=(()=>{
       return this.propagate();
     }
 
+    // ---- region proof ----
+    // A complete search of one area, letter by letter instead of word by word. Each step fixes one
+    // square of the area to one of the letters it can still hold (the square with the fewest
+    // letters first) and propagates. It ends in one of two facts. Either every lettering of the
+    // area contradicts itself, which proves the whole grid has no fill with this wordlist and
+    // these fixed letters (regionProof), or one consistent lettering exists and nothing is proved.
+    // Use a search made without seeds, letter requirements or a repeat rule, so that nothing but
+    // the words and the fixed letters can cause a contradiction.
+    startRegion(slotIndexes){
+      this.regionDone=false;this.regionProof=false;this.regionNodes=0;this.regionStack=[];this.regionDescend=true;
+      const cells=new Set();
+      for(const a of slotIndexes)if(!this.fixed[a])for(const cell of this.slots[a].cells)cells.add(cell);
+      this.regionCells=Array.from(cells);
+      if(!this.rootReady&&!this.prepareRoot()){this.regionDone=true;this.regionProof=true;return;}
+      if(this.infeasible){this.regionDone=true;this.regionProof=true;return;}
+      this.undo(this.rootMark);this.level++;this.depth=0;
+    }
+    stepRegion(budgetMs){
+      if(this.regionDone)return;
+      const deadline=Date.now()+budgetMs,cells=this.regionCells,mask=this.cellMask,stack=this.regionStack;
+      let ticks=0;
+      for(;;){
+        if((++ticks&7)===0&&Date.now()>=deadline)return;
+        if(this.regionDescend){
+          let best=-1,fewest=99;
+          for(let j=0;j<cells.length;j++){const m=mask[cells[j]];if(m&(m-1)){const k=pop32(m);if(k<fewest){fewest=k;best=cells[j];}}}
+          if(best<0){this.regionDone=true;return;}   // a consistent lettering: nothing proved
+          stack.push({cell:best,left:mask[best],mark:this.mark()});
+          this.regionDescend=false;
+        }
+        const frame=stack[stack.length-1];
+        let placed=false;
+        while(frame.left){
+          const bit=frame.left&-frame.left;frame.left^=bit;
+          this.undo(frame.mark);this.level++;this.regionNodes++;
+          if(this.setCell(frame.cell,bit)&&this.propagate()){placed=true;break;}
+        }
+        if(placed){this.regionDescend=true;continue;}
+        this.undo(frame.mark);stack.pop();
+        if(!stack.length){this.regionDone=true;this.regionProof=true;return;}
+      }
+    }
+
     extract(){
       const solution=this.cells.slice();
       for(let a=0;a<this.S;a++){
@@ -785,8 +838,25 @@ const Fill2=(()=>{
             const r=this.requiredQueue[0];
             this.requiredQueue=this.requiredQueue.slice(1);
             if(this.usedWords.has(r.word))continue;
-            const options=r.slots.filter(a=>!this.assigned[a]&&this.hasBit(a,this.data[a].index.get(r.word)));
-            for(let i=options.length-1;i>0;i--){const j=Math.floor(this.random()*(i+1));const t=options[i];options[i]=options[j];options[j]=t;}
+            // Homes for the word, best first: the slot whose crossing answers keep the most words
+            // once the word is in. A home with a dead crossing is left out. Chance decides between
+            // near-equal homes, and counts for more after each restart, so runs try different homes.
+            const scored=[];
+            for(const a of r.slots){
+              if(this.assigned[a])continue;
+              const d=this.data[a],id=d.index.get(r.word);
+              if(!this.hasBit(a,id))continue;
+              let promise=0,dead=false;
+              for(let k=this.posStart[a],e=this.posStart[a+1];k<e;k++){
+                const b=this.posCross[k];if(b<0||this.assigned[b])continue;
+                const cc=this.crossCount(b,this.posCrossOff[k],d.letters[id*d.L+this.posOff[k]]);
+                if(cc===0){dead=true;break;}
+                promise+=Math.log2(1+cc);
+              }
+              if(!dead)scored.push([a,promise/Math.max(1,e0(this,a))+this.random()*(0.3+Math.min(3,this.restarts*0.3))]);
+            }
+            scored.sort((x,y)=>y[1]-x[1]);
+            const options=scored.map(x=>x[0]);
             made={required:r,options,at:0,conf:new Uint32Array(R)};
             // Why a required word has no other home is not tracked: blame every earlier decision.
             this.allDepths(made.conf,0);

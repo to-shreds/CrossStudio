@@ -320,3 +320,91 @@ test('a request without "solver" still runs the earlier search, and a solver 2 r
   assert.equal(s.state,'complete');assert.equal(s.validation.valid,true);
   assert.equal(s.policy.qualifies,true);assert.equal(s.policy.duplication.mode,'off');assert.equal(s.policy.pangram.mode,'off');
 });
+
+// ---- Proofs: an area no words fit, required words that cannot be arranged, a named dead entry.
+// Each proof is re-derived here by brute force or by a separate plain search, never taken on trust.
+test('area proof: a grid whose squares each look fine but which has no lettering is proved empty; a fillable one is not',()=>{
+  // Three rows of five over {A,B} with an even number of Bs; five columns of three with an odd
+  // number. Counting Bs by rows gives an even total and by columns an odd one, so no grid exists,
+  // although every square can hold A or B as far as its own row and column can tell.
+  const words=n=>Array.from({length:1<<n},(_,k)=>k.toString(2).padStart(n,'0').replace(/0/g,'A').replace(/1/g,'B'));
+  const even=w=>w.split('B').length%2===1;
+  const rows5=words(5).filter(even),cols3=words(3).filter(w=>!even(w));
+  // Brute force, apart from the engine: no choice of three rows gives five allowed columns.
+  let exists=false;
+  for(const a of rows5)for(const b of rows5)for(const c of rows5)if([0,1,2,3,4].every(x=>cols3.includes(a[x]+b[x]+c[x])))exists=true;
+  assert.equal(exists,false);
+  // The search core is bundled verbatim from engine/src/fill2.js; it is loaded here on its own
+  // because the bundle keeps it private.
+  const ctx=vm.createContext({});
+  vm.runInContext(fs.readFileSync(new URL('../src/fill2.js',import.meta.url),'utf8')+'\nglobalThis.Fill2=Fill2;',ctx);
+  assert.ok(source.includes('startRegion(slotIndexes){'),'the bundle holds the same proof code');
+  const prove=list=>JSON.parse(vm.runInContext(`(()=>{
+    const cells=Array(15).fill(' '),slots=[];
+    for(let y=0;y<3;y++)slots.push({index:slots.length,number:slots.length+1,direction:0,cells:[0,1,2,3,4].map(x=>y*5+x)});
+    for(let x=0;x<5;x++)slots.push({index:slots.length,number:slots.length+1,direction:1,cells:[0,1,2].map(y=>y*5+x)});
+    for(const s of slots){s.widths=s.cells.map(()=>1);s.offsets=s.cells.map((c,i)=>i);s.expandedLength=s.cells.length;}
+    let n=1;const random=()=>{n=(n*1103515245+12345)&0x7fffffff;return n/0x7fffffff;};
+    const search=new Fill2.FillSearch(new Fill2.Lexicon(${JSON.stringify(list)}.map(w=>[w,50])),5,3,cells,slots,{random});
+    const rootHolds=search.prepareRoot();
+    search.startRegion(slots.map(s=>s.index));
+    for(let i=0;i<2000&&!search.regionDone;i++)search.stepRegion(50);
+    return JSON.stringify({rootHolds,done:search.regionDone,proof:search.regionProof,nodes:search.regionNodes});
+  })()`,ctx));
+  const dead=prove(rows5.concat(cols3));
+  assert.equal(dead.rootHolds,true,'propagation alone sees nothing wrong');
+  assert.deepEqual([dead.done,dead.proof],[true,true]);
+  assert.ok(dead.nodes>1,'the proof needed a search');
+  // With every three-letter word allowed, AAABB / ABABA / BBAAB is a fill (columns AAB ABB AAA BBA BAB).
+  const live=prove(rows5.concat(words(3)));
+  assert.deepEqual([live.done,live.proof],[true,false]);
+});
+
+test('required words that cannot all be placed end in a proof, quickly, and the same words fill with a broader list',()=>{
+  const L=catalog.find(t=>t.id==='themed-daily-15-013');
+  const required=['JUSTMYLUCK','CHEESECLOTH','PERFORMANCE','PICTURESQUE'];
+  const load={...realLoad,curatedRules:data('curated-rules.txt')};
+  const start=(call,extra,policy)=>call({op:'start',solver:2,revision:1,width:15,height:15,cells:cellsOf(L),advanced:true,banned,seed:1,required,
+    policy,...extra});
+  // Real clock here: the counted clock makes the wait before the complete search starts very
+  // slow, and the outcome is a fact about the words and the grid, not about timing.
+  const curated=engine(data('wordlist.txt'),load);
+  start(curated,{profile:'curated'},{pangram:'require',duplication:'require',intensity:'quick',budgetMs:40000});
+  const s=run(curated,1);
+  assert.equal(s.state,'impossible');assert.equal(s.solution,null);
+  const d=s.diagnostics.find(x=>x.type==='exhaustive_contradiction');
+  assert.ok(d&&d.required===true,JSON.stringify(s.diagnostics));
+  assert.ok(s.elapsedMs<20000,'reported well inside the allowance, not at its end: '+s.elapsedMs);
+  // The same request with the Clean list has a fill that holds all four.
+  const clean=engine(data('wordlist.txt'),load);
+  start(clean,{},{pangram:'off',duplication:'off',intensity:'quick',budgetMs:40000});
+  const t=run(clean,1);
+  assert.ok(t.solution,'Clean fills it');
+  const list=independentlyValid(t.solution,L);
+  for(const w of required)assert.ok(list.includes(w),w+' is an answer');
+});
+
+test('locked answers that leave an entry with no word are reported at once, naming the entry',()=>{
+  const call=engine(data('wordlist.txt'),realLoad,true);
+  const L=catalog.find(t=>t.id==='open-15-4');
+  const cells=cellsOf(L);
+  // Two locked Across answers whose crossing leaves a Down entry without a word. The entry is
+  // found here by scanning the wordlist, apart from the engine.
+  const w=15,at=(x,y)=>y*w+x;
+  const across=[];for(let y=0;y<15;y++){let x=0;while(x<15){if(cells[at(x,y)]==='.'){x++;continue;}let e=x;while(e<15&&cells[at(e,y)]!=='.')e++;if(e-x>=5)across.push({y,x,len:e-x});x=e;}}
+  const pool=len=>Array.from(wordlist.keys()).filter(k=>k.length===len&&wordlist.get(k)>=50&&!bannedSet.has(k));
+  const top=across.find(a=>a.y===0&&across.some(b=>b.y===1&&b.x===a.x&&b.len===a.len));
+  assert.ok(top,'two stacked Across entries');
+  const below=across.find(b=>b.y===1&&b.x===top.x&&b.len===top.len);
+  // Rows 0 and 1 share their columns, so a Down entry starts with one letter from each: Q then J never starts a word.
+  const first=pool(top.len).find(k=>k[0]==='Q'),second=pool(below.len).find(k=>k[0]==='J');
+  for(let i=0;i<top.len;i++){cells[at(top.x+i,0)]=first[i];cells[at(below.x+i,1)]=second[i];}
+  assert.equal(Array.from(wordlist.keys()).some(k=>k.startsWith('QJ')),false);
+  call({op:'start',solver:2,revision:1,width:15,height:15,cells,advanced:true,banned,seed:1,
+    policy:{pangram:'prefer',duplication:'require',intensity:'quick',budgetMs:15000}});
+  const s=run(call,1);
+  assert.equal(s.state,'impossible');
+  const named=s.diagnostics.find(d=>Number.isInteger(d.number)&&Array.isArray(d.cells));
+  assert.ok(named,'a diagnostic names an entry: '+JSON.stringify(s.diagnostics).slice(0,300));
+  assert.ok(s.elapsedMs<3000);
+});

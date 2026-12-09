@@ -102,15 +102,41 @@ class FillRunner {
   startConstruct(warm) {
     const ctx=this.ctx;
     this.stage='construct';this.stageStarted=Date.now();
-    const open=this.openSlots;
     const kinds=this.wantLetters&&this.best?['seeded','open']:['open'];
-    this.builds++;
-    this.race=kinds.map(kind=>({kind,used:0,search:new Fill2.FillSearch(this.lex,ctx.width,ctx.height,ctx.cells,ctx.slots,
-      this.searchOptions({warm,required:this.required,proofEvery:open<=14?3:0,...this.buildOptions(kind)}))}));
+    this.builds++;this.buildWarm=warm;
+    this.race=kinds.map(kind=>this.racer(kind));
+    // While there is no fill at all, a build that has not finished soon gets help: first a second
+    // search with no letter preference (it completes layouts the first cannot, with fewer rare
+    // letters), then a proof attempt on the area where the searches keep failing.
+    const large=ctx.width*ctx.height>300;
+    this.plainAt=this.best||!this.wantLetters?Infinity:this.stageStarted+(large?2500:1200);
+    this.proveAt=this.best?Infinity:this.stageStarted+(large?6000:3500);
+    // Required words that have not led to a fill soon get a complete search as well: it tries
+    // every home for every required word and backs up one step at a time, so when no arrangement
+    // of them can be filled it ends in a proof instead of running out of time.
+    this.completeAt=this.best||!this.required.length?Infinity:this.stageStarted+1500;
     this.raceIndex=0;this.raceSlice=150;this.raceUsed=0;this.raceTurns=0;
     this.search=this.race[this.raceIndex].search;
     this.buildUntil=this.best?Math.min(this.deadline,Date.now()+Math.max(600,Math.min(4*(this.firstBuildMs||600),(this.deadline-Date.now())/4))):this.deadline;
     this.stats.construct[0]++;
+  }
+
+  racer(kind) {
+    const ctx=this.ctx,open=this.openSlots;
+    if(kind==='prove'){
+      // The area: the ten answers that ran out of words most often in the searches so far.
+      const weight=new Float64Array(ctx.slots.length);
+      for(const r of this.race)if(r.search.weight)for(let a=0;a<weight.length;a++)weight[a]+=r.search.weight[a];
+      const area=ctx.slots.map(s=>s.index).filter(a=>this.changeable[a]).sort((x,y)=>weight[y]-weight[x]).slice(0,10);
+      const search=new Fill2.FillSearch(this.lex,ctx.width,ctx.height,ctx.cells,ctx.slots,{random:this.random});
+      search.startRegion(area);
+      return {kind,used:0,search,prove:true};
+    }
+    if(kind==='complete')return {kind,used:0,complete:true,search:new Fill2.FillSearch(this.lex,ctx.width,ctx.height,ctx.cells,ctx.slots,
+      {random:this.random,required:this.required,complete:true})};
+    const options=kind==='plain'?{wantLetters:0,seedLetters:'',scarce:0,letterBonus:0}:this.buildOptions(kind);
+    return {kind,used:0,search:new Fill2.FillSearch(this.lex,ctx.width,ctx.height,ctx.cells,ctx.slots,
+      this.searchOptions({warm:this.buildWarm,required:this.required,proofEvery:open<=14?3:0,...options}))};
   }
 
   // A fill arrived from a search: check it, report it and keep it when it ranks higher.
@@ -145,8 +171,34 @@ class FillRunner {
   }
 
   stepConstruct(slice) {
+    if(!this.best){
+      const now=Date.now();
+      if(now>=this.plainAt){this.plainAt=Infinity;this.race.push(this.racer('plain'));}
+      if(now>=this.completeAt){this.completeAt=Infinity;this.race.push(this.racer('complete'));}
+      // The proof attempt takes the next turn: when an area has no lettering at all it usually shows within a second or two.
+      if(now>=this.proveAt){this.proveAt=Infinity;this.race.push(this.racer('prove'));this.raceIndex=this.race.length-1;this.raceUsed=0;this.search=this.race[this.raceIndex].search;}
+    }
     const entry=this.race[this.raceIndex],s=entry.search,began=Date.now(),before=s.candidateVisits;
     const racing=this.race.length>1;
+    if(entry.prove){
+      s.stepRegion(Math.max(1,Math.min(slice,this.raceSlice-this.raceUsed)));
+      const spent=Date.now()-began;
+      this.stats.prove[2]+=spent;entry.used+=spent;this.raceUsed+=spent;
+      if(s.regionDone){
+        this.stats.prove[0]++;
+        if(s.regionProof){
+          // No lettering of this area is consistent, so the grid has no fill with these words.
+          this.stats.prove[1]++;
+          this.proof={type:'area',cells:s.regionCells.slice().sort((x,y)=>x-y)};
+          this.finish('impossible');return;
+        }
+        this.race.splice(this.raceIndex,1);this.raceIndex%=this.race.length;this.raceUsed=0;
+        this.search=this.race[this.raceIndex].search;
+        return;
+      }
+      if(this.raceUsed>=this.raceSlice){this.raceIndex=(this.raceIndex+1)%this.race.length;this.raceUsed=0;if(++this.raceTurns%this.race.length===0)this.raceSlice=Math.round(this.raceSlice*1.6);this.search=this.race[this.raceIndex].search;}
+      return;
+    }
     s.step(racing?Math.max(1,Math.min(slice,this.raceSlice-this.raceUsed)):slice);
     const spent=Date.now()-began;
     this.candidateVisits+=s.candidateVisits-before;this.stats.construct[2]+=spent;entry.used+=spent;this.raceUsed+=spent;
@@ -181,14 +233,15 @@ class FillRunner {
     if(s.exhausted){
       // The request itself has no fill (root failure or a complete run that tried everything).
       if(!this.best){
-        if(this.useKeys&&!this.relaxedKeys){
+        if(!entry.complete&&this.useKeys&&!this.relaxedKeys){
           // Check whether the repeat rule alone is what rules every fill out.
           this.relaxedKeys=true;this.keysOf=null;
           if(this.policy.duplication==='require'&&!this.policyProof)this.policyProof={type:'repeat_unavoidable'};
           this.diagnostics.push({type:'requirements_impossible',cause:'repeat',message:'Every fill of the open squares repeats a word, so none meets the repeat rule with these fixed letters and this wordlist.'});
           this.startConstruct(null);return;
         }
-        this.proof={type:s.failReason&&s.failReason.type||'exhausted',detail:s.failReason||null};
+        this.proof=entry.complete&&this.required.length&&!s.failReason?{type:'required'}
+          :{type:s.failReason&&s.failReason.type||'exhausted',detail:s.failReason||null};
         this.finish('impossible');return;
       }
       this.search=null;this.afterFill();return;

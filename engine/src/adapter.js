@@ -485,7 +485,17 @@ function syncFill2() {
   if(runner.best)current.state='complete';
   else if(runner.proof){
     current.proof=runner.proof;current.state='impossible';
-    if(!current.diagnostics.some(d=>d.type==='exhaustive_contradiction'))current.diagnostics.push({type:'exhaustive_contradiction',message:'No full completion exists with the current locked letters, required words and vocabulary settings. Every remaining word assignment has been ruled out.',detail:runner.proof});
+    if(!current.diagnostics.some(d=>d.type==='exhaustive_contradiction')){
+      // Name the answer where the contradiction surfaced, when the proof found one, so the app can show it.
+      const detail=runner.proof.detail,at=detail&&Number.isInteger(detail.slot)?current.slots[detail.slot]:null;
+      if(runner.proof.type==='required')current.diagnostics.push({type:'exhaustive_contradiction',required:true,
+        message:'No fill of this grid holds every required word with the selected word list. Remove a required word, change the grid, or use a broader word list.',detail:{type:'required'}});
+      else if(runner.proof.type==='area')current.diagnostics.push({type:'exhaustive_contradiction',area:true,cells:runner.proof.cells,
+        message:'No words from the selected word list fit this area. Change the blocks or locked letters there, or use a broader word list.',detail:{type:'area'}});
+      else current.diagnostics.push(at
+        ?{type:'exhaustive_contradiction',message:'No word fits '+at.number+(at.direction===0?' Across':' Down')+' with the locked letters around it.',number:at.number,direction:at.direction,cells:at.cells,detail:runner.proof}
+        :{type:'exhaustive_contradiction',message:'No full completion exists with the current locked letters, required words and vocabulary settings. Every remaining word assignment has been ruled out.',detail:runner.proof});
+    }
   }else current.state='no_completion_found';
 }
 

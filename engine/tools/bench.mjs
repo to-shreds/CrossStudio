@@ -66,18 +66,33 @@ function profileArgs(profile,engineInfo){
   throw Error('Unknown profile '+profile);
 }
 
+// How a case reaches an engine. `rows` (or `cells`) hold the blocks and the locked letters, which
+// are hard for every engine. `typed` rows hold ordinary unlocked answers: an engine with the 1.1
+// lock model (a request with "solver":2) receives them as `hints`, an expendable starting point;
+// any other engine receives them as fixed letters, which is what the 1.0 app sent. `required`
+// words exist only in the 1.1 request, so other engines record the case as unsupported.
 function runCase(source,load,banned,c,config,seed,engineInfo){
+  const lockModel=engineInfo.solver2&&config.extra&&config.extra.solver===2;
+  if(c.required&&!lockModel)return {id:c.id,kind:c.kind,size:c.width||c.size,seed,unsupported:'required words'};
   const ctx=vm.createContext({});vm.runInContext(source,ctx);
   const call=a=>JSON.parse(ctx.CrosswordEngine.command(JSON.stringify(a)));
   const loaded=call(load);if(!loaded.ok)throw Error(loaded.error);
-  const cells=caseCells(c),size=c.width||c.size,budgetMs=config.budget[size]||config.budget[15];
+  const size=c.width||c.size,budgetMs=config.budget[size]||config.budget[15];
+  let cells=caseCells(c),hints=null,typedAs=null;
+  if(c.typed){
+    const typed=caseCells({rows:c.typed});
+    if(lockModel){hints=typed.map(t=>t==='.'?' ':t);typedAs='hints';}
+    else{cells=typed;typedAs='cells';}
+  }
   const policy=config.policy?{...config.policy,budgetMs,rareLetters:'JKQVXZ',rareTarget:2,...(c.allowedRepeats?{allowedRepeats:c.allowedRepeats}:{})}:null;
   const args={op:'start',revision:1,width:c.width||c.size,height:c.height||c.size,cells,banned,seed,
     ...profileArgs(config.profile,engineInfo),advanced:config.scoring==='advanced',...(policy?{policy}:{}),
-    ...(c.required?{required:c.required}:{}),...(c.hints?{hints:c.hints}:{}),...(config.extra||{}),...(c.extra||{})};
+    ...(c.required?{required:c.required}:{}),...(hints?{hints}:{}),...(config.extra||{}),...(c.extra||{})};
   const began=Date.now(),cpu0=process.cpuUsage();
   let peakRss=process.memoryUsage().rss,steps=0,maxStepMs=0,first=null,firstQualified=null,firstSolution=null;
   let s=call(args);
+  // The start call builds the vocabulary profile in this fresh engine; the app pays that once, not per fill.
+  const startMs=Date.now()-began;
   if(s.ok===false)return {id:c.id,size,seed,error:s.error};
   const grace=Math.max(5000,budgetMs*0.25);
   while(s.searching&&Date.now()-began<budgetMs+grace){
@@ -96,10 +111,13 @@ function runCase(source,load,banned,c,config,seed,engineInfo){
   const cpu=process.cpuUsage(cpu0),totalMs=Date.now()-began;
   peakRss=Math.max(peakRss,process.memoryUsage().rss);
   const rowsOf=sol=>sol?Array.from({length:args.height},(_,y)=>sol.slice(y*args.width,(y+1)*args.width).map(t=>t==='.'?'#':t)):null;
-  return {id:c.id,kind:c.kind||'cold',size,seed,budgetMs,state:s.state,policyState:s.policyState||null,reason:s.policyReason||null,
-    timedOut,firstFillMs:first,engineQualifiedMs:firstQualified,totalMs,cpuMs:Math.round((cpu.user+cpu.system)/1000),
+  return {id:c.id,kind:c.kind||'cold',size,seed,budgetMs,...(typedAs?{typedAs}:{}),state:s.state,policyState:s.policyState||null,reason:s.policyReason||null,
+    timedOut,startMs,firstFillMs:first,engineQualifiedMs:firstQualified,totalMs,cpuMs:Math.round((cpu.user+cpu.system)/1000),
     peakRssMb:Math.round(peakRss/1048576),steps,maxStepMs,restarts:s.restarts||0,visits:s.candidateVisits||0,
     engineQualifies:s.policy?s.policy.qualifies:null,
+    // What an engine that reports "impossible" says the reason is; the evaluator checks the claim itself.
+    ...(s.state==='impossible'?{impossibleBecause:(s.diagnostics||[]).map(d=>({type:d.type,...(d.area?{area:true}:{}),...(d.required?{required:true}:{}),
+      ...(d.cells?{cells:d.cells}:{}),...(d.number?{number:d.number,direction:d.direction}:{}),...(d.word?{word:d.word}:{})}))}:{}),
     // Token rows: an array per row, so a rebus token stays one element.
     solution:rowsOf(s.solution),firstSolution:config.firstOnly?null:rowsOf(firstSolution)};
 }
@@ -120,7 +138,7 @@ if(import.meta.url===`file://${process.argv[1]}`){
   const sizes=arg('sizes',null);if(sizes){const want=new Set(sizes.split(',').map(Number));cases=cases.filter(c=>want.has(c.width||c.size));}
   const [shard,shards]=arg('shard','0/1').split('/').map(Number);cases=cases.filter((_,i)=>i%shards===shard);
   const banned=read('data/default-exclusions.txt').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith('#'));
-  const engineInfo={curated:source.includes("'curated'")||source.includes('"curated"')};
+  const engineInfo={curated:source.includes("'curated'")||source.includes('"curated"'),solver2:source.includes('class FillRunner')};
   const load=loadArgs();
   const out=arg('out',null),results=[];
   const write=()=>{if(out)fs.writeFileSync(out,JSON.stringify({tool:'engine/tools/bench.mjs',node:process.version,engine:enginePath,engineSha256,
@@ -128,7 +146,7 @@ if(import.meta.url===`file://${process.argv[1]}`){
   for(const c of cases)for(const seed of seeds){
     const r=runCase(source,load,banned,c,config,seed,engineInfo);
     results.push(r);write();
-    console.error([r.id,'seed',seed,r.error||r.state,r.policyState||'','first',r.firstFillMs,'engineQualified',r.engineQualifiedMs,'total',r.totalMs,'maxStep',r.maxStepMs].join(' '));
+    console.error([r.id,'seed',seed,r.unsupported?'unsupported: '+r.unsupported:r.error||r.state,r.policyState||'','first',r.firstFillMs,'engineQualified',r.engineQualifiedMs,'total',r.totalMs,'maxStep',r.maxStepMs].join(' '));
   }
   write();
   if(!out)console.log(JSON.stringify(results,null,1));
