@@ -8,8 +8,8 @@
 // Node/V8 figures, never a phone measurement.
 //
 // Usage:
-//   node engine/tools/start-cost.mjs --engine engine/dist/crossword-engine.js [--runs 20]
-//     [--configs curated,familiar,clean,v1] [--profile-load] [--plain] [--out file.json]
+//   node engine/tools/start-cost.mjs --engine engine/dist/crossword-engine.js [--compare other-bundle.js]
+//     [--runs 20] [--configs curated,familiar,clean,v1] [--profile-load] [--plain] [--out file.json]
 // Configurations: curated, familiar, clean (a "solver":2 request, Advanced scoring, both
 // requirements, Quick) and v1 (the 1.0 request: Familiar, Advanced, both requirements, no "solver").
 // With --profile-load the vocabulary settings are also given to loadDictionary, as the app does
@@ -74,32 +74,35 @@ function sample(enginePath,config,profileLoad,plain){
 if(flag('one')){
   console.log(JSON.stringify(sample(arg('engine'),arg('config'),flag('profile-load'),flag('plain'))));
 }else{
-  const enginePath=arg('engine','engine/dist/crossword-engine.js'),runs=Number(arg('runs','20')),out=arg('out','');
+  // With --compare the two bundles are sampled in turn (one sample of each, then the next pair), so
+  // both see the same machine load.
+  const engines=[arg('engine','engine/dist/crossword-engine.js'),...(arg('compare','')?[arg('compare')]:[])];
+  const runs=Number(arg('runs','20')),out=arg('out','');
   const configs=arg('configs','curated,familiar,clean,v1').split(',');
   const profileLoad=flag('profile-load'),plain=flag('plain');
   const median=list=>{const s=list.slice().sort((x,y)=>x-y);return s.length%2?s[(s.length-1)/2]:(s[s.length/2-1]+s[s.length/2])/2;};
-  const sha=createHash('sha256').update(fs.readFileSync(path.resolve(root,enginePath))).digest('hex');
+  const sha=file=>createHash('sha256').update(fs.readFileSync(path.resolve(root,file))).digest('hex');
   const rows=[];
   for(const config of configs){
     if(!VOCAB[config])throw Error('Unknown configuration '+config);
-    const samples=[];
-    for(let i=0;i<runs;i++){
+    const samples=engines.map(()=>[]);
+    for(let i=0;i<runs;i++)for(const [e,enginePath] of engines.entries()){
       const r=spawnSync(process.execPath,[import.meta.filename,'--one','--engine',enginePath,'--config',config,...(profileLoad?['--profile-load']:[]),...(plain?['--plain']:[])],{encoding:'utf8',maxBuffer:1<<24});
       if(r.status!==0)throw Error('Sample failed: '+r.stderr);
-      samples.push(JSON.parse(r.stdout));
+      samples[e].push(JSON.parse(r.stdout));
     }
-    const col=k=>samples.map(s=>s[k]);
-    const f=x=>x.toFixed(0);
-    const row={config,runs,profileLoad,eligibleEntries:samples[0].eligibleEntries,
-      startMs:{median:median(col('startMs')),min:Math.min(...col('startMs')),max:Math.max(...col('startMs'))},
-      loadMs:{median:median(col('loadMs')),min:Math.min(...col('loadMs')),max:Math.max(...col('loadMs'))},
-      stepMs:{median:median(col('stepMs')),min:Math.min(...col('stepMs')),max:Math.max(...col('stepMs'))},
-      work:samples[0].work,samples};
-    rows.push(row);
-    console.log(config.padEnd(9)+' start CPU ms median '+f(row.startMs.median)+' (min '+f(row.startMs.min)+', max '+f(row.startMs.max)+')'
-      +'; loadDictionary median '+f(row.loadMs.median)+' (min '+f(row.loadMs.min)+', max '+f(row.loadMs.max)+')'
-      +'; first step median '+f(row.stepMs.median)+'; '+runs+' fresh processes'+(plain?', plain context':', vm context')+'; eligible '+row.eligibleEntries);
+    for(const [e,enginePath] of engines.entries()){
+      const col=k=>samples[e].map(s=>s[k]);
+      const f=x=>x.toFixed(0);
+      const stat=k=>({median:median(col(k)),min:Math.min(...col(k)),max:Math.max(...col(k))});
+      const row={engine:enginePath,config,runs,profileLoad,eligibleEntries:samples[e][0].eligibleEntries,startMs:stat('startMs'),loadMs:stat('loadMs'),stepMs:stat('stepMs'),
+        work:samples[e][0].work,samples:samples[e]};
+      rows.push(row);
+      console.log(path.basename(enginePath).padEnd(24)+' '+config.padEnd(9)+' start CPU ms median '+f(row.startMs.median)+' (min '+f(row.startMs.min)+', max '+f(row.startMs.max)+')'
+        +'; loadDictionary median '+f(row.loadMs.median)+' (min '+f(row.loadMs.min)+', max '+f(row.loadMs.max)+')'
+        +'; first step median '+f(row.stepMs.median)+'; '+runs+' fresh processes'+(plain?', plain context':', vm context')+'; eligible '+row.eligibleEntries);
+    }
   }
-  if(out)fs.writeFileSync(out,JSON.stringify({tool:'engine/tools/start-cost.mjs',node:process.version,engine:enginePath,engineSha256:sha,
+  if(out)fs.writeFileSync(out,JSON.stringify({tool:'engine/tools/start-cost.mjs',node:process.version,engines:engines.map(file=>({file,sha256:sha(file)})),
     clock:'thread CPU',host:'cloud session host (not a phone)',context:plain?'plain':'vm',profileLoad,rows},null,1)+'\n');
 }
