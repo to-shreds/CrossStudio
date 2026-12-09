@@ -1163,19 +1163,21 @@ public final class MainActivity extends Activity {
             public void openAllClues() { showAllClues(); }
             public void improveAround(Puzzle.Entry e) { select(e); showGrid(); MainActivity.this.improveAround(); }
             public void improveFill() { showGrid(); MainActivity.this.improveFill(null, "the whole grid"); }
-            public void allowRepeat(String key) { remember(); puzzle.allowedRepeats.add(key); metadataChanged(); toast("Allowed in this puzzle: " + key + ". Settings lists allowed repeats."); showQuality(); }
-            public void dismiss(String key) { puzzle.dismissed.add(key); metadataChanged(); showQuality(); }
-            public void undismissAll() { puzzle.dismissed.clear(); metadataChanged(); showQuality(); }
+            public void allowRepeat(List<String> keys) { remember(); puzzle.allowedRepeats.addAll(keys); metadataChanged(); }
+            public void stopAllowing(List<String> keys) { remember(); puzzle.allowedRepeats.removeAll(keys); metadataChanged(); }
+            public void dismiss(String key) { puzzle.dismissed.add(key); metadataChanged(); }
+            public void undismiss(List<String> keys) { puzzle.dismissed.removeAll(keys); metadataChanged(); }
+            public void undismissAll() { puzzle.dismissed.clear(); metadataChanged(); }
             public void submission() { showSubmission(); }
+            public void themes() { showThemes(); }
+            public JSONObject engineOptions() throws Exception { return fill().engineOptions(puzzle, ratings); }
+            public void ask(JSONObject command, QualityScreen.Reviewed done) {
+                if (engine == null) { done.result(null, true); return; }
+                engine.review(command, (rev, result) -> { if (!destroyed && screen.equals("quality")) done.result(result, result == null); });
+            }
         });
         setContentView(view);
-        String[] solution = displayedSolution();
-        if (solution == null || engine == null) { view.show(null, false); return; }
-        try {
-            JSONObject command = new JSONObject().put("width", puzzle.size).put("height", puzzle.size).put("cells", new JSONArray(puzzle.cells()))
-                .put("solution", new JSONArray(solution)).put("policy", FillSettings.policy(puzzle, r));
-            engine.review(command, (rev, result) -> { if (!destroyed && screen.equals("quality")) view.show(result, result == null); });
-        } catch (Exception error) { view.show(null, true); }
+        view.refresh();
     }
 
     private void showPreview() {

@@ -134,7 +134,7 @@ public final class ThemePlannerView extends LinearLayout {
         StringBuilder why=new StringBuilder("Provisional: does not yet meet your fill requirements");
         JSONObject pangram=policy.optJSONObject("pangram");JSONArray missing=pangram==null?null:pangram.optJSONArray("missing");
         if(missing!=null&&missing.length()>0){why.append("\nMissing letters: ");for(int i=0;i<missing.length();i++)why.append(missing.optString(i));}
-        JSONObject dup=policy.optJSONObject("duplication");int strict=dup==null?0:dup.optInt("strictConflicts");
+        PolicyReport.Repeats repeats=PolicyReport.of(policy).repeats;int strict=repeats==null?0:repeats.strict.size(); // repeated words (families), read through the one report reader
         if(strict>0)why.append("\nClear repeated words: ").append(strict);
         return why.toString();
     }
