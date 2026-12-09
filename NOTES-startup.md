@@ -73,7 +73,7 @@ Edits outside the functions the brief names (see the end of this file): `buildIn
 - Three tests, one per list (Curated, Familiar, Clean, each with Advanced scoring, solver 2, fresh engine): after the first `start` the `work` counts of `profileStats` are within bounds: one word value per eligible word exactly; Curated examines no more than the words that pass the score and the bans (plus the corrections) and less than 80% of the source list; bounds on segmentations, table reads, search states and form-classifier calls about a third to a half above the measured counts; a second `start` (solver 2, then a 1.0 request) under the same settings changes no count.
 - One test compares the fast model with a plain copy of the old rule (kept in the test file as the specification) on 39,344 inputs: every 12th word of the list, all corrections, all words of 16+ letters, 4,000 made-up strings, odd inputs, each with the shipped tokens and with a token model that lacks six short words (the NaN path). Values compared with `Object.is`.
 - Measured counts (a fresh engine, the layout `open-15-2`): Curated: values 97,180, examined 120,478, form-classifier calls 28,534, segmentations 73,943, table reads 594,861, states 597,841. Familiar: values 65,042, segmentations 29,985, table reads 271,999, states 267,473. Clean: values 120,478, segmentations 61,474, table reads 500,830, states 502,463.
-- Teeth, from the counts of earlier builds in this session (not from a separate run of the test): without the bit sets the Curated start made 1,605,106 table reads (bound 900,000); the eager Curated set examined all 183,934 words (bound: the 120,478 that pass). On the base bundle `profileStats` has no `work`, so the first assertion fails there.
+- Teeth, shown by a run: with the three bit-set checks deleted from the built bundle (the source untouched, the bundle rebuilt afterwards and back at f99a1732c208), the three cold-start tests fail (`Curated probes: 1605106 is over the bound of 900000`, `Familiar probes: 740523 is over the bound of 410000`, Clean likewise) and the value test still passes, as it should: the bit sets change the work, not the values. Not shown by a run: the bound on words examined (the eager Curated set of the base examined all 183,934 words; the bound is the 120,478 that pass). On the base bundle `profileStats` has no `work`, so the first assertion fails there.
 
 ## Start time before and after (the figures for the report)
 
@@ -134,7 +134,7 @@ New files: `engine/tools/start-cost.mjs`, `engine/tools/quality-identity.mjs`, `
 - `bash tooling/cloud_session.sh check` was not run (wave 2 rule). Also not run: `bash tooling/cloud_session.sh compile`, `python3 tests/run_java.py`, `EngineFlowCheck`, `bash tooling/ui_shots.sh` (no Java file, request shape or screen changed), the four other Javet harnesses, the benchmarks (`phase2-benchmark`, `standard-benchmark`, `verify-phase2`), the export checks.
 - The start when `loadDictionary` itself is given the vocabulary settings (the app does that when a fill is asked for while the engine starts) was not timed; the profile is then built inside the load by the same functions.
 - Memory was not measured. From the array sizes: the token tables are 2.1 MB and 0.26 MB, the bit sets 0.2 MB, `places` one byte per source word; the Set of all Curated words that the old `curatedSet` built is no longer made.
-- The teeth of the new bounds were not shown by a separate failing run; see the test section.
+- Of the new bounds, only the one on table reads was shown to fail by a run; see the test section.
 - ProjectStatus and `HANDOFF.md` were not updated (the coordinator does that after integration).
 
 ## Report (the same facts as the final message)
@@ -144,4 +144,4 @@ New files: `engine/tools/start-cost.mjs`, `engine/tools/quality-identity.mjs`, `
 3. Not done: the precomputed table (proposed only). Curated is around the 0.8 s mark, not safely under it on a busy machine.
 4. Edits outside the named functions: listed above.
 5. To confirm: the edit to `buildIndex`; `curatedSet` returning a lazy object; `work` in `profileStats` (and a line for it in `engine/API.md`); whether to take the precomputed table or the cheaper steps.
-6. Last commit: see `git log` (the commit after 066a291 changes only this file and `start-cost.mjs`; the engine source and the bundle f99a1732c208 that every check ran on are those of 066a291). `bash tooling/cloud_session.sh check` was not run.
+6. Last commit: see `git log` (the commits after 066a291 change only this file and `start-cost.mjs`; the engine source and the bundle f99a1732c208 that every check ran on are those of 066a291). `bash tooling/cloud_session.sh check` was not run.
