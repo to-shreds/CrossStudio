@@ -338,17 +338,24 @@ public final class FillFlow {
     }
 
     /** The compact state for the status row. Symbols carry the meaning with the color: a check, a mark, a question. */
-    public String label() {
-        if (busy && kind == FillRequest.Kind.NEW_FILL) return "New fill…";
-        if (busy && kind == FillRequest.Kind.DEEP) return "Deep " + clock(elapsedMs);
+    public String label() { return label(2); }
+
+    /**
+     * The same state in three lengths, for a narrow row or a large font: 2 full, 1 short, 0 the
+     * symbol alone. The row shows the longest one that fits, so the state is never cut off.
+     */
+    public String label(int length) {
+        if (busy && kind == FillRequest.Kind.NEW_FILL) return length >= 2 ? "New fill…" : length == 1 ? "New…" : "…";
+        if (busy && kind == FillRequest.Kind.DEEP) return (length >= 2 ? "Deep " : "") + clock(elapsedMs);
+        String running = busy ? "…" : "";
         switch (mode) {
-            case FILL: return busy ? "✓ Fill…" : "✓ Fill";
-            case UNMET: return busy ? "! Fill…" : "! Fill";
-            case IMPOSSIBLE: return "× No fill";
-            case STUCK: return "? No fill yet";
-            case INVALID: return "! Grid";
-            case ERROR: return "! Engine";
-            default: return "Searching…";
+            case FILL: return (length >= 1 ? "✓ Fill" : "✓") + running;
+            case UNMET: return (length >= 1 ? "! Fill" : "!") + running;
+            case IMPOSSIBLE: return length >= 1 ? "× No fill" : "×";
+            case STUCK: return length >= 2 ? "? No fill yet" : length == 1 ? "? No fill" : "?";
+            case INVALID: return length >= 1 ? "! Grid" : "!";
+            case ERROR: return length >= 1 ? "! Engine" : "!";
+            default: return length >= 2 ? "Searching…" : "…";
         }
     }
 

@@ -50,6 +50,7 @@ All seven stages are written, compile and pass the host suites. Nothing was seen
 18. The report on the status row never outlives its fill (`FillFlow.shownFor`): after Undo, an applied proposal or a new puzzle the Pangram and Repeats tiles fall back to plain letter counts until the engine reports on the fill that is on screen.
 19. Keep word (button and long-press action) is offered only for an answer that still has a suggested letter and is not locked; on a fully entered answer it would only add an empty Undo step.
 20. Credits: one paragraph "CURATED VOCABULARY" was added to About / credits (the notice file itself is copied by `prepare_assets.py`). AGENTS.md line 15 ("fixed and suggested state") was left as it is.
+21. The state on the status row has three lengths (`FillFlow.label(int)`: "? No fill yet", "? No fill", "?") and the row shows the longest that fits the state tile, fitted again whenever the tile's width changes, so the state is shortened and never cut off on a narrow screen or with a large font. The row's height is fixed for a given font size setting (`max(58, 44 x font scale)` dp) and does not change with the status.
 
 ## Edits outside my own files
 
@@ -75,7 +76,7 @@ All seven stages are written, compile and pass the host suites. Nothing was seen
 ## Verification (commands run in this session, results as printed)
 
 - `bash tooling/cloud_session.sh compile`: "Compiled 54 sources." (after the last source edit).
-- `python3 tests/run_java.py`, 15:12 UTC (after the last source edit): all thirteen suites pass. PuzzleTest 40 checks, ProjectFormatTest 32, Phase2RoundTripTest 446, AuthoringUndoTest 40, ClueAiTest 44, HistoryTest 89, RatingsTest 44, RepairTest 742, LockModelTest 2274 (both sizes), FillFlowTest 327 on the flow at both sizes and 698 on the recorded engine exchange, FillSettingsTest 58, PolicyTextTest 8, OnePointZeroTest 6960.
+- `python3 tests/run_java.py`, 15:38 UTC (after the last source edit): all thirteen suites pass. PuzzleTest 40 checks, ProjectFormatTest 32, Phase2RoundTripTest 446, AuthoringUndoTest 40, ClueAiTest 44, HistoryTest 89, RatingsTest 44, RepairTest 742, LockModelTest 2274 (both sizes), FillFlowTest 345 on the flow at both sizes and 698 on the recorded engine exchange, FillSettingsTest 58, PolicyTextTest 8, OnePointZeroTest 6960.
 - `node --test --test-isolation=none engine/tests/settle.test.mjs` (Node 24.22.3), 15:10 UTC: 7 tests, 7 pass.
 - Live harness, 15 x 15 (open-15-2), with the real engine in Javet V8 and the production data, recording: "PASS EngineFlowCheck: 145 checks against the real engine, 35 searches in 36 s, 47 s in all." "Recorded 38 calls, 250785 bytes". Earlier runs of the same scenes on other fills: 134, 135, 136 and 149 checks, all pass.
 - Live harness, 21 x 21 (original-21-4, scenes 1 to 13): "PASS EngineFlowCheck: 204 checks against the real engine, 29 searches in 38 s, 53 s in all."
@@ -97,7 +98,9 @@ All seven stages are written, compile and pass the host suites. Nothing was seen
 
 - 14:16 UTC. Compile "Compiled 52 sources."; all twelve suites pass (LockModelTest 1842). Commit cde7e68.
 - 14:40 UTC. `FillFlow` holds the orchestration; `FillFlowTest` and `EngineFlowCheck` written; first recording (32 calls); LockModelTest 2274; thirteen suites pass.
-- 15:00 to 15:10 UTC. Scene 14 (real solver proof) added; the replay of the new recording differed from the live run in the entered letters after a Deep search, which led to decision 17; recorded again (38 calls); thirteen suites pass; settle test passes; 21 x 21 live run passes.
+- 15:00 to 15:10 UTC. Scene 14 (real solver proof) added; the replay of the new recording differed from the live run in the entered letters after a Deep search, which led to decision 17; recorded again (38 calls); thirteen suites pass; settle test passes; 21 x 21 live run passes. Commit 2fbc700.
+- 15:12 to 15:35 UTC. `bash tooling/cloud_session.sh check` on 2fbc700 (clean worktree): "Session host checks passed.", exit 0. Engine tests 86 of 86 pass (852 s under load); thirteen model suites pass; exports pass (75 exporter and publisher checks, 4 PUZ exports validated by puzpy, 10 PUZ import checks); the six Javet harnesses pass; the frozen traces: "passed": true, 46 cases, 39 verified fills. The phase 2 benchmark printed one unresolved case as it does under load (rebus 21 cold, still searching at 20 s); the check does not fail on it.
+- 15:38 UTC. After that check: decision 21 (label lengths, row height) in `FillFlow.java`, `MainActivity.java` and `tests/FillFlowTest.java`. Compile and the thirteen suites pass (FillFlowTest 345 and 698).
 
 ## Open questions
 

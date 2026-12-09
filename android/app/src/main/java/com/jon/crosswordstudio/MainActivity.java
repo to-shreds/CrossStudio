@@ -131,16 +131,19 @@ public final class MainActivity extends Activity {
 
         // One fixed-height row: the fill state, the Pangram and Repeats indicators and the Repair
         // button. Each is tappable on its own, and none changes height, so no status change ever
-        // moves the grid or the keys.
+        // moves the grid or the keys. The height follows the font size setting only.
+        float fontScale = getResources().getConfiguration().fontScale;
         LinearLayout statusRow = row(); statusRow.setPadding(dp(6), dp(2), dp(8), dp(3));
         stateTile = tile(statusRow, 1, 0, () -> stateTapped()); stateText = tileLine(stateTile, 14, true); stateDetail = tileLine(stateTile, 11, false);
-        stateDetail.setSingleLine(false); stateDetail.setMaxLines(getResources().getConfiguration().fontScale > 1.15f ? 1 : 2); stateDetail.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        stateDetail.setSingleLine(false); stateDetail.setMaxLines(fontScale > 1.15f ? 1 : 2); stateDetail.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        // The state tile takes the width the other indicators leave; when that changes, its wording is fitted again.
+        stateTile.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (r - l != or - ol) handler.post(() -> fitState()); });
         pangramTile = tile(statusRow, 0, 62, () -> showPangram()); pangramText = tileLine(pangramTile, 14, true); pangramDetail = tileLine(pangramTile, 11, false);
         repeatsTile = tile(statusRow, 0, 62, () -> showRepeats()); repeatsText = tileLine(repeatsTile, 14, true); repeatsDetail = tileLine(repeatsTile, 11, false);
         repairButton = button("Repair", () -> { if (deepRunning()) stopSearch(); else repairWorkshop(); }); repairButton.setTextSize(13);
         LinearLayout.LayoutParams repairLp = new LinearLayout.LayoutParams(dp(78), dp(46)); repairLp.setMargins(dp(4), 0, 0, 0);
         statusRow.addView(repairButton, repairLp);
-        root.addView(statusRow, new LinearLayout.LayoutParams(-1, dp(58)));
+        root.addView(statusRow, new LinearLayout.LayoutParams(-1, dp(Math.max(58f, 44f * fontScale))));
         repairState = "";
 
         LinearLayout workspace = new LinearLayout(this); workspace.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
@@ -405,16 +408,14 @@ public final class MainActivity extends Activity {
         grid.showTrouble(new HashSet<>(flow.trouble()));
         FillFlow.Mode mode = flow.mode();
         boolean explicit = flow.busy() && (flow.kind() == FillRequest.Kind.NEW_FILL || flow.kind() == FillRequest.Kind.DEEP);
-        stateText.setText(flow.label());
         stateText.setTextColor(explicit || mode == FillFlow.Mode.FILL || mode == FillFlow.Mode.SEARCHING ? TEAL : mode == FillFlow.Mode.IMPOSSIBLE || mode == FillFlow.Mode.ERROR ? RED : AMBER);
         FillProposal offer = flow.proposal(); String message = flow.message();
-        if (offer != null) {
-            stateDetail.setText(fit(stateDetail, offer.indicator(2) + " ›", offer.indicator(1) + " ›", offer.indicator(0) + " ›"));
-            stateDetail.setTextColor(TEAL); stateDetail.setTypeface(null, Typeface.BOLD);
-        } else {
+        if (offer != null) { stateDetail.setTextColor(TEAL); stateDetail.setTypeface(null, Typeface.BOLD); }
+        else {
             stateDetail.setText(deepRunning() ? "of " + FillFlow.clock(flow.budgetMs()) : message.isEmpty() ? settingsLine() : message);
             stateDetail.setTextColor(MUTED); stateDetail.setTypeface(null, Typeface.NORMAL);
         }
+        fitState();
         stateTile.setContentDescription(flow.description() + (message.isEmpty() ? "" : " " + message));
 
         // The Pangram and Repeats numbers describe the fill on screen and nothing else.
@@ -442,6 +443,16 @@ public final class MainActivity extends Activity {
     }
 
     private void mark(TextView view, String value, int color) { view.setText(value); view.setTextColor(color); }
+
+    /** The state and the proposal indicator in the longest wording that fits the tile as it is laid out now. */
+    private void fitState() {
+        if (stateText == null) return;
+        String label = fit(stateText, flow.label(2), flow.label(1), flow.label(0));
+        if (!label.contentEquals(stateText.getText())) stateText.setText(label);
+        FillProposal offer = flow.proposal(); if (offer == null) return;
+        String indicator = fit(stateDetail, offer.indicator(2) + " ›", offer.indicator(1) + " ›", offer.indicator(0) + " ›");
+        if (!indicator.contentEquals(stateDetail.getText())) stateDetail.setText(indicator);
+    }
 
     /** The longest wording that fits the view's width, so an indicator is shortened and never cut off. */
     private String fit(TextView view, String... wordings) {

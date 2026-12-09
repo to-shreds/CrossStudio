@@ -419,6 +419,26 @@ public final class FillFlowTest {
     }
 
     private static void others(int size) throws Exception {
+        // The state in three lengths: the row shows the longest that fits, down to the symbol alone.
+        Bench w = new Bench(size);
+        check(w.flow.label(2).equals("Searching…") && w.flow.label(1).equals("…") && w.flow.label(0).equals("…") && w.flow.label().equals(w.flow.label(2)), "Searching, in three lengths");
+        w.background(); String[] shownFill = fill(w.p, 1);
+        w.receive(answer("searching", true, shownFill, report("", 0, 1)));
+        check(w.flow.label(2).equals("✓ Fill…") && w.flow.label(1).equals("✓ Fill…") && w.flow.label(0).equals("✓…"), "A fill on screen while the search runs on");
+        w.receive(answer("complete", false, shownFill, report("", 0, 1)));
+        check(w.flow.label(2).equals("✓ Fill") && w.flow.label(0).equals("✓"), "A checked fill");
+        w.explicit(FillRequest.Kind.NEW_FILL);
+        check(w.flow.label(2).equals("New fill…") && w.flow.label(1).equals("New…") && w.flow.label(0).equals("…"), "New fill running");
+        w.explicit(FillRequest.Kind.DEEP); w.receive(answer("searching", true, null, null));
+        check(w.flow.label(2).equals("Deep 1:05") && w.flow.label(1).equals("1:05") && w.flow.label(0).equals("1:05"), "Deep search keeps its clock at every length");
+        Bench u = new Bench(size); u.background(); u.receive(answer("complete", false, fill(u.p, 1), report("QZ", 0, 1)));
+        check(u.flow.label(2).equals("! Fill") && u.flow.label(1).equals("! Fill") && u.flow.label(0).equals("!"), "A fill that misses a requirement");
+        Bench v = new Bench(size); v.background(); v.receive(answer("no_completion_found", false, null, null));
+        check(v.flow.label(2).equals("? No fill yet") && v.flow.label(1).equals("? No fill") && v.flow.label(0).equals("?"), "Out of time");
+        v.background(); v.receive(proof(answer("impossible", false, null, null), "No word fits there.", 1, new int[] { 0 }));
+        check(v.flow.label(2).equals("× No fill") && v.flow.label(1).equals("× No fill") && v.flow.label(0).equals("×"), "A proof");
+        v.flow.invalid("An answer is too short.");
+        check(v.flow.label(2).equals("! Grid") && v.flow.label(0).equals("!"), "A grid that needs adjusting");
         // Alternatives: a search of its own that never changes the grid; a proposal on offer survives it.
         Bench t = new Bench(size); t.p.setWitness(fill(t.p, 1)); String[] stays = t.p.shownCells();
         JSONObject command = t.explicit(FillRequest.Kind.ALTERNATIVES);
