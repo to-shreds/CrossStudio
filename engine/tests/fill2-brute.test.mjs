@@ -368,13 +368,13 @@ const API_TEMPLATES=[
 // with and without a direction limit, placeable or not), hints (a real fill, random letters,
 // garbage), reroll, policies, and clocks of different speeds so the plain, complete and prove
 // racers all start on small grids. dup: a four-letter alphabet with the repeat rule on.
-function apiComparison(cases,dup) {
+function apiComparison(cases,dup,firstSeed=1) {
   const failures=[],counts={cases:0,skipped:0};
   const bump=k=>{counts[k]=(counts[k]||0)+1;};
   const fail=(msg,info)=>{if(failures.length<8)failures.push(msg+' '+JSON.stringify(info));else failures.push(msg);};
   const quality={qualityTokens:'AAA;50',phraseLemmas:'AAA AAA',scoreCorrections:''};
   for(let c=0;c<cases;c++){
-    const seed=1+c,rnd=seeded(seed*17+11);
+    const seed=firstSeed+c,rnd=seeded(seed*17+11);
     const t=API_TEMPLATES[Math.floor(rnd()*API_TEMPLATES.length)];
     const w=t[0],h=t[1],cells=t[2].split('|').join('').split('');
     const alphabet=(dup?'ADES':'ABCDEFGH').slice(0,dup?4:2+Math.floor(rnd()*5));
@@ -491,4 +491,14 @@ test('public API against brute force with the repeat rule on: no false "every fi
   const {failures,counts}=apiComparison(120,true);
   assert.deepEqual(failures,[],JSON.stringify(counts));
   assert.ok(counts.cases>=50,JSON.stringify(counts));
+});
+
+// Review finding RE-5 (wave 3): a repair task that brings in a missing letter chose a square of a
+// required answer, which made the required answer a lettered non-word; validation discarded every
+// such result (invalid_result), so the attempt was wasted. Case 20217 of the comparison above
+// (3 x 5, required ECDBD) produced eight such results before the fix.
+test('a letter repair task never reopens a square of a required answer (case 20217)',()=>{
+  const {failures,counts}=apiComparison(1,false,20217);
+  assert.equal(counts.cases,1,JSON.stringify(counts));
+  assert.deepEqual(failures,[],JSON.stringify(counts));
 });

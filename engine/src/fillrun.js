@@ -592,9 +592,11 @@ class FillRunner {
     }
     // Squares where the letter sits naturally in both answers (a large share of the words of each
     // length have it at that position); squares tried before count less.
-    const options=[];
+    // Only squares a task may reopen: not locked and not part of a required answer (forcing a
+    // letter into a required answer would only produce results that validation discards).
+    const options=[],may=this.openTest();
     for(const [cell,list] of this.byCell){
-      if(this.locked[cell]||list.length<2||ctx.cells[cell]!==' ')continue;
+      if(!may(cell)||list.length<2||ctx.cells[cell]!==' ')continue;
       let share=1,longest=0;
       for(const a of list){
         const s=ctx.slots[a],p=s.cells.indexOf(cell),d=this.lex.get(s.expandedLength);

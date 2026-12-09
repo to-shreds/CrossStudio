@@ -76,8 +76,9 @@ function profileWords(profile,advanced){
 //     followed by the letter search over the answers that cross them.
 // Outcomes: 'confirmed' (no fill exists), 'refuted' (this search found a complete fill, so the
 // engine's claim is false), or 'unconfirmed' (out of time or too many arrangements; listed for
-// review and never counted as proven). The no-repeat rule is not applied, so a confirmation never
-// depends on it.
+// review and never counted as proven). A wholly locked answer stands as it is. No answer may appear
+// twice in a fill (as judge requires), so a lettering that repeats one refutes nothing. The
+// repeated-word family rule is not applied, so a confirmation never depends on it.
 function checkImpossible(result,c,profile,advanced,limitMs=60000){
   const width=c.width||c.size,height=c.height||c.size,cells=caseCells(result.typedAs==='cells'?{rows:c.typed}:c);
   if(cells.some(t=>t.length>1))return {status:'unconfirmed',why:'rebus square'};
@@ -87,7 +88,9 @@ function checkImpossible(result,c,profile,advanced,limitMs=60000){
   const deadline=Date.now()+limitMs;
   const mask0=new Int32Array(cells.length).fill((1<<26)-1);
   cells.forEach((t,i)=>{if(t!==' '&&t!=='.')mask0[i]=1<<(t.charCodeAt(0)-65);});
-  const pools0=answers.map(a=>(lists.get(a.cells.length)||[]).concat(required.filter(w=>w.length===a.cells.length&&!(lists.get(w.length)||[]).includes(w))));
+  // A wholly locked answer stands as it is, in or out of the vocabulary (as in judge and the engines).
+  const pools0=answers.map(a=>a.cells.every(k=>cells[k]!==' ')?[a.cells.map(k=>cells[k]).join('')]:
+    (lists.get(a.cells.length)||[]).concat(required.filter(w=>w.length===a.cells.length&&!(lists.get(w.length)||[]).includes(w))));
   // Filter to a fixed point, starting from the answers in `queue`. Mutates mask and pools.
   function filter(mask,pools,queue){
     const waiting=new Set(queue);
@@ -101,12 +104,24 @@ function checkImpossible(result,c,profile,advanced,limitMs=60000){
     return true;
   }
   const bits=v=>{let n=0;while(v){v&=v-1;n++;}return n;};
+  // Two answers whose squares are all decided and spell the same word: no fill extends this
+  // lettering, since no answer may appear twice (as judge requires of a fill).
+  function repeats(mask){
+    const seen=new Set();
+    for(const a of answers){
+      if(!a.cells.every(k=>bits(mask[k])===1))continue;
+      const w=a.cells.map(k=>String.fromCharCode(65+31-Math.clz32(mask[k]))).join('');
+      if(seen.has(w))return true;
+      seen.add(w);
+    }
+    return false;
+  }
   // 'dead' every lettering of the area fails; 'open' one survives; 'time' out of time.
   function letters(mask,pools,area){
     if(Date.now()>deadline)return 'time';
     let best=-1,fewest=99;
     for(const k of area){const b=bits(mask[k]);if(b>1&&b<fewest){fewest=b;best=k;}}
-    if(best<0)return 'open';
+    if(best<0)return repeats(mask)?'dead':'open';
     for(let m=mask[best];m;m&=m-1){
       const m2=mask.slice(),p2=pools.slice();m2[best]=m&-m;
       if(filter(m2,p2,through.get(best))){const r=letters(m2,p2,area);if(r!=='dead')return r;}
