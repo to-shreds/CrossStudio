@@ -1,5 +1,7 @@
 # Development and release roadmap
 
+**Next release 1.1.0.** The controlling assignment is [PLAN-1.1.md](PLAN-1.1.md). Focus on better verified fill, Curated vocabulary, expendable unlocked ordinary entries, default placed theme locks, accurate live repetition diagnostics, Required Words, and compact customizable UI. Historical fixed-letter and protection descriptions below describe earlier releases; apply the 1.1 plan's revised lock contract for new development. Last published release is 1.0.0; 1.1 implementation has not started.
+
 **Release 1.0.0.** Jon approved combining the former 0.4.2 and 0.5.0 plans and additional owner-requested usability/editorial features into one release. The controlling specification and phased acceptance criteria are in [PLAN-1.0.md](PLAN-1.0.md); what shipped is in [the 1.0.0 release notes](RELEASE-1.0.0.md) and its measurements and limits in [VERIFICATION.md](VERIFICATION.md). The formerly separate 0.4.2 and 0.5.0 items were internal milestones, not public releases. Advanced fill replaces Standard as the global default; Standard is retained as an explicit choice, and explicit existing preferences and per-puzzle overrides are preserved. The old off-by-default description below applies to the historical 0.4.0 release only.
 
 ## 0.3.0 · construction and release reliability
