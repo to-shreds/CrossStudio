@@ -1,0 +1,53 @@
+{
+ "rows": [
+  {
+   "id": "theme-rails-15-2",
+   "size": 15,
+   "startMs": 208.2,
+   "steps": 588,
+   "median": 19.02451099999962,
+   "p95": 25.151033999999527,
+   "p99": 33.67201600000044,
+   "max": 48.17656999999963,
+   "over25": 30,
+   "over40": 2,
+   "over60": 0,
+   "over100": 0,
+   "wallMs": 12004,
+   "firstFillMs": 1585,
+   "state": "complete",
+   "policyState": "not_found",
+   "reason": "budget_unmet",
+   "maxReplyBytes": 2793,
+   "finalReplyBytes": 2772
+  },
+  {
+   "id": "themeless-15-012",
+   "size": 15,
+   "startMs": 2.7,
+   "steps": 474,
+   "median": 23.247355999999854,
+   "p95": 39.17763399999967,
+   "p99": 51.020048999998835,
+   "max": 60.99596999999994,
+   "over25": 188,
+   "over40": 22,
+   "over60": 1,
+   "over100": 0,
+   "wallMs": 12012,
+   "firstFillMs": null,
+   "state": "no_completion_found",
+   "policyState": "not_found",
+   "reason": "budget_no_fill",
+   "maxReplyBytes": 618,
+   "finalReplyBytes": 618
+  }
+ ],
+ "peak": {
+  "rss": 394379264,
+  "heapUsed": 189440320,
+  "heapTotal": 259538944,
+  "external": 75572493,
+  "arrayBuffers": 73503471
+ }
+}

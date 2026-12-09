@@ -8,6 +8,10 @@ let familiarityLoaded = false;
 let familiarityModelCounts = null;
 let eligible = new Map();
 let profileKey = null;
+// Counts every rebuild of the eligible word list. Anything derived from the list (the Fill2
+// lexicon) is cached against this number, not against the settings alone: the same settings
+// over another dictionary or other quality inputs are another list.
+let profileSerial = 0;
 let runner = null;
 let current = null;
 let revision = 0;
@@ -163,7 +167,7 @@ function ensureProfile(minScore,banned,familiarOnly=false,advanced=false,ratings
   }
   const pairs=Array.from(eligible.keys(),w=>[w,bandOf(w)]);
   WordDB.setDb(WordDB.rawBuild(pairs));
-  profileKey=key;
+  profileKey=key;profileSerial++;
 }
 
 function loadDictionary(args) {
@@ -216,7 +220,9 @@ function loadQuality(args) {
   curatedWords=null;
   corrections=next;qualityInputs={tokens:args.qualityTokens,lemmas:args.phraseLemmas};
   qualityModel=createQualityModel(qualityInputs.tokens,qualityInputs.lemmas);qualityCache.clear();familyCache.clear();flagCache.clear();
-  if(ordering&&ordering.advanced)profileKey=null;
+  // The eligible list can depend on these inputs (Advanced values, corrections, Curated), so the
+  // next request rebuilds it.
+  profileKey=null;
   return {ok:true,qualityAvailable:true,corrections:corrections.size,familiarCorrections:familiarCorrections.size,qualityModelCounts:qualityModel.modelCounts};
 }
 
@@ -414,11 +420,15 @@ function start(args,fromTheme=false) {
     return snapshot();
   }
   const fixed=new Map();
+  // A required word from outside the wordlist is a word for this request (solver 2), so an answer
+  // it fits is not out of words.
+  const customRequired=solver===2&&Array.isArray(args.required)?args.required.map(requiredWord).filter(w=>w&&!eligible.has(w)):[];
+  const customFits=s=>customRequired.some(w=>w.length===s.expandedLength&&Array.from(s.pattern).every((c,i)=>c===' '||c===w[i]));
   for(const s of slots) {
     if(!s.pattern.includes(' ')) {
       if(fixed.has(s.pattern))current.diagnostics.push({type:'duplicate_fixed',message:'The same fixed answer appears more than once: '+s.pattern,cells:s.cells.concat(fixed.get(s.pattern))});
       else fixed.set(s.pattern,s.cells);
-    }else if(WordDB.numMatches(s.expandedLength,WordDB.matchingBitmap(s.pattern))===0) {
+    }else if(WordDB.numMatches(s.expandedLength,WordDB.matchingBitmap(s.pattern))===0&&!customFits(s)) {
       current.diagnostics.push({type:'no_candidates',message:s.number+(s.direction===0?' Across':' Down')+' has no matching words in the selected dictionary.',number:s.number,direction:s.direction,pattern:s.pattern,cells:s.cells});
     }
   }
@@ -441,6 +451,11 @@ function start(args,fromTheme=false) {
   return snapshot();
 }
 
+// One item of a request's `required` list as an answer: letters only, upper case.
+function requiredWord(item) {
+  return String(item&&item.word!==undefined?item.word:item).toUpperCase().replace(/[^A-Z]/g,'');
+}
+
 // CrossStudio 1.1 fill: one runner builds the fill, repairs missing letters and polishes it.
 // cells holds only what is locked; hints (optional, same shape) holds the letters now shown,
 // which the search may keep or replace. required lists words that must appear as whole answers.
@@ -448,7 +463,7 @@ function startFill2(args) {
   const slots=current.slots;
   const required=[];
   for(const item of Array.isArray(args.required)?args.required:[]){
-    const word=String(item&&item.word!==undefined?item.word:item).toUpperCase().replace(/[^A-Z]/g,'');
+    const word=requiredWord(item);
     if(!word)continue;
     if(required.some(r=>r.word===word))continue;
     const direction=item&&item.direction!==undefined&&item.direction!==null?Number(item.direction):null;
