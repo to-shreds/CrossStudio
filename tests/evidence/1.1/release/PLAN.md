@@ -1,6 +1,6 @@
 # 1.1.0 release benchmark: plan, declared before the runs
 
-Written 2026-12-09 at 20:15 UTC, before any run below started. The runs, the sets, the seeds and the way the results are judged are fixed here. A run is added or dropped only with a dated note at the end of this file that says why, and every run that was started is reported, whatever it shows.
+Committed 2026-12-09 at 20:09 UTC (commit f5aa71c), before any run below started. The runs, the sets, the seeds and the way the results are judged are fixed here. A run is added or dropped only with a dated note at the end of this file that says why, and every run that was started is reported, whatever it shows.
 
 ## Engines
 
