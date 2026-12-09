@@ -33,8 +33,12 @@
 // --clock wall is real time. --clock cpu gives the engine the CPU time of its own thread, so an
 // allowance buys the same computing on a busy machine (development and shared hosts). The tests
 // use a third, counted clock (every reading advances time), which makes a search repeat exactly.
-// --minutes stops cleanly before a wall-time limit; the same command with --resume continues.
+// --minutes stops cleanly before a wall-time limit; the same command with --resume continues
+// (--resume with no records file yet starts one, so one command serves every chunk of a long run).
 // --stop-when-qualified skips a layout's remaining seeds once a fill meets both requirements.
+// Records are never continued with another engine, other data or another configuration, an
+// unknown argument is refused, and --export without --pilot needs finished records of every
+// layout under all three profiles. Exit codes: 0 done, 1 refused or stale, 2 a false engine report.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
