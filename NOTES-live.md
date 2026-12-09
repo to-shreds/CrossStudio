@@ -64,3 +64,9 @@ Assignment: `wip-1.1/briefs/23-live.md` with `00-common.md` and `20-common-wave2
 - The drill-down's "Improve around" was checked up to the "Improve which area?" dialog; the improve search itself was not run from it.
 - `HANDOFF.md` and ProjectStatus were not touched: helpers may not, the coordinator does that.
 
+
+## Commits on `wt/live`
+
+- `15f3e18` Stage 1: `LiveRepeats`, its test and its stored engine answers.
+- `605cc44` Stage 2: the grid screen (status row, marks, drill-downs, small screens, landscape) and the harness scenarios and checks.
+- The commit after `605cc44` only adds this list to the notes.
