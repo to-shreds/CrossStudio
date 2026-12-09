@@ -165,8 +165,14 @@ const Fill2=(()=>{
       this.wIdx=new Int32Array(1<<14);this.wVal=new Uint32Array(1<<14);this.wTop=0;
       this.tCell=[];this.tMask=[];this.tKeys=[];
       this.stamp=new Int32Array(S).fill(-1);this.cellStamp=new Int32Array(N).fill(-1);this.level=0;
-      this.queue=new Int32Array(S+1);this.inQueue=new Uint8Array(S);this.qHead=0;this.qTail=0;this.qSize=0;
+      // Slots waiting to be revised. The one with the fewest words is taken first: a slot about
+      // to run out is found before work is spent on slots with thousands of words.
+      this.queue=new Int32Array(S+1);this.inQueue=new Uint8Array(S);this.qSize=0;
       this.activeKeys=new Map();this.usedWords=new Map();
+      // The answer that holds each word and each family key in use (answers settled by the
+      // search only; a fixed answer depends on no decision), so a repeat can be blamed on the
+      // decisions that put that answer there instead of on every decision.
+      this.wordOwner=new Map();this.keyOwner=new Map();
       this.scratch=new Int32Array(64);this.tmp=new Uint32Array(maxW);
       // Per (slot, offset, letter) crossing counts, valid for the slot's current domain version.
       this.version=new Int32Array(S).fill(1);this.ccVer=new Int32Array(S*32*26);this.ccVal=new Int32Array(S*32*26);
@@ -273,12 +279,12 @@ const Fill2=(()=>{
       while(this.tCell.length>m.cells){const i=this.tCell.pop();this.cellMask[i]=this.tMask.pop();this.cellStamp[i]=-1;}
       while(this.tKeys.length>m.keys){
         const k=this.tKeys.pop();
-        if(typeof k==='string'){const n=this.activeKeys.get(k)-1;if(n)this.activeKeys.set(k,n);else this.activeKeys.delete(k);}
-        else{const n=this.usedWords.get(k.w)-1;if(n)this.usedWords.set(k.w,n);else this.usedWords.delete(k.w);}
+        if(typeof k==='string'){const n=this.activeKeys.get(k)-1;if(n)this.activeKeys.set(k,n);else this.activeKeys.delete(k);this.keyOwner.delete(k);}
+        else{const n=this.usedWords.get(k.w)-1;if(n)this.usedWords.set(k.w,n);else this.usedWords.delete(k.w);this.wordOwner.delete(k.w);}
       }
-      if(this.qSize){this.qHead=this.qTail=this.qSize=0;this.inQueue.fill(0);}
+      if(this.qSize){const q=this.queue,inQueue=this.inQueue;for(let i=this.qSize-1;i>=0;i--)inQueue[q[i]]=0;this.qSize=0;}
     }
-    push(a){if(this.inQueue[a])return;this.inQueue[a]=1;this.queue[this.qTail]=a;this.qTail=this.qTail===this.S?0:this.qTail+1;this.qSize++;}
+    push(a){if(this.inQueue[a])return;this.inQueue[a]=1;this.queue[this.qSize++]=a;}
 
     // ---- reasons and conflicts ----
     // Slot b was narrowed because of slot a (or, with a < 0, by a grid-wide rule: every decision so far).
@@ -310,14 +316,34 @@ const Fill2=(()=>{
       return false;
     }
 
+    // The decisions behind a repeat of word: those that put the answers holding the word or one
+    // of its family keys where they are. ORed into target at offset (a depth bitset).
+    blameRepeat(word,target,offset){
+      const R=this.R,r=this.reason;
+      let h=this.wordOwner.get(word);
+      if(h!==undefined){const o=h*R;for(let k=0;k<R;k++)target[offset+k]|=r[o+k];}
+      if(!this.keysOf||this.allowed.has(word))return;
+      for(const key of this.keysOf(word)){
+        if(this.allowed.has(key))continue;
+        h=this.keyOwner.get(key);
+        if(h!==undefined){const o=h*R;for(let k=0;k<R;k++)target[offset+k]|=r[o+k];}
+      }
+    }
+
     // A slot whose domain became one word: no other slot may repeat it or its family.
     settle(a){
       const d=this.data[a],id=this.singleId(a),w=d.words[id];
-      // A repeat involves another answer somewhere in the grid: blame every decision.
-      if(this.repeats(w)){this.weight[a]+=1;return this.fail(-1,-1);}
+      // A repeat involves another answer of the grid: blame the decisions behind both answers.
+      if(this.repeats(w)){
+        this.weight[a]+=1;
+        const R=this.R,c=this.conflict,r=this.reason,o=a*R;
+        for(let k=0;k<R;k++)c[k]=r[o+k];
+        this.blameRepeat(w,c,0);
+        return false;
+      }
       this.saveSlot(a);this.assigned[a]=1;
-      this.usedWords.set(w,(this.usedWords.get(w)||0)+1);this.tKeys.push({w});
-      if(this.keysOf&&!this.allowed.has(w))for(const k of this.keysOf(w)){if(this.allowed.has(k))continue;this.activeKeys.set(k,(this.activeKeys.get(k)||0)+1);this.tKeys.push(k);}
+      this.usedWords.set(w,(this.usedWords.get(w)||0)+1);this.tKeys.push({w});this.wordOwner.set(w,a);
+      if(this.keysOf&&!this.allowed.has(w))for(const k of this.keysOf(w)){if(this.allowed.has(k))continue;this.activeKeys.set(k,(this.activeKeys.get(k)||0)+1);this.tKeys.push(k);this.keyOwner.set(k,a);}
       const L=this.len[a],chunk=id>>>5,bit=1<<(id&31);
       for(let b=0;b<this.S;b++){
         if(b===a||this.fixed[b]||this.len[b]!==L)continue;
@@ -340,8 +366,10 @@ const Fill2=(()=>{
       let nNext=next;nNext-=(nNext>>>1)&0x55555555;nNext=(nNext&0x33333333)+((nNext>>>2)&0x33333333);nNext=(((nNext+(nNext>>>4))&0x0F0F0F0F)*0x01010101)>>>24;
       let nGone=removed;nGone-=(nGone>>>1)&0x55555555;nGone=(nGone&0x33333333)+((nGone>>>2)&0x33333333);nGone=(((nGone+(nGone>>>4))&0x0F0F0F0F)*0x01010101)>>>24;
       const allow=nNext<=nGone;
-      let m=allow?next:removed,first=true;
-      while(m){
+      let m=allow?next:removed,first=true,one=-1;
+      // One letter (the usual case once a crossing answer is chosen) is read straight from its row.
+      if((m&(m-1))===0)one=(o*26+31-Math.clz32(m))*W;
+      else while(m){
         const c=31-Math.clz32(m&-m);m&=m-1;
         const base=(o*26+c)*W;
         if(first){for(let i=0;i<n;i++){const w=act[off+i];tmp[w]=masks[base+w];}first=false;}
@@ -349,8 +377,8 @@ const Fill2=(()=>{
       }
       let changed=false,saved=false,total=0;
       for(let i=0;i<n;i++){
-        const w=act[off+i],old=dom[off+w];
-        let v=allow?old&tmp[w]:old&~tmp[w];
+        const w=act[off+i],old=dom[off+w],t=one>=0?masks[one+w]:tmp[w];
+        let v=allow?old&t:old&~t;
         if(v!==old){
           if(!saved){saved=true;this.saveSlot(b);}
           changed=true;
@@ -395,14 +423,31 @@ const Fill2=(()=>{
         // Many words: test each letter's last known supporting chunk first (a residue), and scan
         // only when that support is gone.
         const res=this.res,rbase=(a<<5)*26;
+        let listed=-1;
         for(let k=start;k<end;k++){
           const cell=this.posCell[k],po=this.posOff[k],o=po*26,cur=this.cellMask[cell];
-          let next=0,m=cur;
+          let next=0,m=cur,lost=0;
           while(m){
             const c=31-Math.clz32(m&-m);m&=m-1;
-            const base=(o+c)*W,rk=rbase+o+c,hint=res[rk];
-            if(dom[off+hint]&masks[base+hint]){next|=1<<c;continue;}
-            for(let i=0;i<an;i++){const w=act[off+i];if(dom[off+w]&masks[base+w]){next|=1<<c;res[rk]=w;break;}}
+            const base=(o+c)*W,hint=res[rbase+o+c];
+            if(dom[off+hint]&masks[base+hint])next|=1<<c;else lost|=1<<c;
+          }
+          if(lost){
+            // Letters whose remembered support is gone. One scan of the slot's chunks per letter,
+            // or, when that would cost more than reading every remaining word once, the words.
+            let nLost=lost;nLost-=(nLost>>>1)&0x55555555;nLost=(nLost&0x33333333)+((nLost>>>2)&0x33333333);nLost=(((nLost+(nLost>>>4))&0x0F0F0F0F)*0x01010101)>>>24;
+            if(nLost*an>2*n+64){
+              if(listed<0)listed=this.listIds(a);
+              const ids=this.scratch;
+              for(let j=0;j<listed&&lost;j++){
+                const id=ids[j],c=letters[id*L+po],bit=1<<c;
+                if(lost&bit){lost&=~bit;next|=bit;res[rbase+o+c]=id>>>5;}
+              }
+            }else while(lost){
+              const c=31-Math.clz32(lost&-lost);lost&=lost-1;
+              const base=(o+c)*W;
+              for(let i=0;i<an;i++){const w=act[off+i];if(dom[off+w]&masks[base+w]){next|=1<<c;res[rbase+o+c]=w;break;}}
+            }
           }
           if(next!==cur){
             if(next===0)return this.fail(a,-1);
@@ -416,8 +461,11 @@ const Fill2=(()=>{
     }
 
     drain(){
+      const queue=this.queue,cnt=this.cnt;
       while(this.qSize){
-        const a=this.queue[this.qHead];this.qHead=this.qHead===this.S?0:this.qHead+1;this.qSize--;this.inQueue[a]=0;
+        let at=0,a=queue[0],fewest=cnt[a];
+        for(let i=1,n=this.qSize;i<n;i++){const b=queue[i];if(cnt[b]<fewest){fewest=cnt[b];a=b;at=i;}}
+        queue[at]=queue[--this.qSize];this.inQueue[a]=0;
         if(this.fixed[a])continue;
         if(this.cnt[a]===0)return this.fail(a,-1);
         if(this.cnt[a]===1&&!this.assigned[a]){if(!this.settle(a))return false;}
@@ -725,8 +773,8 @@ const Fill2=(()=>{
         for(;;){
           if(frame.live>=this.cap||frame.tries>=this.tryLimit||frame.at>=frame.order.length)return -1;
           const id=frame.order[frame.at++];
-          // A word from a family already in the grid depends on an answer anywhere: every decision.
-          if(this.keysOf&&this.repeats(words[id])){this.allDepths(frame.conf,0);continue;}
+          // A word from a family already in the grid depends on the answer that holds the family.
+          if(this.keysOf&&this.repeats(words[id])){this.blameRepeat(words[id],frame.conf,0);continue;}
           frame.tries++;
           return id;
         }

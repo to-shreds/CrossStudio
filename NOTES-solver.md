@@ -32,6 +32,8 @@ All measurements below are development evidence on a shared cloud host with the 
 - 13:51 base daily Curated done (two shards). The remaining base runs continue in one process so
   that one slot is free for short lab runs (never more than two heavy processes).
 - 14:04 base Sunday Curated done.
+- 14:30 first engine change (experiment E1 below) written; 14:39 `fill2-brute.test.mjs` 7 of 7 and
+  `fill2.test.mjs` 13 of 13 pass on it; committed.
 
 ## Diagnosis (step 1), written before the first engine change
 
@@ -108,3 +110,55 @@ sunday-21-039, -047, -063 (seed 1 only; each fills at seed 2, in 5 to 31 s). So 
 Filled without Q: sunday-21-015 (s2), sunday-21-047 (s2). Largest step 84 ms.
 
 (Familiar base runs are still running; their part of the diagnosis follows below.)
+
+## Experiments (step 2)
+
+Each entry: what was tried, how it was measured, what came out. Lab measurements use scratch scripts
+that load the built engine in a `vm` context with the CPU clock; sample runs use `bench.mjs --clock cpu`
+and the independent evaluator.
+
+### E0. Existing search options, no code change (did not help)
+
+Base engine, Curated, whole-grid `open` builds, 16 builds each on theme-rails-15-2 (median ms):
+default 655, `lookahead` 4 453, `lookahead` 8 738, `tryLimit` 24 645, `slotOrder` 3 912 (14 of 16
+filled), `lastConflict` 482. Repeating the two that looked better with other random streams put them
+inside the spread of the default (the median of 16 builds moves by 30% between streams).
+`restartBase` 15, 100, 200, 1000 and "never restart" and `tryLimit` 24, 32, 192 did not fill
+themeless-15-022 in 20 s of one build. Conclusion: none of the unused options is worth keeping
+for speed or for first fills; they go in the cleanup (step 7).
+
+### E0b. Warm whole-grid search with one letter forced at a ranked square (did not help)
+
+Idea: keep the fill in hand as the value order and force the missing letter at a square chosen by the
+home ranking, searching the whole grid instead of a window. theme-rails-15-11-down, 312 attempts of
+150 ms: 2 successes; attempts stall at depth 11 to 36 of 68. Not better than the window repair that
+exists. Dropped.
+
+### E0c. Seeded builds: `scarce` and `letterBonus` values (no effect beyond noise)
+
+`scarce` 6, 12, 24 and `letterBonus` 5, 8, 16 for seeded builds on theme-rails-15-11-down and
+original-15-5, 12 builds each: missing-letter averages within 0.3 of each other, no ordering that
+repeats with another random stream. Left as they are.
+
+### E1. Cheaper propagation and exact blame for repeat skips (kept)
+
+Changes in `engine/src/fill2.js` (search core, nothing in the required-word code):
+
+1. The propagation queue takes the entry with the fewest remaining words first instead of first in,
+   first out (a wipeout is found after fewer revisions).
+2. `narrow` has a path for the common case where one letter is forced or removed (no temporary mask
+   union), and `revise` finds supports for the letters that lost theirs either by scanning the word
+   blocks per letter (few letters lost) or by one pass over the remaining words (many lost),
+   whichever is cheaper.
+3. A candidate skipped because it repeats an answer in the grid (same word, or a strict repeat
+   family) now blames the decisions that fixed that other answer, not every decision so far. The
+   search keeps `wordOwner` and `keyOwner` maps for this, undone with the trail. Soundness: the
+   skipped word is impossible exactly because the other answer holds its word, and that answer is
+   fixed because of the decisions in its reason set, so the conflict set is still a superset of a
+   true explanation. Checked by the brute-force comparison (7 of 7).
+
+Measured with `build.mjs` (12 `open` builds, CPU clock, Curated), base then E1:
+theme-rails-15-2 total 6,883 ms to 5,258 ms, 301 to 177 us per search visit; themeless-15-001
+11,352 to 10,176 ms, 273 to 189 us per visit; open-15-2 unchanged (builds of 30 ms are dominated
+by setup). Backjumps stay rare (7 to 14 and 80 to 96 over the 12 builds): the exact blame is
+correct but is not where the time is. Sample-level effect is measured together with E2.
