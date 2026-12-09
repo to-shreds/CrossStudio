@@ -339,6 +339,32 @@ public final class Scenarios {
             if (!((java.util.Map<?, ?>) field(field(ui.activity(), "puzzle"), "lockTokens")).isEmpty()) throw new UiHost.Failure("Save locked an answer whose listed word is no longer shown");
             ui.snapshot("lock-manager-changed");
         });
+        add("keep-fill", "Check: Keep entire fill keeps the fill it asked about; when a background fill replaces it while the question is open, nothing is kept", ui -> {
+            ui.launch().waitForFill(FILL_MS).waitForEngine(ENGINE_MS).settle();
+            // Review finding R2: a stage 1 search may replace the fill on screen while the question is open.
+            ui.menu("Keep entire fill");
+            ui.snapshot("keep-fill");
+            Object puzzle = field(ui.activity(), "puzzle");
+            boolean[] blocks = (boolean[]) field(puzzle, "blocks"); String[] other = new String[blocks.length];
+            for (int i = 0; i < other.length; i++) other[i] = blocks[i] ? "." : String.valueOf((char) ('A' + (i * 7 + 3) % 26));
+            puzzle.getClass().getMethod("setWitness", String[].class).invoke(puzzle, (Object) other);
+            int before = (Integer) call(puzzle, "manualCount"), steps = (Integer) call(field(ui.activity(), "edits"), "undoSteps");
+            ui.tap("Keep fill", "Keep anyway");
+            Object after = field(ui.activity(), "puzzle");
+            if ((Integer) call(after, "manualCount") != before || (Integer) call(field(ui.activity(), "edits"), "undoSteps") != steps || !((java.util.Set<?>) field(after, "waivers")).isEmpty())
+                throw new UiHost.Failure("Keep entire fill kept a fill that replaced the one it asked about: " + call(after, "manualCount") + " entered letters, was " + before);
+            // Asked again about the fill now on screen, it keeps it, in one Undo step.
+            ui.waitForEngine(ENGINE_MS).settle();
+            puzzle = field(ui.activity(), "puzzle");
+            if (field(puzzle, "suggestion") == null) { ui.snapshot("keep-fill-none"); return; }
+            ui.menu("Keep entire fill");
+            steps = (Integer) call(field(ui.activity(), "edits"), "undoSteps");
+            ui.tap("Keep fill", "Keep anyway");
+            Object kept = field(ui.activity(), "puzzle");
+            int open = 0; for (boolean b : (boolean[]) field(kept, "blocks")) if (!b) open++;
+            if ((Integer) call(kept, "manualCount") != open || (Integer) call(field(ui.activity(), "edits"), "undoSteps") != steps + 1) throw new UiHost.Failure("Keep entire fill did not keep the fill on screen in one Undo step");
+            ui.snapshot("keep-fill-kept");
+        });
         add("clue-rows", "Measurement: rows of All Clues that are fully visible, with and without a 300 dp keyboard, for each density", ui -> {
             // Each line: what is set in the "studio" preferences before the app starts. clueListCompact is
             // the 1.0 switch; clueDensity is the 1.1 key (a build that does not read a key shows its default).

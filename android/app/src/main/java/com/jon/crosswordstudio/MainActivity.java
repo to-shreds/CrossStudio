@@ -1209,10 +1209,13 @@ public final class MainActivity extends Activity {
         if (puzzle.suggestion == null) { toast("Wait for a complete fill first."); return; }
         final FillReport report = flow.shown();
         final List<String> unmet = report == null ? new ArrayList<String>() : report.unmet();
+        // Background fill runs on while the question is open: only the fill it was asked about is kept.
+        final String[] seen = puzzle.shownCells();
         AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(unmet.isEmpty() ? "Keep the entire fill?" : "Keep a fill that misses your requirements?");
         // Keeping a fill that misses a requirement is a waiver, and the constructor is told so before it is recorded.
         if (!unmet.isEmpty()) dialog.setMessage("Misses: " + android.text.TextUtils.join(" and ", unmet) + ". Keeping it records a waiver for this puzzle.");
         dialog.setNegativeButton("Cancel", null).setPositiveButton(unmet.isEmpty() ? "Keep fill" : "Keep anyway", (d,w) -> {
+            if (puzzle.suggestion == null || !Arrays.equals(puzzle.shownCells(), seen)) { toast("The fill changed. Nothing kept."); return; }
             if (!beforeChange("Before keeping the entire fill")) return;
             remember();
             puzzle.keepAll();
