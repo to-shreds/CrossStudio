@@ -850,6 +850,9 @@ class RequiredPlanner {
     while(this.results.length<this.maxResults&&!this.over()&&!gen.done){
       const building=gen.attempt();let r;
       while(!(r=building.next()).done)yield null;
+      // The end of one try and the start of the next (or the work on a new layout) are separate
+      // pieces of work: one of the generator's pieces alone can use a whole step at 21 x 21.
+      yield null;
       if(!r.value)continue;
       const layout=this.makeLayout(r.value,this.layouts.length);this.layouts.push(layout);
       if(layout.invalid)continue;
