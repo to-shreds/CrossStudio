@@ -251,13 +251,14 @@ public final class ClueAppearanceTest {
         check(132 < OneOh.chrome(1), "Less of the screen goes to header, tools and navigation than in 1.0");
     }
 
-    /** A clue of six lines, the most the field shows before it scrolls, still fits above the keyboard with its heading. */
+    /** The longest clue the field shows before it scrolls (six lines) still fits above the keyboard with its heading and the reference bar. */
     private static void longText() {
+        same(6, ClueListView.MAX_LINES, "Lines of a long clue shown before its field scrolls");
         double list = VIEW - KEYBOARD - 132 - ClueAppearance.REFERENCE_DP;
         for (String density : ClueAppearance.DENSITIES) for (double scale : new double[] { 1, 1.3 })
-            check(look(density).rowDp(6, scale) + ClueAppearance.sectionDp(scale) <= list, "Six lines fit above the keyboard: " + density + " at font scale " + scale);
+            check(look(density).rowDp(ClueListView.MAX_LINES, scale) + ClueAppearance.sectionDp(scale) <= list, "A clue of the most lines fits above the keyboard: " + density + " at font scale " + scale);
         ClueAppearance largest = ClueAppearance.from(prefs("clueFontSp", 24, "clueRowPadDp", 16, "clueRowHeightDp", 72));
-        check(largest.rowDp(6, 1.3) <= list, "Six lines of the largest text a user can set fit above the keyboard");
+        check(largest.rowDp(ClueListView.MAX_LINES, 1.3) <= list, "Also in the largest text a user can set");
     }
 
     /** The reported numbers describe the list only while the list lays out with the same constants. */
