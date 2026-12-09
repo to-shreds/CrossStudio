@@ -317,3 +317,231 @@ test('planner on the 3 x 6 grid: every fill found is checked, alternatives diffe
   checkResults(s,{width:6,height:3,cells:blankA,words:['NUMBER','TEASET','BOXTOP'],vocabulary:wordsA});
   assert.deepEqual(s.results[0].pairing.pairs,[[0,1]]);assert.deepEqual(s.results[0].pairing.selfSymmetric,[2]);
 });
+
+// ---- Fixture B: mixed lengths, pairing, spread, directions, pins, intersections, order.
+const baseB={width:7,height:7,cells:cellsB};
+const slotB=(direction,first)=>slotsB.find(s=>s.direction===direction&&s.cells[0]===first);
+
+test('symmetric placement on the 7 x 7 grid: exact pairs every word, prefer pairs what it can, unpairable lengths are proved before any search', () => {
+  const call=engine(list(wordsB));
+  // Two 7-letter rows are each other's image; the 5-letter middle row is its own image.
+  let words=['SEEALSO','HEREIAM','RAGAS'];
+  let s=plan(call,{revision:1,...baseB,words,symmetric:'exact',maxResults:4});
+  let expected=compareB(s,words,{exact:true});
+  assert.ok(expected.length>0);
+  for(const r of s.results){
+    assert.deepEqual(r.pairing.unpaired,[]);assert.equal(r.pairing.pairedWords,3);assert.equal(r.pairing.symmetry,'rotate180');assert.equal(r.pairing.gridSymmetric,true);
+    assert.deepEqual(r.pairing.selfSymmetric,[2]);assert.deepEqual(r.pairing.pairs,[[0,1]]);
+    assert.deepEqual([r.placements[0].pairedWith,r.placements[1].pairedWith,r.placements[2].pairedWith,r.placements[2].selfSymmetric],[1,0,null,true]);
+  }
+  assert.deepEqual(s.layouts[0].symmetry.all.includes('rotate180'),true);
+  // One 7-letter word has no partner and no 7-letter answer is its own image: proved with no search.
+  words=['SEEALSO','RAGAS'];
+  s=plan(call,{revision:2,...baseB,words,symmetric:'exact'});
+  assert.equal(expectB(words,{exact:true}).length,0,'brute force agrees');
+  assert.deepEqual([s.state,s.reason,s.results.length,s.tried.attempts,s.tried.refuted],['impossible','proof',0,0,0]);
+  assert.deepEqual(s.diagnostics.map(d=>[d.type,d.symmetry,d.lengths,d.relax]),[['symmetry_unpairable','rotate180',[{length:7,count:1,words:['SEEALSO']}],{constraint:'symmetric',to:'prefer'}]]);
+  assert.match(s.diagnostics[0].message,/No partner for: 7 squares \(SEEALSO\)/);
+  assert.deepEqual(s.relaxations.map(x=>[x.constraint,x.to,x.determined,x.baseline,x.arrangements>0]),[['symmetric','prefer',true,0,true]]);
+  assert.equal(s.proof.type,'symmetry_unpairable');
+  // The check alone says the same, without starting a search.
+  const checked=call({op:'requiredCheck',...baseB,words,symmetric:'exact'});
+  assert.deepEqual([checked.state,checked.diagnostics[0].type],['impossible','symmetry_unpairable']);
+  assert.equal(call({op:'requiredCheck',...baseB,words,symmetric:'prefer'}).state,'ready');
+  // Prefer tolerates the unpaired word and still pairs what it can: the first result has the most
+  // paired words of any fill brute force knows.
+  s=plan(call,{revision:3,...baseB,words,symmetric:'prefer'});
+  expected=compareB(s,words);
+  assert.ok(expected.length>0);
+  let most=Math.max(...expected.map(f=>pairedCount(placed(f.answers,slotsB,words),7,7)));
+  assert.equal(s.results[0].pairing.pairedWords,most);
+  assert.deepEqual(s.results[0].pairing.unpaired,[0]);
+  words=['SEEALSO','HEREIAM','ASS','SLO'];
+  s=plan(call,{revision:4,...baseB,words,symmetric:'prefer',maxResults:5});
+  expected=compareB(s,words);
+  most=Math.max(...expected.map(f=>pairedCount(placed(f.answers,slotsB,words),7,7)));
+  assert.equal(most,4);assert.equal(s.results[0].pairing.pairedWords,4);
+  for(let k=1;k<s.results.length;k++)assert.ok(s.results[k-1].score>=s.results[k].score,'ranked by score');
+  // An odd count is fine when the odd word can take a self-image answer: three 3-letter words.
+  words=['ASS','SLO','AGE'];
+  s=plan(call,{revision:5,...baseB,words,symmetric:'exact'});
+  expected=compareB(s,words,{exact:true});
+  assert.ok(expected.length>0);
+  assert.deepEqual(s.results[0].pairing.selfSymmetric,[2]);
+});
+
+test('spread, directions, pins, intersections, order and the revealer on the 7 x 7 grid, against brute force', () => {
+  const call=engine(list(wordsB));
+  const row=y=>slotB(0,y*7+(y===3?1:0)),col=x=>slotB(1,x);
+  // Spread out ranks the checked fills; it refuses nothing. These two words share three placements.
+  let words=['ASS','TAS'];
+  let s=plan(call,{revision:1,...baseB,words,spread:'prefer',maxResults:6});
+  let expected=compareB(s,words);
+  assert.ok(s.results.length>=2,'several placements');
+  for(let k=1;k<s.results.length;k++)assert.ok(s.results[k-1].score>=s.results[k].score);
+  const scores=expected.map(f=>spreadOf(placed(f.answers,slotsB,words),7,7,cellsB).score);
+  assert.equal(s.results[0].spread.score,Math.max(...scores),'the widest placement brute force knows comes first');
+  assert.ok(Math.min(...scores)<Math.max(...scores),'the fixture has closer placements to rank below it');
+  // A direction for the whole list.
+  words=['SEEALSO','HEREIAM','RAGAS'];
+  s=plan(call,{revision:2,...baseB,words,direction:'across'});
+  compareB(s,words,{direction:0});
+  for(const r of s.results)assert.ok(r.placements.every(p=>p.direction===0));
+  s=plan(call,{revision:3,...baseB,words:['SEEALSO'],direction:'down'});
+  expected=compareB(s,['SEEALSO'],{direction:1});
+  if(!expected.length)assert.ok(s.relaxations.some(x=>x.constraint==='direction'&&x.to==='either'),'the screen can suggest either direction: '+JSON.stringify(s.relaxations));
+  // A direction for one word.
+  words=['STEREOS','SEEALSO'];
+  s=plan(call,{revision:4,...baseB,words:[{word:'STEREOS',direction:'down'},{word:'SEEALSO',direction:'Across'}]});
+  expected=compareB(s,words,{where:at=>at[0].direction===1&&at[1].direction===0});
+  assert.ok(expected.length>0);
+  for(const r of s.results)assert.deepEqual(r.placements.map(p=>p.direction),[1,0]);
+  // Pins: a row, an answer by number and direction, a region, a column.
+  s=plan(call,{revision:5,...baseB,words:[{word:'SEEALSO',pin:{row:4}}]});
+  compareB(s,['SEEALSO'],{where:at=>at[0]===row(4)});
+  s=plan(call,{revision:6,...baseB,words:[{word:'SEEALSO',pin:{number:row(2).number,direction:'across'}}]});
+  expected=compareB(s,['SEEALSO'],{where:at=>at[0]===row(2)});
+  assert.ok(expected.length>0);assert.deepEqual(s.results[0].placements[0].cells,row(2).cells);
+  s=plan(call,{revision:7,...baseB,words:[{word:'SEEALSO',pin:{region:{top:0,left:0,bottom:2,right:6}}},{word:'MAO',pin:{column:[5,6]}}]});
+  expected=compareB(s,['SEEALSO','MAO'],{where:at=>at[0]===row(2)&&at[1].cells.every(i=>i%7>=5)});
+  assert.ok(expected.length>0);
+  s=plan(call,{revision:8,...baseB,words:[{word:'RAGAS',pin:{row:[0,1,2]}}]});
+  assert.deepEqual([s.state,s.diagnostics[0].type,s.diagnostics[0].because,s.diagnostics[0].relax.constraint],['impossible','required_no_slot','pin','pins']);
+  assert.deepEqual(s.relaxations.map(x=>[x.constraint,x.determined]),[['pins',true]]);
+  // Required words that may not cross each other.
+  words=['SEEALSO','STEREOS'];
+  s=plan(call,{revision:9,...baseB,words,avoidIntersections:true});
+  expected=compareB(s,words,{avoid:true});
+  for(const r of s.results)assert.equal(r.intersections,0);
+  s=plan(call,{revision:10,...baseB,words});
+  assert.ok(compareB(s,words).length>0);
+  assert.ok(s.results.every(r=>r.intersections===1)||expected.length>0,'without the rule the two words cross');
+  words=['SEEALSO','HEREIAM','ASS'];
+  s=plan(call,{revision:11,...baseB,words,avoidIntersections:true});
+  assert.ok(compareB(s,words,{avoid:true}).length>0);
+  for(const r of s.results)assert.equal(r.intersections,0);
+  // The order typed is the order in the grid (by first square, reading order).
+  words=['HEREIAM','SEEALSO'];
+  s=plan(call,{revision:12,...baseB,words,preserveOrder:true});
+  expected=compareB(s,words,{order:true});
+  if(!expected.length)assert.ok(s.relaxations.some(x=>x.constraint==='preserveOrder'),JSON.stringify(s.relaxations));
+  words=['ASS','SEEALSO','RAGAS','HEREIAM','SLO'];
+  s=plan(call,{revision:13,...baseB,words,preserveOrder:true});
+  assert.ok(compareB(s,words,{order:true}).length>0);
+  for(const r of s.results)for(let k=1;k<r.placements.length;k++)assert.ok(r.placements[k-1].cells[0]<=r.placements[k].cells[0]);
+  // The revealer in the middle, or after every other required word.
+  words=['SEEALSO','RAGAS'];
+  s=plan(call,{revision:14,...baseB,words:['SEEALSO',{word:'RAGAS',revealer:true}],revealerPosition:'center'});
+  assert.ok(compareB(s,words,{where:at=>at[1]===row(3)}).length>0);
+  assert.equal(s.results[0].placements[1].revealer,true);
+  words=['SEEALSO','SLO'];
+  s=plan(call,{revision:15,...baseB,words:['SEEALSO',{word:'SLO',revealer:true}],revealerPosition:'last'});
+  assert.ok(compareB(s,words,{where:at=>slotKey(at[1])>slotKey(at[0])}).length>0);
+  s=plan(call,{revision:16,...baseB,words:[{word:'ASS',revealer:true},'SEEALSO'],revealerPosition:'bottomRight'});
+  compareB(s,['ASS','SEEALSO'],{where:at=>Math.min(...at[0].cells.map(i=>Math.floor(i/7)))>=4&&Math.max(...at[0].cells.map(i=>i%7))>=4});
+  // Two revealers, an unknown control value and a missing revision are refused.
+  assert.deepEqual(call({op:'requiredCheck',...baseB,words:[{word:'ASS',revealer:true},{word:'SLO',revealer:true}]}).diagnostics.map(d=>d.type),['required_revealers']);
+  assert.match(call({op:'requiredStart',revision:17,...baseB,words:['ASS'],symmetric:'mirror'}).error,/Choose off, prefer, exact for symmetric/);
+  assert.match(call({op:'requiredStart',...baseB,words:['ASS']}).error,/revision/);
+});
+
+test('custom answers, rebus squares, existing locks and unlocked letters on small grids', () => {
+  // A required word outside the vocabulary is allowed as that one answer.
+  const without=new Set(wordsB);without.delete('RAGAS');
+  let call=engine(list(without));
+  const checked=call({op:'requiredCheck',...baseB,words:['RAGAS','SEEALSO']});
+  assert.deepEqual(checked.entries.map(e=>[e.word,e.inVocabulary,e.custom]),[['RAGAS',false,true],['SEEALSO',true,false]]);
+  let s=plan(call,{revision:1,...baseB,words:['RAGAS','SEEALSO']});
+  assert.equal(s.state,'complete');
+  checkResults(s,{...baseB,words:['RAGAS','SEEALSO'],vocabulary:without,custom:['RAGAS']});
+  assert.equal(s.results[0].placements[0].custom,true);assert.equal(s.results[0].validation.requiredExceptions,1);
+  const customFills=[];brute(7,7,cellsB,without,{custom:new Set(['RAGAS']),required:['RAGAS','SEEALSO'],onFill:f=>{customFills.push(f.join('|'));return false;}});
+  for(const r of s.results)assert.ok(customFills.includes(r.solution.join('|')),'brute force knows this fill');
+  // A rebus: [EA] is one square, so the answer has five squares and the crossing answer holds both letters.
+  const rebusWords=new Set(['TEASET','ABCDE','FGHIJ','TAF','EABG','SCH','EDI','TEJ']);
+  call=engine(list(rebusWords));
+  const blank=new Array(15).fill(' ');
+  const record=call({op:'requiredCheck',width:5,height:3,cells:blank,words:['t[ea]set']}).entries[0];
+  assert.deepEqual([record.word,record.tokens,record.length,record.letters,record.rebus,record.homes],['TEASET',['T','EA','S','E','T'],5,6,true,3]);
+  s=plan(call,{revision:2,width:5,height:3,cells:blank,words:['t[ea]set']});
+  assert.equal(s.state,'complete',JSON.stringify(s.diagnostics));
+  assert.equal(s.results.length,1);
+  const r=s.results[0];
+  assert.deepEqual(r.solution,['T','EA','S','E','T','A','B','C','D','E','F','G','H','I','J']);
+  assert.deepEqual(r.placements[0].cellTokens,['T','EA','S','E','T']);assert.deepEqual(r.placements[0].cells,[0,1,2,3,4]);
+  assert.equal(r.cells[1],'EA','the rebus square is written into the result cells');
+  assert.deepEqual(checkFill(r.solution,5,3,r.cells,rebusWords,{required:['TEASET']}),[]);
+  // The same answer without brackets has six squares and no home in a five-wide grid.
+  s=plan(call,{revision:3,width:5,height:3,cells:blank,words:['teaset']});
+  assert.deepEqual([s.state,s.diagnostics[0].type],['invalid_input','required_invalid']);
+  assert.equal(s.diagnostics[0].code,'too_long');
+  // A rebus square already locked in the grid is used as it stands.
+  const lockedRebus=blank.slice();lockedRebus[1]='EA';
+  s=plan(call,{revision:4,width:5,height:3,cells:lockedRebus,words:['TEASET']});
+  assert.equal(s.state,'complete');assert.deepEqual(s.results[0].placements[0].cellTokens,['T','EA','S','E','T']);
+  // Locks are kept, and letters that are merely shown (hints) bind nothing: the planner reads only cells.
+  call=engine(list(wordsB));
+  const locks=cellsB.slice();locks[0]='A';locks[48]='O';locks[24]='G';
+  const shown=fillsB[1].split('/').join('').split('').map(c=>c==='#'?'.':c);
+  s=plan(call,{revision:5,...baseB,cells:locks,hints:shown,warmSolution:shown,words:['SEEALSO','HEREIAM']});
+  assert.equal(s.state,'complete');
+  checkResults(s,{...baseB,cells:locks,words:['SEEALSO','HEREIAM'],vocabulary:wordsB});
+  for(const x of s.results){
+    assert.deepEqual([x.solution[0],x.solution[48],x.solution[24]],['A','O','G']);
+    assert.notEqual(x.solution.join(''),shown.join(''),'the shown letters were free to change');
+    assert.deepEqual(x.cells,locks);
+  }
+  const lockedFills=allB().filter(f=>f.solution[0]==='A'&&f.solution[48]==='O'&&f.solution[24]==='G'&&f.answers.includes('SEEALSO')&&f.answers.includes('HEREIAM')).map(f=>f.solution.join('|'));
+  for(const x of s.results)assert.ok(lockedFills.includes(x.solution.join('|')));
+  // A lock that no fill with the required word can keep: proved.
+  const clash=cellsB.slice();clash[14]='Z';
+  s=plan(call,{revision:6,...baseB,cells:clash,words:['SEEALSO']});
+  assert.equal(allB().filter(f=>f.solution[14]==='Z'&&f.answers.includes('SEEALSO')).length,0);
+  assert.equal(s.state,'impossible');
+  // A grid with a two-letter answer is refused as a grid, not searched.
+  const short=cellsB.slice();short[2]='.';short[46]='.';
+  s=call({op:'requiredStart',revision:7,...baseB,cells:short,words:['SEEALSO']});
+  assert.deepEqual([s.state,s.searching,s.diagnostics[0].type],['invalid_grid',false,'short_entries']);
+});
+
+test('stale revisions, cancel, the list bound, determinism and step length', () => {
+  const call=engine(list(wordsB));
+  const args={revision:7,...baseB,words:['ASS','TAS'],symmetric:'prefer',spread:'prefer',maxResults:4};
+  let s=call({op:'requiredStart',...args});
+  assert.deepEqual([s.ok,s.state,s.searching,s.mode,s.revision,s.maxWords],[true,'searching',true,'required',7,40]);
+  // A step for another revision changes nothing.
+  const stale=call({op:'requiredStep',revision:6,budgetMs:20});
+  assert.deepEqual([stale.stale,stale.state,stale.tried.attempts,stale.results.length],[true,'searching',0,0]);
+  assert.equal(call({op:'requiredCancel',revision:6}).stale,true);
+  assert.equal(call({op:'requiredSnapshot'}).state,'searching');
+  s=call({op:'requiredStep',revision:7,budgetMs:5});
+  // Cancel at any time; nothing runs afterwards.
+  const cancelled=call({op:'requiredCancel',revision:7});
+  assert.deepEqual([cancelled.state,cancelled.searching,cancelled.reason],['cancelled',false,'cancelled']);
+  const after=call({op:'requiredStep',revision:7,budgetMs:20});
+  assert.deepEqual([after.state,after.searching,after.tried],['cancelled',false,cancelled.tried]);
+  assert.equal(call({op:'snapshot'}).searching,false,'no fill is left running');
+  // The plain cancel op reaches the planner too, and another search ends it.
+  call({op:'requiredStart',...args,revision:8});
+  assert.equal(call({op:'cancel',revision:8}).state,'cancelled');
+  call({op:'requiredStart',...args,revision:9});
+  call({op:'requiredStep',revision:9,budgetMs:20});
+  assert.equal(call({op:'start',solver:2,revision:10,width:7,height:7,cells:cellsB}).state,'searching');
+  assert.match(call({op:'requiredStep',revision:9,budgetMs:20}).error,/No required-word search is active/);
+  assert.equal(call({op:'snapshot'}).revision,10,'the fill that replaced it is untouched');
+  // The same request in two fresh engines gives the same answer, step for step.
+  const finish=()=>{const c=engine(list(wordsB));return plan(c,args);};
+  const a=finish(),b=finish();
+  assert.deepEqual(a,b);
+  assert.equal(a.state,'complete');assert.ok(a.results.length>=2);
+  assert.ok(a.worstStepMs<=60,'each step returns within a small multiple of its 20 ms budget on the counted clock: '+a.worstStepMs);
+  // Another seed may place the words elsewhere, and is again repeatable.
+  const other=plan(engine(list(wordsB)),{...args,seed:5});
+  assert.equal(other.state,'complete');
+  // The bound: a list over maxWords is refused with the bound stated; forty entries are read.
+  const many=Array.from({length:41},(_,k)=>'W'+String.fromCharCode(65+k%26)+String.fromCharCode(65+Math.floor(k/26))+'XYZ');
+  let big=call({op:'requiredCheck',...baseB,words:many});
+  assert.deepEqual([big.state,big.diagnostics[0].type,big.diagnostics[0].maxWords,big.diagnostics[0].count],['invalid_input','required_too_many',40,41]);
+  big=call({op:'requiredCheck',...baseB,words:many.slice(0,40)});
+  assert.equal(big.entries.length,40);assert.equal(big.diagnostics.some(d=>d.type==='required_too_many'),false);
+});

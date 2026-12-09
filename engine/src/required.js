@@ -107,10 +107,11 @@ function requiredPinAllows(pin,slot,width) {
 // (a list of one), or nothing (an empty list). Every entry gives a record; nothing is dropped.
 // A record: index, text (as typed), word (A to Z letters), tokens (one per square), length (in
 // squares), rebus, direction (0, 1 or null), revealer, slots (answer indexes, start only), pin,
-// valid, problems [{code, message, ...}]. opts.maxSquares is the longest answer the grid can hold.
+// valid, problems [{code, message, ...}]. opts.maxSquares is the longest answer the grid can hold
+// (its longer side, or more letters where locked rebus squares widen an answer).
 function normalizeRequired(input,opts={}) {
   const list=Array.isArray(input)?input:input===undefined||input===null?[]:[input];
-  const most=Math.min(21,Number(opts.maxSquares)||21),first=new Map();
+  const most=Number(opts.maxSquares)||21,first=new Map();
   return list.map((item,index)=>{
     const e={index,text:null,word:null,tokens:null,length:0,rebus:false,direction:null,revealer:false,slots:null,pin:null,pinGiven:null,valid:false,problems:[]};
     const problem=(code,message,extra)=>e.problems.push({code,message,...extra});
@@ -172,7 +173,7 @@ function requiredRecord(e,extra) {
 // The required list of a start request. A malformed entry is an error that names it; an answer of
 // the wrong size is left for the grid check, which reports it as a proof.
 function requiredForStart(input,width,height) {
-  const entries=normalizeRequired(input,{maxSquares:Math.max(width,height)});
+  const entries=normalizeRequired(input,{maxSquares:252});
   for(const e of entries){
     const p=e.problems.find(x=>x.code!=='too_short'&&x.code!=='too_long');
     if(p)throw Error('Required words: '+p.message);
@@ -324,7 +325,8 @@ class RequiredPlanner {
       if(!Array.isArray(args.layouts)||!args.layouts.length||args.layouts.length>400)throw Error('Choose at least one layout, up to 400 at a time.');
       this.layouts=args.layouts.map((source,index)=>this.makeLayout(source,index));
     }else this.layouts=[this.makeLayout({id:'current',name:'Current grid',width:args.width,height:args.height,cells:args.cells},0)];
-    const maxSquares=this.scope==='generate'?size:Math.max(...this.layouts.map(l=>Math.max(l.width,l.height)));
+    // The longest answer any of the grids can hold; a locked rebus square widens its answers.
+    const maxSquares=this.scope==='generate'?size:Math.max(...this.layouts.map(l=>Math.max(l.width,l.height,...l.slots.map(s=>s.expandedLength))));
     this.entries=requiredVocabulary(normalizeRequired(args.words!==undefined?args.words:args.required,{maxSquares}));
     this.words=this.entries;
     const problems=[];
@@ -359,6 +361,8 @@ class RequiredPlanner {
         this.words.map((e,k)=>({answer:e.word,tokens:e.rebus?e.tokens:null,length:e.length,revealer:e.revealer,index:k})),seededRandom(this.seed*7919+13),
         pattern=>WordDB.numMatches(pattern.length,WordDB.matchingBitmap(pattern)));
     }
+    // The solver's word list for this vocabulary is built here, once, so that no step pays for it.
+    lexiconForProfile();
     this.worker=this.work();
   }
 
@@ -374,7 +378,7 @@ class RequiredPlanner {
     if(!whole)invalid.push({type:'disconnected',message:'The open squares must form one connected grid.'});
     const layout={id:String(source.id||'layout-'+index),name:String(source.name||source.id||'Layout '+(index+1)),width,height,cells,slots,
       invalid:invalid.length?invalid:null,generated:source.generated===true,rows:Array.isArray(source.rows)?source.rows.slice():null,
-      placed:null,proven:false,finished:false,scored:false,complete:false,queue:[],kept:[],attempts:0,results:0,pinnedFailed:0,impossible:0,unresolved:0,freeTried:false,refills:0,outcome:null,
+      placed:null,proven:false,finished:false,scored:false,complete:false,queue:[],kept:[],attempts:0,results:0,pinnedFailed:0,impossible:0,unresolved:0,freeTried:false,refills:0,refillMisses:0,outcome:null,
       open:[],centers:slots.map(s=>{let x=0,y=0;for(const i of s.cells){x+=i%width;y+=Math.floor(i/width);}return [x/s.cells.length,y/s.cells.length];}),dist:new Map(),planOf:null};
     if(invalid.length)layout.outcome='invalid: '+invalid[0].message;
     for(let i=0;i<cells.length;i++)if(cells[i]!=='.')layout.open.push(i);
@@ -664,7 +668,7 @@ class RequiredPlanner {
     }
     if(best)return {item:best};
     // Everything placed differently has been tried: another fill of a placement that worked.
-    if(layout.results&&layout.refills<2*this.maxResults){
+    if(layout.results&&layout.refills<2*this.maxResults&&layout.refillMisses<4){
       const keys=layout.kept.map(k=>k.join(',')),item=layout.queue.find(x=>keys.includes(x.key));
       if(item){layout.refills++;return {item,refill:true};}
     }
@@ -682,6 +686,17 @@ class RequiredPlanner {
   // free (each word anywhere among its homes). It ends with a checked fill, a proof, or its allowance.
   *run(layout,attempt) {
     const words=this.words,placed=layout.placed,began=Date.now();
+    if(attempt.item&&!attempt.plan&&!attempt.refill){
+      // A placement the quick pass refutes costs no fill attempt.
+      const ok=yield* this.feasible(layout,this.cellsFor(layout,attempt.item.slots,true));
+      if(!ok){
+        attempt.item.tried=true;attempt.item.outcome='impossible';this.tried.refuted++;layout.impossible++;layout.pinnedFailed++;
+        this.log.push({attempt:this.tried.attempts+this.tried.refuted,layoutId:layout.id,kind:'pinned',outcome:'refuted',ms:Date.now()-began,
+          answers:attempt.item.slots.map(a=>layout.slots[a].number+(layout.slots[a].direction===0?'A':'D'))});
+        if(!layout.results&&!layout.proven)layout.outcome='no fill for the placements tried';
+        return;
+      }
+    }
     const cells=attempt.item?this.cellsFor(layout,attempt.item.slots,false):layout.cells.slice();
     const required=words.map((e,k)=>({word:e.word,slots:attempt.item?[attempt.item.slots[k]]:placed.homes[k].slice()}));
     if(attempt.item)attempt.item.tried=true;else layout.freeTried=true;
@@ -716,6 +731,7 @@ class RequiredPlanner {
       }else{layout.impossible++;layout.pinnedFailed++;}
     }else if(outcome==='unresolved'){this.tried.unresolved++;layout.unresolved++;if(!attempt.free)layout.pinnedFailed++;}
     if(attempt.item&&!attempt.refill)attempt.item.outcome=outcome;
+    if(attempt.refill)layout.refillMisses=outcome==='filled'?0:layout.refillMisses+1;
     this.log.push({attempt:number,layoutId:layout.id,kind:attempt.free?'free':attempt.plan?'plan':attempt.refill?'refill':'pinned',outcome,ms:Date.now()-began,
       ...(attempt.item?{answers:attempt.item.slots.map(a=>layout.slots[a].number+(layout.slots[a].direction===0?'A':'D'))}:{})});
     if(this.log.length>200)this.log.splice(0,this.log.length-200);
@@ -777,13 +793,16 @@ class RequiredPlanner {
     const rank=r=>r.policy?[r.policy.rankMissing,r.policy.rankStrict]:[0,0];
     this.results.sort((a,b)=>Number(b.qualifies)-Number(a.qualifies)||rank(a)[0]-rank(b)[0]||rank(a)[1]-rank(b)[1]||b.score-a.score||a.attempt-b.attempt);
     this.tried.filled++;layout.results++;layout.kept.push(slotOf);layout.outcome='filled';
+    // A placement the solver chose itself is not tried again as a pinned placement.
+    if(attempt.free){const key=slotOf.join(','),item=layout.queue.find(x=>x.key===key);if(item){item.tried=true;item.outcome='filled';}}
     return 'filled';
   }
 
   over() {return Date.now()-this.started>=this.budgetMs||this.tried.attempts>=this.maxAttempts;}
 
-  // A generated layout is refused when the quick solver pass proves it has no fill: the root
-  // propagation, then the area proof on the ten answers with the fewest words left.
+  // The quick solver pass on a grid with every required letter in place: the root propagation,
+  // then the area proof on the ten answers with the fewest words left. False is a proof that the
+  // grid has no fill; true proves nothing. Generated layouts and pinned placements go through it.
   *feasible(layout,cells) {
     const slots=slotsFor(layout.width,layout.height,cells);
     const search=new Fill2.FillSearch(lexiconForProfile(),layout.width,layout.height,cells,slots,{random:seededRandom(this.seed)});
