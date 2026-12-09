@@ -229,8 +229,10 @@ public final class QualityScreen extends LinearLayout {
     private View chip(final QualityOverview.Ref ref) {
         TextView chip = label(ref.text(), 13, TEAL); chip.setTypeface(null, Typeface.BOLD); chip.setGravity(Gravity.CENTER_VERTICAL);
         // A 48 dp touch target around a 40 dp shape, so a dense list of answers stays easy to hit.
-        chip.setPadding(dp(10), dp(4), dp(10), dp(4)); chip.setMinHeight(dp(48));
+        chip.setMinHeight(dp(48));
         GradientDrawable shape = new GradientDrawable(); shape.setColor(CHIP); shape.setCornerRadius(dp(8)); chip.setBackground(new InsetDrawable(shape, 0, dp(4), 0, dp(4)));
+        // After the background: an inset background replaces the padding with its insets.
+        chip.setPadding(dp(10), dp(4), dp(10), dp(4));
         final Puzzle.Entry entry = entry(ref);
         chip.setContentDescription(ref.spoken() + (ref.clue ? ". Open clue" : ". Show in grid"));
         if (entry != null) {
