@@ -158,6 +158,7 @@ public final class MainActivity extends Activity {
                 if (!puzzle.blocks[cell]) answerActions();
             }
         });
+        grid.setAppearance(Appearance.from(getSharedPreferences("studio", 0).getAll()));
         workspace.addView(grid, wide ? new LinearLayout.LayoutParams(0, -1, 1) : new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout editor = new LinearLayout(this); editor.setOrientation(LinearLayout.VERTICAL);
         if (wide) {
@@ -915,6 +916,7 @@ public final class MainActivity extends Activity {
             public android.content.SharedPreferences prefs() { return getSharedPreferences("studio", 0); }
             public void puzzleChanged(Runnable change) { remember(); change.run(); puzzle.suggestion = null; flow.edited(); metadataChanged(); }
             public void back() { showGrid(); }
+            public void appearance() { showAppearance(); }
             public void wordRatings() { MainActivity.this.wordRatings(); }
             public void protectedAnswers() { MainActivity.this.protectedAnswers(); }
             public void history() { openHistory(); }
@@ -924,6 +926,12 @@ public final class MainActivity extends Activity {
             public void allowedRepeats() { MainActivity.this.allowedRepeats(); }
             public void resetVocabulary() { MainActivity.this.resetVocabulary(); }
         }));
+    }
+
+    /** Appearance for all puzzles, opened from Settings and returning to it. The grid reads the stored choices when it is next built. */
+    private void showAppearance() {
+        leaveWorkspace(); screen = "appearance"; themeView = null;
+        setContentView(new AppearanceScreen(this, getSharedPreferences("studio", 0), this::showSettings));
     }
 
     private void allowedRepeats() {
