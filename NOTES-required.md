@@ -1,7 +1,7 @@
 # NOTES-required (REQ-ENGINE helper, wave 1 second start)
 
 Started: Wed Dec 9 13:36:59 UTC 2026. Worktree `/home/user/wt/required`, branch `wt/required`, base e07e80e.
-The session was continued once from a summary (context ran out at about 14:35 UTC); nothing was lost, the work went on from commit f138bd8.
+The session was continued twice from a summary (context ran out at about 14:35 UTC and again at about 16:05 UTC); nothing was lost: the first time the work went on from commit f138bd8, the second time from commit 36b9d2d with the last counted comparison still running.
 
 ## Status
 
@@ -13,13 +13,14 @@ The session was continued once from a summary (context ran out at about 14:35 UT
 - [x] Stage 5: measurements (see Measurements)
 - [x] Stage 6: full host check (`bash tooling/cloud_session.sh check`): passed, see below
 
-Commits: cce7db3, f138bd8, 33dc8b7, 32df4b4, eb742ea, a30b1b0, then the closing commits that change only this file and the evidence folder (see the end of this file).
+Commits: cce7db3, f138bd8, 33dc8b7, 32df4b4, eb742ea, a30b1b0, 36b9d2d, and one closing commit after 36b9d2d (the commit that holds this sentence; `git log -1` on `wt/required` names it). The last engine source change is in 32df4b4. The closing commit changes this file, rewords two sentences of `engine/API.md` and adds one evidence file; see the Verification record.
 
 ## Verification record
 
 - `node --test --test-isolation=none engine/tests/required.test.mjs`: 9 tests, 9 pass, 0 fail, on the final file and the final bundle (SHA-256 2be0b7aa...9666), at 15:41 UTC, about 91 s under load (42 s of CPU).
 - `bash tooling/cloud_session.sh check`, started 15:13 UTC on the clean tree of commit eb742ea, finished 15:44 UTC with "Session host checks passed." and exit status 0. In it: engine tests 88 of 88 pass, 0 fail (mine are numbers 80 to 88; the older required-word tests in the fill2 files pass too); the Java model tests, the export tests and the six Javet V8 harnesses pass; the frozen traces report `"passed": true, "failures": [], "cases": 46` for candidate engine 2be0b7aa...9666.
 - No engine source changed after eb742ea (`git diff eb742ea HEAD -- engine/src engine/build.mjs` is empty), so the bundle the check built is the final bundle. After the check started I added two things to `engine/tests/required.test.mjs` (the mirror and no-symmetry assertions, and the step-length assertion for forty words); the whole file was then run as above.
+- Because of those later test additions I ran `bash tooling/cloud_session.sh check` a second time, on the clean tree of commit 36b9d2d, from 15:45 to 16:04 UTC: "Session host checks passed.", exit status 0, engine tests 88 of 88 pass, 0 fail, the frozen traces again `"passed": true, "failures": [], "cases": 46` for candidate engine 2be0b7aa...9666. The one commit after 36b9d2d changes this notes file, rewords two sentences in the Required Words section of `engine/API.md` (the rule for a variation of a generated layout, and that a free attempt is not tried again) and adds `tests/evidence/1.1/required/constrained-counted-part3.json`. It touches no source, test, tool or build file (`git diff 36b9d2d HEAD --stat` lists those three paths only), so the host check was not run a third time.
 - At stage 1 (14:13 to 14:18 UTC), after the C3 change: `engine/tests/fill2.test.mjs` 13 of 13 and `engine/tests/fill2-brute.test.mjs` 7 of 7.
 - No em dash: `grep -c` of U+2014 is 0 in every file I wrote or changed.
 
@@ -74,6 +75,7 @@ Planner:
 - `engine/src/fill2.js` `prepareRoot` (SOLVER's file): a block before the first propagation (C3).
 - `engine/src/fillrun.js` `offer` (the required check there): the word counts only in `r.slots`.
 - `engine/tools/required-measure.mjs`: new file (the measurement tool for item 14; not in my list of files).
+- `tests/evidence/1.1/required/`: new folder with the measurement outputs (JSON only). `tests/evidence/1.1/README.md` was not touched; it does not mention this folder yet.
 - `engine/tests/support/brute.mjs` and `engine/tests/fill2-brute.test.mjs`: not changed. Their reading of `requiredSlots` still lets an entirely locked answer count; no case in those tests depends on it (7 of 7 pass after C3).
 
 ## Measurements
@@ -110,7 +112,7 @@ Engine bundles: before = built from e07e80e (SHA-256 12f77f74...b8b69, 280298 by
 
 2. Counted clock (every clock read advances time by 1/8 ms, so a run repeats exactly and two engines that search alike give the same fill at the same counted time):
 
-   `node engine/tools/required-measure.mjs --constrained /tmp/req/base/engine/dist/crossword-engine.js --out <file>` (allowances 2000 and 4000 counted ms)
+   `node engine/tools/required-measure.mjs --constrained /tmp/req/base/engine/dist/crossword-engine.js --out <file>` (the tool's default allowances are 2000 counted ms at 15 x 15 and 4000 at 21 x 21; every run that held a 21 x 21 case set `--budget21 2000`)
 
    | Case | Before | After | Verdict |
    |---|---|---|---|
@@ -119,10 +121,24 @@ Engine bundles: before = built from e07e80e (SHA-256 12f77f74...b8b69, 280298 by
    | required-15-3 | no completion found at 2001 | the same | identical |
    | required-15-4 | no completion found at 2001 | the same | identical |
    | required-15-5 | complete and qualified, first 21, total 2000 | the same | identical |
+   | required-15-6 | no completion found at 2001 | the same | identical |
+   | required-21-1 | impossible (the solver's proof) at 1515 | the same | identical |
+   | required-21-2 | impossible (the solver's proof) at 2 | the same | identical |
+   | required-21-3 | impossible (the solver's proof) at 1515 | the same | identical |
    | required-known-15-1 | no completion found at 2001 | the same | identical |
+   | required-known-15-2 | complete, not qualified, first 21, total 2000 | the same | identical |
+   | required-known-15-3 | complete, not qualified, first 83, total 2000 | the same | identical |
+   | required-known-15-4 | complete, not qualified, first 21, total 2000 | the same | identical |
    | required-known-21-1 | complete and qualified, first 293, total 2000 | the same | identical |
+   | required-known-21-2 | no completion found at 2001 | the same | identical |
 
-   The first five rows are `constrained-counted-part1.json` (run stopped after five cases to free a process for the gallery runs; during it the working bundle was rebuilt once, planner code only, and the tool now reads each bundle once). The last two rows are `constrained-counted-part2.json`, on the final bundle, with `--ids required-known-15-1,required-known-21-1 --budget21 2000`. Seven of seven identical, among them all three cases that differed on the CPU clock.
+   All 15 required cases were compared and all 15 are identical (same state, same fill or none, same counted time, same number of steps), among them all three that differed on the CPU clock. Three files hold them:
+
+   - `constrained-counted-part1.json`: required-15-1 to required-15-5. That run was stopped after five cases to free a process for the gallery runs; during it the working bundle was rebuilt once (planner code only), and the tool now reads each bundle once.
+   - `constrained-counted-part2.json`: required-known-15-1 and required-known-21-1, on the final bundle, with `--ids required-known-15-1,required-known-21-1 --budget21 2000`.
+   - `constrained-counted-part3.json`: the other eight, on the final bundle, with `--ids required-15-6,required-21-1,required-21-2,required-21-3,required-known-15-2,required-known-15-3,required-known-15-4,required-known-21-2 --budget21 2000` (finished 16:10 UTC, "8 of 8 cases identical under the counted clock").
+
+   What this comparison is and is not: one seed, the Familiar profile, and an allowance of 2000 counted ms for every case (parts 2 and 3 set `--budget21 2000`; part 1 held only 15 x 15 cases). Three cases that the CPU runs above end as `impossible` (required-15-2, required-15-4 and required-15-6, after 3299 to 7397 ms in all, of which 1153 to 1821 ms was the `start` call) end here as no completion found, in both engines alike; I take it that 2000 counted ms end before the solver reaches those proofs, but I did not run them with a longer counted allowance to see it. None of the 15 cases gives a word a direction or an answer limit, so none of them exercises the C3 change itself; they show that requests without limits search exactly as before.
 
    This is what one expects from the change: for a required word without limits, the allowed list is every answer it fits, so the new block in `prepareRoot` removes nothing and the search is the same.
 
@@ -195,7 +211,7 @@ Generated layouts (scratch run on the bundle before commit 32df4b4, thread CPU c
 ## Not verified
 
 - Nothing was run on a phone or in the Android app. The new ops were exercised in Node's `vm` only. The host suite's six Javet V8 harnesses load the bundle that contains this code and pass, but they do not call the new ops.
-- Counted-clock comparison of the constrained set: see the Measurements section for which of the 15 cases were compared.
+- Counted-clock comparison of the constrained set: all 15 required cases were compared (15 of 15 identical), but with one seed, one profile and a 2000 counted ms allowance; see the Measurements section. The CPU-clock runs of the same set are single runs.
 - Scope `generate`: one word set at 15 x 15 measured, one in the tests; 21 x 21 generation not run at all.
 - Scope `layouts`: measured at 15 x 15 with 24 layouts and two word sets; not at 21 x 21, and not with all 162 layouts in one request (only `requiredCheck` was timed on 162).
 - Symmetric placement was searched under `rotate180` and, by request, `mirrorLeftRight`. `mirrorTopBottom` is only detected in a test; `diagonal` and `antidiagonal` are not exercised. A grid with no symmetry is only detected in a test, not searched.
