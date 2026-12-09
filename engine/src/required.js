@@ -316,7 +316,7 @@ class RequiredPlanner {
     ensureProfile(minScore,args.banned||[],profileGate(args),args.advanced===true,args.ratings||null);
     this.state='searching';this.reason=null;this.proof=null;this.results=[];this.diagnostics=[];this.relaxations=[];this.log=[];this.serial=0;
     this.tried={attempts:0,pinned:0,free:0,refuted:0,filled:0,provenImpossible:0,unresolved:0,discarded:0,duplicates:0,arrangements:0,nodes:0};
-    this.active=null;this.worker=null;this.generator=null;this.sliceEnd=0;
+    this.active=null;this.worker=null;this.generator=null;this.sliceBegan=0;this.sliceEnd=0;
     const size=Number(args.width||args.size);
     if(this.scope==='generate'){
       if(![15,21].includes(size))throw Error('Generated layouts must be 15 × 15 or 21 × 21.');
@@ -541,7 +541,7 @@ class RequiredPlanner {
   // Every way to put all the words into the grid under the hard rules: different answers, equal
   // letters where two words cross, and whichever of the optional rules is on. Yields null to give
   // up the turn and an array (word index -> answer index) per arrangement; returns whether the
-  // enumeration was complete. Words with the fewest homes go first, each home best first.
+  // enumeration was complete. The word with the fewest homes still open goes next, each home best first.
   *arrange(layout,placed,rules,opts) {
     const words=this.words,n=words.length,slots=layout.slots,img=placed.sym.image,homes=placed.homes,tokens=placed.tokens;
     const order=words.map((_,k)=>k).sort((a,b)=>homes[a].length-homes[b].length||words[b].length-words[a].length||a-b);
@@ -572,13 +572,21 @@ class RequiredPlanner {
       if(opts.jitter)g+=opts.random()*opts.jitter;
       return g;
     };
-    const rec=function*(at){
+    const tick=n>12?7:63;
+    const rec=function*(){
       if(stopped)return;
-      if((++nodes&63)===0)yield null;
+      if((++nodes&tick)===0)yield null;
       if(nodes>opts.nodes){stopped=true;return;}
-      while(at<n&&slotOf[order[at]]>=0)at++;
-      if(at===n){found++;yield slotOf.slice();if(found>=opts.found)stopped=true;return;}
-      const k=order[at],options=homes[k].filter(a=>fits(k,a));
+      // The next word is the one with the fewest homes still open to it (ties: fewest homes at the
+      // start, then longest), and a word left with none ends the branch at once.
+      let k=-1,options=null;
+      for(const j of order){
+        if(slotOf[j]>=0)continue;
+        const open=homes[j].filter(a=>fits(j,a));
+        if(!open.length)return;
+        if(!options||open.length<options.length){k=j;options=open;if(open.length===1)break;}
+      }
+      if(k<0){found++;yield slotOf.slice();if(found>=opts.found)stopped=true;return;}
       if(options.length>1){const g=new Map(options.map(a=>[a,guide(k,a)]));options.sort((x,y)=>g.get(y)-g.get(x)||x-y);}
       for(const a of options){
         put(k,a);
@@ -587,14 +595,14 @@ class RequiredPlanner {
           // The image must hold another required word: try each word not yet placed that can go there.
           if(b>=0&&!owner.has(b))for(let j=0;j<n&&!stopped;j++){
             if(slotOf[j]>=0||!homes[j].includes(b)||!fits(j,b))continue;
-            put(j,b);yield* rec(at+1);take(j,b);
+            put(j,b);yield* rec();take(j,b);
           }
-        }else yield* rec(at+1);
+        }else yield* rec();
         take(k,a);
         if(stopped)return;
       }
     };
-    yield* rec(0);
+    yield* rec();
     return {complete:!stopped,nodes,found};
   }
 
@@ -605,7 +613,9 @@ class RequiredPlanner {
     const placed=layout.placed,words=this.words,slots=layout.slots,cells=layout.cells;
     const through=new Map();
     for(const s of slots)for(const i of s.cells){if(!through.has(i))through.set(i,[]);through.get(i).push(s.index);}
-    const customs=words.filter(e=>e.custom&&!e.rebus);
+    // A crossing answer with no word in the list may still be another required word: a custom
+    // one, or one with a rebus square (which the letter count of the pattern cannot see).
+    const customs=words.filter(e=>e.custom&&!e.rebus),rebus=words.filter(e=>e.rebus);
     layout.fit=[];
     for(let k=0;k<words.length;k++){
       const e=words[k],fit=new Map(),keep=[];
@@ -616,7 +626,8 @@ class RequiredPlanner {
           const b=through.get(i).find(x=>x!==a);if(b===undefined)continue;
           const pattern=slots[b].cells.map(j=>j===i?t[p]:cells[j]).join('');
           const count=WordDB.numMatches(pattern.length,WordDB.matchingBitmap(pattern));
-          if(count===0&&!customs.some(o=>o!==e&&o.word.length===pattern.length&&Array.from(pattern).every((ch,q)=>ch===' '||ch===o.word[q])))dead=true;
+          if(count===0&&!customs.some(o=>o!==e&&o.word.length===pattern.length&&Array.from(pattern).every((ch,q)=>ch===' '||ch===o.word[q]))
+            &&!rebus.some(o=>o!==e&&o.tokens.length===slots[b].cells.length))dead=true;
           promise+=Math.log2(1+count);crossings++;
         }
         if(dead)continue;
@@ -705,6 +716,8 @@ class RequiredPlanner {
     const required=words.map((e,k)=>({word:e.word,slots:attempt.item?[attempt.item.slots[k]]:placed.homes[k].slice()}));
     if(attempt.item)attempt.item.tried=true;else layout.freeTried=true;
     const number=this.tried.attempts+this.tried.refuted+1;
+    // Starting the solver is the longest single piece of work here, so it begins on a fresh step.
+    if(Date.now()-this.sliceBegan>2)yield 'pause';
     let snap=start({revision:this.revision,solver:2,width:layout.width,height:layout.height,cells,required,
       minScore:this.args.minScore===undefined?50:this.args.minScore,banned:this.args.banned||[],familiarOnly:this.args.familiarOnly===true,profile:this.args.profile,
       ...(this.args.advanced===true?{advanced:true}:{}),...(this.args.ratings?{ratings:this.args.ratings}:{}),seed:this.seed*1000+number,
@@ -808,6 +821,7 @@ class RequiredPlanner {
   // then the area proof on the ten answers with the fewest words left. False is a proof that the
   // grid has no fill; true proves nothing. Generated layouts and pinned placements go through it.
   *feasible(layout,cells) {
+    if(Date.now()-this.sliceBegan>2)yield 'pause';
     const slots=slotsFor(layout.width,layout.height,cells);
     const search=new Fill2.FillSearch(lexiconForProfile(),layout.width,layout.height,cells,slots,{random:seededRandom(this.seed)});
     if(!search.prepareRoot())return false;
@@ -888,7 +902,8 @@ class RequiredPlanner {
     layout.finished=true;
     if(layout.complete&&layout.queue.length&&layout.impossible===layout.queue.length&&!layout.results){
       layout.placed.diagnostics.push({type:'every_arrangement_impossible',arrangements:layout.queue.length,
-        message:'None of the '+layout.queue.length+' ways to place the required words in this grid can be filled with the selected word list.'});
+        message:layout.queue.length===1?'The only way to place the required words in this grid cannot be filled with the selected word list.'
+          :'None of the '+layout.queue.length+' ways to place the required words in this grid can be filled with the selected word list.'});
       this.prove(layout);
     }
   }
@@ -906,20 +921,23 @@ class RequiredPlanner {
     if(this.words.some(e=>e.direction!==null))variants.push({constraint:'wordDirection',to:'either',controls:{...c,dropDirections:true},rules:this.rules});
     if(this.words.some(e=>e.pin||e.slots))variants.push({constraint:'pins',to:'none',controls:{...c,dropPins:true},rules:this.rules});
     const layouts=this.layouts.filter(l=>!l.invalid&&l.placed).slice(0,12);
+    // Arrangements under some limits, counted within a small bound. `whole` is false when the
+    // count stopped at the bound before every arrangement was seen: a zero then proves nothing.
     const count=function*(planner,layout,placed,rules){
-      if(placed.diagnostics.length)return 0;
+      if(placed.diagnostics.length)return {n:0,whole:true};
       let n=0,r;const g=planner.arrange(layout,placed,rules,{jitter:0,nodes:3000,found:20,guide:false});
       while(!(r=g.next()).done){if(r.value)n++;else yield null;}
-      return n;
+      return {n,whole:r.value.complete};
     };
     for(const v of variants){
-      let total=0,base=0,helped=0;
+      let total=0,base=0,helped=0,none=true;
       for(const layout of layouts){
         const had=yield* count(this,layout,this.place(layout,c),this.rules);
         const now=yield* count(this,layout,this.place(layout,v.controls),v.rules);
-        total+=now;base+=had;if(!had&&now)helped++;
+        total+=now.n;base+=had.n;if(!had.n&&now.n)helped++;
+        if(had.n||!had.whole)none=false;
       }
-      if(total>base)this.relaxations.push({constraint:v.constraint,to:v.to,arrangements:total,baseline:base,layouts:helped,determined:base===0});
+      if(total>base)this.relaxations.push({constraint:v.constraint,to:v.to,arrangements:total,baseline:base,layouts:helped,determined:none});
     }
   }
 
@@ -952,10 +970,12 @@ class RequiredPlanner {
     const light=args.full!==true;
     if(args.revision!==undefined&&Number(args.revision)!==this.revision)return this.snapshot({stale:true},light);
     if(this.state!=='searching')return this.snapshot();
-    const budget=Math.max(1,Math.min(50,Number(args.budgetMs)||18)),end=Date.now()+budget;this.sliceEnd=end;
+    const budget=Math.max(1,Math.min(50,Number(args.budgetMs)||18)),began=Date.now(),end=began+budget;this.sliceBegan=began;this.sliceEnd=end;
     do{
       const r=this.worker.next();
       if(r.done){this.finish();break;}
+      // The next piece of work is a long one (a solver start): it gets a step of its own.
+      if(r.value==='pause')break;
     }while(this.state==='searching'&&Date.now()<end);
     return this.snapshot({},light);
   }
@@ -995,7 +1015,7 @@ class RequiredPlanner {
     return {ok:true,mode:'required',revision:this.revision,state:this.state,searching,elapsedMs:(this.ended||Date.now())-this.started,
       ...(light&&searching?{scope:this.scope,layoutCount:this.layouts.length}:{...this.common(),attemptLog:this.log.slice(-40)}),
       maxResults:this.maxResults,budgetMs:this.budgetMs||null,perAttemptMs:this.perAttemptMs||null,maxAttempts:this.maxAttempts||null,
-      tried:{...this.tried},results:this.results,diagnostics:this.diagnostics,notes:this.notes||[],relaxations:this.relaxations,proof:this.proof,reason:this.reason,
+      tried:{...this.tried},results:this.results,qualifying:this.results.filter(r=>r.qualifies).length,diagnostics:this.diagnostics,notes:this.notes||[],relaxations:this.relaxations,proof:this.proof,reason:this.reason,
       ...(this.generator?{generation:{layouts:this.generator.made,tries:this.generator.tries,rejected:this.generator.rejected,wordRange:this.generator.range,
         unfillable:this.unfillable,similar:this.similarRejected}}:{}),
       ranking:'Checked fills found so far. A fill that meets the fill requirements ranks first, then fewer missing letters and repeats, then quality with the placement preferences. Not a claim of a global optimum.',...extra};

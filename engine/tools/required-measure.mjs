@@ -36,17 +36,20 @@ function mulberry(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t
 // counted clock makes each run repeat exactly, so two engines that search alike give the same
 // fill at the same counted time; a difference is a real change of behaviour. One counted
 // millisecond is several milliseconds of work, so the allowances are counted ones
-// (--budget15 2000, --budget21 4000 by default).
+// (--budget15 2000, --budget21 4000 by default). --ids a,b limits the run to those cases.
 if(arg('constrained',null)){
   const loadArgs={op:'loadDictionary',text:read('data/wordlist.txt'),qualityTokens:read('data/quality-tokens.txt'),phraseLemmas:read('data/phrase-lemmas.txt'),
     scoreCorrections:read('data/score-corrections.txt'),familiarTokens:read('data/familiar-tokens.txt'),familiarExceptions:read('data/familiar-exceptions.txt'),curatedRules:read('data/curated-rules.txt')};
   const bannedWords=read('data/default-exclusions.txt').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith('#'));
-  const cases=JSON.parse(read('fixtures/bench-1.1/constrained.json')).cases.filter(c=>c.kind==='required');
+  const only=arg('ids',null)?arg('ids').split(','):null;
+  const cases=JSON.parse(read('fixtures/bench-1.1/constrained.json')).cases.filter(c=>c.kind==='required'&&(!only||only.includes(c.id)));
+  const sources=new Map();      // each engine is read once, so a rebuild during the run changes nothing
+  const sourceOf=file=>{if(!sources.has(file))sources.set(file,read(file));return sources.get(file);};
   const runOn=(file,c)=>{
     const context=vm.createContext({});
     vm.runInContext(`(()=>{const Real=Date;let calls=0;const now=()=>Math.floor(calls++/8);
       globalThis.Date=class extends Real{constructor(...a){a.length?super(...a):super(now());}static now(){return now();}};})();`,context);
-    vm.runInContext(read(file),context);
+    vm.runInContext(sourceOf(file),context);
     const ask=a=>JSON.parse(context.CrosswordEngine.command(JSON.stringify(a)));
     if(!ask(loadArgs).ok)throw Error('load failed');
     const size=c.width||c.size,budgetMs=size>15?Number(arg('budget21','4000')):Number(arg('budget15','2000')),cpu0=process.cpuUsage();

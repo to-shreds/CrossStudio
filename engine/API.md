@@ -337,7 +337,7 @@ An attempt ends when its fill qualifies, when the solver proves the placement ha
 
 ### `requiredStep`, `requiredSnapshot`, `requiredCancel`
 
-`{"op":"requiredStep","revision":7,"budgetMs":20}` advances the search for about `budgetMs` (1 to 50, default 18) and returns a snapshot. A step for another revision changes nothing and returns the snapshot with `"stale":true`. `{"op":"requiredSnapshot"}` returns the snapshot. `{"op":"requiredCancel","revision":7}` cancels (state `cancelled`); the plain `cancel` op does the same. Without an active required-word search these three answer `ok:false`.
+`{"op":"requiredStep","revision":7,"budgetMs":20}` advances the search for about `budgetMs` (1 to 50, default 18) and returns a snapshot. A step ends early when the next piece of work is a solver start (the longest single piece), so that it gets a step of its own. A step for another revision changes nothing and returns the snapshot with `"stale":true`. `{"op":"requiredSnapshot"}` returns the snapshot. `{"op":"requiredCancel","revision":7}` cancels (state `cancelled`); the plain `cancel` op does the same. Without an active required-word search these three answer `ok:false`.
 
 While the search is running, a step's answer leaves out `entries`, `layouts`, `controls`, `maxWords`, `maxWordsReason` and `attemptLog` and gives `layoutCount` instead; pass `"full":true` to get them. `requiredStart`, `requiredSnapshot`, `requiredCancel` and the step that ends the search return everything.
 
@@ -353,7 +353,7 @@ Snapshot fields:
 | `entries` | The records. |
 | `layouts` | Up to 400 summaries: `id`, `name`, `width`, `height`, `symmetry` (`kind`, `grid`, `all`), `outcome`, `arrangements` (listed so far, `null` before the layout is visited), `arrangementsComplete`, `attempts`, `results`, `proven`, `diagnostics` when the layout is proved impossible or invalid, and `generated` with `rows` for a generated layout. `outcome` is `waiting`, `searching`, `filled`, `no fill within the allowance`, `no fill for the placements tried`, `impossible: ...`, `invalid: ...` or `rejected: ...`. |
 | `tried` | Counts: `attempts` (fill attempts that searched), `pinned`, `free`, `refuted` (placements refuted without an attempt), `filled`, `provenImpossible` (attempts that ended in a solver proof), `unresolved` (attempts that ran out of their allowance), `discarded` (fills that failed the check), `duplicates`, `arrangements`, `nodes` (placement search). |
-| `results` | The checked fills, best first (below). |
+| `results`, `qualifying` | The checked fills, best first (below), and how many of them meet the fill requirements. The others are provisional. |
 | `diagnostics` | Empty while searching and when the search succeeds; otherwise why not (below). |
 | `notes` | `[{type:"invalid_result", message, details}]` for discarded fills. |
 | `relaxations` | Which optional limit stood in the way (below). |
@@ -368,7 +368,7 @@ States and `reason`:
 | `state` | Meaning | `reason` |
 | --- | --- | --- |
 | `searching` | Call `requiredStep` again. | `null` |
-| `complete` | At least one checked fill. | `enough_results`, `all_tried` (everything in scope was tried) or `allowance` |
+| `complete` | At least one checked fill holding every required word. A fill may be provisional (it lacks a fill requirement and says which); `qualifying` counts the fills that are not. | `enough_results`, `all_tried` (everything in scope was tried) or `allowance` |
 | `impossible` | Proved: no fill holds every required word under these limits, for every grid in scope. Never reported for scope `generate`. | `proof` |
 | `budget_exhausted` | No fill was found and no proof either. This never claims that none exists. | `time`, `attempts` or `all_tried` (every placement listed was tried and some attempts ran out of their allowance) |
 | `invalid_input` | The list is empty, too long, has two revealers or has an invalid entry. No search is made. | `invalid_input` |
@@ -420,4 +420,4 @@ Diagnostics of `budget_exhausted`: first `{"type":"budget_exhausted","attempts":
 
 `relax` on a diagnostic names the optional limit that caused it: `{"constraint":"symmetric","to":"prefer"}`, `{"constraint":"direction","to":"either"}` (the control), `{"constraint":"wordDirection","to":"either"}` (a word's own direction), `{"constraint":"pins","to":"none"}`, `{"constraint":"revealerPosition","to":"any"}`.
 
-`relaxations` is filled when a search ends without a result. Arrangements are counted again with one optional limit lifted at a time, on up to twelve grids, within a small bound: `[{"constraint":"symmetric","to":"prefer","arrangements":12,"baseline":0,"layouts":1,"determined":true}]`. `constraint` is `symmetric`, `avoidIntersections`, `preserveOrder`, `revealerPosition`, `direction`, `wordDirection` or `pins`. `baseline` counts arrangements under the limits as given and `arrangements` with the one limit lifted (each count stops at 20 per grid); `layouts` is how many grids had none before and some after. `determined:true` means the limits as given allow no arrangement at all and lifting this one allows some: that limit stood in the way. With `determined:false` the entry only says more arrangements would be open. Only limits whose lifting opens more arrangements are listed. The planner never lifts a limit itself, and required inclusion is never among them.
+`relaxations` is filled when a search ends without a result. Arrangements are counted again with one optional limit lifted at a time, on up to twelve grids, within a small bound: `[{"constraint":"symmetric","to":"prefer","arrangements":12,"baseline":0,"layouts":1,"determined":true}]`. `constraint` is `symmetric`, `avoidIntersections`, `preserveOrder`, `revealerPosition`, `direction`, `wordDirection` or `pins`. `baseline` counts arrangements under the limits as given and `arrangements` with the one limit lifted (each count stops at 20 per grid); `layouts` is how many grids had none before and some after. `determined:true` means the limits as given allow no arrangement at all (every count of them ran to its end and found none) and lifting this one allows some: that limit stood in the way. With `determined:false` the entry only says more arrangements would be open. Only limits whose lifting opens more arrangements are listed. The planner never lifts a limit itself, and required inclusion is never among them.

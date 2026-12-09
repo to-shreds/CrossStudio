@@ -308,6 +308,9 @@ test('planner on the 3 x 6 grid: every fill found is checked, alternatives diffe
   assert.equal(holding(['BOXTOP','ZACKED']).length,0);
   assert.deepEqual([s.state,s.results.length,s.reason],['impossible',0,'proof']);
   assert.ok(s.proof&&s.diagnostics.length);
+  // The one way to place both was refuted by the quick solver pass, which costs no fill attempt.
+  assert.deepEqual([s.proof.type,s.diagnostics[0].arrangements,s.tried.arrangements,s.tried.refuted,s.tried.attempts,s.layouts[0].arrangementsComplete],['every_arrangement_impossible',1,1,1,0,true]);
+  assert.deepEqual(s.attemptLog.map(a=>[a.kind,a.outcome]),[['pinned','refuted']]);
   // Four six-letter words for three six-letter answers.
   s=plan(call,{revision:4,width:6,height:3,cells:blankA,words:['BOXTOP','ZACKED','TEASET','NUMBER']});
   assert.deepEqual([s.state,s.diagnostics[0].type,s.diagnostics[0].length,s.diagnostics[0].count,s.diagnostics[0].answers,s.tried.attempts],['impossible','required_too_many_for_length',6,4,3,0]);
@@ -515,6 +518,11 @@ test('stale revisions, cancel, the list bound, determinism and step length', () 
   assert.equal(call({op:'requiredCancel',revision:6}).stale,true);
   assert.equal(call({op:'requiredSnapshot'}).state,'searching');
   s=call({op:'requiredStep',revision:7,budgetMs:5});
+  // (Changed on purpose: a solver start now gets a step of its own, so the first short step may
+  // end before any fill attempt exists. The test steps on until one has begun, and says so, which
+  // is stricter than before: the cancel below then always interrupts a search with a fill attempt.)
+  for(let k=0;k<50&&s.searching&&s.tried.attempts===0;k++)s=call({op:'requiredStep',revision:7,budgetMs:1});
+  assert.deepEqual([s.searching,s.tried.attempts>0],[true,true],'a fill attempt has begun and the search is still running');
   // Cancel at any time; nothing runs afterwards.
   const cancelled=call({op:'requiredCancel',revision:7});
   assert.deepEqual([cancelled.state,cancelled.searching,cancelled.reason],['cancelled',false,'cancelled']);
@@ -544,4 +552,124 @@ test('stale revisions, cancel, the list bound, determinism and step length', () 
   assert.deepEqual([big.state,big.diagnostics[0].type,big.diagnostics[0].maxWords,big.diagnostics[0].count],['invalid_input','required_too_many',40,41]);
   big=call({op:'requiredCheck',...baseB,words:many.slice(0,40)});
   assert.equal(big.entries.length,40);assert.equal(big.diagnostics.some(d=>d.type==='required_too_many'),false);
+});
+
+// ---- The shipped word list, on gallery layouts and on generated ones. The counted clock makes
+// each of these searches repeat exactly, so the allowances below are counted milliseconds (one
+// counted millisecond is several milliseconds of work).
+test('the shipped word list: gallery layouts, generated layouts, forty words, and an allowance that runs out', () => {
+  // The list as shipped, read here apart from the engine: an answer of a result must be a line of
+  // the word list or of the score corrections, or a required word.
+  const shipped=new Set();
+  for(const file of ['wordlist.txt','score-corrections.txt'])for(const line of data(file).split(/\r?\n/)){
+    if(line.startsWith('#'))continue;
+    const w=line.split(';')[0].toUpperCase().replace(/[^A-Z]/g,'');if(w)shipped.add(w);
+  }
+  const banned=data('default-exclusions.txt').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith('#'));
+  const call=engine(data('wordlist.txt'),{qualityTokens:data('quality-tokens.txt'),phraseLemmas:data('phrase-lemmas.txt'),scoreCorrections:data('score-corrections.txt'),
+    familiarTokens:data('familiar-tokens.txt'),familiarExceptions:data('familiar-exceptions.txt'),curatedRules:data('curated-rules.txt')});
+  const curated={profile:'curated',advanced:true,banned,minScore:50},familiar={familiarOnly:true,advanced:true,banned,minScore:50};
+  const both={pangram:'require',duplication:'require'};
+  const rowsOf=id=>catalog.find(l=>l.id===id).rows;
+  // Every result, checked from the rows of its grid and the request alone.
+  const checkReal=(s,rowsFor,words,vocabulary)=>{
+    const fillsSeen=new Set();
+    for(const r of s.results){
+      const rows=rowsFor(r),width=rows[0].length,height=rows.length,cells=gridOf(rows),slots=slotsFor(width,height,cells);
+      assert.deepEqual([r.width,r.height],[width,height]);
+      assert.deepEqual(checkFill(r.solution,width,height,cells,shipped,{custom:new Set(words),required:words}),[],'a valid fill of the shipped list holding every required word');
+      const answers=answersOf(r.solution,slots),at=placed(answers,slots,words);
+      assert.ok(at,'every required word is an answer');
+      assert.equal(r.placements.length,words.length,'no word was dropped');
+      r.placements.forEach((p,k)=>assert.deepEqual([p.word,p.number,p.direction,p.cells],[words[k],at[k].number,at[k].direction,at[k].cells],'the placement reported is where the word stands'));
+      // The engine's own reading of the vocabulary, for every answer that is not a required word.
+      const others=answers.filter(a=>!words.includes(a));
+      assert.deepEqual(call({op:'eligibility',words:others,...vocabulary}).words.filter(w=>!w.eligible).map(w=>w.word),[],'every other answer is in the selected vocabulary');
+      assert.equal(r.verified,true);assert.equal(r.validation.valid,true);
+      assert.equal(r.qualifies,r.policy?r.policy.qualifies:true);assert.equal(r.provisional,!r.qualifies);assert.equal(r.unmet.length>0,!r.qualifies,'a provisional fill names what it lacks');
+      if(r.pairing.symmetry==='rotate180')assert.equal(r.pairing.pairedWords,pairedCount(at,width,height));
+      const spread=spreadOf(at,width,height,cells);
+      for(const key of Object.keys(spread))assert.equal(r.spread[key],spread[key],'spread '+key);
+      const key=r.layoutId+':'+r.solution.join('');
+      assert.equal(fillsSeen.has(key),false,'results are different fills');fillsSeen.add(key);
+    }
+  };
+
+  // Mixed lengths (8, 8, 7, 6, 6) from a recorded fill of a gallery layout, with both preferences on.
+  const five=['TOKENING','STEPONTO','MEDICAL','RAMONE','REREAD'];
+  const open=rowsOf('open-15-2');
+  let s=plan(call,{revision:1,width:15,height:15,cells:gridOf(open),...curated,policy:both,seed:1,words:five,maxResults:2,budgetMs:4000,perAttemptMs:1500,symmetric:'prefer',spread:'prefer'});
+  assert.equal(s.state,'complete',JSON.stringify(s.diagnostics));
+  assert.ok(s.results.length>=1);
+  checkReal(s,()=>open,five,curated);
+  assert.equal(s.results[0].qualifies,true,'the first result meets both requirements');
+  assert.equal(s.qualifying,s.results.filter(r=>r.qualifies).length);
+  assert.deepEqual(s.results[0].policy.pangram.missing,[]);
+  assert.ok(s.worstStepMs<=60,'each step returns within a small multiple of its budget on the counted clock: '+s.worstStepMs);
+
+  // The same words offered three gallery layouts: one has no eight-letter answer and is proved
+  // out before any search; results come from the others, each on the layout it names.
+  const ids=['theme-rails-15-2','open-15-2','original-15-5'];
+  s=plan(call,{revision:2,layouts:ids.map(id=>({id,name:id,width:15,height:15,rows:rowsOf(id)})),...curated,policy:both,seed:1,words:five,maxResults:2,budgetMs:4000,perAttemptMs:600});
+  assert.equal(s.state,'complete',JSON.stringify(s.diagnostics));
+  assert.equal(s.scope,'layouts');
+  const rails=s.layouts.find(l=>l.id==='theme-rails-15-2');
+  assert.deepEqual([rails.proven,rails.attempts,rails.diagnostics[0].type,rails.diagnostics[0].because],[true,0,'required_no_slot','length']);
+  assert.ok(s.results.length>=1);
+  for(const r of s.results)assert.ok(r.layoutId==='open-15-2'||r.layoutId==='original-15-5');
+  checkReal(s,r=>rowsOf(r.layoutId),five,curated);
+
+  // Generated layouts: each is built around the words, each result names its rows, and two
+  // results are not variations of one layout (the same word squares with few blocks changed).
+  const three=['TOKENING','STEPONTO','MEDICAL'];
+  s=plan(call,{revision:3,scope:'generate',width:15,height:15,...curated,policy:{pangram:'off',duplication:'require'},seed:1,words:three,maxResults:2,budgetMs:6000,perAttemptMs:1500});
+  assert.equal(s.state,'complete',JSON.stringify(s.diagnostics));
+  assert.ok(s.results.length>=1);
+  for(const r of s.results){
+    assert.equal(r.generated,true);assert.equal(r.kind,'plan');
+    assert.deepEqual([r.rows.length,r.rows.every(row=>/^[#.]{15}$/.test(row))],[15,true]);
+    const summary=s.layouts.find(l=>l.id===r.layoutId);
+    assert.deepEqual([summary.generated,summary.rows,summary.outcome],[true,r.rows,'filled']);
+  }
+  checkReal(s,r=>r.rows,three,curated);
+  assert.ok(s.generation.layouts>=s.results.length&&s.generation.tries>=s.generation.layouts);
+  for(let a=0;a<s.results.length;a++)for(let b=a+1;b<s.results.length;b++){
+    const x=s.results[a],y=s.results[b];
+    assert.notEqual(x.layoutId,y.layoutId);
+    const squares=r=>r.placements.flatMap(p=>p.cells).sort((p,q)=>p-q).join(',');
+    let blocks=0;for(let i=0;i<225;i++)if((x.solution[i]==='.')!==(y.solution[i]==='.'))blocks++;
+    assert.ok(blocks>0,'two results are two layouts');
+    assert.ok(squares(x)!==squares(y)||blocks>=9,'not a variation of an earlier layout');
+  }
+  assert.match(call({op:'requiredStart',revision:4,scope:'generate',width:7,height:7,...curated,words:three}).error,/15 × 15 or 21 × 21/);
+
+  // An allowance that runs out is not a proof. These five words have no fill on this layout that
+  // the solver can find or refute within one short attempt: the answer says that no fill was
+  // found and that this proves nothing. (Should a later solver settle the case this quickly,
+  // choose another case here; do not loosen the assertions.)
+  const hard=JSON.parse(fs.readFileSync(new URL('../../fixtures/bench-1.1/constrained.json',import.meta.url),'utf8')).cases.find(c=>c.id==='required-15-6');
+  const hardCells=gridOf(hard.rows);
+  s=plan(call,{revision:5,width:15,height:15,cells:hardCells,...curated,policy:both,seed:1,words:hard.required,maxResults:1,maxAttempts:1,perAttemptMs:100});
+  assert.deepEqual([s.state,s.reason,s.results.length,s.qualifying,s.proof],['budget_exhausted','attempts',0,0,null]);
+  assert.deepEqual([s.diagnostics[0].type,s.diagnostics[0].attempts,s.diagnostics[0].unresolved],['budget_exhausted',1,1]);
+  assert.match(s.diagnostics[0].message,/This does not prove that none exists\./);
+  // The same words under exact symmetry cannot be paired (three of six letters, one of eight, one
+  // of seven): that is a proof, made before any search, and it names the limit that stood in the way.
+  s=plan(call,{revision:6,width:15,height:15,cells:hardCells,...curated,policy:both,seed:1,words:hard.required,maxResults:1,symmetric:'exact'});
+  assert.deepEqual([s.state,s.reason,s.results.length,s.tried.attempts],['impossible','proof',0,0]);
+  assert.deepEqual(s.proof,{type:'symmetry_unpairable',layouts:1});
+  assert.deepEqual(s.diagnostics[0].lengths.map(l=>[l.length,l.count]).sort((a,b)=>a[0]-b[0]),[[6,3],[7,1],[8,1]]);
+  assert.deepEqual(s.diagnostics[0].relax,{constraint:'symmetric',to:'prefer'});
+  assert.deepEqual(s.relaxations.map(r=>[r.constraint,r.to,r.determined,r.baseline,r.arrangements>0]),[['symmetric','prefer',true,0,true]]);
+
+  // A list at the bound: forty answers of a recorded fill of this layout (made with the Familiar
+  // vocabulary, so a fill holding all forty exists). Every one of the forty is placed.
+  const forty=('TOKENING STEPONTO NICEJOB MEDICAL QUIETER SIMILAR STRONG STATES THRIVE REREAD FROZEN THEBAR CRAVEN ARRIVE NOTONE GEARED RAMONE BLADES BAREST LAUREN '
+    +'BATTEN ROMANO DAMIEN SHARDS ALTAIR REUSED LEANED SAXONS GREED OFFER FAKES TOTEM DOMES SEDAN NOSES MAJOR MARTY HOPED LEGAL CENTS').split(' ');
+  assert.equal(forty.length,40);
+  s=plan(call,{revision:7,width:15,height:15,cells:gridOf(open),...familiar,policy:{pangram:'off',duplication:'require'},seed:1,words:forty,maxResults:1,budgetMs:6000,perAttemptMs:3000});
+  assert.equal(s.state,'complete',JSON.stringify(s.diagnostics));
+  assert.deepEqual([s.entries.length,s.maxWords,s.results.length,s.results[0].placements.length],[40,40,1,40]);
+  checkReal(s,()=>open,forty,familiar);
+  assert.equal(s.results[0].validation.requiredWords,40);
 });
