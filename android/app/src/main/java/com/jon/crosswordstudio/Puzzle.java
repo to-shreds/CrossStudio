@@ -331,7 +331,21 @@ public final class Puzzle {
         return out;
     }
 
-    public boolean lockedCell(int cell) { return !lockTokens.isEmpty() && lockedTokens()[cell] != null; }
+    /** True when a lock holds this square. Read per square while the grid is drawn, so it looks only
+     * at the two answers through the square instead of listing every answer. */
+    public boolean lockedCell(int cell) {
+        if (lockTokens.isEmpty() || cell < 0 || cell >= manual.length || blocks[cell]) return false;
+        return held(cell, true) || held(cell, false);
+    }
+
+    private boolean held(int cell, boolean isAcross) {
+        int step = isAcross ? 1 : size, start = cell;
+        while (isAcross ? start % size > 0 && !blocks[start - 1] : start >= size && !blocks[start - size]) start -= step;
+        StringBuilder key = new StringBuilder(isAcross ? "A:" : "D:"); int at = -1, n = 0;
+        for (int i = start; i < manual.length && !blocks[i] && (!isAcross || i / size == start / size); i += step) { if (i == cell) at = n; key.append(i).append(','); n++; }
+        String[] tokens = lockTokens.get(key.toString());
+        return tokens != null && tokens.length == n && at >= 0 && tokens[at] != null;
+    }
 
     /** True when the answer is under a lock: an explicit one, or a placed theme answer's default lock. */
     public boolean locked(Entry e) { return e != null && lockTokens.containsKey(e.key()); }
@@ -547,15 +561,26 @@ public final class Puzzle {
         return replaced;
     }
 
+    /** How many squares Delete word would clear in this answer: every square that shows a letter and
+     * that neither a lock nor an entered rebus holds. Zero means there is nothing to delete. */
+    public int deletable(Entry e) {
+        if (e == null) return 0;
+        String[] held = lockedTokens(); int n = 0;
+        for (int i : e.cells) if (held[i] == null && !(manual[i] != ' ' && rebus[i] != null) && (manual[i] != ' ' || suggestion != null)) n++;
+        return n;
+    }
+
     /** Delete word: clears every square of the answer that no lock holds, so locked crossing letters
      * stay, and declines the removed word for the rest of the session so the next search does not put
-     * it straight back. A locked answer must be unlocked first. Returns the number of squares cleared. */
+     * it straight back. An entered rebus square is part of the grid's geometry and stays, as it does
+     * in every search; it is removed in the rebus dialog or with the delete key. A locked answer must
+     * be unlocked first. Returns the number of squares cleared. */
     public int deleteWord(Entry e) {
         if (e == null) return 0;
         if (locked(e)) throw new IllegalStateException("Unlock the answer before deleting it.");
         String word = lockable(e) ? displayedWord(e) : null;
         String[] held = lockedTokens(); int cleared = 0;
-        for (int i : e.cells) if (held[i] == null) {
+        for (int i : e.cells) if (held[i] == null && !(manual[i] != ' ' && rebus[i] != null)) {
             if (manual[i] != ' ' || suggestion != null) cleared++;
             manual[i] = ' '; rebus[i] = null;
         }

@@ -418,10 +418,27 @@ public final class LockModelTest {
         // An incomplete answer: its letters are cleared and nothing is declined.
         Puzzle partial = grid(size); partial.setManualToken(size * 7 + 1, "A"); partial.setManualToken(size * 7 + 2, "B");
         check(partial.deleteWord(entry(partial, true, size * 7)) == 2 && partial.declined.isEmpty() && partial.manualCount() == 0, "Deleting an incomplete answer clears its letters and declines nothing");
-        // A rebus in the deleted answer is cleared with it, as before.
+        // Changed on purpose in 1.1 (PLAN section 7, "preserve rebuses"): an entered rebus square is part
+        // of the grid's geometry and is held by every search (hardCells), so Delete word leaves it in
+        // place and clears the rest of the answer. In 1.0, Clear this entry removed the rebus as well.
+        // The rebus dialog and the delete key still remove it.
         Puzzle rebus = grid(size); Puzzle.Entry r = entry(rebus, true, size * 9); type(rebus, r, pad("REBUSWORD", size)); rebus.setManualToken(r.cells[2], "HEART");
-        rebus.deleteWord(r);
-        check(rebus.rebus[r.cells[2]] == null && rebus.manualCount() == 0, "Delete word clears a rebus square of the answer");
+        String rebusWord = rebus.displayedWord(r);
+        check(rebus.deletable(r) == r.cells.length - 1, "Delete word counts every square of the answer except the entered rebus");
+        check(rebus.deleteWord(r) == r.cells.length - 1 && "HEART".equals(rebus.rebus[r.cells[2]]) && rebus.fixedToken(r.cells[2]).equals("HEART") && rebus.manualCount() == 1, "Delete word keeps an entered rebus square and clears the other squares");
+        check(rebus.hardCells()[r.cells[2]].equals("HEART") && rebus.deletable(r) == 0 && rebus.deleteWord(r) == 0, "The kept rebus is still held by every search, and a second Delete word has nothing to clear");
+        check(rebus.declined.contains(rebusWord) == (rebusWord.length() <= 21), "The removed word is declined with its rebus letters when the engine could hold a word that long");
+        rebus.setManualToken(r.cells[2], " ");
+        check(rebus.rebus[r.cells[2]] == null && rebus.manualCount() == 0, "The delete key still removes the rebus square");
+        // deletable: what the Delete word control is enabled by.
+        Puzzle count = grid(size); Puzzle.Entry c0 = entry(count, true, 0), cd = entry(count, false, 0);
+        check(count.deletable(c0) == 0 && count.deletable(null) == 0, "An empty answer has nothing to delete");
+        count.setManualToken(1, "E");
+        check(count.deletable(c0) == 1, "An entered letter can be deleted");
+        type(count, cd, pad("HDOWNWORD", cd.cells.length)); count.lock(cd);
+        check(count.deletable(c0) == 1 && count.deletable(cd) == 0, "A square a lock holds is not counted, in the locked answer or in its crossing");
+        count.setWitness(fill(count, 2));
+        check(count.deletable(c0) == c0.cells.length - 1, "Suggested letters count once a fill is shown; the locked crossing square still does not");
     }
 
     private static void profiles(int size) throws Exception {

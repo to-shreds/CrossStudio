@@ -23,8 +23,8 @@ import java.util.Set;
 /** Themes are authored here; every offered placement is proved by a complete fill. */
 public final class ThemePlannerView extends LinearLayout {
     public interface Host { Puzzle puzzle(); void saved(); void back(); void search(JSONObject request, EngineController.ThemeListener listener); void cancel(); void apply(JSONObject plan);
-        /** Opens a new puzzle with a generated layout and the theme answers typed in place, without a fill. */
-        default void openLayout(int size, boolean[] blocks, String[] tokens) {} }
+        /** Opens a new puzzle with a generated layout and the theme answers entered in place, without a fill. placed lists the squares of each theme answer. */
+        default void openLayout(int size, boolean[] blocks, String[] tokens, int[][] placed) {} }
     /** Scope choices; the third builds new symmetric layouts around the theme (1.0). */
     public static final int PRESETS = 0, CURRENT = 1, GENERATE = 2;
     private static final long[] BUDGETS = {60000L, 180000L, 300000L};
@@ -41,7 +41,7 @@ public final class ThemePlannerView extends LinearLayout {
         body.addView(text("Enter your theme answers. The placement search tests complete fills while keeping your words fixed.",14));
         words=edit("Theme answers, one per line",4);body.addView(words);revealer=edit("Revealer (optional)",1);body.addView(revealer);
         body.addView(text("Revealer location",12));position=spinner(new String[]{"Middle","Bottom right","Either location"});body.addView(position);
-        body.addView(text("Where to search",12));scope=spinner(new String[]{"Preset layouts · new puzzle","Current grid · keep my entries","New layouts built around my theme · new puzzle"});body.addView(scope);size=spinner(new String[]{"15 × 15","21 × 21"});body.addView(size);
+        body.addView(text("Where to search",12));scope=spinner(new String[]{"Preset layouts · new puzzle","Current grid · keep locked answers","New layouts built around my theme · new puzzle"});body.addView(scope);size=spinner(new String[]{"15 × 15","21 × 21"});body.addView(size);
         body.addView(text("Search time",12));budget=spinner(new String[]{"About 1 minute","About 3 minutes","About 5 minutes"});budget.setSelection(1);body.addView(budget);
         across=new CheckBox(c);across.setText("Place theme answers Across");body.addView(across);symmetric=new CheckBox(c);symmetric.setText("Pair theme entries symmetrically");body.addView(symmetric);
         LinearLayout controls=row();search=button("Find complete fills",()->start());controls.addView(search,new LayoutParams(0,dp(46),1));controls.addView(button("Stop",()->pauseSearch()),new LayoutParams(dp(72),dp(46)));body.addView(controls);
@@ -68,7 +68,7 @@ public final class ThemePlannerView extends LinearLayout {
                 // Rebus answers occupy one square per bracketed token; the generator lays out the physical length.
                 if(themes.length()>(chosenSize==15?7:9))throw new IllegalArgumentException("Use at most "+(chosenSize==15?7:9)+" answers when building new "+chosenSize+" × "+chosenSize+" layouts.");
             }
-            else if(mode==CURRENT){String problem=p.structuralIssue();if(problem!=null)throw new IllegalArgumentException(problem);layouts.put(new JSONObject().put("id","current").put("name",p.title).put("width",p.size).put("height",p.size).put("cells",new JSONArray(p.cells())).put("warmSolution",p.warmSolution==null?JSONObject.NULL:new JSONArray(p.warmSolution)));}
+            else if(mode==CURRENT){String problem=p.structuralIssue();if(problem!=null)throw new IllegalArgumentException(problem);layouts.put(FillRequest.themeLayout(p));}
             else for(int i=0;i<catalog.length();i++){JSONObject t=catalog.getJSONObject(i);if(t.optInt("size",t.optInt("width"))!=chosenSize)continue;JSONArray cells=new JSONArray(),rows=t.getJSONArray("rows");for(int y=0;y<rows.length();y++){String row=rows.getString(y);for(int x=0;x<row.length();x++)cells.put(row.charAt(x)=='#'?".":" ");}JSONObject layout=new JSONObject().put("id",t.getString("id")).put("name",t.optString("name")).put("width",chosenSize).put("height",chosenSize).put("cells",cells);JSONArray witness=t.optJSONArray("referenceSolutionRows");if(witness!=null){JSONArray warm=new JSONArray();for(int y=0;y<witness.length();y++)for(char ch:witness.getString(y).toCharArray())warm.put(ch=='#'?".":Character.toString(ch));layout.put("warmSolution",warm);}layouts.put(layout);}
             long total=BUDGETS[Math.max(0,Math.min(2,budget.getSelectedItemPosition()))];
             JSONObject request=new JSONObject().put("themeWords",themes).put("revealerPosition",p.revealerPosition).put("acrossOnly",p.themesAcrossOnly).put("requireThemeSymmetry",p.themeSymmetry).put("maxResults",3).put("perAttemptMs",5000).put("maxAttempts",120).put("maxTotalMs",total).put("minScore",p.minScore).put("familiarOnly",p.familiarOnly).put("seed",System.currentTimeMillis()&0x7fffffff);
@@ -84,7 +84,7 @@ public final class ThemePlannerView extends LinearLayout {
     }
     private void receive(JSONObject result){
         boolean active=result.optBoolean("searching");JSONArray plans=result.optJSONArray("results");int found=plans==null?0:plans.length();String state=result.optString("state");long now=System.currentTimeMillis();
-        if(now-lastRender>250||!active){progress.setText(state.equals("error")?result.optString("error","Theme search failed."):found+" complete plans · "+result.optInt("attempts")+" fills tested · "+(result.optLong("elapsedMs")/1000)+" seconds"+(active?"\nSearching…":"\n"+(found==0?"No checked plan found in this search. Try fewer theme words, a different layout, or looser placement settings."+(host.puzzle().familiarOnly?" Fills around theme letters are much harder with the Familiar wordlist; Settings > Wordlist for this puzzle offers the Clean list.":""):"Compare the checked options below.")));lastRender=now;}
+        if(now-lastRender>250||!active){progress.setText(state.equals("error")?result.optString("error","Theme search failed."):found+" complete plans · "+result.optInt("attempts")+" fills tested · "+(result.optLong("elapsedMs")/1000)+" seconds"+(active?"\nSearching…":"\n"+(found==0?"No checked plan found in this search. Try fewer theme words, a different layout, or looser placement settings."+(host.puzzle().familiarOnly?" A broader vocabulary (Settings) fills more grids around theme letters.":""):"Compare the checked options below.")));lastRender=now;}
         String key=plans==null?"":plans.toString();if(!key.equals(rendered)){rendered=key;results.removeAllViews();if(plans!=null)for(int i=0;i<plans.length();i++){JSONObject plan=plans.optJSONObject(i);if(plan!=null)addPlan(plan,i+1);}}
         JSONArray made=result.optJSONArray("generatedLayouts");String madeKey=made==null?"":made.toString();
         if(made!=null&&(!madeKey.equals(renderedLayouts)||!active)){renderedLayouts=madeKey;showGenerated(made,result.optJSONObject("generation"),active);}
@@ -170,14 +170,16 @@ public final class ThemePlannerView extends LinearLayout {
     }
     private void openLayout(int n,JSONArray rows,JSONArray plan){
         try{
-            boolean[] blocks=new boolean[n*n];String[] tokens=new String[n*n];
+            boolean[] blocks=new boolean[n*n];String[] tokens=new String[n*n];List<int[]> placed=new ArrayList<>();
             for(int y=0;y<n;y++){String row=rows.getString(y);for(int x=0;x<n;x++)blocks[y*n+x]=row.charAt(x)=='#';}
             if(plan!=null)for(int k=0;k<plan.length();k++){
                 JSONObject item=plan.getJSONObject(k);JSONObject theme=lastThemes.optJSONObject(item.getInt("index"));if(theme==null)continue;
                 JSONArray cells=item.getJSONArray("cells");JSONArray rebus=theme.optJSONArray("tokens");String answer=theme.getString("answer");
-                for(int j=0;j<cells.length();j++)tokens[cells.getInt(j)]=rebus!=null?rebus.getString(j):Character.toString(answer.charAt(j));
+                int[] at=new int[cells.length()];
+                for(int j=0;j<cells.length();j++){at[j]=cells.getInt(j);tokens[at[j]]=rebus!=null?rebus.getString(j):Character.toString(answer.charAt(j));}
+                placed.add(at);
             }
-            host.cancel();searching=false;search.setEnabled(true);host.openLayout(n,blocks,tokens);
+            host.cancel();searching=false;search.setEnabled(true);host.openLayout(n,blocks,tokens,placed.toArray(new int[0][]));
         }catch(Exception error){Toast.makeText(getContext(),"This layout could not be opened. "+error.getMessage(),Toast.LENGTH_LONG).show();}
     }
 }
