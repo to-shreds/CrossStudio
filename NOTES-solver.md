@@ -111,9 +111,11 @@ Filled without Q: sunday-21-015 (s2), sunday-21-047 (s2). Largest step 84 ms.
 
 ### Base, daily sample, Familiar (108 runs: 54 layouts x seeds 1 and 2)
 
-Engine's own report (`runs/base-daily-familiar-0.json`; the evaluator's figures are in the E2 table
-further down once it has been run on this file): filled 77 (71.3%), both 31 (28.7%); seed 1: 37
-filled and 16 both, seed 2: 40 and 15. First fill median 1,926 ms and p95 10,047 ms, of which the
+Engine's own report (`runs/base-daily-familiar-0.json`), written before the first engine change:
+filled 77 (71.3%), both 31 (28.7%); seed 1: 37 filled and 16 both, seed 2: 40 and 15. The
+independent evaluator, run on the same file at 16:22, gives the same counts (filled 77, pangram
+31, no strict repeat 77, both 31, no invalid fill) and mean quality 68.2, weak answers per fill
+0.5, answers outside Curated per fill 0.5. First fill median 1,926 ms and p95 10,047 ms, of which the
 `start` call is 1,284 ms. Largest step 58 ms, peak RSS 638 MB.
 
 - No fill, 31 runs. Both seeds on 14 layouts: theme-rails-15-4-down, theme-rails-15-11-down,
@@ -483,3 +485,33 @@ which does not fit in the time left (the host suite must run on the final code).
 recommendation with this evidence. The polish plateau (74 s without an improvement, then four
 within 1.3 s) is the nature of the random local search over windows; a restart from a different
 qualifying fill is the idea not tried.
+
+## 16:27: a comparison for the Deep finding, with the rule fixed before the runs
+
+The machine is quieter now (load average about 5), so the comparison I had ruled out fits after
+all. Variant `c7d` = c7 with one constant changed, `FILL_LIMITS.deep.repairMs` 12,000 to 4,000
+(built outside the worktree from a copy of commit 7543454; bundle 3c8ee4da...). Both bundles run
+side by side: theme-rails-15-11-down, themed-daily-15-063 and themeless-15-016 (three layouts on
+which base's Quick fills lacked a scarce letter at both seeds), Curated, seeds 1 and 2, Deep,
+90 s of CPU time per run (not the app's 180 s: twelve runs of 180 s do not fit).
+
+Rule, written before the runs: adopt 4,000 for Deep if it qualifies at least as many of the six
+runs as 12,000 does and its median time to qualify on the runs both qualify is not later.
+Otherwise keep 12,000 and report the numbers. Six pairs are few and first fills are heavy-tailed,
+so whatever comes out is weak evidence; the reason to try the change at all is the trace above
+together with the diagnosis (repair succeeds early in a burst or not at all). If it is adopted,
+the delivered bundle differs from c7 in that one Deep constant, which no Quick, Balanced or Best
+request reads, and the host suite is run again on it; c7 stays the checked fallback.
+
+## 16:32: the host suite passes on c7; c6 and c7 identical on eight requests
+
+- `bash tooling/cloud_session.sh check` on commit ee3b3d0 (the code of 7543454, bundle e09531da...;
+  the tree was clean): 16:22:23 to 16:32:23, exit 0, "Session host checks passed." Engine tests
+  80 of 80 (among them all of `fill2.test.mjs`, `fill2-brute.test.mjs` with the new regression
+  test, and the public API against brute force); the Java model, export and Javet checks; the
+  frozen traces of the 1.0 search `"passed": true, "cases": 46, "failures": []`. Output kept
+  as `runs/host-check-c7.txt` in the scratch directory.
+- `node engine/tools/fill2-identity.mjs --a c6.js --b c7.js --budget 3000 --only 0,3,7,15,26,27,28,29`:
+  "8 requests, 0 different" (open-15-2, original-15-5, themed-daily-15-012 with Familiar,
+  sunday-21-063, and required-15-1 to required-15-4 with Familiar). So the samples measured with
+  c6 stand for c7 as far as this check and the argument above go.
