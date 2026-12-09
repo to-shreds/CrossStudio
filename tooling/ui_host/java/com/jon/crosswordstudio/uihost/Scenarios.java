@@ -142,6 +142,46 @@ public final class Scenarios {
             ui.waitFor("the engine's reading of the saved list", ENGINE_MS, () -> shows(ui, "4 of 40"));
             ui.settle().snapshot("required-legacy");
         });
+        add("required-options", "Required words, the paths behind More: a word limited to Down, Lock on Apply, the preview and Apply from it, Undo, the list afterwards, a search for new layouts that is cancelled and run again, and a fill opened as a new puzzle", ui -> {
+            ui.project("daily-15-noclues").launch().settle();
+            ui.menu("Required words");
+            ui.enterText("One answer per line", "TOKENING\nSTEPONTO\nMEDICAL");
+            ui.waitFor("the engine's reading of the list", ENGINE_MS, () -> shows(ui, "3 of 40"));
+            ui.tap("More. Collapsed");
+            ui.tap("MEDICAL, limit Any. Change");
+            ui.settle().snapshot("required-word");
+            ui.tap("Down");
+            ui.waitFor("the limit on the word", ENGINE_MS, () -> ui.has("MEDICAL, limit Down. Change"));
+            ui.tap("Lock on Apply, off");
+            ui.tap("Spread out");
+            ui.waitFor("the fills", FILL_MS, () -> ui.has("Apply fill 1") && !ui.has("Cancel"));
+            ui.settle().tap(ui.findContaining("Fill 1. "));
+            ui.settle().snapshot("required-preview");
+            ui.tap("Apply");
+            ui.waitForEngine(ENGINE_MS).settle();
+            ui.snapshot("required-locked");
+            // Undo takes the fill and its locks back; the list and the limit stay.
+            ui.tap("Undo").settle();
+            ui.snapshot("required-undone");
+            ui.menu("Required words");
+            ui.waitFor("the engine's reading of the list after Undo", ENGINE_MS, () -> shows(ui, "3 of 40"));
+            ui.tap("More. Collapsed");
+            ui.find("MEDICAL, limit Down. Change");
+            ui.tap("New 15 × 15, off");
+            ui.waitFor("the engine's reading of the list for new layouts", ENGINE_MS, () -> shows(ui, "3 of 40"));
+            ui.scrollTo("Anywhere").tap("Anywhere");
+            ui.waitFor("the search to run", FILL_MS, () -> ui.has("Cancel"));
+            ui.tap("Cancel");
+            ui.settle().snapshot("required-cancelled");
+            ui.tap("Search again");
+            ui.waitFor("the search for new layouts to end", 2 * FILL_MS, () -> !ui.has("Cancel"));
+            ui.settle().snapshotPages("required-new", 3);
+            if (ui.has("Open fill 1 as new puzzle")) {
+                ui.scrollTo("Open fill 1 as new puzzle").tap("Open fill 1 as new puzzle");
+                ui.waitForEngine(ENGINE_MS).settle();
+                ui.snapshot("required-opened");
+            }
+        });
         add("clue-rows", "Measurement: rows of All Clues that are fully visible, with and without a 300 dp keyboard, for each density", ui -> {
             // Each line: what is set in the "studio" preferences before the app starts. clueListCompact is
             // the 1.0 switch; clueDensity is the 1.1 key (a build that does not read a key shows its default).
