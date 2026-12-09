@@ -1,0 +1,41 @@
+MEM process start                      rss 48 heapUsed 5 heapTotal 7 external 2 arrayBuffers 0
+evaluate bundle 12.5 ms
+loadDictionary (Curated + Advanced profile built here) 3478 ms; eligible 95997 
+MEM after loadDictionary               rss 278 heapUsed 106 heapTotal 216 external 2 arrayBuffers 0
+
+original-21-4 start 141.0 ms reply 582 bytes 
+ steps 125 median 18.7 p95 22.9 p99 36.9 max 45.9 | >25ms 5 >40ms 1 >60ms 0 >100ms 0 | wall 2605 first fill 535 | complete qualified settled | reply bytes max 3558
+ by phase {"construct":{"n":17,"over25":3,"over60":0,"max":45.9},"repair":{"n":27,"over25":1,"over60":0,"max":36.9},"polish":{"n":81,"over25":1,"over60":0,"max":29.8}}
+ stats {"construct":[1,1,382],"letter":[7,1,509],"polish":[64,15,1446],"prove":[0,0,0],"outcomes":{"build_open":1,"ruled_out_contradiction":21,"time":23,"region_time":1,"found":16,"ruled_out_search":7,"ruled_out_start":3}}
+  slow {"step":1,"ms":45.9,"phase":"construct>construct","newFill":false,"at":187,"parts":""}
+MEM after original-21-4                rss 373 heapUsed 162 heapTotal 250 external 22 arrayBuffers 20
+
+cluster-21-2 start 3.8 ms reply 581 bytes 
+ steps 1284 median 22.4 p95 31.5 p99 39.5 max 48.5 | >25ms 372 >40ms 11 >60ms 0 >100ms 0 | wall 30010 first fill null | no_completion_found not_found budget_no_fill | reply bytes max 622
+ by phase {"construct":{"n":1284,"over25":372,"over60":0,"max":48.5}}
+ stats {"construct":[1,0,22208],"letter":[0,0,0],"polish":[0,0,0],"prove":[0,0,7639],"outcomes":{}}
+  slow {"step":262,"ms":48.5,"phase":"construct>construct","newFill":false,"at":6072,"parts":""}
+  slow {"step":500,"ms":46.1,"phase":"construct>construct","newFill":false,"at":11605,"parts":""}
+  slow {"step":775,"ms":42.7,"phase":"construct>construct","newFill":false,"at":18057,"parts":""}
+  slow {"step":2,"ms":42.3,"phase":"construct>construct","newFill":false,"at":88,"parts":""}
+  slow {"step":1,"ms":41.8,"phase":"construct>construct","newFill":false,"at":46,"parts":""}
+MEM after cluster-21-2                 rss 375 heapUsed 177 heapTotal 253 external 25 arrayBuffers 23
+
+sunday-21-024 start 3.3 ms reply 581 bytes 
+ steps 1127 median 20.3 p95 30.3 p99 37.1 max 48.0 | >25ms 176 >40ms 4 >60ms 0 >100ms 0 | wall 24431 first fill 21934 | complete qualified settled | reply bytes max 3786
+ by phase {"construct":{"n":996,"over25":174,"over60":0,"max":48},"repair":{"n":49,"over25":2,"over60":0,"max":30.5},"polish":{"n":82,"over25":0,"over60":0,"max":24.1}}
+ stats {"construct":[1,1,18799],"letter":[24,5,890],"polish":[79,13,1458],"prove":[1,0,3007],"outcomes":{"build_plain":1,"ruled_out_letters":13,"region_found":3,"found":15,"region_time":2,"region_ruled_out_letters":1,"time":24,"ruled_out_contradiction":37,"ruled_out_start":2,"ruled_out_search":6}}
+  slow {"step":524,"ms":48,"phase":"construct>construct","newFill":false,"at":11554,"parts":""}
+  slow {"step":288,"ms":46.5,"phase":"construct>construct","newFill":false,"at":6055,"parts":""}
+  slow {"step":305,"ms":42.7,"phase":"construct>construct","newFill":false,"at":6574,"parts":""}
+  slow {"step":629,"ms":41.7,"phase":"construct>construct","newFill":false,"at":13924,"parts":""}
+MEM after sunday-21-024                rss 386 heapUsed 151 heapTotal 225 external 49 arrayBuffers 47
+MEM PEAK over this process             rss 386 heapUsed 186 heapTotal 255 external 60 arrayBuffers 58
+MEM after a forced collection          rss 385 heapUsed 92 heapTotal 224 external 49 arrayBuffers 29
+start, same settings (no rebuild)                         5 ms 
+start, one more banned word                            1038 ms 
+start, same ban list again (no rebuild)                   4 ms 
+start, one Preferred rating                             819 ms 
+start, switch to Familiar                               670 ms 
+start, back to Curated                                  759 ms 
+start, Curated without Advanced                         664 ms 

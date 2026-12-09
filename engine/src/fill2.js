@@ -893,10 +893,16 @@ const Fill2=(()=>{
           }
         }else{
           for(;;){
+            // Back to the state before this decision first. nextCandidate() screens the next word
+            // with repeats(), which must see the answers of earlier decisions only: not the word
+            // tried just before in this slot, nor the answers its propagation settled. Screening
+            // in the stale state skipped words, which cost fills and made a complete run claim a
+            // proof it did not have.
+            this.undo(frame.mark);
             const id=this.nextCandidate(frame);
             if(id<0)break;
             this.candidateVisits++;
-            this.undo(frame.mark);this.level++;
+            this.level++;
             if(this.assign(frame.slot,id)){ok=true;frame.direct=false;frame.live++;break;}
             frame.tried.push(id);
             const c=this.conflict,f=frame.conf;for(let k=0;k<R;k++)f[k]|=c[k];

@@ -1,0 +1,63 @@
+--- required: odd items
+required [null] {"ok":true,"state":"impossible","searching":false,"sol":null,"valid":null,"req":null,"diag":["required_no_slot:NULL \"NULL has no answer of 4 letters to go in.\""],"pdiag":[]}
+required [{word:null}] {"ok":true,"state":"impossible","searching":false,"sol":null,"valid":null,"req":null,"diag":["required_no_slot:NULL \"NULL has no answer of 4 letters to go in.\""],"pdiag":[]}
+required [undefined->null via JSON] {"ok":true,"state":"impossible","searching":false,"sol":null,"valid":null,"req":null,"diag":["required_no_slot:NULL \"NULL has no answer of 4 letters to go in.\""],"pdiag":[]}
+required [{}] {"ok":true,"state":"impossible","searching":false,"sol":null,"valid":null,"req":null,"diag":["required_no_slot:OBJECTOBJECT \"OBJECTOBJECT has no answer of 12 letters to go in.\""],"pdiag":[]}
+required [{direction:0}] {"ok":true,"state":"impossible","searching":false,"sol":null,"valid":null,"req":null,"diag":["required_no_slot:OBJECTOBJECT \"OBJECTOBJECT has no answer of 12 letters to go in.\""],"pdiag":[]}
+required [123456] {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+required [true] {"ok":true,"state":"impossible","searching":false,"sol":null,"valid":null,"req":null,"diag":["required_no_slot:TRUE \"TRUE has no answer of 4 letters to go in.\""],"pdiag":[]}
+required [["BOXTOP"]] {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[1,0],"diag":[],"pdiag":[]}
+required [""] {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+required "BOXTOP" (a string, not a list) {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+required {word:"BOXTOP"} (an object, not a list) {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+required ["box top!"] {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[1,0],"diag":[],"pdiag":[]}
+required ["BÖXTOP"] {"ok":true,"state":"impossible","searching":false,"sol":null,"valid":null,"req":null,"diag":["required_no_slot:BXTOP \"BXTOP has no answer of 5 letters to go in.\""],"pdiag":[]}
+required dup with different pins {"ok":true,"state":"impossible","searching":false,"sol":null,"valid":null,"req":null,"diag":["required_no_slot:BOXTOP \"BOXTOP has no answer of 6 letters to go in.\""],"pdiag":[]}
+required dup with different pins (reversed) {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[1,0],"diag":[],"pdiag":[]}
+required direction "across" {"ok":true,"state":"impossible","searching":false,"sol":null,"valid":null,"req":null,"diag":["required_no_slot:BOXTOP \"BOXTOP has no answer of 6 letters to go in.\""],"pdiag":[]}
+required direction "0" {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[1,0],"diag":[],"pdiag":[]}
+required direction 2 {"ok":true,"state":"impossible","searching":false,"sol":null,"valid":null,"req":null,"diag":["required_no_slot:BOXTOP \"BOXTOP has no answer of 6 letters to go in.\""],"pdiag":[]}
+required slots [0] {"ok":true,"state":"impossible","searching":false,"sol":null,"valid":null,"req":null,"diag":["exhaustive_contradiction \"No full completion exists with the current locked letters, required words and vocabulary settings. Every remaining word assignment has been ruled out.\""],"pdiag":[]}
+required slots [1] (2nd row index? slot index 1 is 1-Down) {"ok":true,"state":"impossible","searching":false,"sol":null,"valid":null,"req":null,"diag":["required_no_slot:BOXTOP \"BOXTOP has no answer of 6 letters to go in.\""],"pdiag":[]}
+required slots [] {"ok":true,"state":"impossible","searching":false,"sol":null,"valid":null,"req":null,"diag":["required_no_slot:BOXTOP \"BOXTOP has no answer of 6 letters to go in.\""],"pdiag":[]}
+required slots "7" {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[1,0],"diag":[],"pdiag":[]}
+required two that cannot coexist {"ok":true,"state":"impossible","searching":false,"sol":null,"valid":null,"req":null,"diag":["exhaustive_contradiction \"No full completion exists with the current locked letters, required words and vocabulary settings. Every remaining word assignment has been ruled out.\""],"pdiag":[]}
+required both of fillA {"ok":true,"state":"complete","searching":false,"sol":"TEASETARTSETQWERTY","valid":true,"req":[2,0],"diag":[],"pdiag":[]}
+--- hints: odd shapes
+hints ok {"ok":true,"state":"complete","searching":false,"sol":"TEASETARTSETQWERTY","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+hints lower case {"ok":true,"state":"complete","searching":false,"sol":"TEASETARTSETQWERTY","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+hints with nulls/empty/#/./numbers/objects {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+hints wrong length {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+hints not an array {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+warmSolution lower case {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+--- cells: odd shapes
+cell[0]="t" {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+cell[0]="T" {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+cell[0]=null {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+cell[0]="" {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+cell[0]="?" {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+cell[0]="#" {"ok":true,"state":"invalid_grid","searching":false,"sol":null,"valid":null,"req":null,"diag":["short_entries \"Every Across and Down answer needs at least three squares.\""],"pdiag":[]}
+cell[0]="." {"ok":true,"state":"invalid_grid","searching":false,"sol":null,"valid":null,"req":null,"diag":["short_entries \"Every Across and Down answer needs at least three squares.\""],"pdiag":[]}
+cell[0]=" " {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+cell[0]="  " {"ok":false,"state":"error","error":"A square accepts one letter or a fixed rebus of 2–12 A–Z letters.","diag":[],"pdiag":[]}
+cell[0]=5 {"ok":false,"state":"error","error":"A square accepts one letter or a fixed rebus of 2–12 A–Z letters.","diag":[],"pdiag":[]}
+cell[0]=0 {"ok":false,"state":"error","error":"A square accepts one letter or a fixed rebus of 2–12 A–Z letters.","diag":[],"pdiag":[]}
+cell[0]=false {"ok":true,"state":"impossible","searching":false,"sol":null,"valid":null,"req":null,"diag":["no_candidates \"1 Across has no matching words in the selected dictionary.\"","no_candidates \"1 Down has no matching words in the selected dictionary.\""],"pdiag":[]}
+cell[0]=true {"ok":true,"state":"impossible","searching":false,"sol":null,"valid":null,"req":null,"diag":["no_candidates \"1 Across has no matching words in the selected dictionary.\"","no_candidates \"1 Down has no matching words in the selected dictionary.\""],"pdiag":[]}
+cell[0]={} {"ok":false,"state":"error","error":"A square accepts one letter or a fixed rebus of 2–12 A–Z letters.","diag":[],"pdiag":[]}
+cell[0]=[] {"ok":false,"state":"error","error":"A square accepts one letter or a fixed rebus of 2–12 A–Z letters.","diag":[],"pdiag":[]}
+cell[0]="te" {"ok":true,"state":"impossible","searching":false,"sol":null,"valid":null,"req":null,"diag":["no_candidates \"1 Across has no matching words in the selected dictionary.\"","no_candidates \"1 Down has no matching words in the selected dictionary.\""],"pdiag":[]}
+cell[0]="TE" {"ok":true,"state":"impossible","searching":false,"sol":null,"valid":null,"req":null,"diag":["no_candidates \"1 Across has no matching words in the selected dictionary.\"","no_candidates \"1 Down has no matching words in the selected dictionary.\""],"pdiag":[]}
+cell[0]="é" {"ok":false,"state":"error","error":"A square accepts one letter or a fixed rebus of 2–12 A–Z letters.","diag":[],"pdiag":[]}
+cell[0]="TEATEATEATEAT" {"ok":false,"state":"error","error":"A square accepts one letter or a fixed rebus of 2–12 A–Z letters.","diag":[],"pdiag":[]}
+cells: string instead of array {"ok":false,"state":"error","error":"Grid dimensions do not match cells.","diag":[],"pdiag":[]}
+width as string {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+width 6.0/height 3.0 {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+width 22 {"ok":false,"state":"error","error":"Grid dimensions must be between 3 and 21.","diag":[],"pdiag":[]}
+minScore "50" {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+minScore null {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+minScore 101 {"ok":false,"state":"error","error":"Invalid minimum score.","diag":[],"pdiag":[]}
+seed "abc" {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+seed null {"ok":true,"state":"complete","searching":false,"sol":"TEASETBOXTOPNUMBER","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+seed 1e12 {"ok":true,"state":"complete","searching":false,"sol":"TEASETARTSETQWERTY","valid":true,"req":[null,null],"diag":[],"pdiag":[]}
+EXIT 0

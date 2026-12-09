@@ -1,0 +1,42 @@
+MEM process start                      rss 47 heapUsed 5 heapTotal 7 external 2 arrayBuffers 0
+evaluate bundle 8.1 ms
+loadDictionary (Curated + Advanced profile built here) 4308 ms; eligible 95997 
+MEM after loadDictionary               rss 278 heapUsed 105 heapTotal 216 external 2 arrayBuffers 0
+
+theme-rails-15-2 start 185.4 ms reply 582 bytes 
+ steps 242 median 18.7 p95 28.3 p99 36.2 max 38.7 | >25ms 20 >40ms 0 >60ms 0 >100ms 0 | wall 5065 first fill 1142 | complete qualified settled | reply bytes max 2744
+ by phase {"construct":{"n":92,"over25":17,"over60":0,"max":37.8},"repair":{"n":71,"over25":2,"over60":0,"max":38.7},"polish":{"n":79,"over25":1,"over60":0,"max":31}}
+ stats {"construct":[2,2,1985],"letter":[24,3,1328],"polish":[64,4,1451],"prove":[0,0,0],"outcomes":{"build_open":1,"ruled_out_no_candidates":3,"ruled_out_letters":11,"region_time":2,"region_ruled_out_letters":1,"time":27,"region_found":3,"build_seeded":1,"ruled_out_contradiction":34,"found":4,"ruled_out_search":2,"ruled_out_start":1}}
+MEM after theme-rails-15-2             rss 366 heapUsed 185 heapTotal 251 external 38 arrayBuffers 36
+
+themed-daily-15-021 start 2.3 ms reply 581 bytes 
+ steps 118 median 18.3 p95 20.8 p99 26.6 max 28.0 | >25ms 2 >40ms 0 >60ms 0 >100ms 0 | wall 2208 first fill 158 | complete qualified settled | reply bytes max 2715
+ by phase {"construct":{"n":7,"over25":2,"over60":0,"max":28},"repair":{"n":29,"over25":0,"over60":0,"max":23.1},"polish":{"n":82,"over25":0,"over60":0,"max":20.8}}
+ stats {"construct":[1,1,136],"letter":[20,2,542],"polish":[68,13,1450],"prove":[0,0,0],"outcomes":{"build_open":1,"ruled_out_letters":8,"time":27,"region_ruled_out_letters":3,"region_found":2,"ruled_out_no_candidates":2,"ruled_out_contradiction":33,"found":13}}
+MEM after themed-daily-15-021          rss 393 heapUsed 169 heapTotal 254 external 39 arrayBuffers 37
+
+open-daily-15-017 start 2.3 ms reply 581 bytes 
+ steps 112 median 18.4 p95 22.1 p99 25.1 max 26.9 | >25ms 2 >40ms 0 >60ms 0 >100ms 0 | wall 2109 first fill 104 | complete qualified settled | reply bytes max 2782
+ by phase {"construct":{"n":5,"over25":1,"over60":0,"max":26.9},"repair":{"n":25,"over25":0,"over60":0,"max":19.1},"polish":{"n":82,"over25":1,"over60":0,"max":25.1}}
+ stats {"construct":[1,1,92],"letter":[15,1,447],"polish":[68,7,1477],"prove":[0,0,0],"outcomes":{"build_open":1,"ruled_out_contradiction":30,"ruled_out_no_candidates":4,"region_time":1,"region_ruled_out_letters":1,"ruled_out_letters":9,"region_ruled_out_contradiction":1,"time":23,"found":8,"ruled_out_search":6}}
+MEM after open-daily-15-017            rss 389 heapUsed 87 heapTotal 226 external 12 arrayBuffers 10
+
+themeless-15-012 start 2.3 ms reply 581 bytes 
+ steps 751 median 24.4 p95 42.9 p99 57.8 max 78.6 | >25ms 354 >40ms 56 >60ms 6 >100ms 0 | wall 20002 first fill null | no_completion_found not_found budget_no_fill | reply bytes max 621
+ by phase {"construct":{"n":751,"over25":354,"over60":6,"max":78.6}}
+ stats {"construct":[1,0,14146],"letter":[0,0,0],"polish":[0,0,0],"prove":[0,0,5753],"outcomes":{}}
+  slow {"step":148,"ms":78.6,"phase":"construct>construct","newFill":false,"at":3587,"parts":""}
+  slow {"step":607,"ms":63.5,"phase":"construct>construct","newFill":false,"at":16128,"parts":""}
+  slow {"step":629,"ms":62.2,"phase":"construct>construct","newFill":false,"at":16865,"parts":""}
+  slow {"step":490,"ms":61.6,"phase":"construct>construct","newFill":false,"at":12876,"parts":""}
+  slow {"step":150,"ms":61.1,"phase":"construct>construct","newFill":false,"at":3701,"parts":""}
+MEM after themeless-15-012             rss 390 heapUsed 138 heapTotal 227 external 27 arrayBuffers 25
+MEM PEAK over this process             rss 399 heapUsed 184 heapTotal 254 external 64 arrayBuffers 62
+MEM after a forced collection          rss 387 heapUsed 88 heapTotal 218 external 27 arrayBuffers 17
+start, same settings (no rebuild)                         4 ms 
+start, one more banned word                            1034 ms 
+start, same ban list again (no rebuild)                   2 ms 
+start, one Preferred rating                             843 ms 
+start, switch to Familiar                               678 ms 
+start, back to Curated                                  811 ms 
+start, Curated without Advanced                         686 ms 

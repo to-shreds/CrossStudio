@@ -25,11 +25,12 @@ const FILL_LIMITS={
 };
 let fillLexicon=null;
 
-// The word list of the current profile as a Fill2 lexicon, rebuilt only when the profile changes.
+// The word list of the current profile as a Fill2 lexicon, rebuilt whenever the eligible list is
+// (profileSerial): a change of settings, another dictionary, or reloaded quality inputs.
 // A word's value is its Advanced quality when that model is on, else its source score; Preferred
 // words rank higher and Discouraged words lowest, so they are used only when nothing else fits.
 function lexiconForProfile() {
-  if(fillLexicon&&fillLexicon.key===profileKey)return fillLexicon.lex;
+  if(fillLexicon&&fillLexicon.serial===profileSerial)return fillLexicon.lex;
   const entries=[];
   const quality=ordering&&ordering.quality;
   for(const [word,score] of eligible){
@@ -38,7 +39,7 @@ function lexiconForProfile() {
     if(ordering&&ordering.discouraged.has(word))v=Math.min(v,4);
     entries.push([word,v]);
   }
-  fillLexicon={key:profileKey,lex:new Fill2.Lexicon(entries)};
+  fillLexicon={serial:profileSerial,lex:new Fill2.Lexicon(entries)};
   return fillLexicon.lex;
 }
 
