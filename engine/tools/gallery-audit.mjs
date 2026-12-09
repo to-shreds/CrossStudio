@@ -9,8 +9,9 @@
 //   filled      a checked fill that misses a requirement (the record says what it misses);
 //   unfilled    no checked fill within the allowance. This says nothing about the layout;
 //   impossible  the engine reported a proof and the evaluator's own plain search confirmed it.
-// A fill the evaluator rejects, a proof it refutes and a proof it could not confirm are listed
-// under "problems"; the first two end the run with exit code 2.
+// A fill the evaluator rejects, a proof it refutes, a proof it could not confirm, a request the
+// engine refused and an engine report that differs from the judgment are listed under "problems";
+// the first two end the run with exit code 2.
 //
 // Every search runs in a fresh engine from an empty grid (a cold construction). A starter the app
 // loads later is a warm start and is never counted as a cold solve: the compact file marks every
@@ -148,8 +149,9 @@ export function createAuditor({engineSource,referenceSource=engineSource,data,cl
     if(!loaded.ok)throw Error('The engine could not load its data: '+loaded.error);
     const began=now();
     let s=call({op:'start',solver:2,revision:1,width,height,cells:cellsOf(layout),seed,...vocabulary,policy:policyFor(budgetMs)});
-    if(s.ok===false)throw Error('The engine refused '+layout.id+' ('+profile+'): '+s.error);
     const startMs=now()-began,limit=startMs+budgetMs+Math.max(5000,budgetMs*0.25);
+    // A request the engine refuses is recorded and listed as a problem; the run goes on with the next search.
+    if(s.ok===false)return {seed,budgetMs,state:'unfilled',engineState:'error',error:String(s.error),timedOut:false,startMs,firstFillMs:null,engineQualifiedMs:null,totalMs:startMs,steps:0,maxStepMs:0};
     let steps=0,maxStepMs=0,firstFillMs=null,engineQualifiedMs=null,peakRss=process.memoryUsage().rss;
     while(s.searching&&now()-began<limit){
       const t=now();
@@ -203,15 +205,17 @@ export function decide(searches,profile) {
 // Write the decision into a profile's record (misses is present only for the state filled).
 const settle=(p,profile)=>{delete p.misses;return Object.assign(p,decide(p.searches,profile));};
 
-// What needs a person's eye. invalid_fill and impossible_refuted mean an engine report was false.
+// What needs a person's eye. invalid_fill and impossible_refuted mean an engine report was false;
+// engine_refused means a search did not run (the layout stays unfilled for that seed).
 export function problemsOf(layouts) {
   const out=[];
   for(const L of layouts)for(const [profile,p] of Object.entries(L.profiles)){
     for(const x of p.searches){
+      if(x.error||x.engineState==='invalid_grid')out.push({kind:'engine_refused',id:L.id,profile,seed:x.seed,why:x.error||'invalid grid'});
       if(x.rejected)out.push({kind:'invalid_fill',id:L.id,profile,seed:x.seed,failures:x.rejected.failures});
       if(x.check&&x.check.status==='refuted')out.push({kind:'impossible_refuted',id:L.id,profile,seed:x.seed,how:x.check.how||x.check.why});
       if(x.check&&x.check.status==='unconfirmed')out.push({kind:'impossible_unconfirmed',id:L.id,profile,seed:x.seed,why:x.check.why});
-      if(x.fill&&x.engineQualifies!==null&&x.engineQualifies!==(x.state==='qualified'))out.push({kind:'engine_report_differs',id:L.id,profile,seed:x.seed,
+      if(x.fill&&typeof x.engineQualifies==='boolean'&&x.engineQualifies!==(x.state==='qualified'))out.push({kind:'engine_report_differs',id:L.id,profile,seed:x.seed,
         engine:x.engineQualifies?'qualifies':'does not qualify',judged:x.state,missing:x.fill.missing,strictRepeats:x.fill.strictRepeats});
     }
     // A proof and a fill for the same layout and profile cannot both be right.
@@ -222,7 +226,7 @@ export function problemsOf(layouts) {
 const fatal=problems=>problems.filter(p=>['invalid_fill','impossible_refuted','proof_and_fill'].includes(p.kind));
 
 function describe(auditor,extra) {
-  return {tool:'engine/tools/gallery-audit.mjs',format:1,node:process.version,host:'cloud session host (not a phone)',
+  return {tool:'engine/tools/gallery-audit.mjs',format:1,node:process.version,host:process.platform+' '+process.arch+' host computer (not a phone)',
     engineSha256:auditor.engineSha256,referenceSha256:auditor.referenceSha256,inputs:auditor.inputs,
     config:{solver:2,scoring:'advanced',pangram:'require',duplication:'require',rareLetters:'JKQVXZ',rareTarget:2,
       intensity:auditor.intensity,budgetMs:auditor.budget,clock:auditor.clock,checkMs:auditor.checkMs,engine:'fresh per search, empty grid'},...extra};
@@ -508,9 +512,13 @@ function main(){
     if(merged.catalogSha256&&merged.catalogSha256!==catalogSha256)throw Error('The records were made from another layout catalog.');
     const a=auditor();
     if(a.engineSha256!==merged.engineSha256||JSON.stringify(a.inputs)!==JSON.stringify(merged.inputs))throw Error('The engine bundle or the data changed since these records were made. The catalog fills would be judged by other rules than the recorded fills, so nothing is exported.');
+    // Only a finished audit of every layout under every profile is exported as the real file.
+    const covered=catalog.every(t=>{const L=merged.layouts.find(x=>x.id===t.id);return L&&AUDIT_PROFILES.every(p=>L.profiles[p]&&L.profiles[p].searches.length);});
+    if(!pilot&&!(covered&&merged.progress.complete))throw Error('These records do not cover every layout under every profile. Finish the run, or pass --pilot to export a partial file marked as a pilot.');
     const compact=buildCompact(merged,catalog,a,{pilot,catalogSha256});
     const text=compactText(compact);
     JSON.parse(text);
+    if(text.length>=500000)throw Error('The compact file would be '+text.length+' bytes; the app\'s file must stay under 500 KB.');
     fs.writeFileSync(exportTo,text);
     console.log(summaryText(merged));
     console.log('Wrote '+exportTo+': '+text.length+' bytes, '+Object.keys(compact.layouts).length+' layouts, '+compact.starters+' starter fills ('+compact.startersFromCatalog+' are the catalog\'s own), states '+JSON.stringify(compact.counts)+(pilot?' (PILOT)':''));

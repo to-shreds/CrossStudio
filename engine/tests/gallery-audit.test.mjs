@@ -216,6 +216,18 @@ test('an unconfirmed proof is listed and never counted: the state stays unfilled
   assert.deepEqual(file.problems.map(p=>p.kind),['impossible_unconfirmed']);
 });
 
+test('a request the engine refuses is recorded as a problem and the run goes on',()=>{
+  const moody=doctored(`(r,args)=>{if(args.op==='start'&&args.width===6){for(const k of Object.keys(r))delete r[k];r.ok=false;r.error='not today';}}`);
+  const file=runAudit(auditorOf({engineSource:moody,referenceSource:source}),[five,even],{profiles:['clean','familiar']});
+  const x=search(file,'five','clean');
+  assert.equal(x.state,'unfilled');assert.equal(x.engineState,'error');assert.equal(x.error,'not today');
+  assert.equal(profileOf(file,'five','clean').state,'unfilled');
+  // The next layout was still searched, and its states are the true ones.
+  assert.equal(profileOf(file,'even','familiar').state,'impossible');assert.equal(profileOf(file,'even','clean').state,'unfilled');
+  assert.deepEqual(file.problems.map(p=>[p.kind,p.id,p.profile]),[['engine_refused','five','clean'],['engine_refused','five','familiar']]);
+  assert.deepEqual(file.progress,{searches:4,of:4,complete:true});
+});
+
 test('shards cover every layout once, and their records merge into the same result',()=>{
   const catalog=Array.from({length:23},(_,k)=>({id:'L'+k,size:k%3?15:21,rows:[]}));
   for(const n of [1,2,3,5]){
