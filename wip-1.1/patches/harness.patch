@@ -1,0 +1,1902 @@
+diff --git a/tooling/ui_host/build_resources.py b/tooling/ui_host/build_resources.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b7761dc3358e727ba5d0dd0c26e834e03261d336
+--- /dev/null
++++ b/tooling/ui_host/build_resources.py
+@@ -0,0 +1,590 @@
++#!/usr/bin/env python3
++"""Compile the app's manifest and resources into a resource APK without aapt2 (host UI harness only).
++
++The real APK is built by tooling/build_apk.py with aapt2 from the Android SDK build tools, which
++a cloud session cannot download. Robolectric needs the same three things aapt2 would produce: a
++binary AndroidManifest.xml, a resources.arsc table and binary XML for file resources, packed in
++one archive together with the assets. This tool writes them directly in the documented
++frameworks/base ResourceTypes.h formats, laid out the way aapt2 lays them out.
++
++It is deliberately small and fails closed. It supports exactly what the app has today:
++  - AndroidManifest.xml and res/<type>/*.xml files (default configuration only),
++  - <style> resources in res/values/*.xml,
++  - android: attributes listed in FORMATS below.
++Anything else (a qualified folder such as values-night, an unlisted attribute, another value
++type) stops with a message that names what to add here. Nothing is ever guessed.
++
++The output is never shipped: the APK that reaches a phone always comes from aapt2 in GitHub Actions.
++"""
++import argparse
++import struct
++import sys
++import zipfile
++from pathlib import Path
++from xml.parsers import expat
++
++ANDROID_NS = 'http://schemas.android.com/apk/res/android'
++APP_PACKAGE_ID = 0x7f
++
++# Res_value.dataType
++TYPE_REFERENCE, TYPE_STRING, TYPE_FLOAT, TYPE_DIMENSION = 0x01, 0x03, 0x04, 0x05
++TYPE_INT_DEC, TYPE_INT_HEX, TYPE_INT_BOOLEAN = 0x10, 0x11, 0x12
++TYPE_COLOR_ARGB8, TYPE_COLOR_RGB8, TYPE_COLOR_ARGB4, TYPE_COLOR_RGB4 = 0x1c, 0x1d, 0x1e, 0x1f
++NO_INDEX = 0xffffffff
++
++# Formats of the android: attributes this app uses, copied from the platform's attrs.xml and
++# attrs_manifest.xml. aapt2 reads them from the SDK; this tool carries only the ones it needs.
++FORMATS = {
++    # AndroidManifest.xml
++    'versionCode': 'integer', 'versionName': 'string',
++    'minSdkVersion': 'integer|string', 'targetSdkVersion': 'integer|string',
++    'name': 'string', 'label': 'reference|string', 'theme': 'reference', 'icon': 'reference',
++    'allowBackup': 'boolean', 'supportsRtl': 'boolean', 'extractNativeLibs': 'boolean', 'exported': 'boolean',
++    'configChanges': 'flags', 'windowSoftInputMode': 'flags',
++    # res/values/styles.xml
++    'fontFamily': 'string', 'colorAccent': 'color', 'statusBarColor': 'color', 'navigationBarColor': 'color',
++    'windowLightStatusBar': 'boolean', 'windowLightNavigationBar': 'boolean', 'windowActionModeOverlay': 'boolean',
++    'windowBackground': 'reference|color',
++    # res/drawable/*.xml (vector)
++    'width': 'dimension', 'height': 'dimension', 'viewportWidth': 'float', 'viewportHeight': 'float',
++    'fillColor': 'reference|color', 'pathData': 'string',
++}
++FLAGS = {
++    'configChanges': {
++        'mcc': 0x0001, 'mnc': 0x0002, 'locale': 0x0004, 'touchscreen': 0x0008, 'keyboard': 0x0010,
++        'keyboardHidden': 0x0020, 'navigation': 0x0040, 'orientation': 0x0080, 'screenLayout': 0x0100,
++        'uiMode': 0x0200, 'screenSize': 0x0400, 'smallestScreenSize': 0x0800, 'density': 0x1000,
++        'layoutDirection': 0x2000, 'colorMode': 0x4000, 'grammaticalGender': 0x8000,
++        'fontWeightAdjustment': 0x10000000, 'fontScale': 0x40000000,
++    },
++    'windowSoftInputMode': {
++        'stateUnspecified': 0, 'stateUnchanged': 1, 'stateHidden': 2, 'stateAlwaysHidden': 3,
++        'stateVisible': 4, 'stateAlwaysVisible': 5,
++        'adjustUnspecified': 0x00, 'adjustResize': 0x10, 'adjustPan': 0x20, 'adjustNothing': 0x30,
++    },
++}
++# Manifest elements whose android:name is a class name; aapt2 writes these fully qualified.
++CLASS_ELEMENTS = {'application', 'activity', 'activity-alias', 'service', 'receiver', 'provider', 'instrumentation'}
++UNITS = {'px': 0, 'dip': 1, 'dp': 1, 'sp': 2, 'pt': 3, 'in': 4, 'mm': 5}
++
++
++class Unsupported(Exception):
++    pass
++
++
++def class_int_constants(data):
++    """The static int constants of one compiled class, by field name (for android.R$attr and R$style)."""
++    if struct.unpack_from('>I', data, 0)[0] != 0xCAFEBABE:
++        raise ValueError('Not a class file')
++    count = struct.unpack_from('>H', data, 8)[0]
++    pool, pos, i = [None] * count, 10, 1
++    while i < count:
++        tag = data[pos]
++        if tag == 1:
++            n = struct.unpack_from('>H', data, pos + 1)[0]
++            pool[i] = data[pos + 3:pos + 3 + n].decode('utf-8', 'replace')
++            pos += 3 + n
++        elif tag == 3:
++            pool[i] = struct.unpack_from('>I', data, pos + 1)[0]
++            pos += 5
++        elif tag == 4:
++            pos += 5
++        elif tag in (5, 6):
++            pos += 9
++            i += 1
++        elif tag in (7, 8, 16, 19, 20):
++            pos += 3
++        elif tag in (9, 10, 11, 12, 17, 18):
++            pos += 5
++        elif tag == 15:
++            pos += 4
++        else:
++            raise ValueError('Unknown constant pool tag %d' % tag)
++        i += 1
++    pos += 6
++    pos += 2 + 2 * struct.unpack_from('>H', data, pos)[0]
++    fields = struct.unpack_from('>H', data, pos)[0]
++    pos += 2
++    out = {}
++    for _ in range(fields):
++        _, name, descriptor, attributes = struct.unpack_from('>HHHH', data, pos)
++        pos += 8
++        for _ in range(attributes):
++            attribute, length = struct.unpack_from('>HI', data, pos)
++            pos += 6
++            if pool[attribute] == 'ConstantValue' and pool[descriptor] == 'I':
++                out[pool[name]] = pool[struct.unpack_from('>H', data, pos)[0]]
++            pos += length
++    return out
++
++
++class Framework:
++    """Resource identifiers of the platform, read from the android.R classes of the framework jar."""
++
++    def __init__(self, jar):
++        self.tables = {}
++        with zipfile.ZipFile(jar) as archive:
++            for kind in ('attr', 'style'):
++                self.tables[kind] = class_int_constants(archive.read('android/R$%s.class' % kind))
++
++    def identifier(self, kind, name):
++        table = self.tables.get(kind)
++        if table is None:
++            raise Unsupported('android:%s/%s: only android attr and style references are supported' % (kind, name))
++        value = table.get(name.replace('.', '_'))
++        if value is None:
++            raise Unsupported('android:%s/%s is not a public platform resource' % (kind, name))
++        return value
++
++
++class StringPool:
++    """A ResStringPool. Entries are keyed by text and context, as aapt2 keys attribute names by resource id."""
++
++    def __init__(self, utf8):
++        self.utf8, self.keys, self.texts = utf8, {}, []
++
++    def add(self, text, context=None):
++        key = (text, context)
++        if key not in self.keys:
++            self.keys[key] = len(self.texts)
++            self.texts.append(text)
++        return self.keys[key]
++
++    @staticmethod
++    def _length8(n):
++        return bytes([n]) if n < 0x80 else bytes([(n >> 8) | 0x80, n & 0xff])
++
++    @staticmethod
++    def _length16(n):
++        return struct.pack('<H', n) if n < 0x8000 else struct.pack('<HH', (n >> 16) | 0x8000, n & 0xffff)
++
++    def chunk(self):
++        offsets, data = [], bytearray()
++        for text in self.texts:
++            offsets.append(len(data))
++            units = len(text.encode('utf-16-le')) // 2
++            if self.utf8:
++                encoded = text.encode('utf-8')
++                if units > 0x7fff or len(encoded) > 0x7fff:
++                    raise Unsupported('String too long for a UTF-8 pool')
++                data += self._length8(units) + self._length8(len(encoded)) + encoded + b'\0'
++            else:
++                data += self._length16(units) + text.encode('utf-16-le') + b'\0\0'
++        data += b'\0' * (-len(data) % 4)
++        header = 28
++        start = header + 4 * len(offsets)
++        return (struct.pack('<HHIIIIII', 0x0001, header, start + len(data), len(offsets), 0,
++                            0x100 if self.utf8 else 0, start, 0)
++                + b''.join(struct.pack('<I', o) for o in offsets) + bytes(data))
++
++
++def complex_value(number, unit):
++    """Res_value complex encoding of a dimension, as ResTable::stringToFloat computes it."""
++    negative, bits = number < 0, int(abs(number) * (1 << 23) + 0.5)
++    if bits & 0x7fffff == 0:
++        radix, shift = 0, 23
++    elif bits & 0xffffffffff800000 == 0:
++        radix, shift = 3, 0
++    elif bits & 0xffffffff80000000 == 0:
++        radix, shift = 2, 8
++    elif bits & 0xffffff8000000000 == 0:
++        radix, shift = 1, 16
++    else:
++        radix, shift = 0, 23
++    mantissa = (bits >> shift) & 0xffffff
++    if negative:
++        mantissa = (-mantissa) & 0xffffff
++    return unit | (radix << 4) | (mantissa << 8)
++
++
++def parse_color(text):
++    digits = text[1:]
++    if not digits or any(c not in '0123456789abcdefABCDEF' for c in digits):
++        return None
++    if len(digits) == 3:
++        return TYPE_COLOR_RGB4, 0xff000000 | int(''.join(c * 2 for c in digits), 16)
++    if len(digits) == 4:
++        return TYPE_COLOR_ARGB4, int(''.join(c * 2 for c in digits), 16)
++    if len(digits) == 6:
++        return TYPE_COLOR_RGB8, 0xff000000 | int(digits, 16)
++    if len(digits) == 8:
++        return TYPE_COLOR_ARGB8, int(digits, 16)
++    return None
++
++
++def parse_number(text):
++    """A float with an optional unit, as (value, unit or None), or None."""
++    for suffix in sorted(UNITS, key=len, reverse=True):
++        if text.endswith(suffix):
++            try:
++                return float(text[:-len(suffix)]), UNITS[suffix]
++            except ValueError:
++                return None
++    try:
++        return float(text), None
++    except ValueError:
++        return None
++
++
++class Compiler:
++    def __init__(self, framework, package):
++        self.framework, self.package = framework, package
++        self.ids = {}  # (type, name) -> resource id of this app's own resources
++
++    def reference(self, text):
++        """'@[package:]type/name' as a resource id."""
++        body = text[1:]
++        if body == 'null':
++            return 0
++        if body.startswith('+') or body.startswith('*'):
++            raise Unsupported('Reference %s: created and private references are not supported' % text)
++        package, _, rest = body.rpartition(':')
++        kind, slash, name = rest.partition('/')
++        if not slash:
++            raise Unsupported('Malformed reference %s' % text)
++        if package == 'android':
++            return self.framework.identifier(kind, name)
++        if package not in ('', self.package):
++            raise Unsupported('Reference %s: unknown package' % text)
++        if (kind, name) not in self.ids:
++            raise Unsupported('Reference %s: no such resource in the app' % text)
++        return self.ids[(kind, name)]
++
++    def value(self, attribute, text, where):
++        """Compile one attribute value by the attribute's format, in aapt2's order. Returns (type, data or text)."""
++        formats = FORMATS.get(attribute)
++        if formats is None:
++            raise Unsupported('%s: the format of android:%s is not listed in FORMATS in tooling/ui_host/build_resources.py. '
++                              'Add it from the platform attrs.xml.' % (where, attribute))
++        formats = set(formats.split('|'))
++        if text.startswith('@'):
++            return TYPE_REFERENCE, self.reference(text)
++        if text.startswith('?'):
++            raise Unsupported('%s: theme attribute references are not supported' % where)
++        if 'color' in formats and text.startswith('#'):
++            color = parse_color(text)
++            if color:
++                return color
++        if 'boolean' in formats and text.lower() in ('true', 'false'):
++            return TYPE_INT_BOOLEAN, 0xffffffff if text.lower() == 'true' else 0
++        if 'integer' in formats:
++            try:
++                if text.lower().startswith('0x'):
++                    return TYPE_INT_HEX, int(text, 16) & 0xffffffff
++                return TYPE_INT_DEC, int(text, 10) & 0xffffffff
++            except ValueError:
++                pass
++        if formats & {'float', 'dimension'}:
++            number = parse_number(text)
++            if number and number[1] is None and 'float' in formats:
++                return TYPE_FLOAT, struct.unpack('<I', struct.pack('<f', number[0]))[0]
++            if number and number[1] is not None and 'dimension' in formats:
++                return TYPE_DIMENSION, complex_value(number[0], number[1])
++        if 'flags' in formats:
++            total = 0
++            for part in text.split('|'):
++                if part.strip() not in FLAGS[attribute]:
++                    raise Unsupported('%s: unknown android:%s value %r' % (where, attribute, part))
++                total |= FLAGS[attribute][part.strip()]
++            return TYPE_INT_HEX, total
++        if 'string' in formats:
++            return TYPE_STRING, text
++        raise Unsupported('%s: %r is not a valid android:%s (%s)' % (where, text, attribute, '|'.join(sorted(formats))))
++
++    # Binary XML -----------------------------------------------------------------------------
++
++    def xml(self, path, utf8, manifest=False):
++        """Flatten one XML file to the binary form (ResXMLTree)."""
++        events, namespaces = [], []
++        parser = expat.ParserCreate(namespace_separator='\n')
++        parser.ordered_attributes = True
++        parser.buffer_text = True
++
++        def split(name):
++            uri, separator, local = name.rpartition('\n')
++            return (uri if separator else None), local
++
++        def start(name, attributes):
++            for prefix, uri in namespaces:
++                events.append(('namespace', prefix, uri, parser.CurrentLineNumber))
++            del namespaces[:]
++            uri, local = split(name)
++            pairs = [split(attributes[i]) + (attributes[i + 1],) for i in range(0, len(attributes), 2)]
++            events.append(('start', uri, local, pairs, parser.CurrentLineNumber))
++
++        parser.StartNamespaceDeclHandler = lambda prefix, uri: namespaces.append((prefix, uri))
++        parser.EndNamespaceDeclHandler = lambda prefix: events.append(('end-namespace', prefix, parser.CurrentLineNumber))
++        parser.StartElementHandler = start
++        parser.EndElementHandler = lambda name: events.append(('end',) + split(name) + (parser.CurrentLineNumber,))
++
++        def text(data):
++            if data.strip():
++                raise Unsupported('%s: text content is not supported in this file' % path)
++        parser.CharacterDataHandler = text
++        parser.Parse(Path(path).read_bytes(), True)
++
++        pool, late = StringPool(utf8), []  # strings without a resource id are numbered after the attribute names
++        resource_names = {}
++
++        def later(text_value):
++            holder = [text_value, None]
++            late.append(holder)
++            return holder
++
++        body, declared, element_stack = [], {}, []
++        for event in events:
++            if event[0] == 'namespace':
++                _, prefix, uri, line = event
++                declared[prefix] = uri
++                body.append(('namespace', 0x0100, line, later(prefix or ''), later(uri)))
++            elif event[0] == 'end-namespace':
++                _, prefix, line = event
++                body.append(('namespace', 0x0101, line, later(prefix or ''), later(declared[prefix])))
++            elif event[0] == 'end':
++                _, uri, local, line = event
++                element_stack.pop()
++                body.append(('end', line, later(uri) if uri else None, later(local)))
++            else:
++                _, uri, local, pairs, line = event
++                element_stack.append(local)
++                compiled = []
++                for attr_uri, attr_name, raw in pairs:
++                    where = '%s:%d' % (Path(path).name, line)
++                    if attr_uri == ANDROID_NS:
++                        identifier = self.framework.identifier('attr', attr_name)
++                        if manifest and attr_name == 'name' and local in CLASS_ELEMENTS:
++                            raw = self.package + raw if raw.startswith('.') else raw if '.' in raw else self.package + '.' + raw
++                        kind, data = self.value(attr_name, raw, where)
++                        resource_names[identifier] = attr_name
++                    elif attr_uri is None:
++                        identifier, kind, data = None, TYPE_STRING, raw
++                    else:
++                        raise Unsupported('%s: attributes in namespace %s are not supported' % (where, attr_uri))
++                    compiled.append((identifier, attr_uri, attr_name, kind, data))
++                compiled.sort(key=lambda a: (0, a[0], '') if a[0] is not None else (1, 0, a[2]))
++                attributes = []
++                for identifier, attr_uri, attr_name, kind, data in compiled:
++                    name_ref = ('id', identifier) if identifier is not None else later(attr_name)
++                    value_ref = later(data) if kind == TYPE_STRING else None
++                    attributes.append((later(attr_uri) if attr_uri else None, name_ref, kind, data, value_ref))
++                body.append(('start', line, later(uri) if uri else None, later(local), attributes))
++
++        ordered = sorted(resource_names)
++        for identifier in ordered:
++            pool.add(resource_names[identifier], identifier)
++        for holder in late:
++            holder[1] = pool.add(holder[0])
++
++        def ref(holder):
++            if holder is None:
++                return NO_INDEX
++            if isinstance(holder, tuple):
++                return pool.keys[(resource_names[holder[1]], holder[1])]
++            return holder[1]
++
++        out = bytearray()
++        for item in body:
++            if item[0] == 'namespace':
++                _, kind, line, prefix, uri = item
++                out += struct.pack('<HHIIIII', kind, 16, 24, line, NO_INDEX, ref(prefix), ref(uri))
++            elif item[0] == 'end':
++                _, line, uri, name = item
++                out += struct.pack('<HHIIIII', 0x0103, 16, 24, line, NO_INDEX, ref(uri), ref(name))
++            else:
++                _, line, uri, name, attributes = item
++                out += struct.pack('<HHIIIIIHHHHHH', 0x0102, 16, 36 + 20 * len(attributes), line, NO_INDEX,
++                                   ref(uri), ref(name), 20, 20, len(attributes), 0, 0, 0)
++                for attr_uri, name_ref, kind, data, value_ref in attributes:
++                    typed = ref(value_ref) if kind == TYPE_STRING else data
++                    out += struct.pack('<IIIHBBI', ref(attr_uri), ref(name_ref), ref(value_ref) if kind == TYPE_STRING else NO_INDEX,
++                                       8, 0, kind, typed)
++        strings = pool.chunk()
++        resource_map = struct.pack('<HHI', 0x0180, 8, 8 + 4 * len(ordered)) + b''.join(struct.pack('<I', i) for i in ordered)
++        return struct.pack('<HHI', 0x0003, 8, 8 + len(strings) + len(resource_map) + len(out)) + strings + resource_map + bytes(out)
++
++    # Resource table ---------------------------------------------------------------------------
++
++    def styles(self, path):
++        """The <style> resources of one values file: {name: (parent text or None, [(attribute, text, line)])}."""
++        found, state = {}, {'style': None, 'item': None, 'text': ''}
++        parser = expat.ParserCreate()
++        parser.buffer_text = True
++
++        def start(name, attributes):
++            where = '%s:%d' % (Path(path).name, parser.CurrentLineNumber)
++            if name == 'resources' and state['style'] is None:
++                return
++            if name == 'style' and state['style'] is None:
++                state['style'] = attributes['name']
++                found[attributes['name']] = (attributes.get('parent'), [])
++            elif name == 'item' and state['style'] is not None and state['item'] is None:
++                state['item'], state['text'] = (attributes['name'], parser.CurrentLineNumber), ''
++            else:
++                raise Unsupported('%s: <%s> resources are not supported; only <style> is' % (where, name))
++
++        def end(name):
++            if name == 'item':
++                found[state['style']][1].append((state['item'][0], state['text'].strip(), state['item'][1]))
++                state['item'] = None
++            elif name == 'style':
++                state['style'] = None
++
++        def text(data):
++            if state['item'] is not None:
++                state['text'] += data
++            elif data.strip():
++                raise Unsupported('%s: unexpected text' % path)
++        parser.StartElementHandler, parser.EndElementHandler, parser.CharacterDataHandler = start, end, text
++        parser.Parse(Path(path).read_bytes(), True)
++        return found
++
++    def table(self, res):
++        """Compile the res folder. Returns (resources.arsc bytes, {archive path: file bytes})."""
++        files, styles = {}, {}
++        for folder in sorted(p for p in Path(res).iterdir() if p.is_dir()):
++            if '-' in folder.name:
++                raise Unsupported('res/%s: qualified resource folders are not supported' % folder.name)
++            for path in sorted(folder.iterdir()):
++                if folder.name == 'values':
++                    for name, style in self.styles(path).items():
++                        if name in styles:
++                            raise Unsupported('Duplicate style %s' % name)
++                        styles[name] = (style, path.name)
++                elif path.suffix == '.xml':
++                    files[(folder.name, path.stem)] = path
++                else:
++                    raise Unsupported('res/%s/%s: only XML file resources are supported' % (folder.name, path.name))
++        entries = {}  # type -> sorted names
++        for kind, name in files:
++            entries.setdefault(kind, []).append(name)
++        if styles:
++            entries['style'] = list(styles)
++        types = sorted(entries)
++        for type_index, kind in enumerate(types):
++            entries[kind].sort()
++            for entry_index, name in enumerate(entries[kind]):
++                self.ids[(kind, name)] = (APP_PACKAGE_ID << 24) | ((type_index + 1) << 16) | entry_index
++
++        values, keys, type_names = StringPool(True), StringPool(True), StringPool(False)
++        compiled_files, type_chunks = {}, bytearray()
++        for type_index, kind in enumerate(types):
++            type_names.add(kind)
++            bodies = []
++            for name in entries[kind]:
++                key = keys.add(name)
++                if kind == 'style':
++                    (parent, items), source = styles[name]
++                    parent_id = 0
++                    if parent:
++                        parent_id = self.reference('@' + parent if '/' in parent else '@style/' + parent)
++                    maps = []
++                    for item, text, line in items:
++                        where = '%s:%d' % (source, line)
++                        if not item.startswith('android:'):
++                            raise Unsupported('%s: style item %s: only android: attributes are supported' % (where, item))
++                        attribute = item[len('android:'):]
++                        value_type, data = self.value(attribute, text, where)
++                        if value_type == TYPE_STRING:
++                            data = values.add(data)
++                        maps.append((self.framework.identifier('attr', attribute), value_type, data))
++                    maps.sort()
++                    body = struct.pack('<HHIII', 16, 0x0001, key, parent_id, len(maps))
++                    body += b''.join(struct.pack('<IHBBI', attr, 8, 0, value_type, data) for attr, value_type, data in maps)
++                else:
++                    target = 'res/%s/%s.xml' % (kind, name)
++                    compiled_files[target] = files[(kind, name)]
++                    body = struct.pack('<HHI', 8, 0, key) + struct.pack('<HBBI', 8, 0, TYPE_STRING, values.add(target))
++                bodies.append(body)
++            count = len(bodies)
++            type_chunks += struct.pack('<HHIBBHI', 0x0202, 16, 16 + 4 * count, type_index + 1, 0, 1, count) + b'\0' * (4 * count)
++            offsets, data = [], bytearray()
++            for body in bodies:
++                offsets.append(len(data))
++                data += body
++            header = 20 + 64
++            start = header + 4 * count
++            type_chunks += (struct.pack('<HHIBBHII', 0x0201, header, start + len(data), type_index + 1, 0, 0, count, start)
++                            + struct.pack('<I', 64) + b'\0' * 60
++                            + b''.join(struct.pack('<I', o) for o in offsets) + bytes(data))
++        type_pool, key_pool, value_pool = type_names.chunk(), keys.chunk(), values.chunk()
++        name = self.package.encode('utf-16-le')
++        if len(name) > 254:
++            raise Unsupported('Package name too long')
++        package_header = 288
++        package = (struct.pack('<HHII', 0x0200, package_header, package_header + len(type_pool) + len(key_pool) + len(type_chunks), APP_PACKAGE_ID)
++                   + name + b'\0' * (256 - len(name))
++                   + struct.pack('<IIIII', package_header, len(type_names.texts), package_header + len(type_pool), len(keys.texts), 0)
++                   + type_pool + key_pool + bytes(type_chunks))
++        table = struct.pack('<HHII', 0x0002, 12, 12 + len(value_pool) + len(package), 1) + value_pool + package
++        return table, {target: self.xml(path, utf8=True) for target, path in compiled_files.items()}
++
++
++def write_archive(output, entries):
++    """A deterministic archive of uncompressed entries, each aligned to four bytes as zipalign leaves an APK."""
++    output.parent.mkdir(parents=True, exist_ok=True)
++    pending = output.with_name(output.name + '.pending')
++    with zipfile.ZipFile(pending, 'w', zipfile.ZIP_STORED) as archive:
++        for name in sorted(entries):
++            info = zipfile.ZipInfo(name, (2008, 1, 1, 0, 0, 0))
++            info.compress_type = zipfile.ZIP_STORED
++            info.external_attr = 0o644 << 16
++            position = archive.fp.tell() + 30 + len(name.encode('utf-8'))
++            padding = -position % 4
++            if padding:
++                # A well formed extra field (the alignment record zipalign writes) that ends the header on a boundary.
++                size = padding + 4 if padding >= 2 else padding + 8
++                info.extra = struct.pack('<HHH', 0xd935, size - 4, 4) + b'\0' * (size - 6)
++            archive.writestr(info, entries[name])
++    pending.replace(output)
++
++
++def build(root, framework_jar, output, extra_assets=()):
++    app = root / 'android/app/src/main'
++    manifest = app / 'AndroidManifest.xml'
++    package = None
++
++    def first(name, attributes):
++        nonlocal package
++        if package is None:
++            package = attributes.get('package')
++    probe = expat.ParserCreate()
++    probe.StartElementHandler = first
++    probe.Parse(manifest.read_bytes(), True)
++    if not package:
++        raise Unsupported('AndroidManifest.xml has no package attribute')
++    compiler = Compiler(Framework(framework_jar), package)
++    table, files = compiler.table(app / 'res')
++    entries = dict(files)
++    entries['resources.arsc'] = table
++    entries['AndroidManifest.xml'] = compiler.xml(manifest, utf8=False, manifest=True)
++    assets = app / 'assets'
++    if not (assets / 'crossword-engine.js').is_file():
++        raise Unsupported('The app assets are missing. Run node engine/build.mjs and python3 tooling/prepare_assets.py first.')
++    for path in sorted(p for p in assets.rglob('*') if p.is_file()):
++        entries['assets/' + path.relative_to(assets).as_posix()] = path.read_bytes()
++    for target, path in extra_assets:
++        entries['assets/' + target] = Path(path).read_bytes()
++    write_archive(output, entries)
++    return {'package': package, 'resources': {'%s/%s' % key: '0x%08x' % value for key, value in sorted(compiler.ids.items())},
++            'entries': len(entries), 'bytes': output.stat().st_size}
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
++    parser.add_argument('--framework', required=True, help='Robolectric android-all jar (for android.R identifiers)')
++    parser.add_argument('--output', required=True)
++    args = parser.parse_args()
++    root = Path(__file__).resolve().parents[2]
++    # tooling/build_apk.py adds the runtime licenses to the APK's assets at packaging time; mirror it.
++    extra = [('licenses/runtime/' + p.name, p) for p in sorted((root / 'tooling/licenses').glob('*.txt'))]
++    try:
++        result = build(root, Path(args.framework), Path(args.output), extra)
++    except Unsupported as error:
++        print('build_resources: ' + str(error), file=sys.stderr)
++        return 1
++    print('Resource archive: %(entries)d entries, %(bytes)d bytes, package %(package)s' % result)
++    return 0
++
++
++if __name__ == '__main__':
++    sys.exit(main())
+diff --git a/tooling/ui_host/java/com/jon/crosswordstudio/uihost/Device.java b/tooling/ui_host/java/com/jon/crosswordstudio/uihost/Device.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..231eb49363b0e6bdf76dc9fcc389832f807dc981
+--- /dev/null
++++ b/tooling/ui_host/java/com/jon/crosswordstudio/uihost/Device.java
+@@ -0,0 +1,60 @@
++package com.jon.crosswordstudio.uihost;
++
++import android.util.DisplayMetrics;
++import java.util.Locale;
++
++/**
++ * The simulated device: screen size in dp, density, orientation, font scale and system bars.
++ *
++ * A device is written as words joined by "+", in any order:
++ *   phone    412 x 915 dp at 420 dpi (density 2.625), the default
++ *   narrow   360 x 640 dp at 320 dpi (density 2.0)
++ *   land     the same screen turned to landscape
++ *   bigfont  system font scale 1.3
++ *   nobars   no status bar and no navigation bar insets (by default a 24 dp status bar and a
++ *            24 dp gesture navigation bar are reserved, as on a current phone)
++ * Examples: "phone", "narrow+bigfont", "land".
++ */
++public final class Device {
++    public final String name;
++    public final int widthDp, heightDp, dpi;
++    public final boolean landscape, systemBars;
++    public final float fontScale;
++
++    private Device(String name, int widthDp, int heightDp, int dpi, boolean landscape, float fontScale, boolean systemBars) {
++        this.name = name; this.widthDp = widthDp; this.heightDp = heightDp; this.dpi = dpi; this.landscape = landscape; this.fontScale = fontScale; this.systemBars = systemBars;
++    }
++
++    public static Device parse(String spec) {
++        int width = 412, height = 915, dpi = 420; boolean landscape = false, bars = true, narrow = false, big = false; float font = 1f;
++        for (String word : spec.trim().toLowerCase(Locale.ROOT).split("\\+")) {
++            switch (word) {
++                case "": case "phone": break;
++                case "narrow": width = 360; height = 640; dpi = 320; narrow = true; break;
++                case "land": landscape = true; break;
++                case "bigfont": font = 1.3f; big = true; break;
++                case "nobars": bars = false; break;
++                default: throw new IllegalArgumentException("Unknown device word \"" + word + "\". Use phone, narrow, land, bigfont or nobars, joined by +.");
++            }
++        }
++        // One spelling per device, so snapshot names do not depend on the order the words were given.
++        StringBuilder name = new StringBuilder(narrow ? "narrow" : "phone");
++        if (landscape) name.append("+land");
++        if (big) name.append("+bigfont");
++        if (!bars) name.append("+nobars");
++        return new Device(name.toString(), width, height, dpi, landscape, font, bars);
++    }
++
++    public boolean isDefault() { return name.equals("phone"); }
++
++    /** Robolectric resource qualifiers for this screen. */
++    public String qualifiers() {
++        int w = landscape ? heightDp : widthDp, h = landscape ? widthDp : heightDp;
++        return "w" + w + "dp-h" + h + "dp-" + (landscape ? "land" : "port") + "-" + dpi + "dpi";
++    }
++
++    String describe(DisplayMetrics metrics, float actualFontScale) {
++        return name + ": " + metrics.widthPixels + "x" + metrics.heightPixels + " px, density " + metrics.density + ", font scale " + actualFontScale
++            + (systemBars ? ", status and gesture bars reserved" : ", no system bars");
++    }
++}
+diff --git a/tooling/ui_host/java/com/jon/crosswordstudio/uihost/Main.java b/tooling/ui_host/java/com/jon/crosswordstudio/uihost/Main.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..d50106d71fa753b8e38f9272c7d96f2da5e07160
+--- /dev/null
++++ b/tooling/ui_host/java/com/jon/crosswordstudio/uihost/Main.java
+@@ -0,0 +1,39 @@
++package com.jon.crosswordstudio.uihost;
++
++import java.io.PrintWriter;
++import java.io.StringWriter;
++import java.util.Map;
++import org.junit.runner.JUnitCore;
++import org.junit.runner.Result;
++import org.junit.runner.notification.Failure;
++
++/**
++ * Entry point used by tooling/ui_host/run.py. "--list" prints the scenarios; otherwise it runs the
++ * scenarios named in the uihost.scenarios system property and exits non-zero if any failed.
++ */
++public final class Main {
++    private Main() { }
++
++    public static void main(String[] args) {
++        if (args.length > 0 && args[0].equals("--list")) {
++            for (Map.Entry<String, String> entry : Scenarios.list().entrySet()) System.out.println(String.format("%-10s %s", entry.getKey(), entry.getValue()));
++            return;
++        }
++        String wanted = System.getProperty("uihost.scenarios", "");
++        int count = 0;
++        try { for (String spec : wanted.split(",")) if (!spec.trim().isEmpty()) { Scenarios.parse(spec.trim()); count++; } }
++        catch (IllegalArgumentException error) { System.out.println("FAILED: " + error.getMessage()); System.exit(2); }
++        if (count == 0) { System.out.println("FAILED: no scenario was requested."); System.exit(2); }
++        Result result = new JUnitCore().run(UiShots.class);
++        for (Failure failure : result.getFailures()) {
++            StringWriter trace = new StringWriter();
++            failure.getException().printStackTrace(new PrintWriter(trace));
++            System.out.println("FAILED " + failure.getTestHeader() + "\n" + trace);
++        }
++        boolean complete = result.getRunCount() == count && result.getIgnoreCount() == 0;
++        if (!complete) System.out.println("FAILED: " + count + " scenario(s) were requested but " + result.getRunCount() + " ran.");
++        System.out.println("RESULT " + (result.getRunCount() - result.getFailureCount()) + " of " + count + " scenario(s) passed in " + result.getRunTime() / 100 / 10.0 + " s");
++        // Engine threads are not daemons; exit explicitly so a failed scenario cannot hang the run.
++        System.exit(result.wasSuccessful() && complete ? 0 : 1);
++    }
++}
+diff --git a/tooling/ui_host/java/com/jon/crosswordstudio/uihost/Renderer.java b/tooling/ui_host/java/com/jon/crosswordstudio/uihost/Renderer.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..657043fa636cfd9374c38ddf89a8b4bc810bd31e
+--- /dev/null
++++ b/tooling/ui_host/java/com/jon/crosswordstudio/uihost/Renderer.java
+@@ -0,0 +1,44 @@
++package com.jon.crosswordstudio.uihost;
++
++import android.graphics.Bitmap;
++import android.graphics.Canvas;
++import android.view.View;
++import java.lang.reflect.Method;
++
++/**
++ * Draws one window into a bitmap.
++ *
++ * "hardware" uses Robolectric's HardwareRenderingScreenshot: the window's own display lists go
++ * through Android's real HWUI renderer (as a device does), so elevation shadows, hardware layers
++ * and clipping appear. "software" calls View.draw on a bitmap canvas, which leaves those out.
++ * The system property uihost.render chooses: "hardware" (the default; a failure falls back to
++ * software and says so once) or "software".
++ */
++final class Renderer {
++    private static Method hardware;
++    private static boolean hardwareFailed;
++
++    private Renderer() { }
++
++    static String draw(View root, Bitmap into) {
++        if (!"software".equals(System.getProperty("uihost.render", "hardware")) && !hardwareFailed) {
++            try {
++                if (hardware == null) {
++                    // Package-private in the pinned Robolectric version, so it is reached by name.
++                    Class<?> type = Class.forName("org.robolectric.shadows.HardwareRenderingScreenshot");
++                    Method method = type.getDeclaredMethod("takeScreenshot", View.class, Bitmap.class);
++                    method.setAccessible(true); hardware = method;
++                }
++                hardware.invoke(null, root, into);
++                return "hardware";
++            } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
++                hardwareFailed = true;
++                Throwable cause = error.getCause() != null ? error.getCause() : error;
++                System.out.println("  hardware rendering is unavailable, using software drawing instead: " + cause);
++            }
++        }
++        into.eraseColor(0);
++        root.draw(new Canvas(into));
++        return "software";
++    }
++}
+diff --git a/tooling/ui_host/java/com/jon/crosswordstudio/uihost/Scenarios.java b/tooling/ui_host/java/com/jon/crosswordstudio/uihost/Scenarios.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..a32f298188438e1f267f69eed006c218a8c5c00a
+--- /dev/null
++++ b/tooling/ui_host/java/com/jon/crosswordstudio/uihost/Scenarios.java
+@@ -0,0 +1,104 @@
++package com.jon.crosswordstudio.uihost;
++
++import java.io.File;
++import java.util.LinkedHashMap;
++import java.util.Map;
++
++/**
++ * The screens tooling/ui_shots.sh can render. Each scenario starts from a fresh install (no saved
++ * puzzle, default settings) on the device it is given, drives the real app and writes snapshots.
++ *
++ * To add one, add a line to the static block below. A scenario reads like the steps a person
++ * takes: tap a label, wait, snapshot. See UiHost for everything a scenario can do.
++ */
++public final class Scenarios {
++    public interface Scenario { void run(UiHost ui) throws Exception; }
++
++    static final class Entry {
++        final String about; final Scenario scenario;
++        Entry(String about, Scenario scenario) { this.about = about; this.scenario = scenario; }
++    }
++
++    /** How long a scenario lets the engine take before it gives up. */
++    private static final long FILL_MS = 120000, ENGINE_MS = 180000, SCREEN_MS = 20000;
++    private static final Map<String, Entry> ALL = new LinkedHashMap<>();
++
++    private static void add(String name, String about, Scenario scenario) { ALL.put(name, new Entry(about, scenario)); }
++
++    static {
++        add("grid-15", "Main screen: the default 15 x 15 puzzle once the engine has settled on a fill", ui -> {
++            ui.launch().waitForFill(FILL_MS).waitForEngine(ENGINE_MS);
++            ui.snapshot("grid-15");
++        });
++        add("menu", "The menu dialog over the main screen, at its top and scrolled to its end", ui -> {
++            ui.launch().waitForFill(FILL_MS);
++            ui.tap("Menu").waitForText("Your construction desk", SCREEN_MS);
++            ui.snapshot("menu");
++            ui.scrollTo("About / credits");
++            ui.snapshot("menu-end");
++        });
++        add("settings", "Settings, page by page", ui -> {
++            ui.launch();
++            ui.tap("Menu").tap("Settings").waitForText("Fill method and search", SCREEN_MS);
++            ui.snapshotPages("settings", 10);
++        });
++        add("all-clues", "All clues for the filled 15 x 15 puzzle", ui -> {
++            ui.prefs("studio").edit().putString("clueView", "all").commit();
++            ui.launch().waitForFill(FILL_MS);
++            ui.tap("Clues").waitForText("One at a time", SCREEN_MS);
++            ui.snapshot("all-clues");
++        });
++        add("quality", "Puzzle quality for the filled 15 x 15 puzzle, page by page", ui -> {
++            ui.launch().waitForFill(FILL_MS);
++            ui.tap("Menu").tap("Puzzle quality").waitForText("‹ Grid", SCREEN_MS);
++            ui.waitFor("the fill review", SCREEN_MS, () -> !ui.has("Checking the current fill…")).waitForEngine(ENGINE_MS);
++            ui.snapshotPages("quality", 10);
++        });
++        add("grid-21", "The layout gallery at 21 x 21, then the main screen with the first layout filled", ui -> {
++            ui.launch();
++            ui.tap("Menu").tap("New 21 × 21 puzzle").waitForText("Use this layout", SCREEN_MS);
++            ui.snapshot("layouts-21");
++            ui.tap("Use this layout").waitForText("Menu", SCREEN_MS);
++            ui.waitForFill(ENGINE_MS).waitForEngine(ENGINE_MS);
++            ui.snapshot("grid-21");
++        });
++        add("typed", "Main screen after typing an answer: fixed letters, and the fill searched again around them", ui -> {
++            ui.launch().waitForFill(FILL_MS);
++            ui.tapCell(0, 0).type("PLANET");
++            ui.waitForFill(FILL_MS);
++            ui.snapshot("typed");
++        });
++    }
++
++    private Scenarios() { }
++
++    public static Map<String, String> list() {
++        Map<String, String> names = new LinkedHashMap<>();
++        for (Map.Entry<String, Entry> entry : ALL.entrySet()) names.put(entry.getKey(), entry.getValue().about);
++        return names;
++    }
++
++    /** Splits "scenario@device" and checks both halves; returns { scenario, device words }. */
++    public static String[] parse(String spec) {
++        int at = spec.indexOf('@');
++        String name = at < 0 ? spec : spec.substring(0, at), device = at < 0 ? "phone" : spec.substring(at + 1);
++        if (!ALL.containsKey(name)) throw new IllegalArgumentException("Unknown scenario \"" + name + "\". Known: " + String.join(", ", ALL.keySet()));
++        Device.parse(device);
++        return new String[] { name, device };
++    }
++
++    /** Runs one "scenario@device" and fails unless it wrote at least one snapshot. */
++    static void run(String spec, File out) throws Exception {
++        String[] parts = parse(spec);
++        Entry entry = ALL.get(parts[0]);
++        long start = System.nanoTime();
++        System.out.println("SCENARIO " + spec + ": " + entry.about);
++        UiHost ui = UiHost.open(spec, Device.parse(parts[1]), out);
++        try {
++            try { entry.scenario.run(ui); }
++            catch (Throwable error) { ui.failureSnapshot(parts[0]); throw error; }
++            if (ui.snapshots().isEmpty()) throw new UiHost.Failure("Scenario " + spec + " wrote no snapshot.");
++        } finally { ui.close(); }
++        System.out.println("DONE " + spec + " in " + (System.nanoTime() - start) / 100000000L / 10.0 + " s");
++    }
++}
+diff --git a/tooling/ui_host/java/com/jon/crosswordstudio/uihost/UiHost.java b/tooling/ui_host/java/com/jon/crosswordstudio/uihost/UiHost.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..ddcff78cb751dc591a2b0fc8f41dde9d97077dc8
+--- /dev/null
++++ b/tooling/ui_host/java/com/jon/crosswordstudio/uihost/UiHost.java
+@@ -0,0 +1,598 @@
++package com.jon.crosswordstudio.uihost;
++
++import android.app.Dialog;
++import android.content.Context;
++import android.content.SharedPreferences;
++import android.graphics.Bitmap;
++import android.graphics.Canvas;
++import android.graphics.Color;
++import android.graphics.Rect;
++import android.os.Looper;
++import android.os.SystemClock;
++import android.util.DisplayMetrics;
++import android.view.KeyEvent;
++import android.view.MotionEvent;
++import android.view.View;
++import android.view.ViewConfiguration;
++import android.view.ViewGroup;
++import android.view.WindowManager;
++import android.view.WindowManagerGlobal;
++import android.widget.AbsListView;
++import android.widget.EditText;
++import android.widget.ScrollView;
++import android.widget.TextView;
++import com.jon.crosswordstudio.GridView;
++import com.jon.crosswordstudio.MainActivity;
++import java.io.File;
++import java.io.FileOutputStream;
++import java.io.OutputStreamWriter;
++import java.io.Writer;
++import java.lang.reflect.Field;
++import java.lang.reflect.Method;
++import java.nio.charset.StandardCharsets;
++import java.time.Duration;
++import java.util.ArrayList;
++import java.util.Collections;
++import java.util.List;
++import org.robolectric.Robolectric;
++import org.robolectric.RuntimeEnvironment;
++import org.robolectric.Shadows;
++import org.robolectric.android.controller.ActivityController;
++import org.robolectric.shadows.ShadowDialog;
++import org.robolectric.shadows.ShadowLooper;
++import org.robolectric.shadows.ShadowToast;
++
++/**
++ * Drives the real {@link MainActivity} on the host JVM and writes PNG snapshots of what it draws.
++ *
++ * Development tool only. It is compiled and run by tooling/ui_shots.sh under Robolectric with
++ * native graphics, and is never packaged into the APK. Nothing here changes app behavior: the
++ * activity, its views, its assets and its JavaScript engine (through host Javet) are the real ones.
++ *
++ * Time: Robolectric pauses Android's clock. Every wait in this class advances that clock by the
++ * real time that passed, so the engine's worker thread, its budgets and the app's delayed work
++ * behave as they do on a device. Waits are therefore real waits.
++ */
++public final class UiHost implements AutoCloseable {
++    /** A condition polled by {@link #waitFor}. */
++    public interface Check { boolean ok() throws Exception; }
++
++    /** Thrown when a view, a state or a snapshot is not what the scenario asked for. */
++    public static final class Failure extends RuntimeException {
++        public Failure(String message) { super(message); }
++        public Failure(String message, Throwable cause) { super(message, cause); }
++    }
++
++    private final String run;
++    private final Device device;
++    private final File out;
++    private ActivityController<MainActivity> controller;
++    private MainActivity activity;
++    private final long openedNanos = System.nanoTime();
++    private long clockNanos;
++    private int toastsReported;
++    private final List<File> snapshots = new ArrayList<>();
++
++    private UiHost(String run, Device device, File out) { this.run = run; this.device = device; this.out = out; }
++
++    /**
++     * Applies the device (screen size, density, orientation, font scale, system bars) to the
++     * Robolectric environment. Call {@link #prefs} next if the scenario needs stored settings,
++     * then {@link #launch}.
++     */
++    public static UiHost open(String run, Device device, File out) {
++        RuntimeEnvironment.setQualifiers(device.qualifiers());
++        RuntimeEnvironment.setFontScale(device.fontScale);
++        systemBars(device.systemBars);
++        if (!out.isDirectory() && !out.mkdirs()) throw new Failure("Cannot create " + out);
++        return new UiHost(run, device, out);
++    }
++
++    public Device device() { return device; }
++
++    /** The app's SharedPreferences file of that name, for settings that must exist before launch. */
++    public SharedPreferences prefs(String name) {
++        return RuntimeEnvironment.getApplication().getSharedPreferences(name, Context.MODE_PRIVATE);
++    }
++
++    /** Creates, starts and resumes MainActivity, attaches its window and lays it out. */
++    public UiHost launch() {
++        if (activity != null) throw new Failure("The activity is already running.");
++        clockNanos = System.nanoTime();
++        controller = Robolectric.buildActivity(MainActivity.class).setup();
++        activity = controller.get();
++        log("launched " + device.describe(activity.getResources().getDisplayMetrics(), activity.getResources().getConfiguration().fontScale));
++        return pause(50);
++    }
++
++    public MainActivity activity() { if (activity == null) throw new Failure("Call launch() first."); return activity; }
++
++    // ---------------------------------------------------------------- time
++
++    /** Runs the app for about this many milliseconds of real time. */
++    public UiHost pause(long millis) {
++        long end = System.nanoTime() + millis * 1000000L;
++        while (true) {
++            pump();
++            if (System.nanoTime() >= end) return this;
++            nap();
++        }
++    }
++
++    /** Polls until the check passes; fails with what was being waited for after the timeout. */
++    public UiHost waitFor(String what, long timeoutMillis, Check check) {
++        long start = System.nanoTime(), end = start + timeoutMillis * 1000000L;
++        while (true) {
++            pump();
++            boolean ok;
++            try { ok = check.ok(); } catch (Exception error) { throw new Failure("Waiting for " + what + " failed: " + error, error); }
++            if (ok) { log("waited " + (System.nanoTime() - start) / 1000000L + " ms for " + what); return this; }
++            if (System.nanoTime() >= end) throw new Failure("Timed out after " + timeoutMillis + " ms waiting for " + what + ". Visible: " + labels());
++            nap();
++        }
++    }
++
++    /** Waits until a view with exactly this visible text or content description is on screen. */
++    public UiHost waitForText(String label, long timeoutMillis) { return waitFor("\"" + label + "\"", timeoutMillis, () -> has(label)); }
++
++    /**
++     * Waits until the fill engine and every other background looper has nothing running, nothing
++     * due and nothing arriving for a moment, and the main thread has handled what they posted.
++     * With the default settings the engine keeps improving a fill until its allowance ends, so
++     * this can take as long as the search allowance (30 s by default) plus a few seconds.
++     */
++    public UiHost waitForEngine(long timeoutMillis) {
++        long start = System.nanoTime(), end = start + timeoutMillis * 1000000L, quietSince = -1;
++        while (true) {
++            pump();
++            long now = System.nanoTime();
++            if (backgroundBusy()) quietSince = -1;
++            else if (quietSince < 0) quietSince = now;
++            else if (now - quietSince >= 400 * 1000000L) { log("engine idle after " + (now - start) / 1000000L + " ms"); return this; }
++            if (now >= end) throw new Failure("The engine was still working after " + timeoutMillis + " ms.");
++            nap();
++        }
++    }
++
++    /**
++     * Waits until the grid screen shows a checked complete fill. The app enables "Keep word" only
++     * while a suggestion is displayed (MainActivity.refreshSelection), so that is the signal.
++     */
++    public UiHost waitForFill(long timeoutMillis) {
++        return waitFor("a complete fill", timeoutMillis, () -> { View keep = findOrNull("Keep word", false); return keep != null && keep.isEnabled(); });
++    }
++
++    private void pump() {
++        long now = System.nanoTime(), millis = (now - clockNanos) / 1000000L;
++        if (millis > 0) { clockNanos += millis * 1000000L; ShadowLooper.shadowMainLooper().idleFor(Duration.ofMillis(millis)); }
++        else ShadowLooper.shadowMainLooper().idle();
++        reportToasts();
++    }
++
++    private static void nap() {
++        try { Thread.sleep(2); } catch (InterruptedException error) { Thread.currentThread().interrupt(); throw new Failure("Interrupted."); }
++    }
++
++    private static boolean backgroundBusy() {
++        for (Looper looper : ShadowLooper.getAllLoopers()) {
++            if (looper == Looper.getMainLooper() || !looper.getThread().isAlive()) continue;
++            if (!Shadows.shadowOf(looper).isIdle()) return true;
++        }
++        return !ShadowLooper.shadowMainLooper().isIdle();
++    }
++
++    private void reportToasts() {
++        // Robolectric records toasts instead of adding a window, so they are not in snapshots.
++        while (toastsReported < ShadowToast.shownToastCount()) {
++            toastsReported = ShadowToast.shownToastCount();
++            log("toast (not drawn in snapshots): " + ShadowToast.getTextOfLatestToast());
++        }
++    }
++
++    // ---------------------------------------------------------------- windows
++
++    /** One attached window: the activity, a dialog or a popup. */
++    private static final class Root {
++        final View view; final WindowManager.LayoutParams params; final int index; final int x, y;
++        Root(View view, int index) {
++            this.view = view; this.index = index; params = (WindowManager.LayoutParams) view.getLayoutParams();
++            int[] at = new int[2]; view.getLocationOnScreen(at); x = at[0]; y = at[1];
++        }
++        boolean touchable() { return (params.flags & WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) == 0; }
++        boolean modal() {
++            return (params.flags & (WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)) == 0;
++        }
++    }
++
++    /** Visible windows, bottom first: ordered by window type, then by the order they were added. */
++    private static List<Root> roots() {
++        List<View> views = WindowManagerGlobal.getInstance().getWindowViews();
++        List<Root> roots = new ArrayList<>();
++        for (int i = 0; i < views.size(); i++) {
++            View view = views.get(i);
++            if (view.getVisibility() != View.VISIBLE || view.getWidth() <= 0 || view.getHeight() <= 0) continue;
++            if (!(view.getLayoutParams() instanceof WindowManager.LayoutParams)) continue;
++            roots.add(new Root(view, i));
++        }
++        Collections.sort(roots, (a, b) -> a.params.type != b.params.type ? Integer.compare(a.params.type, b.params.type) : Integer.compare(a.index, b.index));
++        return roots;
++    }
++
++    /** Windows a touch can reach, top first: everything down to and including the first modal one. */
++    private static List<Root> reachable() {
++        List<Root> all = roots(), reachable = new ArrayList<>();
++        for (int i = all.size() - 1; i >= 0; i--) {
++            Root root = all.get(i);
++            if (!root.touchable()) continue;
++            reachable.add(root);
++            if (root.modal()) break;
++        }
++        return reachable;
++    }
++
++    // ---------------------------------------------------------------- finding views
++
++    /**
++     * The first visible view whose text or content description is exactly this label, searching
++     * the topmost window first and never below a modal window (a dialog hides what is behind it).
++     */
++    public View find(String label) {
++        View view = findOrNull(label, false);
++        if (view == null) throw new Failure("No visible view labeled \"" + label + "\". Visible: " + labels());
++        return view;
++    }
++
++    /** Like {@link #find}, for a label that only needs to contain this text. */
++    public View findContaining(String part) {
++        View view = findOrNull(part, true);
++        if (view == null) throw new Failure("No visible view containing \"" + part + "\". Visible: " + labels());
++        return view;
++    }
++
++    public boolean has(String label) { return findOrNull(label, false) != null; }
++
++    /** The first visible view of this class in the reachable windows, or a failure. */
++    public <T extends View> T first(Class<T> type) {
++        for (Root root : reachable()) { T found = firstOf(root.view, type); if (found != null) return found; }
++        throw new Failure("No visible " + type.getSimpleName() + ". Visible: " + labels());
++    }
++
++    /** Every label a tap could reach now, top window first. Useful in failure messages. */
++    public List<String> labels() {
++        List<String> labels = new ArrayList<>();
++        for (Root root : reachable()) collectLabels(root.view, labels);
++        return labels;
++    }
++
++    private View findOrNull(String label, boolean contains) {
++        for (Root root : reachable()) { View found = search(root.view, label, contains); if (found != null) return found; }
++        return null;
++    }
++
++    private static View search(View view, String label, boolean contains) {
++        if (view.getVisibility() != View.VISIBLE) return null;
++        if (matches(text(view), label, contains) || matches(view.getContentDescription(), label, contains)) return view;
++        if (view instanceof ViewGroup) {
++            ViewGroup group = (ViewGroup) view;
++            for (int i = 0; i < group.getChildCount(); i++) { View found = search(group.getChildAt(i), label, contains); if (found != null) return found; }
++        }
++        return null;
++    }
++
++    private static <T extends View> T firstOf(View view, Class<T> type) {
++        if (view.getVisibility() != View.VISIBLE) return null;
++        if (type.isInstance(view)) return type.cast(view);
++        if (view instanceof ViewGroup) {
++            ViewGroup group = (ViewGroup) view;
++            for (int i = 0; i < group.getChildCount(); i++) { T found = firstOf(group.getChildAt(i), type); if (found != null) return found; }
++        }
++        return null;
++    }
++
++    private static void collectLabels(View view, List<String> labels) {
++        if (view.getVisibility() != View.VISIBLE) return;
++        CharSequence text = text(view), description = view.getContentDescription();
++        if (text != null && text.length() > 0) labels.add(clip(text.toString()));
++        else if (description != null && description.length() > 0) labels.add("[" + clip(description.toString()) + "]");
++        if (view instanceof ViewGroup) { ViewGroup group = (ViewGroup) view; for (int i = 0; i < group.getChildCount(); i++) collectLabels(group.getChildAt(i), labels); }
++    }
++
++    private static CharSequence text(View view) { return view instanceof TextView ? ((TextView) view).getText() : null; }
++    private static boolean matches(CharSequence actual, String wanted, boolean contains) {
++        if (actual == null) return false;
++        String value = actual.toString().trim();
++        return contains ? value.contains(wanted) : value.equals(wanted);
++    }
++    private static String clip(String value) { String line = value.replace('\n', ' '); return line.length() > 60 ? line.substring(0, 57) + "..." : line; }
++
++    // ---------------------------------------------------------------- input
++
++    /** Taps the middle of the view with this label, scrolling it into view first if needed. */
++    public UiHost tap(String label) { log("tap \"" + label + "\""); return touch(find(label), .5f, .5f, 60); }
++    public UiHost tap(View view) { return touch(view, .5f, .5f, 60); }
++    /** Taps inside the view: fx and fy run from 0 (left, top) to 1 (right, bottom). */
++    public UiHost tapAt(View view, float fx, float fy) { return touch(view, fx, fy, 60); }
++    public UiHost longPress(String label) { log("long press \"" + label + "\""); return touch(find(label), .5f, .5f, ViewConfiguration.getLongPressTimeout() + 200); }
++    public UiHost longPressAt(View view, float fx, float fy) { return touch(view, fx, fy, ViewConfiguration.getLongPressTimeout() + 200); }
++
++    /**
++     * Taps one square of the crossword grid, rows and columns from 0. The arithmetic repeats
++     * GridView.onDraw for an unzoomed grid: a centered square whose side is the smaller of
++     * width - 16 and height - 16.
++     */
++    public UiHost tapCell(int row, int column) {
++        GridView grid = first(GridView.class);
++        int n = gridSize(grid);
++        float side = Math.min(grid.getWidth() - 16, grid.getHeight() - 16), cell = side / n;
++        float x = (grid.getWidth() - side) / 2 + (column + .5f) * cell, y = (grid.getHeight() - side) / 2 + (row + .5f) * cell;
++        log("tap grid row " + row + " column " + column);
++        return touch(grid, x / grid.getWidth(), y / grid.getHeight(), 60);
++    }
++
++    private static int gridSize(GridView grid) {
++        try {
++            Field puzzle = GridView.class.getDeclaredField("puzzle"); puzzle.setAccessible(true);
++            Object value = puzzle.get(grid);
++            return value.getClass().getField("size").getInt(value);
++        } catch (ReflectiveOperationException | RuntimeException error) { throw new Failure("Cannot read the grid size: " + error, error); }
++    }
++
++    private UiHost touch(View view, float fx, float fy, long holdMillis) {
++        pump();
++        Rect visible = new Rect();
++        if (!view.isShown()) throw new Failure("The view is not shown: " + describe(view));
++        int px = Math.round(view.getWidth() * fx), py = Math.round(view.getHeight() * fy);
++        if (!view.getGlobalVisibleRect(visible) || !containsPoint(view, visible, px, py)) {
++            view.requestRectangleOnScreen(new Rect(0, 0, view.getWidth(), view.getHeight()), true);
++            pause(120);
++            if (!view.getGlobalVisibleRect(visible) || !containsPoint(view, visible, px, py)) throw new Failure("The view cannot be scrolled into view: " + describe(view));
++        }
++        // The app computes hit areas while drawing, as on a device where a frame precedes a touch.
++        for (Root root : roots()) root.view.updateDisplayListIfDirty();
++        View rootView = view.getRootView();
++        int[] at = new int[2]; view.getLocationInWindow(at);
++        float x = at[0] + px, y = at[1] + py;
++        long down = SystemClock.uptimeMillis();
++        dispatch(rootView, MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, x, y, 0));
++        pause(holdMillis);
++        dispatch(rootView, MotionEvent.obtain(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x, y, 0));
++        return pause(120);
++    }
++
++    private static boolean containsPoint(View view, Rect visibleOnScreen, int px, int py) {
++        int[] at = new int[2]; view.getLocationInWindow(at);
++        // getGlobalVisibleRect is in window coordinates of the view's root.
++        return visibleOnScreen.contains(at[0] + px, at[1] + py);
++    }
++
++    private static void dispatch(View root, MotionEvent event) {
++        event.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
++        try { root.dispatchTouchEvent(event); } finally { event.recycle(); }
++    }
++
++    /**
++     * Types on a hardware keyboard into the focused window: letters and digits, with '\b' for
++     * Delete, '\t' for Tab and '\n' for Enter. On the grid screen the activity handles the keys.
++     */
++    public UiHost type(String keys) {
++        log("type \"" + keys.replace("\n", "\\n").replace("\t", "\\t").replace("\b", "\\b") + "\"");
++        for (int i = 0; i < keys.length(); i++) {
++            char c = keys.charAt(i); int code;
++            if (c >= 'a' && c <= 'z') code = KeyEvent.KEYCODE_A + (c - 'a');
++            else if (c >= 'A' && c <= 'Z') code = KeyEvent.KEYCODE_A + (c - 'A');
++            else if (c >= '0' && c <= '9') code = KeyEvent.KEYCODE_0 + (c - '0');
++            else if (c == ' ') code = KeyEvent.KEYCODE_SPACE;
++            else if (c == '.') code = KeyEvent.KEYCODE_PERIOD;
++            else if (c == '\b') code = KeyEvent.KEYCODE_DEL;
++            else if (c == '\t') code = KeyEvent.KEYCODE_TAB;
++            else if (c == '\n') code = KeyEvent.KEYCODE_ENTER;
++            else throw new Failure("type() has no key for '" + c + "'. Use enterText for free text.");
++            View target = focusedRoot();
++            long now = SystemClock.uptimeMillis();
++            target.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0));
++            target.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0));
++            pause(30);
++        }
++        return pause(100);
++    }
++
++    /** Replaces the text of the first visible text field in the top window. */
++    public UiHost enterText(String text) {
++        EditText field = first(EditText.class);
++        log("enter text \"" + text + "\"");
++        field.requestFocus(); field.setText(text); field.setSelection(field.getText().length());
++        return pause(100);
++    }
++
++    /** The system Back action: closes the top dialog, or asks the activity to go back. */
++    public UiHost back() {
++        log("back");
++        View top = focusedRoot();
++        for (Dialog dialog : ShadowDialog.getShownDialogs()) {
++            if (dialog.isShowing() && dialog.getWindow() != null && dialog.getWindow().getDecorView() == top) { dialog.onBackPressed(); return pause(150); }
++        }
++        activity().onBackPressed();
++        return pause(150);
++    }
++
++    private static View focusedRoot() {
++        List<Root> roots = roots();
++        for (int i = roots.size() - 1; i >= 0; i--) {
++            if ((roots.get(i).params.flags & WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) == 0) return roots.get(i).view;
++        }
++        throw new Failure("No focusable window.");
++    }
++
++    // ---------------------------------------------------------------- snapshots
++
++    /**
++     * Writes build/ui-shots/&lt;name&gt;.png: every visible window composed as the display would
++     * show it, with the dimming a dialog asks for. Also writes &lt;name&gt;.txt, the view tree
++     * with bounds and text, for checks that should not depend on pixels.
++     */
++    public File snapshot(String name) {
++        File png = write(name, "SNAPSHOT");
++        snapshots.add(png);
++        return png;
++    }
++
++    /**
++     * Snapshots a long screen page by page: &lt;name&gt;-1.png, then it scrolls the screen's
++     * scrolling view down by most of its height for &lt;name&gt;-2.png, and so on to the end or
++     * to maxPages. A screen that does not scroll gives just &lt;name&gt;-1.png.
++     */
++    public List<File> snapshotPages(String name, int maxPages) {
++        List<File> pages = new ArrayList<>();
++        pages.add(snapshot(name + "-1"));
++        View scroller = scroller();
++        for (int page = 2; scroller != null && scroller.canScrollVertically(1); page++) {
++            if (page > maxPages) { log("stopped after " + maxPages + " pages; the screen continues"); break; }
++            int step = Math.round(scroller.getHeight() * .85f);
++            if (scroller instanceof AbsListView) ((AbsListView) scroller).scrollListBy(step); else scroller.scrollBy(0, step);
++            pause(150);
++            pages.add(snapshot(name + "-" + page));
++        }
++        return pages;
++    }
++
++    /** Scrolls the view with this label into view inside whatever scrolls it. */
++    public UiHost scrollTo(String label) {
++        View view = find(label);
++        log("scroll to \"" + label + "\"");
++        view.requestRectangleOnScreen(new Rect(0, 0, view.getWidth(), view.getHeight()), true);
++        return pause(150);
++    }
++
++    /** Called when a scenario fails: keeps a picture of the screen it failed on, if one can be drawn. */
++    void failureSnapshot(String name) {
++        try { if (activity != null) write(name + "-FAILED", "FAILURE SNAPSHOT"); }
++        catch (Throwable error) { log("no failure snapshot: " + error); }
++    }
++
++    private View scroller() {
++        for (Root root : reachable()) { View found = scrollerIn(root.view); if (found != null) return found; }
++        return null;
++    }
++
++    private static View scrollerIn(View view) {
++        if (view.getVisibility() != View.VISIBLE) return null;
++        if ((view instanceof ScrollView || view instanceof AbsListView) && (view.canScrollVertically(1) || view.canScrollVertically(-1))) return view;
++        if (view instanceof ViewGroup) {
++            ViewGroup group = (ViewGroup) view;
++            for (int i = 0; i < group.getChildCount(); i++) { View found = scrollerIn(group.getChildAt(i)); if (found != null) return found; }
++        }
++        return null;
++    }
++
++    private File write(String plainName, String kind) {
++        pump();
++        if (!plainName.matches("[A-Za-z0-9][A-Za-z0-9._-]*")) throw new Failure("Snapshot names use letters, digits, dot, dash and underscore: " + plainName);
++        // Every device but the default phone is part of the file name: grid-15--narrow-bigfont.png.
++        String name = plainName + (device.isDefault() ? "" : "--" + device.name.replace('+', '-'));
++        DisplayMetrics metrics = activity().getResources().getDisplayMetrics();
++        Bitmap screen = Bitmap.createBitmap(metrics.widthPixels, metrics.heightPixels, Bitmap.Config.ARGB_8888);
++        Canvas canvas = new Canvas(screen); canvas.drawColor(Color.BLACK);
++        StringBuilder tree = new StringBuilder();
++        tree.append("snapshot ").append(name).append("  ").append(device.describe(metrics, activity().getResources().getConfiguration().fontScale)).append('\n');
++        List<Root> roots = roots();
++        if (roots.isEmpty()) throw new Failure("No visible window to snapshot.");
++        String renderer = null;
++        for (Root root : roots) {
++            if ((root.params.flags & WindowManager.LayoutParams.FLAG_DIM_BEHIND) != 0) canvas.drawColor(Color.argb(Math.round(root.params.dimAmount * 255), 0, 0, 0));
++            Bitmap window = Bitmap.createBitmap(root.view.getWidth(), root.view.getHeight(), Bitmap.Config.ARGB_8888);
++            String used = Renderer.draw(root.view, window);
++            renderer = renderer == null || renderer.equals(used) ? used : "mixed";
++            canvas.drawBitmap(window, root.x, root.y, null); window.recycle();
++            tree.append("window type ").append(root.params.type).append(" at ").append(root.x).append(',').append(root.y).append(" size ")
++                .append(root.view.getWidth()).append('x').append(root.view.getHeight()).append(" title \"").append(root.params.getTitle()).append("\"\n");
++            dump(root.view, 1, tree);
++        }
++        File png = new File(out, name + ".png"), text = new File(out, name + ".txt");
++        try (FileOutputStream stream = new FileOutputStream(png)) {
++            if (!screen.compress(Bitmap.CompressFormat.PNG, 100, stream)) throw new Failure("PNG encoding failed for " + png);
++        } catch (java.io.IOException error) { throw new Failure("Cannot write " + png + ": " + error, error); }
++        try (Writer writer = new OutputStreamWriter(new FileOutputStream(text), StandardCharsets.UTF_8)) { writer.write(tree.toString()); }
++        catch (java.io.IOException error) { throw new Failure("Cannot write " + text + ": " + error, error); }
++        int blank = blankShare(screen);
++        System.out.println(kind + " " + png.getPath() + "  " + screen.getWidth() + "x" + screen.getHeight() + " px  " + png.length() + " bytes  " + roots.size()
++            + (roots.size() == 1 ? " window  " : " windows  ") + renderer + " rendering");
++        screen.recycle();
++        if (blank >= 995) throw new Failure("Snapshot " + name + " is a single flat color; nothing was drawn.");
++        return png;
++    }
++
++    public List<File> snapshots() { return snapshots; }
++
++    /** Per mille of sampled pixels equal to the first pixel: a cheap check that something was drawn. */
++    private static int blankShare(Bitmap bitmap) {
++        int first = bitmap.getPixel(0, 0), same = 0, total = 0;
++        for (int y = 0; y < bitmap.getHeight(); y += 7) for (int x = 0; x < bitmap.getWidth(); x += 7) { total++; if (bitmap.getPixel(x, y) == first) same++; }
++        return total == 0 ? 1000 : same * 1000 / total;
++    }
++
++    private static void dump(View view, int depth, StringBuilder tree) {
++        if (view.getVisibility() != View.VISIBLE) return;
++        int[] at = new int[2]; view.getLocationOnScreen(at);
++        for (int i = 0; i < depth; i++) tree.append("  ");
++        tree.append(view.getClass().getSimpleName().isEmpty() ? view.getClass().getName() : view.getClass().getSimpleName());
++        tree.append(" [").append(at[0]).append(',').append(at[1]).append(' ').append(view.getWidth()).append('x').append(view.getHeight()).append(']');
++        CharSequence text = text(view), description = view.getContentDescription();
++        if (text != null && text.length() > 0) tree.append(" text=\"").append(text.toString().replace("\n", "\\n")).append('"');
++        if (description != null && description.length() > 0) tree.append(" desc=\"").append(description.toString().replace("\n", "\\n")).append('"');
++        if (view instanceof TextView) {
++            TextView label = (TextView) view;
++            tree.append(" textPx=").append(Math.round(label.getTextSize()));
++            android.text.Layout layout = label.getLayout();
++            if (layout != null) {
++                tree.append(" lines=").append(layout.getLineCount());
++                boolean cut = false; for (int i = 0; i < layout.getLineCount(); i++) if (layout.getEllipsisCount(i) > 0) cut = true;
++                if (cut) tree.append(" ELLIPSIZED");
++                if (layout.getHeight() > label.getHeight() - label.getCompoundPaddingTop() - label.getCompoundPaddingBottom() + 1) tree.append(" CLIPPED");
++            }
++        }
++        if (!view.isEnabled()) tree.append(" disabled");
++        if (view.isClickable()) tree.append(" clickable");
++        if (view.getAlpha() < 1f) tree.append(" alpha=").append(view.getAlpha());
++        tree.append('\n');
++        if (view instanceof ViewGroup) { ViewGroup group = (ViewGroup) view; for (int i = 0; i < group.getChildCount(); i++) dump(group.getChildAt(i), depth + 1, tree); }
++    }
++
++    private static String describe(View view) {
++        CharSequence text = text(view), description = view.getContentDescription();
++        return view.getClass().getSimpleName() + (text != null && text.length() > 0 ? " \"" + clip(text.toString()) + "\"" : description != null ? " [" + clip(description.toString()) + "]" : "");
++    }
++
++    // ---------------------------------------------------------------- shutdown
++
++    /** Pauses, stops and destroys the activity, then waits for its engine thread to finish. */
++    @Override public void close() {
++        if (controller == null) return;
++        try {
++            pump();
++            controller.pause().stop().destroy();
++            // onDestroy asks the engine thread to close its V8 runtime and quit; give it time to.
++            long end = System.nanoTime() + 10000L * 1000000L;
++            do { pump(); nap(); } while (System.nanoTime() < end && backgroundBusy());
++            if (backgroundBusy()) log("background work was still running 10 s after the activity was destroyed");
++        } finally { controller = null; activity = null; }
++    }
++
++    private void log(String message) {
++        System.out.println(String.format(java.util.Locale.ROOT, "  [%s %5.1fs] %s", run, (System.nanoTime() - openedNanos) / 1e9, message));
++    }
++
++    private static void systemBars(boolean shown) {
++        // Robolectric keeps its system bar model package-private for now, so it is reached by name.
++        try {
++            Class<?> ui = Class.forName("org.robolectric.shadows.SystemUi");
++            Method forDisplay = ui.getDeclaredMethod("systemUiForDefaultDisplay"); forDisplay.setAccessible(true);
++            Object systemUi = forDisplay.invoke(null);
++            Field status = ui.getDeclaredField(shown ? "STANDARD_STATUS_BAR" : "NO_STATUS_BAR"); status.setAccessible(true);
++            Field navigation = ui.getDeclaredField(shown ? "GESTURAL_NAVIGATION" : "NO_NAVIGATION_BAR"); navigation.setAccessible(true);
++            Method set = ui.getDeclaredMethod("setBehavior", Class.forName("org.robolectric.shadows.SystemUi$StatusBarBehavior"), Class.forName("org.robolectric.shadows.SystemUi$NavigationBarBehavior"));
++            set.setAccessible(true); set.invoke(systemUi, status.get(null), navigation.get(null));
++        } catch (ReflectiveOperationException | RuntimeException error) {
++            throw new Failure("Robolectric's system bar model could not be set (it is internal and may have changed): " + error, error);
++        }
++    }
++}
+diff --git a/tooling/ui_host/java/com/jon/crosswordstudio/uihost/UiShots.java b/tooling/ui_host/java/com/jon/crosswordstudio/uihost/UiShots.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..de2590fba74a55df22e2418ec1917fabc04f019d
+--- /dev/null
++++ b/tooling/ui_host/java/com/jon/crosswordstudio/uihost/UiShots.java
+@@ -0,0 +1,40 @@
++package com.jon.crosswordstudio.uihost;
++
++import java.io.File;
++import java.util.ArrayList;
++import java.util.List;
++import org.junit.Test;
++import org.junit.runner.RunWith;
++import org.robolectric.ParameterizedRobolectricTestRunner;
++import org.robolectric.annotation.Config;
++import org.robolectric.annotation.GraphicsMode;
++import org.robolectric.annotation.LooperMode;
++
++/**
++ * One Robolectric test per requested "scenario@device". Robolectric gives every test a fresh
++ * application (empty files and preferences), so scenarios cannot affect each other, while the
++ * instrumented Android runtime is loaded only once for the whole run.
++ *
++ * SDK 36 is pinned because that is the android-all jar this repository already downloads for its
++ * host compile. The app targets 35; nothing the app does differs between the two for these screens.
++ */
++@RunWith(ParameterizedRobolectricTestRunner.class)
++@Config(sdk = 36)
++@GraphicsMode(GraphicsMode.Mode.NATIVE)
++@LooperMode(LooperMode.Mode.PAUSED)
++public final class UiShots {
++    private final String spec;
++
++    public UiShots(String spec) { this.spec = spec; }
++
++    @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
++    public static List<Object[]> runs() {
++        List<Object[]> runs = new ArrayList<>();
++        for (String spec : System.getProperty("uihost.scenarios", "").split(",")) if (!spec.trim().isEmpty()) runs.add(new Object[] { spec.trim() });
++        return runs;
++    }
++
++    @Test public void render() throws Exception {
++        Scenarios.run(spec, new File(System.getProperty("uihost.out", "build/ui-shots")));
++    }
++}
+diff --git a/tooling/ui_host/standins/androidx/test/internal/runner/intent/IntentMonitorImpl.java b/tooling/ui_host/standins/androidx/test/internal/runner/intent/IntentMonitorImpl.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..af1e23f59bdffb9c04a36225b8f299ef41f9b5c5
+--- /dev/null
++++ b/tooling/ui_host/standins/androidx/test/internal/runner/intent/IntentMonitorImpl.java
+@@ -0,0 +1,28 @@
++// Stand-in for androidx.test:monitor (see tooling/ui_host/standins/README.txt). Not the real library.
++package androidx.test.internal.runner.intent;
++
++import android.content.Intent;
++import androidx.test.runner.intent.IntentCallback;
++import androidx.test.runner.intent.IntentMonitor;
++import java.util.List;
++import java.util.concurrent.CopyOnWriteArrayList;
++
++public final class IntentMonitorImpl implements IntentMonitor {
++    private final List<IntentCallback> callbacks = new CopyOnWriteArrayList<>();
++
++    public IntentMonitorImpl() { }
++
++    @Override public void addIntentCallback(IntentCallback callback) {
++        if (callback == null) throw new NullPointerException();
++        if (!callbacks.contains(callback)) callbacks.add(callback);
++    }
++
++    @Override public void removeIntentCallback(IntentCallback callback) {
++        if (callback == null) throw new NullPointerException();
++        callbacks.remove(callback);
++    }
++
++    public void signalIntent(Intent intent) {
++        for (IntentCallback callback : callbacks) callback.onIntentSent(intent);
++    }
++}
+diff --git a/tooling/ui_host/standins/androidx/test/internal/runner/lifecycle/ActivityLifecycleMonitorImpl.java b/tooling/ui_host/standins/androidx/test/internal/runner/lifecycle/ActivityLifecycleMonitorImpl.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..185dfe5f6d8ecc2fae455cac8820cd398286c16a
+--- /dev/null
++++ b/tooling/ui_host/standins/androidx/test/internal/runner/lifecycle/ActivityLifecycleMonitorImpl.java
+@@ -0,0 +1,50 @@
++// Stand-in for androidx.test:monitor (see tooling/ui_host/standins/README.txt). Not the real library.
++package androidx.test.internal.runner.lifecycle;
++
++import android.app.Activity;
++import androidx.test.runner.lifecycle.ActivityLifecycleCallback;
++import androidx.test.runner.lifecycle.ActivityLifecycleMonitor;
++import androidx.test.runner.lifecycle.Stage;
++import java.util.ArrayList;
++import java.util.Collection;
++import java.util.IdentityHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.concurrent.CopyOnWriteArrayList;
++
++/** Tracks the lifecycle stage of each live activity, as Robolectric's instrumentation reports it. */
++public final class ActivityLifecycleMonitorImpl implements ActivityLifecycleMonitor {
++    private final List<ActivityLifecycleCallback> callbacks = new CopyOnWriteArrayList<>();
++    private final Map<Activity, Stage> stages = new IdentityHashMap<>();
++
++    public ActivityLifecycleMonitorImpl() { }
++
++    @Override public void addLifecycleCallback(ActivityLifecycleCallback callback) {
++        if (callback == null) throw new NullPointerException();
++        if (!callbacks.contains(callback)) callbacks.add(callback);
++    }
++
++    @Override public void removeLifecycleCallback(ActivityLifecycleCallback callback) {
++        if (callback == null) throw new NullPointerException();
++        callbacks.remove(callback);
++    }
++
++    @Override public synchronized Stage getLifecycleStageOf(Activity activity) {
++        Stage stage = stages.get(activity);
++        if (stage == null) throw new IllegalArgumentException("Unknown activity: " + activity);
++        return stage;
++    }
++
++    @Override public synchronized Collection<Activity> getActivitiesInStage(Stage stage) {
++        List<Activity> found = new ArrayList<>();
++        for (Map.Entry<Activity, Stage> entry : stages.entrySet()) if (entry.getValue() == stage) found.add(entry.getKey());
++        return found;
++    }
++
++    public void signalLifecycleChange(Stage stage, Activity activity) {
++        synchronized (this) {
++            if (stage == Stage.DESTROYED) stages.remove(activity); else stages.put(activity, stage);
++        }
++        for (ActivityLifecycleCallback callback : callbacks) callback.onActivityLifecycleChanged(activity, stage);
++    }
++}
+diff --git a/tooling/ui_host/standins/androidx/test/internal/runner/lifecycle/ApplicationLifecycleMonitorImpl.java b/tooling/ui_host/standins/androidx/test/internal/runner/lifecycle/ApplicationLifecycleMonitorImpl.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..9da7192e605c99df3cf3fc6c48fb6f18a9fcb6fa
+--- /dev/null
++++ b/tooling/ui_host/standins/androidx/test/internal/runner/lifecycle/ApplicationLifecycleMonitorImpl.java
+@@ -0,0 +1,29 @@
++// Stand-in for androidx.test:monitor (see tooling/ui_host/standins/README.txt). Not the real library.
++package androidx.test.internal.runner.lifecycle;
++
++import android.app.Application;
++import androidx.test.runner.lifecycle.ApplicationLifecycleCallback;
++import androidx.test.runner.lifecycle.ApplicationLifecycleMonitor;
++import androidx.test.runner.lifecycle.ApplicationStage;
++import java.util.List;
++import java.util.concurrent.CopyOnWriteArrayList;
++
++public final class ApplicationLifecycleMonitorImpl implements ApplicationLifecycleMonitor {
++    private final List<ApplicationLifecycleCallback> callbacks = new CopyOnWriteArrayList<>();
++
++    public ApplicationLifecycleMonitorImpl() { }
++
++    @Override public void addLifecycleCallback(ApplicationLifecycleCallback callback) {
++        if (callback == null) throw new NullPointerException();
++        if (!callbacks.contains(callback)) callbacks.add(callback);
++    }
++
++    @Override public void removeLifecycleCallback(ApplicationLifecycleCallback callback) {
++        if (callback == null) throw new NullPointerException();
++        callbacks.remove(callback);
++    }
++
++    public void signalLifecycleChange(Application app, ApplicationStage stage) {
++        for (ApplicationLifecycleCallback callback : callbacks) callback.onApplicationLifecycleChanged(app, stage);
++    }
++}
+diff --git a/tooling/ui_host/standins/androidx/test/platform/app/InstrumentationRegistry.java b/tooling/ui_host/standins/androidx/test/platform/app/InstrumentationRegistry.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..a57d29eef3d48d8fb8ed7fbc522200b957c181b9
+--- /dev/null
++++ b/tooling/ui_host/standins/androidx/test/platform/app/InstrumentationRegistry.java
+@@ -0,0 +1,30 @@
++// Stand-in for androidx.test:monitor (see tooling/ui_host/standins/README.txt). Not the real library.
++package androidx.test.platform.app;
++
++import android.app.Instrumentation;
++import android.os.Bundle;
++import java.util.concurrent.atomic.AtomicReference;
++
++public final class InstrumentationRegistry {
++    private static final AtomicReference<Instrumentation> INSTRUMENTATION = new AtomicReference<>();
++    private static final AtomicReference<Bundle> ARGUMENTS = new AtomicReference<>();
++
++    private InstrumentationRegistry() { }
++
++    public static Instrumentation getInstrumentation() {
++        Instrumentation instance = INSTRUMENTATION.get();
++        if (instance == null) throw new IllegalStateException("No instrumentation registered! Must run under a registering instrumentation.");
++        return instance;
++    }
++
++    public static Bundle getArguments() {
++        Bundle bundle = ARGUMENTS.get();
++        if (bundle == null) throw new IllegalStateException("No instrumentation arguments registered! Are you running under an Instrumentation which registers arguments?");
++        return new Bundle(bundle);
++    }
++
++    public static void registerInstance(Instrumentation instrumentation, Bundle arguments) {
++        INSTRUMENTATION.set(instrumentation);
++        ARGUMENTS.set(new Bundle(arguments));
++    }
++}
+diff --git a/tooling/ui_host/standins/androidx/test/runner/intent/IntentCallback.java b/tooling/ui_host/standins/androidx/test/runner/intent/IntentCallback.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..2274828ea03e3cbcfaf88c125f943f6378528735
+--- /dev/null
++++ b/tooling/ui_host/standins/androidx/test/runner/intent/IntentCallback.java
+@@ -0,0 +1,8 @@
++// Stand-in for androidx.test:monitor (see tooling/ui_host/standins/README.txt). Not the real library.
++package androidx.test.runner.intent;
++
++import android.content.Intent;
++
++public interface IntentCallback {
++    void onIntentSent(Intent intent);
++}
+diff --git a/tooling/ui_host/standins/androidx/test/runner/intent/IntentMonitor.java b/tooling/ui_host/standins/androidx/test/runner/intent/IntentMonitor.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..6e7d015c5d9064838cb3fc720ab8c312461aeac4
+--- /dev/null
++++ b/tooling/ui_host/standins/androidx/test/runner/intent/IntentMonitor.java
+@@ -0,0 +1,7 @@
++// Stand-in for androidx.test:monitor (see tooling/ui_host/standins/README.txt). Not the real library.
++package androidx.test.runner.intent;
++
++public interface IntentMonitor {
++    void addIntentCallback(IntentCallback callback);
++    void removeIntentCallback(IntentCallback callback);
++}
+diff --git a/tooling/ui_host/standins/androidx/test/runner/intent/IntentMonitorRegistry.java b/tooling/ui_host/standins/androidx/test/runner/intent/IntentMonitorRegistry.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..41cdef2616f1ad2ad159e657baefcd4bb3103a70
+--- /dev/null
++++ b/tooling/ui_host/standins/androidx/test/runner/intent/IntentMonitorRegistry.java
+@@ -0,0 +1,18 @@
++// Stand-in for androidx.test:monitor (see tooling/ui_host/standins/README.txt). Not the real library.
++package androidx.test.runner.intent;
++
++import java.util.concurrent.atomic.AtomicReference;
++
++public final class IntentMonitorRegistry {
++    private static final AtomicReference<IntentMonitor> MONITOR = new AtomicReference<>();
++
++    private IntentMonitorRegistry() { }
++
++    public static IntentMonitor getInstance() {
++        IntentMonitor instance = MONITOR.get();
++        if (instance == null) throw new IllegalStateException("No intent monitor registered! Are you running under an Instrumentation which registers intent monitors?");
++        return instance;
++    }
++
++    public static void registerInstance(IntentMonitor monitor) { MONITOR.set(monitor); }
++}
+diff --git a/tooling/ui_host/standins/androidx/test/runner/intent/IntentStubber.java b/tooling/ui_host/standins/androidx/test/runner/intent/IntentStubber.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..c340bec1626d3e1b6d664dcbddbf0ce4babcd2a7
+--- /dev/null
++++ b/tooling/ui_host/standins/androidx/test/runner/intent/IntentStubber.java
+@@ -0,0 +1,9 @@
++// Stand-in for androidx.test:monitor (see tooling/ui_host/standins/README.txt). Not the real library.
++package androidx.test.runner.intent;
++
++import android.app.Instrumentation.ActivityResult;
++import android.content.Intent;
++
++public interface IntentStubber {
++    ActivityResult getActivityResultForIntent(Intent intent);
++}
+diff --git a/tooling/ui_host/standins/androidx/test/runner/intent/IntentStubberRegistry.java b/tooling/ui_host/standins/androidx/test/runner/intent/IntentStubberRegistry.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..1fe25994fafb29541406da360e443f713baa6645
+--- /dev/null
++++ b/tooling/ui_host/standins/androidx/test/runner/intent/IntentStubberRegistry.java
+@@ -0,0 +1,25 @@
++// Stand-in for androidx.test:monitor (see tooling/ui_host/standins/README.txt). Not the real library.
++package androidx.test.runner.intent;
++
++import java.util.concurrent.atomic.AtomicReference;
++
++public final class IntentStubberRegistry {
++    private static final AtomicReference<IntentStubber> STUBBER = new AtomicReference<>();
++
++    private IntentStubberRegistry() { }
++
++    public static void load(IntentStubber stubber) {
++        if (stubber == null) throw new NullPointerException("IntentStubber cannot be null!");
++        if (!STUBBER.compareAndSet(null, stubber)) throw new IllegalStateException("An intent stubber is already registered; only one is allowed.");
++    }
++
++    public static boolean isLoaded() { return STUBBER.get() != null; }
++
++    public static IntentStubber getInstance() {
++        IntentStubber instance = STUBBER.get();
++        if (instance == null) throw new IllegalStateException("No intent stubber has been loaded.");
++        return instance;
++    }
++
++    public static synchronized void reset() { STUBBER.set(null); }
++}
+diff --git a/tooling/ui_host/standins/androidx/test/runner/lifecycle/ActivityLifecycleCallback.java b/tooling/ui_host/standins/androidx/test/runner/lifecycle/ActivityLifecycleCallback.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..22a51281d0dfd739841f7538d1d98979ad258dec
+--- /dev/null
++++ b/tooling/ui_host/standins/androidx/test/runner/lifecycle/ActivityLifecycleCallback.java
+@@ -0,0 +1,8 @@
++// Stand-in for androidx.test:monitor (see tooling/ui_host/standins/README.txt). Not the real library.
++package androidx.test.runner.lifecycle;
++
++import android.app.Activity;
++
++public interface ActivityLifecycleCallback {
++    void onActivityLifecycleChanged(Activity activity, Stage stage);
++}
+diff --git a/tooling/ui_host/standins/androidx/test/runner/lifecycle/ActivityLifecycleMonitor.java b/tooling/ui_host/standins/androidx/test/runner/lifecycle/ActivityLifecycleMonitor.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..5b98d6dc4d37100944d832ac12f154c56aa3b8b6
+--- /dev/null
++++ b/tooling/ui_host/standins/androidx/test/runner/lifecycle/ActivityLifecycleMonitor.java
+@@ -0,0 +1,12 @@
++// Stand-in for androidx.test:monitor (see tooling/ui_host/standins/README.txt). Not the real library.
++package androidx.test.runner.lifecycle;
++
++import android.app.Activity;
++import java.util.Collection;
++
++public interface ActivityLifecycleMonitor {
++    void addLifecycleCallback(ActivityLifecycleCallback callback);
++    void removeLifecycleCallback(ActivityLifecycleCallback callback);
++    Stage getLifecycleStageOf(Activity activity);
++    Collection<Activity> getActivitiesInStage(Stage stage);
++}
+diff --git a/tooling/ui_host/standins/androidx/test/runner/lifecycle/ActivityLifecycleMonitorRegistry.java b/tooling/ui_host/standins/androidx/test/runner/lifecycle/ActivityLifecycleMonitorRegistry.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..7ffcf44bcbb7f59d7a0eb15e789be436fc32c781
+--- /dev/null
++++ b/tooling/ui_host/standins/androidx/test/runner/lifecycle/ActivityLifecycleMonitorRegistry.java
+@@ -0,0 +1,18 @@
++// Stand-in for androidx.test:monitor (see tooling/ui_host/standins/README.txt). Not the real library.
++package androidx.test.runner.lifecycle;
++
++import java.util.concurrent.atomic.AtomicReference;
++
++public final class ActivityLifecycleMonitorRegistry {
++    private static final AtomicReference<ActivityLifecycleMonitor> MONITOR = new AtomicReference<>();
++
++    private ActivityLifecycleMonitorRegistry() { }
++
++    public static ActivityLifecycleMonitor getInstance() {
++        ActivityLifecycleMonitor instance = MONITOR.get();
++        if (instance == null) throw new IllegalStateException("No lifecycle monitor registered! Are you running under an Instrumentation which registers lifecycle monitors?");
++        return instance;
++    }
++
++    public static void registerInstance(ActivityLifecycleMonitor monitor) { MONITOR.set(monitor); }
++}
+diff --git a/tooling/ui_host/standins/androidx/test/runner/lifecycle/ApplicationLifecycleCallback.java b/tooling/ui_host/standins/androidx/test/runner/lifecycle/ApplicationLifecycleCallback.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..347a44b380c6d45d611d891913fb2e2db75ca99b
+--- /dev/null
++++ b/tooling/ui_host/standins/androidx/test/runner/lifecycle/ApplicationLifecycleCallback.java
+@@ -0,0 +1,8 @@
++// Stand-in for androidx.test:monitor (see tooling/ui_host/standins/README.txt). Not the real library.
++package androidx.test.runner.lifecycle;
++
++import android.app.Application;
++
++public interface ApplicationLifecycleCallback {
++    void onApplicationLifecycleChanged(Application app, ApplicationStage stage);
++}
+diff --git a/tooling/ui_host/standins/androidx/test/runner/lifecycle/ApplicationLifecycleMonitor.java b/tooling/ui_host/standins/androidx/test/runner/lifecycle/ApplicationLifecycleMonitor.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..63a3cf2d1fc05c291f2cb52791a1b2ad5452d764
+--- /dev/null
++++ b/tooling/ui_host/standins/androidx/test/runner/lifecycle/ApplicationLifecycleMonitor.java
+@@ -0,0 +1,7 @@
++// Stand-in for androidx.test:monitor (see tooling/ui_host/standins/README.txt). Not the real library.
++package androidx.test.runner.lifecycle;
++
++public interface ApplicationLifecycleMonitor {
++    void addLifecycleCallback(ApplicationLifecycleCallback callback);
++    void removeLifecycleCallback(ApplicationLifecycleCallback callback);
++}
+diff --git a/tooling/ui_host/standins/androidx/test/runner/lifecycle/ApplicationLifecycleMonitorRegistry.java b/tooling/ui_host/standins/androidx/test/runner/lifecycle/ApplicationLifecycleMonitorRegistry.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..fb048eb458e6d1cddf71809fc371b37c76cc64a0
+--- /dev/null
++++ b/tooling/ui_host/standins/androidx/test/runner/lifecycle/ApplicationLifecycleMonitorRegistry.java
+@@ -0,0 +1,18 @@
++// Stand-in for androidx.test:monitor (see tooling/ui_host/standins/README.txt). Not the real library.
++package androidx.test.runner.lifecycle;
++
++import java.util.concurrent.atomic.AtomicReference;
++
++public final class ApplicationLifecycleMonitorRegistry {
++    private static final AtomicReference<ApplicationLifecycleMonitor> MONITOR = new AtomicReference<>();
++
++    private ApplicationLifecycleMonitorRegistry() { }
++
++    public static ApplicationLifecycleMonitor getInstance() {
++        ApplicationLifecycleMonitor instance = MONITOR.get();
++        if (instance == null) throw new IllegalStateException("No lifecycle monitor registered! Are you running under an Instrumentation which registers lifecycle monitors?");
++        return instance;
++    }
++
++    public static void registerInstance(ApplicationLifecycleMonitor monitor) { MONITOR.set(monitor); }
++}
+diff --git a/tooling/ui_host/standins/androidx/test/runner/lifecycle/ApplicationStage.java b/tooling/ui_host/standins/androidx/test/runner/lifecycle/ApplicationStage.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..c123fa57d41b31b607d691576d928175f581e03f
+--- /dev/null
++++ b/tooling/ui_host/standins/androidx/test/runner/lifecycle/ApplicationStage.java
+@@ -0,0 +1,4 @@
++// Stand-in for androidx.test:monitor (see tooling/ui_host/standins/README.txt). Not the real library.
++package androidx.test.runner.lifecycle;
++
++public enum ApplicationStage { PRE_ON_CREATE, CREATED }
+diff --git a/tooling/ui_host/standins/androidx/test/runner/lifecycle/Stage.java b/tooling/ui_host/standins/androidx/test/runner/lifecycle/Stage.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..cb9afc01a81f3338aaba33b069dbfe90eac860ed
+--- /dev/null
++++ b/tooling/ui_host/standins/androidx/test/runner/lifecycle/Stage.java
+@@ -0,0 +1,4 @@
++// Stand-in for androidx.test:monitor (see tooling/ui_host/standins/README.txt). Not the real library.
++package androidx.test.runner.lifecycle;
++
++public enum Stage { PRE_ON_CREATE, CREATED, STARTED, RESUMED, PAUSED, STOPPED, RESTARTED, DESTROYED }

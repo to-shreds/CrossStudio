@@ -1,0 +1,4 @@
+no locks: start() state=searching searching=true; final state=complete solution=MOPHEX/LUBING/ZACKED diagnostics=[]; brute force fills with ZACKED as an answer: 1 (MOPHEX/LUBING/ZACKED)
+Z locked in the first square of row 3: start() state=impossible searching=false; final state=impossible solution=null diagnostics=["no_candidates: 8 Across has no matching words in the selected dictionary."]; brute force fills with ZACKED as an answer: 1 (MOPHEX/LUBING/ZACKED)
+D locked in the last square of row 3: start() state=impossible searching=false; final state=impossible solution=null diagnostics=["no_candidates: 8 Across has no matching words in the selected dictionary."]; brute force fills with ZACKED as an answer: 1 (MOPHEX/LUBING/ZACKED)
+EXIT 0

@@ -1,0 +1,8 @@
+FAIL keysOf: proof but a fill without a family repeat exists {"seed":101,"w":7,"h":5,"grid":"CC_.__B/___.___/__AD___/___.___/___.A__","words":388,"fills":1188,"failReason":null}
+FAIL keysOf ordinary: proof but a fill without a family repeat exists {"seed":101,"w":7,"h":5,"grid":"CC_.__B/___.___/__AD___/___.___/___.A__","words":388,"fills":1188,"restarts":13}
+FAIL keysOf ordinary: proof but a fill without a family repeat exists {"seed":164,"w":5,"h":4,"grid":"_____/_B___/_____/B____","words":54,"fills":19,"restarts":1}
+FAIL keysOf: proof but a fill without a family repeat exists {"seed":181,"w":5,"h":5,"grid":".___./B___A/_____/_CC_A/._B_.","words":296,"fills":2609,"failReason":null}
+FAIL keysOf: proof but a fill without a family repeat exists {"seed":193,"w":5,"h":5,"grid":"..___/.____/_____/____./___..","words":41,"fills":24,"failReason":null}
+FAIL keysOf: proof but a fill without a family repeat exists {"seed":291,"w":5,"h":4,"grid":"_____/_____/_____/_____","words":68,"fills":203,"failReason":null}
+{"variant":"original","cases":203,"skipped":97,"failures":6,"need_proof":122,"keys_proof":156,"keys_ordinary_proof":154,"accept_proof":118,"interleaved complete proof":155,"interleaved ordinary proof":155,"interleaved region proof":106,"need_fill":81,"interleaved region open":97,"keys_fill":47,"keys_ordinary_fill":49,"accept_fill":85,"interleaved complete fill":48,"interleaved ordinary fill":48,"F:keysOf: proof but a fill without a family repeat exists":4,"F:keysOf ordinary: proof but a fill without a family repeat exists":2}
+EXIT 0
