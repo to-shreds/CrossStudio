@@ -12,7 +12,7 @@ Started: Wed Dec 9 13:37:00 UTC 2026. The session was interrupted once (context 
 - [x] C10 start latency and per-edit ops (adapter.js)
 - [x] C4 diagnostics shapes (adapter.js)
 - [x] C8 locked exact duplicate (adapter.js; fill2.js not touched)
-- [ ] `engine/tests/contract.test.mjs`: 12 tests pass (states, stale revisions, cancel, profile isolation, cache bound, reloads, start cost as counts, candidates order). Still to add: diagnostics shapes, C8 in each mode, tests on the shipped list.
+- [x] `engine/tests/contract.test.mjs`: 19 tests, all pass (run alone: 122 s under load). On the unchanged baseline bundle 17 of the 19 fail (the two that pass test behavior that did not change: proofs versus allowance, and the candidates order).
 - [ ] `engine/API.md` 1.1 additions
 - [ ] `bash tooling/cloud_session.sh check`
 
@@ -103,7 +103,9 @@ Memory of kept profiles, shipped list: `node --expose-gc mem2.mjs <bundle>` (`ou
 - Curated + Advanced (95,997 words), measured first, so its figure includes one-time caches (the Curated set, word values): 8.6 + 17.7 + 7.9 = 34.3 MB.
 - A profile that differs from a kept one by one more banned word: 4.5 MB (the copied word map and one word length). By one rating: 0.9 MB (the map is shared).
 
-Existing engine tests: all passed on the bundle of 14:20 (before the candidates error shape, one message and the bound of 3): engine 12, advanced 9, phase2 9, repair 10, curated 5, policy 10, generate 4, fill2 13, fill2-brute 7 (`out/test_summary_stage2.txt`). To be rerun on the final bundle.
+Existing engine tests on the bundle of commit 4523b31 (the final adapter.js), each file run alone, one after another, from a snapshot copy (`run_all_snap.sh`, summary `out/test_summary_3.txt`): engine 12 of 12, advanced 9 of 9, phase2 9 of 9, repair 10 of 10, curated 5 of 5, policy 10 of 10, generate 4 of 4, fill2 13 of 13 (229 s), fill2-brute 7 of 7 (192 s). All pass.
+
+Contract tests: `node --test --test-isolation=none engine/tests/contract.test.mjs`: 19 of 19 pass (`out/contract_run8.txt`). The same file against the baseline bundle (`out/teeth_baseline.txt`): 17 fail, each at the behavior it pins (for example, after `eligibility` under a lower minimum score the baseline's `validate` accepts the other list's fill and `candidates` lists 12 words instead of 6; a late cancel relabels a finished request; the disturbed searches take a different number of steps).
 
 C1 reproductions from the review (`t05_profile_leak.mjs`, `t05b_profile_validate.mjs` in the scratch directory) on the new bundle: a Curated request still refuses the Clean-only fill after `eligibility` under Clean (`eligibleEntries` stays 95,997, candidates total stays 6,199); a search under Clean with `eligibility` under Familiar between steps completes with 0 invalid results; a Familiar search with `eligibility` under Clean between steps ends with no answer outside Familiar.
 
