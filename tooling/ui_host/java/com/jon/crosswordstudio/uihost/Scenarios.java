@@ -59,7 +59,7 @@ public final class Scenarios {
             ui.waitForFillOrGiveUp(45000);
             ui.snapshot("new-21-grid");
         });
-        add("menu", "The menu over the main screen: every heading closed, then each heading open in turn", ui -> {
+        add("menu", "The menu over the main screen: every heading closed, then each heading open in turn, then Appearance opened from it", ui -> {
             ui.project("daily-15").launch().settle();
             ui.tap("Menu");
             ui.snapshot("menu-closed");
@@ -84,6 +84,12 @@ public final class Scenarios {
             ui.tap(headings[headings.length - 1]);
             if (ui.has(firstAction[firstAction.length - 1])) throw new UiHost.Failure("The open heading did not close on a second tap.");
             ui.snapshot("menu-closed-again");
+            // The route 1.1 adds: Settings & help > Appearance opens the Appearance screen and closes the menu.
+            ui.tap(headings[headings.length - 1]);
+            ui.tap("Appearance");
+            ui.settle();
+            if (ui.windows() != 1 || !ui.has("Reset all")) throw new UiHost.Failure("Appearance did not open from the menu.");
+            ui.snapshot("menu-appearance");
         });
         add("settings", "Settings, page by page, and one drop-down list open", ui -> {
             ui.project("daily-15").launch().settle();
