@@ -23,7 +23,8 @@ function verdicts(file){
   }
   return out;
 }
-const first=verdicts(`${dir}/${tag}.eval.json`),long=verdicts(`${dir}/${tag}.evallong.json`);
+const first=verdicts(`${dir}/${tag}.eval.json`)||new Map(),long=verdicts(`${dir}/${tag}.evallong.json`);
+const evaluated=fs.existsSync(`${dir}/${tag}.eval.json`);
 const ms=v=>v===null||v===undefined?'none':v.toLocaleString('en-US')+' ms';
 let claims=0,confirmed=0,refuted=0,filled=0,none=0;
 const lines=[];
@@ -40,12 +41,13 @@ for(const r of runs){
   }else if(r.solution){
     filled++;
     const v=first.get(key);
-    text=`filled (first fill ${ms(r.firstFillMs)}), ${v?v:'meets both requirements'}`;
+    text=`filled (first fill ${ms(r.firstFillMs)}), ${v?v:evaluated?'meets both requirements':'engine reports '+r.policyState}`;
   }else{
     none++;
     text=`no fill and no proof in ${ms(r.totalMs)} (${r.reason}; the proof attempt had ${ms(r.stats&&r.stats.prove?r.stats.prove[2]:null)})`;
   }
   lines.push(`- ${r.id}${r.required?' (required words)':''}, seed ${r.seed}: ${text}; largest step ${r.maxStepMs} ms`);
 }
+if(!evaluated)console.log(`The evaluator was not run on \`${tag}\`: what follows is the engine's own report.\n`);
 console.log(`Result set \`${tag}\`: ${runs.length} runs, ${filled} filled, ${claims} reported impossible (${confirmed} confirmed by the evaluator's own search, ${refuted} refuted, ${claims-confirmed-refuted} neither), ${none} ended without a fill and without a proof.\n`);
 console.log(lines.join('\n'));

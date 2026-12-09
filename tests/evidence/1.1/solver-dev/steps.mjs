@@ -1,5 +1,6 @@
-// Largest `step` call per result set (the bench runner asks for 18 ms pieces; the figure is the
-// longest single call in a run, measured with the clock the run used).
+// Largest `step` call per result set. The benchmark calls `step` with `budgetMs` 20 (the app uses
+// 18); the figure is the longest single call in a run, the whole command with its reply, measured
+// with the clock the run used.
 // Usage: node steps.mjs <dir> <tag> [<tag> ...]
 import fs from 'node:fs';
 const [dir,...tags]=process.argv.slice(2);
