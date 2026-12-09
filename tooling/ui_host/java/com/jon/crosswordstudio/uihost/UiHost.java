@@ -59,7 +59,8 @@ import org.robolectric.shadows.ShadowToast;
  *
  * Controls are found by their visible text, their content description or (for an empty text
  * field) their hint, never by position or by a field of the app, so a scenario keeps working when
- * a screen is rearranged and says "control not found: NAME" when a control was renamed.
+ * a screen is rearranged and says "control not found: NAME" when a control was renamed. The one
+ * exception is a square of the grid, which has no label: tapCell asks GridView where its squares are.
  *
  * Time: Robolectric pauses Android's clock. Every wait in this class advances that clock by the
  * real time that passed, so the engine's worker thread, its budgets and the app's delayed work
