@@ -1,0 +1,16 @@
+familiar | 15 x 15 | layouts 162 | qualified 83 | filled (misses a requirement) 38 | unfilled 41 | impossible 0 | searches 251 | median first fill 600 ms | median search 15001 ms | search time 2930 s (cpu 3446 s, wall 3499 s) | mean quality 68.1 | weak per fill 0.4 | longest step 153 ms | peak memory 1117 MB
+familiar | 21 x 21 | layouts 126 | qualified 29 | filled (misses a requirement) 8 | unfilled 54 | impossible 35 | searches 194 | median first fill 3785 ms | median search 40001 ms | search time 5976 s (cpu 6371 s, wall 6634 s) | mean quality 68.6 | weak per fill 0.8 | longest step 129 ms | peak memory 1197 MB
+curated | 15 x 15 | layouts 162 | qualified 131 | filled (misses a requirement) 18 | unfilled 13 | impossible 0 | searches 195 | median first fill 268 ms | median search 2914 ms | search time 1378 s (cpu 1851 s, wall 1847 s) | mean quality 64.4 | weak per fill 3.9 | longest step 99 ms | peak memory 1161 MB
+curated | 21 x 21 | layouts 126 | qualified 80 | filled (misses a requirement) 4 | unfilled 33 | impossible 9 | searches 171 | median first fill 820 ms | median search 28959 ms | search time 4109 s (cpu 4549 s, wall 4683 s) | mean quality 63.4 | weak per fill 8 | longest step 103 ms | peak memory 1153 MB
+clean | 15 x 15 | layouts 162 | qualified 143 | filled (misses a requirement) 13 | unfilled 6 | impossible 0 | searches 185 | median first fill 300 ms | median search 2105 ms | search time 1025 s (cpu 1428 s, wall 1406 s) | mean quality 62.2 | weak per fill 7.3 | longest step 150 ms | peak memory 1168 MB
+clean | 21 x 21 | layouts 126 | qualified 101 | filled (misses a requirement) 1 | unfilled 23 | impossible 1 | searches 151 | median first fill 597 ms | median search 8555 ms | search time 2621 s (cpu 2965 s, wall 3076 s) | mean quality 61.5 | weak per fill 14.2 | longest step 117 ms | peak memory 1209 MB
+clock cpu | intensity quick | allowance {"15":15000,"21":40000} | seeds 1,2 | searches 1728 of 1728
+problem: {"kind":"impossible_unconfirmed","id":"sunday-21-001","profile":"familiar","seed":1,"why":"out of time"}
+problem: {"kind":"impossible_unconfirmed","id":"sunday-21-018","profile":"clean","seed":1,"why":"out of time"}
+problem: {"kind":"impossible_unconfirmed","id":"sunday-21-018","profile":"clean","seed":2,"why":"out of time"}
+problem: {"kind":"impossible_unconfirmed","id":"sunday-21-031","profile":"curated","seed":1,"why":"out of time"}
+problem: {"kind":"impossible_unconfirmed","id":"sunday-21-031","profile":"curated","seed":2,"why":"out of time"}
+problem: {"kind":"impossible_unconfirmed","id":"sunday-21-056","profile":"familiar","seed":1,"why":"out of time"}
+problem: {"kind":"impossible_unconfirmed","id":"sunday-21-056","profile":"familiar","seed":2,"why":"out of time"}
+problem: {"kind":"impossible_unconfirmed","id":"sunday-144-21-002","profile":"familiar","seed":1,"why":"out of time"}
+problem: {"kind":"impossible_unconfirmed","id":"sunday-144-21-002","profile":"familiar","seed":2,"why":"out of time"}

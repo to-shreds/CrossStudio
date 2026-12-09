@@ -83,7 +83,7 @@
     },
     "assets/layout-audit.json": {
       "source": "fixtures/layout-audit.json",
-      "sha256": "888a5a32a99575a14028f6687087697b297b59d26dc7bbb6f10139ecd179881f"
+      "sha256": "1a825c760f98b49db18f35f46cf8c6504bf7cc63d7dc2ed2731c584476f4f46f"
     }
   },
   "repeatRules1_1": {
