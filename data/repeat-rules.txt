@@ -1,0 +1,475 @@
+# Reviewed exceptions for the repeated-word classifier (engine/src/policy.js).
+#
+# The classifier decides from evidence first: the word list, the frequency model and the WordNet
+# phrase list. This file holds only what that evidence cannot settle, and every entry gives its
+# reason after the # sign. It is original editorial data for this project, dedicated to the
+# public domain under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). It names
+# words; it stores no part of any word list.
+#
+# engine/build.mjs embeds this file in the engine bundle. Sections:
+#   [not-forms]  FORM BASE...   never a form of the shorter word; the two are not tied at all
+#   [distinct]   FORM BASE...   related but lexicalized; worth a look, never a clear repeat
+#   [forms]      FORM BASE      the base of a form that the spelling rules would get wrong
+#   [irregular-plurals] BASE FORM...   irregular plurals; FORM? is only a possible form (worth
+#                               a look) because the same letters are also something else
+#   [irregular-verbs]   BASE FORM...   irregular pasts, with FORM? as above; a base alone is a
+#                               verb whose past is spelled like the base. A base listed here has
+#                               no regular ED form, so PUTTED is never a form of PUT
+#   [single]     WORD...        single words that would otherwise be read as two words
+
+[not-forms]
+# Names and other words that only look like a plural or third person form.
+MARS MAR          # the planet and the god; MAR is a verb and a month abbreviation
+LAOS LAO          # the country; LAO is its people and language, listed apart in the plan
+TAOS TAO          # the New Mexico town; TAO is the Chinese way
+ENOS ENO          # the Bible name; ENO is Brian Eno
+ARGOS ARGO        # the Greek city; ARGO is Jason's ship
+AVIS AVI          # the car rental firm and Latin for bird; AVI is a name and a file type
+APIS API          # the bee genus and the Egyptian bull; API is the software term
+LENS LEN          # LENS is a singular noun; LEN is a name
+SANS SAN          # SANS means without; SAN is the place-name word
+HANS HAN          # the German name; HAN is the dynasty and Han Solo
+LARS LAR          # the Scandinavian name; LAR is a gibbon and a Roman household god
+NILS NIL          # the Scandinavian name; NIL means nothing
+WALES WALE        # the country; WALE is a ridge in fabric
+NILES NILE        # the name and the Ohio city; NILE is the river
+JULES JULE        # the French name; JULE is a variant unit and name
+CERES CERE        # the goddess and dwarf planet; CERE is part of a bird's beak
+CORPS CORP        # CORPS is a singular noun from French; CORP abbreviates corporation
+SPECIES SPECIE    # SPECIES is its own singular; SPECIE means coin money
+HERCULES HERCULE  # the hero; HERCULE is Poirot
+RHODES RHODE      # the island and the scholar; RHODE is Rhode Island
+NICOLAS NICOLA    # two different names
+FINIS FINI        # Latin for the end; FINI is French for finished
+POLIS POLI        # the Greek city-state; POLI is short for political
+DUMAS DUMA        # the French writer; the DUMA is the Russian parliament
+ERIS ERI          # the goddess of discord; ERI is a silkworm and a name
+GIANNIS GIANNI    # two different names
+THERMOS THERMO    # the flask; THERMO is a prefix
+ALAMOS ALAMO      # Los Alamos; the ALAMO is the Texas mission
+DIOS DIO          # Spanish for God; DIO is the singer and Italian for God
+MINOS MINO        # the king of Crete; MINO is a name
+SONOS SONO        # the speaker maker; SONO is a prefix
+ANDREAS ANDREA    # two different names (and the San Andreas fault)
+SEIS SEI          # Spanish for six; a SEI is a whale
+BRIS BRI          # the circumcision rite; BRI is a name
+DAIS DAI          # a platform; DAI is a name
+MAUS MAU          # the Spiegelman book; MAU is as in Mau Mau
+RAMIS RAMI        # Harold Ramis; RAMI Malek
+URIS URI          # Leon Uris; URI Geller
+CHRONOS CHRONO    # the Greek god of time; CHRONO is a prefix
+ELLAS ELLA        # Spanish for they; ELLA is a name
+MARCOS MARCO      # two different names
+ALWAYS ALWAY      # ALWAYS is an adverb, not a plural
+JAMES JAME        # the name
+GOES GOE          # a form of GO, which is too short to be a key; GOE is not its base
+ORLEANS ORLEAN    # the city
+SERIES SERIE      # SERIES is its own singular
+THAMES THAME      # the river; THAME is a town
+MOSES MOSE MOS    # the prophet; MOSE is another name and MOS is short for months
+IDES IDE          # the Ides of March; an IDE is a fish
+RICHES RICHE      # wealth; RICHE is the French adjective (nouveau riche)
+ARIES ARY ARIE    # the zodiac sign
+DAVIES DAVY DAVIE # the surname
+NAKEDLIES NAKEDLY NAKEDLIE  # NAKED LIES; an adverb has no plural
+TRANS TRAN        # the adjective and prefix; TRAN is a name
+LEEDS LEED        # the English city; LEED is a building standard
+HADES HADE        # the underworld
+RABIES RABY       # the disease
+AIRES AIRE        # Buenos Aires; the AIRE is an English river
+BATES BATE        # the name; BATE is a verb (bated breath)
+TORRES TORRE      # two different names
+HOLMES HOLME      # the name
+ANDES ANDE        # the mountains
+HAYES HAYE        # the name
+ACHILLES ACHILLE  # the Greek hero; ACHILLE is the French form
+INNES INNE        # the name
+ORESTES ORESTE    # the Greek hero
+# Adjectives and nouns that only look like a past or present participle.
+WICKED WICK       # the adjective is unrelated to a candle wick
+UPPED UPP         # a form of UP, which is too short to be a key; UPP is not its base
+RUGGED RUG        # the adjective is unrelated to a floor rug
+AWNING AWN        # a canvas shade; an AWN is a bristle on grass
+NOTTING NOTT      # Notting Hill
+REDDING RED       # the singer Otis Redding and the California city
+EASYGOING EASYGO  # EASY GOING is not EASY GO plus ING
+GOTOSEED GOTOSEE  # GO TO SEED is not GO TO SEE plus D
+HIGHERED HIGHER   # HIGHER ED, short for education
+SCOUTOUTING SCOUTOUT  # a SCOUT OUTING is not SCOUT OUT plus ING
+
+[distinct]
+# Plural-looking words that are not a plural or verb form of the shorter word (an adjective has
+# no plural). They share a root with it, so a constructor may want to look. Words that are also
+# an ordinary plural or verb form stay clear repeats: ARMS, MEANS, PANTS, WITS, SPECTACLES.
+NEWS NEW          # NEWS is a mass noun
+GOODS GOOD        # merchandise
+ODDS ODD          # chances
+PHYSICS PHYSIC    # the science; PHYSIC is an old word for medicine
+TIDING TIDE       # TIDINGS is news; only distantly tied to TIDE
+STOCKING STOCK    # hosiery
+PEKING PEKE       # a PEKE is a Pekingese, named for the city; not a verb form
+ROCKIES ROCKY     # the mountains, named for the adjective; not its plural
+PHILLIES PHILLY   # the team, named for the city; not its plural
+RICHES RICH       # wealth; an adjective has no plural
+POLITICS POLITIC  # a noun of its own; POLITIC is an adjective
+SMOKIES SMOKY     # the mountains, named for the adjective; not its plural
+# Words that are usually something else but can also be read as a form of the shorter word.
+EVENING EVEN      # the time of day; also EVENING the score, a form of EVEN
+SHILLING SHILL    # the coin; also SHILLING for a product, a form of SHILL
+CEILING CEIL      # a noun in its own right, from the rare verb CEIL
+INCOMING INCOME   # IN plus COMING, not INCOME plus ING, but the two share their sense
+
+[forms]
+# Doubled-consonant forms where a more common name or word hides the real base.
+GALLING GALL      # GAL is more common than GALL, but GAL is not a verb
+GALLED GALL       # as GALLING
+LOLLING LOLL      # LOL is far more common than LOLL, but LOLLING is lounging about
+LOLLED LOLL       # as LOLLING
+SOUSED SOUSE      # SOUS (as in SOUS CHEF) is more common than SOUSE, but SOUSED is SOUSE plus D
+TINGED TINGE      # TING is a word, but TINGED is TINGE plus D
+LUNGED LUNGE      # LUNG is more common than LUNGE, but LUNG is not a verb
+LUNGING LUNGE     # as LUNGED
+UNITED UNITE      # UNIT is more common and UNITS outnumbers UNITES, but UNITED is UNITE plus D
+UNITING UNITE     # as UNITED
+PASTED PASTE      # PAST is more common than PASTE, but PAST is not a verb
+PASTING PASTE     # as PASTED
+SECRETED SECRETE  # to hide or to exude is SECRETE; SECRET is not a verb
+SECRETING SECRETE # as SECRETED
+PUTTED PUTT       # golf; the past of PUT is PUT
+ENVELOPED ENVELOP # ENVELOPE is the noun; the verb is ENVELOP
+ENVELOPING ENVELOP  # as ENVELOPED
+# Verbs in THE and their nouns in TH: the forms belong to the verb, though the noun is more common.
+BATHED BATHE      # BATH is the noun
+BATHING BATHE     # as BATHED
+SUNBATHED SUNBATHE  # as BATHED
+SUNBATHING SUNBATHE # as BATHED
+BREATHED BREATHE  # BREATH is the noun
+BREATHING BREATHE # as BREATHED
+CLOTHED CLOTHE    # CLOTH is the noun
+CLOTHING CLOTHE   # as CLOTHED
+SHEATHED SHEATHE  # SHEATH is the noun
+SHEATHING SHEATHE # as SHEATHED
+SWATHED SWATHE    # SWATH is the noun
+SWATHING SWATHE   # as SWATHED
+WREATHED WREATHE  # WREATH is the noun
+WREATHING WREATHE # as WREATHED
+# Other forms where the more common word is not the verb.
+BASTED BASTE      # BAST is a fiber, not a verb
+BASTING BASTE     # as BASTED
+MOORED MOOR       # the name MOORE is more common than MOOR
+MOORING MOOR      # as MOORED
+REUSED REUSE      # REUS is a name
+REUSING REUSE     # as REUSED
+SINGED SINGE      # burned; the past of SING is SANG
+ILLUSED ILLUSE    # ILL USED; ILLUS is short for illustration
+# Plurals in IES where a name or an adjective hides the real singular.
+EDDIES EDDY       # the name EDDIE is more common than EDDY
+ROOMIES ROOMIE    # roommates; ROOMY is an adjective
+OVERLIES OVERLIE  # lies over; OVERLY is an adverb
+AIRDRIES AIRDRY   # AIR DRIES; AIRDRIE is a Scottish town
+JIMMIED JIMMY     # pried open; JIMMIE is a name
+HUED HUE          # as in many-hued; HUE has no ING form to show the tie
+# Plurals of words ending in A, I or O that are more common than their singular, which the
+# frequency rule for such endings would otherwise leave out.
+PAJAMAS PAJAMA    # a real plural
+MARACAS MARACA    # a real plural
+CHICKPEAS CHICKPEA  # a real plural
+PESOS PESO        # a real plural
+FAJITAS FAJITA    # a real plural
+CHEETOS CHEETO    # a real plural
+CHEERIOS CHEERIO  # the cereal is the plural of the same word
+HIMALAYAS HIMALAYA  # the range and its singular
+BAHAMAS BAHAMA    # the islands and their singular
+BRONCOS BRONCO    # a real plural
+EMPANADAS EMPANADA  # a real plural
+PESETAS PESETA    # a real plural
+TAPAS TAPA        # a real plural
+CALAVERAS CALAVERA  # a real plural
+DORITOS DORITO    # a real plural
+
+[irregular-plurals]
+# Plurals no spelling rule gives. The reason for each plain entry is that the plural is irregular;
+# an entry marked ? gives the reason it is only possible.
+MAN MEN
+WOMAN WOMEN
+CHILD CHILDREN
+FOOT FEET
+TOOTH TEETH
+GOOSE GEESE
+MOUSE MICE
+MONEY MONIES
+LOUSE LICE
+WIFE WIVES
+KNIFE KNIVES
+WOLF WOLVES
+LOAF LOAVES
+ELF ELVES
+SELF SELVES
+HOOF HOOVES
+SCARF SCARVES
+DWARF DWARVES
+WHARF WHARVES
+SHEAF SHEAVES
+THIEF THIEVES
+SHELF SHELVES?    # also the verb SHELVE plus S
+HALF HALVES?      # also the verb HALVE plus S
+CALF CALVES?      # also the verb CALVE plus S
+LEAF LEAVES?      # also the verb LEAVE plus S
+LIFE LIVES?       # also the verb LIVE plus S
+DIE DICE?         # DICE is also a verb and a singular in everyday use
+CRISIS CRISES
+THESIS THESES
+OASIS OASES
+GENESIS GENESES
+HYPOTHESIS HYPOTHESES
+PARENTHESIS PARENTHESES
+EMPHASIS EMPHASES
+SYNOPSIS SYNOPSES
+NEUROSIS NEUROSES
+PSYCHOSIS PSYCHOSES
+BASIS BASES?      # also BASE plus S
+AXIS AXES?        # also AXE plus S
+ANALYSIS ANALYSES?  # also the verb ANALYSE plus S
+DIAGNOSIS DIAGNOSES?  # also the verb DIAGNOSE plus S
+ELLIPSIS ELLIPSES?  # also ELLIPSE plus S
+CACTUS CACTI
+FUNGUS FUNGI
+ALUMNUS ALUMNI
+NUCLEUS NUCLEI
+RADIUS RADII
+STIMULUS STIMULI
+FOCUS FOCI
+SYLLABUS SYLLABI
+LOCUS LOCI
+MAGUS MAGI
+OCTOPUS OCTOPI
+BACTERIUM BACTERIA
+CURRICULUM CURRICULA
+MEMORANDUM MEMORANDA
+STRATUM STRATA
+ADDENDUM ADDENDA
+ERRATUM ERRATA
+OVUM OVA
+MILLENNIUM MILLENNIA
+MEDIUM MEDIA?     # MEDIA is also the press, a word of its own
+DATUM DATA?       # DATA is used as a word of its own
+CRITERION CRITERIA
+PHENOMENON PHENOMENA
+ALUMNA ALUMNAE
+LARVA LARVAE
+ALGA ALGAE
+ANTENNA ANTENNAE
+VERTEBRA VERTEBRAE
+NEBULA NEBULAE
+AMOEBA AMOEBAE
+INDEX INDICES
+APPENDIX APPENDICES
+MATRIX MATRICES
+VERTEX VERTICES
+VORTEX VORTICES
+GENUS GENERA
+STIGMA STIGMATA
+BEAU BEAUX
+TABLEAU TABLEAUX
+CHATEAU CHATEAUX
+
+[irregular-verbs]
+# Past tense and past participle of verbs no spelling rule gives; the reason for each plain entry
+# is that the verb is irregular. The ING form of a verb listed here needs no ED form as evidence.
+ARISE AROSE ARISEN
+AWAKE AWOKE AWOKEN
+BEAR BORN? BORNE  # BORN is used as an adjective far from BEAR; BORE is left out (a dull person)
+BEAT BEATEN
+BECOME BECAME
+BEGIN BEGAN BEGUN
+BEHOLD BEHELD
+BEND BENT
+BET
+BID BADE BIDDEN
+BIND                # BOUND is left out: also a leap, a limit and a base verb
+BITE BITTEN BIT?    # BIT is also a small piece and a computing unit
+BLEED BLED
+BLOW BLEW BLOWN
+BREAK BROKE BROKEN
+BREED BRED
+BRING BROUGHT
+BROADCAST
+BUILD BUILT
+BURN BURNT
+BURST
+BUY BOUGHT
+CAST
+CATCH CAUGHT
+CHOOSE CHOSE CHOSEN
+CLING CLUNG
+COME CAME
+COST
+CREEP CREPT
+CUT
+DEAL DEALT
+DIG DUG
+DIVE                # DOVE is left out: the bird
+DRAW DREW DRAWN
+DREAM DREAMT
+DRINK DRANK DRUNK
+DRIVE DROVE DRIVEN
+DWELL DWELT
+EAT ATE EATEN
+FALL FALLEN         # FELL is left out: also a base verb (to fell a tree)
+FEED FED?           # FED is also a federal agent
+FEEL                # FELT is left out: the fabric
+FIGHT FOUGHT
+FIND                # FOUND is left out: also a base verb (to found a city)
+FLEE FLED
+FLING FLUNG
+FLY FLEW FLOWN
+FORBID FORBADE FORBIDDEN
+FORECAST
+FORGET FORGOT FORGOTTEN
+FORGIVE FORGAVE FORGIVEN
+FORSAKE FORSOOK FORSAKEN
+FREEZE FROZE FROZEN
+GET GOT GOTTEN
+GIVE GAVE GIVEN
+GRIND               # GROUND is left out: the earth
+GROW GREW GROWN
+HANG HUNG HANGED
+HEAR HEARD
+HIDE HID HIDDEN
+HIT
+HOLD HELD
+HURT
+KEEP KEPT
+KNEEL KNELT
+KNIT
+KNOW KNEW KNOWN
+LAY LAID
+LEAD LED?           # LED is also the light
+LEAP LEAPT
+LEARN LEARNT
+LEAVE               # LEFT is left out: the direction
+LEND LENT?          # LENT is also the season
+LET
+LIE LAIN LAY?       # LAY is also a base verb
+LIGHT LIT?          # LIT is also short for literature
+LOSE LOST
+MAKE MADE
+MEAN MEANT
+MEET MET?           # MET is also the opera house and the museum
+MISTAKE MISTOOK MISTAKEN
+OVERCOME OVERCAME
+OVERTAKE OVERTOOK OVERTAKEN
+PAY PAID
+PUT
+QUIT
+READ
+RID
+RIDE RODE RIDDEN
+RING RANG RUNG?     # RUNG is also a ladder step
+RISE RISEN          # ROSE is left out: the flower
+RUN RAN
+SAY SAID
+SEE SEEN            # SAW is left out: the tool
+SEEK SOUGHT
+SELL SOLD
+SEND SENT
+SET
+SEW SEWN
+SHAKE SHOOK SHAKEN
+SHED
+SHINE SHONE
+SHOOT SHOT?         # SHOT is also a noun with many senses
+SHOW SHOWN
+SHRINK SHRANK SHRUNK
+SHUT
+SING SANG SUNG
+SINK SANK SUNK
+SIT SAT?            # SAT is also the college test
+SLAY SLAIN          # SLEW is left out: a large number
+SLEEP SLEPT
+SLIDE SLID
+SLING SLUNG
+SLIT
+SOW SOWN
+SPEAK SPOKEN        # SPOKE is left out: part of a wheel
+SPEED SPED
+SPEND SPENT
+SPIN SPUN
+SPIT SPAT?          # SPAT is also a quarrel
+SPLIT
+SPREAD
+SPRING SPRANG SPRUNG
+STAND STOOD
+STEAL STOLEN        # STOLE is left out: the garment
+STICK STUCK
+STING STUNG
+STINK STANK STUNK
+STRIDE STRODE
+STRIKE STRUCK STRICKEN
+SWEAR SWORE SWORN
+SWEEP SWEPT
+SWELL SWOLLEN
+SWIM SWAM SWUM
+SWING SWUNG
+TAKE TOOK TAKEN
+TEACH TAUGHT
+TEAR TORE TORN
+TELL TOLD
+THINK THOUGHT?      # THOUGHT is also a noun
+THROW THREW THROWN
+THRUST
+TREAD TROD TRODDEN
+UNDERSTAND UNDERSTOOD
+UNDO UNDID UNDONE
+UPSET
+WAKE WOKE WOKEN
+WEAR WORE WORN
+WEAVE WOVE WOVEN
+WEEP WEPT
+WET
+WIN WON?            # WON is also the Korean currency
+WIND                # WOUND is left out: an injury
+WITHDRAW WITHDREW WITHDRAWN
+WITHHOLD WITHHELD
+WRING WRUNG
+WRITE WROTE WRITTEN
+
+[single]
+# Single dictionary words that the frequency model does not list and that happen to read as two
+# common words.
+PARSEC            # a unit of distance, not PAR SEC
+POTAGE            # a soup, not POT AGE
+LITCHI            # a fruit, not LIT CHI
+MENTHE            # as in creme de menthe, not MEN THE
+WINNOW            # to sift, not WIN NOW
+LEONINE           # lionlike, not LEO NINE
+SOUSE             # to drench, not SO USE
+ERATO             # the Muse, not ERA TO
+ORATE             # to speak, not OR ATE
+SEAMY             # sordid, not SEA MY
+SOAVE             # the wine, not SO AVE
+MYNAH             # the bird, not MY NAH
+SETHE             # the character in Beloved, not SET HE
+LOTSO             # the Toy Story bear, not LOT SO
+COATI             # the animal, not COAT I
+HOSTA             # the plant, not HOST A
+AREPA             # the corn cake, not A REP A
+APPALL            # to horrify, not APP ALL
+ARUBAN            # of Aruba, not A RUB AN
+ASSORT            # to sort, not AS SORT
+ATTUNE            # to bring into harmony, not AT TUNE
+DANNON            # the yogurt maker, not DAN NON
+ETCHER            # one who etches, not ETC HER
+EXACTA            # the bet, not EXACT A
+FORTAS            # the Supreme Court justice, not FORT AS
+HECUBA            # the queen of Troy, not HE CUBA
+INROAD            # an advance, not IN ROAD
+MENSAN            # a Mensa member, not MEN SAN
+PERONI            # the beer, not PER ON I
+RAPIDO            # Spanish for fast, not RAP I DO
+RAPINI            # the vegetable, not RAP IN I
+VOLARE            # the song, not VOL ARE
+WALESA            # Lech Walesa, not WALES A
+WAYLAY            # to ambush, not WAY LAY
+ENDASH            # EN DASH; EN is not read as a word, and END ASH is wrong
+MOSTEST           # as in the hostess with the mostest, not MOST EST
