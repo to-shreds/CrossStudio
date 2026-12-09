@@ -9,9 +9,14 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * The few numbers the grid's status row needs from the engine's report of one checked fill: the
- * letters covered and missing, and the repeat families (clear, allowed, to review) with the number
- * and direction of every answer in them. Pure Java, so the host tests read real engine reports.
+ * How one checked fill ranks, read from the engine's report: whether it meets the requirements,
+ * the letters it lacks and its clear repeats, for the fill flow (which fill replaces which), the
+ * proposals (their one-line summary) and Keep entire fill (what a waiver names). Pure Java, so
+ * the host tests read real engine reports.
+ *
+ * The status row and its drill-downs do not read these numbers: they read the same report through
+ * {@link PolicyReport}, as Puzzle Quality does ({@link #policy} is the report itself, see
+ * {@link LiveRepeats}), so the grid and the Quality screen show one state for one grid.
  *
  * It follows the family contract of engine/src/policy.js (evaluatePolicy, repeatFamilies): one family
  * per shared word with every answer that carries it. A field that is absent reads as empty or
@@ -37,6 +42,8 @@ public final class FillReport {
         public List<Member> all() { List<Member> out = new ArrayList<>(answers); out.addAll(also); return out; }
     }
 
+    /** The engine's report itself, for {@link PolicyReport#of}. */
+    public final JSONObject policy;
     /** True when the fill meets every requirement that is set to Require. */
     public final boolean qualifies;
     /** off, prefer or require, as the request asked. */
@@ -52,6 +59,7 @@ public final class FillReport {
     public final double objective;
 
     private FillReport(JSONObject policy) {
+        this.policy = policy;
         JSONObject pangram = policy.optJSONObject("pangram"), repeats = policy.optJSONObject("duplication");
         qualifies = policy.optBoolean("qualifies", false);
         pangramMode = pangram == null ? "off" : pangram.optString("mode", "off");
