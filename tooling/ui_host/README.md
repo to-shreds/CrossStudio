@@ -13,10 +13,10 @@ bash tooling/ui_shots.sh                   # every scenario on the default phone
 bash tooling/ui_shots.sh --list            # the scenarios
 bash tooling/ui_shots.sh all-clues settings@narrow clue@land+bigfont
 bash tooling/ui_shots.sh --all-devices grid-21
-bash tooling/ui_shots.sh --root /home/user/wt/clues all-clues clue-rows
+bash tooling/ui_shots.sh --root /path/to/another/checkout all-clues clue-rows
 ```
 
-The first run downloads 28 jars (about 400 MB) from Maven Central into `.build-tools/robolectric/`.
+The first run downloads 28 jars (415 MB) from Maven Central into `.build-tools/robolectric/`.
 `robolectric-lock.json` pins every URL, size and SHA-256; a jar that does not match is fetched again,
 and a wrong download stops the run. Later runs do not use the network.
 
