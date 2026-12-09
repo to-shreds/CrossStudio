@@ -346,8 +346,10 @@ public final class ClueListView extends LinearLayout {
     }
 
     /**
-     * The answer column is as wide as nine answers in ten need (the longest wrap), between about a
-     * quarter and two fifths of the row, so the clue column gets the rest.
+     * The answer column is as wide as nine answers in ten need, between about a quarter and two
+     * fifths of the row, so the clue column gets the rest. A longer answer keeps its one line by
+     * taking the room it needs in its own row, where its clue starts further right; an answer
+     * that would need more than two fifths of the row wraps.
      */
     private void sizeColumns() {
         if (all.isEmpty()) return;
@@ -355,12 +357,23 @@ public final class ClueListView extends LinearLayout {
         if (width <= 0) return;
         int[] lengths = new int[all.size()]; for (int i = 0; i < lengths.length; i++) lengths[i] = all.get(i).shownAnswer.length();
         Arrays.sort(lengths); int letters = lengths[Math.min(lengths.length - 1, lengths.length * 9 / 10)];
-        TextView sample = all.get(0).answer;
-        int wanted = (int) Math.ceil(sample.getPaint().measureText("M") * (letters + 0.5f)) + sample.getPaddingLeft() + sample.getPaddingRight();
-        int next = Math.max(width * 26 / 100, Math.min(width * 42 / 100, wanted));
-        if (next == answerWidth) return;
-        answerWidth = next;
-        for (Row r : all) { ViewGroup.LayoutParams lp = r.answer.getLayoutParams(); lp.width = next; r.answer.setLayoutParams(lp); }
+        TextView sample = all.get(0).answer; Paint paint = sample.getPaint();
+        int pad = sample.getPaddingLeft() + sample.getPaddingRight(), most = width * 42 / 100;
+        int wanted = (int) Math.ceil(paint.measureText("M") * (letters + 0.5f)) + pad;
+        answerWidth = Math.max(width * 26 / 100, Math.min(most, wanted));
+        // The mark changes as a clue is written; room for the widest keeps a row from wrapping while it is typed in.
+        float mark = Math.max(paint.measureText("✓"), Math.max(paint.measureText("○"), paint.measureText("!")));
+        for (Row r : all) {
+            String label = r.shownAnswer; int next = answerWidth;
+            if (!label.isEmpty()) {
+                int own = (int) Math.ceil(mark + paint.measureText(label, 1, label.length())) + pad + 2;
+                // Too long for one line: it wraps after its number, with room for the answer itself where the row allows.
+                if (own > most) own = Math.min(most, (int) Math.ceil(paint.measureText(label, label.lastIndexOf(' ') + 1, label.length())) + pad + 2);
+                next = Math.max(answerWidth, own);
+            }
+            ViewGroup.LayoutParams lp = r.answer.getLayoutParams();
+            if (lp.width != next) { lp.width = next; r.answer.setLayoutParams(lp); }
+        }
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {

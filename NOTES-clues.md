@@ -30,6 +30,7 @@ All clues (`ClueAppearance.java`, `ClueListView.java`), stages 2 and 3, done:
 - Added: with the reference line on, the row the list opens on (the grid's selected entry) is looked up like any selected row; before, the bar stayed empty until a field was focused.
 - Added: "Text and spacing…" in the density button's menu: text size (11 to 24 sp), row padding (0 to 16 dp), least row height (20 to 72 dp), one step at a time, saved under the ClueAppearance keys and applied to the list behind at once; Reset returns the three to the chosen density.
 - Changed: the hint of an empty clue field is "Clue" (it was "Clue for 12 Across" in every empty row; the row's label stays in the content description).
+- Changed: the answer column. It is as wide as nine answers in ten need, between 26 and 42 percent of the row, as inherited. An answer longer than that used to wrap under its number; now its own row gives it the room it needs, up to 42 percent, and its clue starts further right. Room is kept for the widest of the three status marks, so a row keeps its shape when its clue is written. An answer that needs more than 42 percent of the row still wraps after its number.
 
 Clue workshop (`ClueEditorView.java`), `ReferencePanel.java`, `SettingsScreen.java` rows: read again and kept as inherited apart from the stage 1 changes to the panel. The workshop shows the references inline under the draft, automatically once "Auto" is on (the disclosure is asked once, at that moment, and the box shows what was decided, also when the dialog is dismissed), or for one answer when "Clue history" is tapped; "XWord Info" stays. The 1.0 sentence under each answer's results ("Only this answer is sent to Crosshare. Your draft clue stays on this device for the wording comparison.") and the 1.0 hint under the clue field are gone and nothing stands in their place; the details are in Settings, "Clue reference source and privacy", and behind the history window's "Source". The lookup suite checks the sources for this.
 
@@ -37,7 +38,10 @@ Clue workshop (`ClueEditorView.java`), `ReferencePanel.java`, `SettingsScreen.ja
 
 - 13:37 Read the briefs, PLAN section 7, CLUES-AND-AI.md, wip-1.1/README.md sections 3 to 5, AGENTS.md, HANDOFF.md top and phase table, the inherited sources and their 1.0.0 versions (`git show v1.0.0:...`).
 - 14:15 Stage 1 committed (c52c204): `ReferenceLookup.java`, `ReferenceTools.java`, `ReferencePanel.java` changed, `ReferenceText.java` and `tests/ReferenceLookupTest.java` new, `tests/run_java.py` lists the suite.
-- 14:40 Stages 2 and 3: `ClueAppearance.java` (`REFERENCE_DP`, `px`, `spacePx`, `visibleRows` with the reference bar, exact line height), `tests/ClueAppearanceTest.java` new and listed in `tests/run_java.py`, the `ClueListView.java` changes above, two menu entries in `MainActivity.java`.
+- 14:40 Stages 2 and 3 committed (21314c5, then e692aa6 and 5fd6a27): `ClueAppearance.java` (`REFERENCE_DP`, `px`, `spacePx`, `visibleRows` with the reference bar, exact line height), `tests/ClueAppearanceTest.java` new and listed in `tests/run_java.py`, the `ClueListView.java` changes above, two menu entries in `MainActivity.java`.
+- 14:45 to 15:00 Stage 4, host renderings. The HARNESS helper's tool can render another checkout (`--root`), but it writes its output into its own worktree, which I may not write to. So I took a copy of the tool (`git -C /home/user/wt/harness archive 48f354a tooling/ui_host tooling/ui_shots.sh` unpacked under `/tmp/clues-scratch/harness`, with a `.build-tools` link to the shared cache) and ran it there on this worktree. Nothing was written into any worktree and nothing was downloaded: all 28 pinned Robolectric jars were already in the shared cache and marked verified (checked with a script before the first run). The renderings found one defect (rows 26.3 dp tall in Dense, see below), fixed in 6a884a7.
+- 15:00 The one full host check started (`bash tooling/cloud_session.sh check`); its result is under Measurements.
+- 15:08 to 15:16 Stage 5, the answer column. In the renderings an answer longer than nine in ten of the answers wrapped under its number, which made its row two lines tall (two of the first 31 rows of the sample project). `ClueListView.sizeColumns` now gives such a row a wider answer cell, up to two fifths of the row, so the answer stays on one line and its clue starts further right; only an answer that needs more than two fifths wraps. Tried first on a scratch copy of the tree (`git archive 6a884a7` plus the changed file) with the rendering tool, then applied here.
 
 ## Decisions
 
@@ -86,6 +90,57 @@ What the numbers mean and rest on:
 - The row arithmetic in whole pixels (what the list does) agrees with the dp arithmetic (what is reported) to within two pixels a row over every text size, padding step, height step, seven screen densities and five font scales; on the reference screen (2.625 pixels per dp) a Dense row is 63 pixels, exactly 24 dp, and the count in pixels is also 31 and 18.
 - Limits: a device whose default font is not Roboto has slightly different rows; Android 14 and later scale text by a table that is not exactly linear, so the font scale 1.3 line is approximate; rows with a second line (a review notice, a duplicate wording note) or a wrapped answer or clue are taller than one line. HARNESS measures 1.0 rows under Robolectric; its numbers can be laid next to these.
 
+### Rows measured in a host rendering (HARNESS tool, Robolectric; not a device)
+
+Command, from the scratch copy of the tool: `bash tooling/ui_shots.sh --root <tree> all-clues clue-rows@phone+nobars clue-rows`. The scenario `clue-rows` is the HARNESS helper's: it opens All clues for a saved 15 x 15 project, scrolls to the top and counts the rows that lie wholly inside the list (above the keyboard when it is shown). Two runs matter:
+
+- Run 2 (14:52 UTC, 3 of 3 scenarios passed in 276 s): this worktree at 5fd6a27 with one uncommitted change, the three line fix for the status mark, which was committed right after as 6a884a7 (the tool's header says "5fd6a270264e (wt/clues), with 1 uncommitted changes"). This is the list before the answer column change.
+- Run 4 (15:08 to 15:14 UTC, 3 of 3 passed in 307 s): a scratch copy of commit 6a884a7 (`git archive`) with the answer column change in `ClueListView.java`. This is the list as it is now.
+
+Its `MEASURE` lines, run 4, with run 2 beside them:
+
+| device | project | density | row height dp (min, median, max) | rows | rows with the 300 dp keyboard | before the column change (run 2) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 412 x 915, no system bars (list 782.5 dp; 482.3 with the keyboard) | no clues written | Dense | 24.0, 24.0, 24.0 | 31 | 18 | 29 and 18, tallest row 40.4 |
+| same | no clues written | Normal | 33.9, 33.9, 33.9 | 22 | 13 | 21 and 12, tallest row 51.8 |
+| same | no clues written | Roomy | 48.4, 48.4, 48.4 | 15 | 9 | 15 and 9, tallest row 67.0 |
+| same | 46 of 78 clues written | Dense | 24.0, 24.0, 73.1 | 26 | 16 | 26 and 16 |
+| same | 46 of 78 clues written | Normal | 33.9, 33.9, 87.6 | 19 | 12 | 19 and 12 |
+| same | 46 of 78 clues written | Roomy | 48.4, 48.4, 104.4 | 14 | 9 | 14 and 8 |
+| 412 x 915 with a 24 dp status bar and a 24 dp gesture bar (list 734.5 dp; 458.3 with the keyboard) | no clues written | Dense | 24.0, 24.0, 24.0 | 29 | 17 | 27 and 17 |
+| same | no clues written | Normal | 33.9, 33.9, 33.9 | 20 | 12 | 19 and 12 |
+| same | no clues written | Roomy | 48.4, 48.4, 48.4 | 14 | 8 | 14 and 8 |
+| same | 46 of 78 clues written | Dense | 24.0, 24.0, 73.1 | 25 | 15 | 24 and 15 |
+| same | 46 of 78 clues written | Normal | 33.9, 33.9, 87.6 | 19 | 12 | 18 and 12 |
+| same | 46 of 78 clues written | Roomy | 48.4, 48.4, 104.4 | 13 | 8 | 13 and 8 |
+
+(The variants "default" and "clueListCompact=true" gave the Dense numbers in both runs, as the fallback rule says they should. The tallest rows in the project with clues are a clue of four lines and the rows with a review notice.)
+
+For 1.0 the HARNESS helper measured its own branch, which still has the 1.0 screens, on the device with the bars (its `NOTES-harness.md`, read at 14:50; not my measurement): Compact rows 41.9 dp, 15 rows and 9 with the keyboard when no clue is written, 14 and 8 with 46 of 78 written; Roomy rows 69.7 dp, 9 and 5.
+
+How the computed numbers stand next to the measured ones:
+
+- Row heights agree: 24.0, 33.9 and 48.4 dp measured against 24, 34 and 48 computed (the differences are whole-pixel rounding); the 1.0 Compact row is 41.9 dp measured against 41.58 computed, the 1.0 Roomy row 69.7 against 68.98. The 1.0 text field measured 39.6 dp in the same rendering (the source field of the clue workshop, 14 sp), which is the 10 + 11 dp padding plus one padded line of the model.
+- Counts agree for the project without clues on the 915 dp view the computed table uses: 31 and 18, 22 and 13, 15 and 9 measured, the same six numbers computed. Before the column change two of the first rows were two lines tall and Dense showed 29.
+- The suite's own models at the viewport of the device with the bars (a scratch class calling `ClueAppearance` and the suite's 1.0 model with view heights 867 and 591 dp): 1.0 Compact 15 and 9, 1.0 Roomy 9 and 5, exactly the HARNESS counts for the project without clues; 1.1 Dense 29 and 17, Normal 20 and 12, Roomy 14 and 9, against 29 and 17, 20 and 12, 14 and 8 measured. The one difference: the Roomy row is 48.4 dp in whole pixels, which costs the last row in a borderline case (9.007 rows computed).
+- Written clues lower the count because some rows are more than one line (a long clue, a review notice, a note about repeated wording), not because the one-line row is taller.
+- On the same device with the bars: Dense shows 29 rows where 1.0 Compact shows 15, and 17 above the keyboard where 1.0 Compact shows 9; with 46 of 78 clues written, 25 against 14 and 15 against 8.
+
+### What the first rendering found
+
+- Run 1 (commit 5fd6a27, `all-clues clue`, 2 of 2 passed in 101 s): every Dense row measured 26.3 dp, not 24. The mark before each answer (a check mark, a circle or an exclamation mark) is drawn from a symbol font whose line is taller than the text font's, and a text view takes the taller line. `answer.setFallbackLineSpacing(false)` keeps the text font's line; run 2 then measured 24.0 dp. The computed table above was right about the dimensions the code asks for and wrong about what was drawn until this fix; the suite now checks that the list contains the call.
+- The header switch has room around its labels (each part 69.7 dp wide in the dump; the HARNESS helper had seen 49.9 dp and touching labels at commit c52c204, before the padding fix).
+- The dump's own checks reported "nothing cut off, every clickable control has a label" for All clues and for the clue workshop. With the reference line showing it reports that line as ellipsized, which is its design (one line, the full history one tap away).
+
+### The reference views with a stand-in transport (no network)
+
+Two scenarios added to the scratch copy only (`clue-refs`, `clue-optin`), with a scratch class that replaces the app's lookup by one whose transport answers from memory with synthetic rows and records every address. The JVM was also started with a proxy address nothing listens on (`JAVA_TOOL_OPTIONS=-Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=9 ...`), so no request could have left the machine even without the stand-in. Result: 2 of 2 passed in 160 s. The trace it printed:
+
+- Both settings on, clue workshop opened on 1 Across: the transport was asked for `https://crosshare.org/api/clues/SHAFTS`; Next: `.../MODEM`; Next: `.../PAULIE`. Going back twice, tapping Clue history on SHAFTS and switching to All clues with the reference line asked for nothing more (the answers were in the cache; the failed one was not asked for again). Three addresses in all, each the base address plus the answer.
+- Both settings off: tapping "Auto" showed the disclosure; after Cancel `clueRefsAuto` was false and no address had been asked for. After "Turn on" it was true and exactly one address (SHAFTS) was asked for. In All clues, "NYT reference line" then Cancel left `clueRefsList` false and asked for nothing more.
+- Seen in the pictures and dumps: the inline panel ("9 NYT clues · latest 2023 · Crosshare", "All 9 ▾", "Same wording: 1", five rows with year and count, the matching one bold and marked SAME); the full list ("Top 5 ▴", "NYT only", "Source", the same-wording row first, a long historical clue on two lines); "No results · Crosshare"; "Clue history unavailable" with "Retry"; the reference line above the navigation in All clues (28.2 dp, "1A · NYT 9: Elevator passages (2021 ×22) · Mine passages (2019 ×…"); the density menu; "Text and spacing" with its three steppers, the list behind it restyled at 16 sp; the disclosure dialog with "Cancel" and "Turn on".
+- I opened these pictures: `all-clues.png` (run 1), `all-clues-keyboard.png` (run 2), `clue.png`, `clue-refs-top5.png`, `all-clues-spacing-changed.png`, `clue-optin.png`. The other states I read from the text dumps only.
+
 ## What other work must match
 
 - Preference keys, all in the "studio" SharedPreferences: `clueDensity` ("dense", "normal", "roomy"; absent means Dense unless the 1.0 key is present), `clueFontSp` (11 to 24), `clueRowPadDp` (0 to 16), `clueRowHeightDp` (20 to 72), `clueListCompact` (1.0 boolean, read only, never written), `clueRefsAuto` (boolean, default false: automatic references in the clue workshop), `clueRefsList` (boolean, default false: the reference line in All clues), `clueListFilter` (int 0 to 5), `clueView` ("one" or "all"). `clueListFilter`, `clueListCompact` and `clueView` are 1.0 keys; `clueDensity`, `clueFontSp`, `clueRowPadDp`, `clueRowHeightDp`, `clueRefsAuto` and `clueRefsList` came with the inherited commit a172089. None was renamed and none was added in this session.
@@ -107,7 +162,7 @@ What the numbers mean and rest on:
 
 ## Not verified here
 
-- Nothing was seen on a screen. No emulator, no device, no Robolectric run of these views in this worktree. Layout claims (the switch padding fix, the dialog at the bottom of the screen, the rows changing behind it) rest on reading the code and the framework classes, not on a picture.
+- Nothing was seen on a device or an emulator. What was seen is the host rendering described above (Robolectric with the HARNESS helper's unreviewed tool), which composes dialogs at the top of the picture whatever their gravity, shows a simulated keyboard block and does not run animations to their end. Where the "Text and spacing" dialog sits on a real screen (the code asks for the bottom, undimmed) and how the popup menu is placed are therefore not verified.
 - No request was made to crosshare.org or any clue service, by a test or by hand. How the live service answers an unknown word, and its rate limits, are not known here; D-C1 and D-C2 were chosen so that either behavior is handled.
 - TalkBack was not run. Content descriptions are set on the controls named above.
 
