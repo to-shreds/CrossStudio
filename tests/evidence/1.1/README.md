@@ -13,6 +13,14 @@ Everything here is a host measurement (Node 24.22.3 in a Claude cloud session, f
 
 The daily counts equal the historical 1.0 record (97 and 26 of 162). The Sunday count is 11 fills against the historical 10; timing on a different host explains one layout near the limit. The 14 Sunday "impossible" reports come from the 1.0 engine itself and are to be examined, not trusted.
 
+## release/ : the 1.1.0 release benchmark
+
+`release/PLAN.md` was committed at 20:09 UTC on December 9, 2026 (commit f5aa71c), before any run started. It fixes the two engines (E0, the published 1.0.0 engine built from tag v1.0.0; E1, the 1.1.0 release engine), the runs A to G, the sets (`fixtures/bench-1.1/catalog.json`, `heldout.json`, `constrained.json`), the seeds, the targets and how results are judged. A run is added or dropped only with a dated note at the end of that file.
+
+The runs use `engine/tools/bench.mjs` of commit b4a0a44 with `--clock cpu` in the Claude cloud session, split into shards that run as separate processes. Each shard writes one raw result file here. Every raw file is then judged by `engine/tools/bench-evaluate.mjs` of the release commit with the E1 bundle as the reference dictionary, which rereads every recorded grid itself and applies the 1.1 repeat classifier to both engines' fills; the judged summaries are kept beside the raw files. An engine's own claim that a fill qualifies is never counted, and an "impossible" report counts as proven only when the evaluator's separate search confirms it.
+
+<!-- RESULTS: release file list -->
+
 ## interim/ : development samples of the 1.1 solver (not the release benchmark)
 
 `sample35-familiar-quick-{0..3}.json` is one run of the 1.1 solver (`"solver":2`, engine SHA-256 `44d25882a639fefde36e83349542a34e46c2f04f5b6ec4d13885312a6993a9ff`) under the same configuration, on the 35 layouts of `sample35-ids.txt`: every third daily layout, keeping those that either engine filled in an earlier run. The sample was chosen before this run and is used for tuning, so it is not a held-out result.
@@ -22,7 +30,7 @@ The daily counts equal the historical 1.0 record (97 and 26 of 162). The Sunday 
 | 1.0.0 | 35 | 34 | 6 | 2,919 ms | 17,880 ms | 4,637 ms |
 | 1.1 solver at this checkpoint | 35 | 34 | 22 | 1,293 ms | 3,511 ms | 4,324 ms |
 
-"Met both requirements" is each engine's own report here. The release benchmark applies one independent evaluator and the 1.1 repeat classifier to both engines' fills, uses several seeds and runs on GitHub with both engines in the same job.
+"Met both requirements" is each engine's own report here. The release benchmark (`release/`, above) applies one independent evaluator and the 1.1 repeat classifier to both engines' fills and uses two seeds where its plan says so. It runs in the Claude cloud session on the CPU clock, not on GitHub: the owner chose to keep GitHub Actions minutes for Android builds, emulator tests and signing, and the CPU clock gives both engines the same amount of computing however busy the shared host is.
 
 ### Three vocabulary profiles on one sample (54 daily layouts)
 
@@ -34,6 +42,6 @@ The daily counts equal the historical 1.0 record (97 and 26 of 162). The Sunday 
 | Curated | 49 of 54 | 41 | 49 | 41 | 2,826 ms | 64.5 | 3.7 | 0 |
 | Clean | 54 of 54 | 47 | 54 | 47 | 2,395 ms | 61.4 | 7.3 | 9.2 |
 
-No recorded fill was invalid and no run claimed a layout impossible. The 1.0.0 engine filled 34 of these 54 layouts and met both requirements on 6 with Familiar words, measured earlier in the same session on a host that was running faster, so the fair same-machine comparison is the GitHub benchmark, not this table. The sample guided tuning and the Curated short-word review, so it is development evidence, not a held-out result.
+No recorded fill was invalid and no run claimed a layout impossible. The 1.0.0 engine filled 34 of these 54 layouts and met both requirements on 6 with Familiar words, measured earlier in the same session on a host that was running faster, so the fair comparison is the release benchmark on the CPU clock (`release/`), not this table. The sample guided tuning and the Curated short-word review, so it is development evidence, not a held-out result.
 
 Known at this checkpoint: the open themeless layouts mostly do not fill with Familiar words in either engine at 15 s (vocabulary breadth, not search order, is the limit there), and about a third of filled layouts still lack one or two rare letters at 15 s.
