@@ -12,6 +12,10 @@ import java.util.Locale;
  * the editorial score). Pure Java, so host tests check the same wording the app shows. A report
  * describes one complete fill that the engine has already checked; these strings never claim more
  * than the report says.
+ *
+ * Repeated words are read through {@link PolicyReport} (CrossStudio 1.1): a count is a number of
+ * repeated words (families), never of answer pairs, and no wording infers that a repeat was
+ * intended because an answer was typed, kept or locked.
  */
 public final class PolicyText {
     private PolicyText() {}
@@ -21,9 +25,13 @@ public final class PolicyText {
         if (report == null) return "";
         if (report.optBoolean("qualifies", true)) {
             List<String> parts = new ArrayList<>();
-            JSONObject pangram = report.optJSONObject("pangram"), dup = report.optJSONObject("duplication");
-            if (pangram != null && !"off".equals(pangram.optString("mode")) && missing(pangram).isEmpty()) parts.add("all 26 letters");
-            if (dup != null && !"off".equals(dup.optString("mode")) && dup.optInt("strictConflicts") == 0) parts.add("no clear repeats");
+            PolicyReport r = PolicyReport.of(report);
+            if (r.pangram != null && !FillSettings.OFF.equals(r.pangram.mode) && r.pangram.all()) parts.add("all 26 letters");
+            if (r.repeats != null && r.repeats.checked && r.repeats.strict.isEmpty()) {
+                // An allowed repeat is reported as allowed, never as "no repeats".
+                int allowed = r.repeats.allowed.size();
+                parts.add(allowed == 0 ? "no clear repeats" : allowed + (allowed == 1 ? " repeat allowed" : " repeats allowed"));
+            }
             return parts.isEmpty() ? "Meets your requirements" : "Meets your requirements: " + String.join(", ", parts);
         }
         return "Misses: " + String.join("; ", misses(report));
@@ -32,27 +40,18 @@ public final class PolicyText {
     /** What a nonqualifying fill misses, one phrase per requirement. */
     public static List<String> misses(JSONObject report) {
         List<String> out = new ArrayList<>();
-        JSONObject pangram = report.optJSONObject("pangram"), dup = report.optJSONObject("duplication");
-        if (pangram != null && "require".equals(pangram.optString("mode"))) {
-            String m = missing(pangram);
-            if (!m.isEmpty()) out.add("pangram (no " + spaced(m) + ")");
-        }
-        if (dup != null && "require".equals(dup.optString("mode")) && dup.optInt("strictConflicts") > 0) {
-            JSONArray strict = dup.optJSONArray("strict");
+        PolicyReport r = PolicyReport.of(report);
+        if (r.pangram != null && FillSettings.REQUIRE.equals(r.pangram.mode) && !r.pangram.all()) out.add("pangram (no " + r.pangram.missingText() + ")");
+        if (r.repeats != null && FillSettings.REQUIRE.equals(r.repeats.mode) && !r.repeats.strict.isEmpty()) {
+            List<PolicyReport.Family> strict = r.repeats.strict;
             StringBuilder s = new StringBuilder();
-            int n = dup.optInt("strictConflicts");
-            s.append(n).append(n == 1 ? " repeated word" : " repeated words");
-            if (strict != null && strict.length() > 0) {
-                s.append(" (");
-                for (int i = 0; i < Math.min(2, strict.length()); i++) {
-                    JSONObject c = strict.optJSONObject(i); if (c == null) continue;
-                    if (i > 0) s.append(", ");
-                    s.append(c.optString("key")).append(": ").append(pair(c));
-                }
-                if (strict.length() > 2) s.append(", …");
-                s.append(")");
+            s.append(strict.size()).append(strict.size() == 1 ? " repeated word" : " repeated words").append(" (");
+            for (int i = 0; i < Math.min(2, strict.size()); i++) {
+                if (i > 0) s.append(", ");
+                s.append(strict.get(i).key).append(": ").append(family(strict.get(i)));
             }
-            out.add(s.toString());
+            if (strict.size() > 2) s.append(", …");
+            out.add(s.append(")").toString());
         }
         return out;
     }
@@ -112,11 +111,10 @@ public final class PolicyText {
         return s.toString();
     }
 
-    static String pair(JSONObject conflict) {
-        JSONArray answers = conflict.optJSONArray("answers"); List<String> words = new ArrayList<>();
-        for (int i = 0; answers != null && i < answers.length(); i++) {
-            JSONObject a = answers.optJSONObject(i); if (a != null) words.add(a.optString("word") + (a.optBoolean("authored") ? " (yours)" : ""));
-        }
+    /** Every answer of a repeated word with its place: "1A TEASET / 7A ARTSET". */
+    static String family(PolicyReport.Family family) {
+        List<String> words = new ArrayList<>();
+        for (PolicyReport.Member m : family.members) words.add(m.shortLabel() + " " + m.answer);
         return String.join(" / ", words);
     }
 

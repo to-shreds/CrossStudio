@@ -1027,19 +1027,28 @@ public final class MainActivity extends Activity {
             public void openAllClues() { showAllClues(); }
             public void improveAround(Puzzle.Entry e) { select(e); showGrid(); MainActivity.this.improveAround(); }
             public void improveFill() { showGrid(); MainActivity.this.improveFill(null, "the whole grid"); }
-            public void allowRepeat(String key) { remember(); puzzle.allowedRepeats.add(key); metadataChanged(); toast("Allowed in this puzzle: " + key + ". Settings lists allowed repeats."); showQuality(); }
-            public void dismiss(String key) { puzzle.dismissed.add(key); metadataChanged(); showQuality(); }
-            public void undismissAll() { puzzle.dismissed.clear(); metadataChanged(); showQuality(); }
+            public void allowRepeat(List<String> keys) { remember(); puzzle.allowedRepeats.addAll(keys); metadataChanged(); }
+            public void stopAllowing(List<String> keys) { remember(); puzzle.allowedRepeats.removeAll(keys); metadataChanged(); }
+            public void dismiss(String key) { puzzle.dismissed.add(key); metadataChanged(); }
+            public void undismissAll() { puzzle.dismissed.clear(); metadataChanged(); }
             public void submission() { showSubmission(); }
+            public void themes() { showThemes(); }
+            public void review(QualityScreen.Reviewed done) {
+                // A complete grid gets the full review. A partly filled grid gets the repeat check of
+                // its complete answers, unless the repeat rule is off and there is nothing to ask.
+                try {
+                    String[] solution = displayedSolution();
+                    boolean needed = solution != null || !FillSettings.OFF.equals(r.duplication);
+                    if (engine == null || !needed) { done.result(null, needed); return; }
+                    JSONObject command = solution == null ? PolicyReport.familiesCommand(PolicyReport.slots(puzzle), puzzle.allowedRepeats)
+                        : new JSONObject().put("width", puzzle.size).put("height", puzzle.size).put("cells", new JSONArray(puzzle.cells()))
+                            .put("solution", new JSONArray(solution)).put("policy", FillSettings.policy(puzzle, r));
+                    engine.review(command, (rev, result) -> { if (!destroyed && screen.equals("quality")) done.result(result, result == null); });
+                } catch (Exception error) { done.result(null, true); }
+            }
         });
         setContentView(view);
-        String[] solution = displayedSolution();
-        if (solution == null || engine == null) { view.show(null, false); return; }
-        try {
-            JSONObject command = new JSONObject().put("width", puzzle.size).put("height", puzzle.size).put("cells", new JSONArray(puzzle.cells()))
-                .put("solution", new JSONArray(solution)).put("policy", FillSettings.policy(puzzle, r));
-            engine.review(command, (rev, result) -> { if (!destroyed && screen.equals("quality")) view.show(result, result == null); });
-        } catch (Exception error) { view.show(null, true); }
+        view.refresh();
     }
 
     private void showPreview() {

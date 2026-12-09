@@ -2,27 +2,34 @@ package com.jon.crosswordstudio;
 
 import android.content.Context;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Puzzle Quality: one compact list of what needs attention. Facts (counted from the grid) are kept
- * apart from heuristics (word-frequency advisories), and Jon's own requirements apart from publisher
- * rules. Nothing here is a difficulty, obscurity or originality score.
+ * Puzzle Quality (CrossStudio 1.1): one compact overview that normally fits a portrait phone
+ * screen. Seven rows, each with a state (a symbol and a tone), a count and a few words; open issues
+ * of highest priority come first. Tapping a row opens its details and actions in place. All states,
+ * counts and texts come from {@link QualityOverview}, which host tests cover; this class only draws
+ * them and passes actions to the host. There is no overall score.
  */
 public final class QualityScreen extends LinearLayout {
+    /** Receives the engine's answer: null with failed false when nothing needed asking. */
+    public interface Reviewed { void result(JSONObject review, boolean failed); }
+
     public interface Host {
         void back();
         void showEntry(Puzzle.Entry entry);
@@ -30,209 +37,269 @@ public final class QualityScreen extends LinearLayout {
         void openAllClues();
         void improveAround(Puzzle.Entry entry);
         void improveFill();
-        void allowRepeat(String key);
+        /** Adds these allowances to the puzzle and saves. The screen then asks for a new review. */
+        void allowRepeat(List<String> keys);
+        /** Removes these allowances from the puzzle and saves. The screen then asks for a new review. */
+        void stopAllowing(List<String> keys);
+        /** Saves one dismissed advisory key with the puzzle. The screen redraws itself. */
         void dismiss(String key);
+        /** Forgets every dismissed advisory of the puzzle. The screen redraws itself. */
         void undismissAll();
         void submission();
+        void themes();
+        /**
+         * Asks the engine about the grid as it is now and calls back on the main thread: a
+         * qualityReview result for a complete grid, a wordFamilies result for a partly filled one
+         * (see {@link PolicyReport#familiesCommand}), or null when nothing needs asking.
+         */
+        void review(Reviewed done);
+        /** Rows for Theme and Required Words that other features supply. */
+        default List<QualityOverview.Item> themeRows() { return Collections.emptyList(); }
+        /** A few words for that row's summary, such as "5 required words". */
+        default String themeNote() { return null; }
     }
 
-    private static final int INK = 0xff132d32, PAPER = 0xfff4f5f1, TEAL = 0xff16736b, MUTED = 0xff546569, AMBER = 0xff855b14, RED = 0xff9b2c1f;
+    private static final int INK = 0xff132d32, PAPER = 0xfff4f5f1, TEAL = 0xff16736b, MUTED = 0xff546569, AMBER = 0xff855b14, RED = 0xff9b2c1f, BLUE = 0xff345c8c;
+    private static final int GREEN_TINT = 0xffd3ebe6, AMBER_TINT = 0xfffae2a3, RED_TINT = 0xfff6d0c4, NEUTRAL_TINT = 0xffe4e8e3, LINE = 0xffe1e5df, CHIP = 0xffeef2ed;
+    private static final List<String> USUAL_ORDER = Arrays.asList(QualityOverview.GRID, QualityOverview.PANGRAM, QualityOverview.REPEATS, QualityOverview.FILL,
+        QualityOverview.THEME, QualityOverview.CLUES, QualityOverview.PUBLISHER);
+    /** How long the first answer may take before the rows are shown without it. */
+    private static final long PATIENCE_MS = 700;
+
     private final Host host; private final Puzzle p; private final LinearLayout body;
     private final FillSettings.Resolved rules; private final SubmissionProfiles.Report preflight; private final SubmissionProfiles.Publisher publisher;
-    private int hidden;
+    private QualityOverview.Review state = QualityOverview.Review.PENDING;
+    private JSONObject review;
+    private final Set<String> expanded = new HashSet<>(), settledOpen = new HashSet<>();
+    /** Row order, decided once per visit so that rows do not move while they are being worked on. */
+    private List<String> order;
+    private int serial;
+    private boolean rendered, touched;
+    private final Runnable renderWithoutAnswer = new Runnable() { public void run() { if (!rendered) render(null); } };
 
     public QualityScreen(Context context, Puzzle puzzle, FillSettings.Resolved rules, SubmissionProfiles.Publisher publisher, SubmissionProfiles.Report preflight, Host host) {
         super(context); this.host = host; this.p = puzzle; this.rules = rules; this.publisher = publisher; this.preflight = preflight;
         setOrientation(VERTICAL); setBackgroundColor(PAPER); setFitsSystemWindows(true);
         LinearLayout header = row(); header.setPadding(dp(10), dp(4), dp(10), dp(4)); header.setBackgroundColor(INK);
-        Button back = button("‹ Grid", host::back); back.setTextColor(0xffffffff); header.addView(back, new LayoutParams(dp(80), dp(48)));
-        TextView title = label("Puzzle quality", 20, 0xffffffff); title.setTypeface(null, Typeface.BOLD); header.addView(title, new LayoutParams(0, -2, 1)); addView(header);
-        ScrollView scroll = new ScrollView(context); body = new LinearLayout(context); body.setOrientation(VERTICAL); body.setPadding(dp(14), dp(6), dp(14), dp(16));
+        Button back = button("‹ Grid", new Runnable() { public void run() { QualityScreen.this.host.back(); } }); back.setTextColor(0xffffffff); header.addView(back, new LayoutParams(dp(80), dp(48)));
+        TextView title = label("Puzzle quality", 20, 0xffffffff); title.setTypeface(null, Typeface.BOLD); title.setAccessibilityHeading(true); header.addView(title, new LayoutParams(0, -2, 1)); addView(header);
+        ScrollView scroll = new ScrollView(context); body = new LinearLayout(context); body.setOrientation(VERTICAL); body.setPadding(dp(10), dp(8), dp(10), dp(16));
         scroll.addView(body); addView(scroll, new LayoutParams(-1, 0, 1));
-        body.addView(label("Checking the current fill…", 14, MUTED));
+        body.addView(label("Checking…", 14, MUTED));
     }
 
-    /** Called with the engine's review of the displayed complete fill; null when there is none or the review failed. */
-    public void show(JSONObject review, boolean failed) {
-        body.removeAllViews(); hidden = 0;
-        note("Facts are counted from the grid. Advisories are heuristics from word-frequency data and can be wrong; dismiss any that do not apply. Your requirements are separate from publisher rules.");
-        if (review == null) {
-            heading("Fill");
-            item("Fact", failed ? "The fill review could not run. The theme, clue and publisher checks below still apply." : "There is no complete fill to review yet. Type or keep answers, or let automatic fill finish, then open Quality again.", null, null);
-        } else {
-            requirements(review);
-            fill(review);
+    /**
+     * Asks the host for a review of the grid as it is now. What is on screen stays until the answer
+     * arrives; an answer to an earlier request is ignored.
+     */
+    public void refresh() {
+        final int mine = ++serial;
+        if (!rendered) { removeCallbacks(renderWithoutAnswer); postDelayed(renderWithoutAnswer, PATIENCE_MS); }
+        host.review(new Reviewed() { public void result(JSONObject result, boolean failed) { if (mine == serial) show(result, failed); } });
+    }
+
+    /** Shows the engine's answer: see {@link Host#review}. failed means the review could not run. */
+    public void show(JSONObject result, boolean failed) {
+        removeCallbacks(renderWithoutAnswer);
+        review = result; state = failed ? QualityOverview.Review.FAILED : QualityOverview.Review.READY;
+        render(null);
+    }
+
+    @Override protected void onDetachedFromWindow() { removeCallbacks(renderWithoutAnswer); super.onDetachedFromWindow(); }
+
+    /** Rebuilds the rows from the model. focus names the row a screen reader should return to. */
+    private void render(final String focus) {
+        rendered = true;
+        QualityOverview.Input in = new QualityOverview.Input();
+        in.puzzle = p; in.rules = rules; in.publisher = publisher; in.preflight = preflight; in.reviewState = state; in.review = review;
+        in.themeRows = host.themeRows(); in.themeNote = host.themeNote();
+        QualityOverview overview = QualityOverview.build(in);
+        // Open issues first. The order is fixed once the first answer is in, or as soon as a row is
+        // opened, so that rows never move under a finger.
+        boolean pending = state == QualityOverview.Review.PENDING;
+        List<String> ids = order != null ? order : pending || touched ? USUAL_ORDER : overview.order();
+        if (order == null && (!pending || touched)) order = ids;
+        body.removeAllViews();
+        View focused = null;
+        for (String id : ids) {
+            QualityOverview.Category c = overview.category(id); if (c == null) continue;
+            View card = card(c);
+            LayoutParams lp = new LayoutParams(-1, -2); lp.setMargins(0, dp(2), 0, dp(2)); body.addView(card, lp);
+            if (id.equals(focus)) focused = ((ViewGroup) card).getChildAt(0);
         }
-        theme();
-        clues(review);
-        publisher();
-        if (hidden > 0) { TextView t = label(hidden + " dismissed advisor" + (hidden == 1 ? "y is" : "ies are") + " hidden.", 13, MUTED); body.addView(t); body.addView(action("Show dismissed again", host::undismissAll)); }
-    }
-
-    private void requirements(JSONObject review) {
-        JSONObject policy = review.optJSONObject("policy"); if (policy == null) return;
-        heading("Your requirements");
-        JSONObject pg = policy.optJSONObject("pangram");
-        if (pg != null) {
-            JSONArray missing = pg.optJSONArray("missing");
-            String mode = FillSettings.levelLabel(rules.pangram);
-            if (missing == null || missing.length() == 0) item("Fact", "Pangram: all 26 letters appear (" + mode + ").", null, null);
-            else item(FillSettings.REQUIRE.equals(rules.pangram) ? "Requirement" : "Fact", "Missing letters: " + join(missing) + " (pangram " + mode.toLowerCase(Locale.ROOT) + ")" + (p.waivers.contains("pangram") ? ". You kept this fill without a pangram." : "."), "Improve fill", host::improveFill);
-            JSONObject rare = pg.optJSONObject("rare"); if (rare != null && rare.length() > 0) {
-                StringBuilder s = new StringBuilder("Rare letters (target " + pg.optInt("rareTarget", 2) + " each): ");
-                java.util.Iterator<String> keys = rare.keys(); boolean first = true;
-                while (keys.hasNext()) { String k = keys.next(); if (!first) s.append(", "); first = false; s.append(k).append(' ').append(rare.optInt(k)); }
-                item("Fact", s.toString() + ". A preference, never a requirement.", null, null);
-            }
-            if (pg.has("doubleMissing")) { JSONArray dm = pg.optJSONArray("doubleMissing"); item("Fact", dm == null || dm.length() == 0 ? "Double pangram: every letter appears at least twice." : "Letters appearing fewer than twice: " + join(dm) + ".", null, null); }
+        if (overview.dismissed > 0) {
+            Flow footer = new Flow(getContext(), dp(8), 0); footer.setPadding(dp(10), dp(6), dp(10), 0);
+            TextView count = label(QualityOverview.count(overview.dismissed, "dismissed advisory", "dismissed advisories"), 13, MUTED); count.setGravity(Gravity.CENTER_VERTICAL); count.setMinHeight(dp(48));
+            footer.addView(count);
+            footer.addView(button("Show again", new Runnable() { public void run() { host.undismissAll(); render(null); } }));
+            body.addView(footer);
         }
-        JSONObject dup = policy.optJSONObject("duplication");
-        if (dup != null && review.optBoolean("model", true)) {
-            JSONArray strict = dup.optJSONArray("strict"), advisory = dup.optJSONArray("advisory"), intentional = dup.optJSONArray("intentional");
-            if ((strict == null || strict.length() == 0)) item("Fact", "No clear repeated words (" + FillSettings.levelLabel(rules.duplication).toLowerCase(Locale.ROOT) + ").", null, null);
-            for (int i = 0; strict != null && i < strict.length(); i++) pair(strict.optJSONObject(i), FillSettings.REQUIRE.equals(rules.duplication) ? "Requirement" : "Repeat", true);
-            for (int i = 0; advisory != null && i < advisory.length(); i++) pair(advisory.optJSONObject(i), "Advisory", false);
-            for (int i = 0; intentional != null && i < intentional.length(); i++) {
-                JSONObject v = intentional.optJSONObject(i); if (v == null) continue;
-                item("Fact", "You typed both " + pairText(v) + ", so this repeat is treated as intentional.", null, null);
-            }
-        } else if (dup != null) item("Fact", "Repeated-word checks need the word-quality data, which could not be loaded.", null, null);
+        if (focused != null) { final View target = focused; post(new Runnable() { public void run() { target.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null); } }); }
     }
 
-    private void pair(JSONObject v, String kind, boolean strict) {
-        if (v == null) return;
-        String key = (strict ? "repeat:" : "near:") + v.optString("key");
-        if (!strict && p.dismissed.contains(key)) { hidden++; return; }
-        JSONArray answers = v.optJSONArray("answers"); Puzzle.Entry target = answers == null ? null : entryFor(answers.optJSONObject(answers.length() - 1));
-        String why = strict ? "They share " + v.optString("key") + " (same word or form)." : "They may share " + v.optString("key") + "; the split or relationship is uncertain.";
-        LinearLayout box = item(kind, pairText(v) + ". " + why, target == null ? null : "Show", target == null ? null : () -> host.showEntry(target));
-        LinearLayout actions = row();
-        if (target != null) actions.addView(action("Improve around it", () -> host.improveAround(target)));
-        actions.addView(action("Allow in this puzzle", () -> host.allowRepeat(v.optString("key"))));
-        if (!strict) actions.addView(action("Dismiss", () -> host.dismiss(key)));
-        box.addView(actions);
+    private View card(final QualityOverview.Category c) {
+        final boolean open = expanded.contains(c.id);
+        LinearLayout card = new LinearLayout(getContext()); card.setOrientation(VERTICAL); card.setBackgroundColor(0xffffffff);
+        LinearLayout head = row(); head.setPadding(dp(10), dp(8), dp(6), dp(8)); head.setMinimumHeight(dp(56));
+        head.addView(badge(c.state, 28), new LayoutParams(dp(28), dp(28)));
+        LinearLayout text = new LinearLayout(getContext()); text.setOrientation(VERTICAL);
+        TextView title = label(c.title, 16, INK); title.setTypeface(null, Typeface.BOLD); text.addView(title);
+        if (!c.summary.isEmpty()) text.addView(label(c.summary, 13, MUTED));
+        LayoutParams tp = new LayoutParams(0, -2, 1); tp.setMargins(dp(10), 0, dp(6), 0); head.addView(text, tp);
+        TextView chevron = label("›", 22, MUTED); chevron.setGravity(Gravity.CENTER); chevron.setRotation(open ? 90 : 0); head.addView(chevron, new LayoutParams(dp(24), -2));
+        TypedValue ripple = new TypedValue();
+        if (getContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true) && ripple.resourceId != 0) head.setBackgroundResource(ripple.resourceId);
+        head.setFocusable(true); head.setClickable(true); head.setAccessibilityHeading(true);
+        head.setContentDescription(c.spoken() + ". " + (open ? "Expanded" : "Collapsed"));
+        head.setOnClickListener(new OnClickListener() { public void onClick(View v) { touched = true; if (!expanded.remove(c.id)) expanded.add(c.id); render(c.id); } });
+        card.addView(head);
+        if (open) card.addView(panel(c));
+        return card;
     }
 
-    private void fill(JSONObject review) {
-        heading("Fill advisories (heuristics)");
-        JSONArray answers = review.optJSONArray("answers"); if (answers == null) return;
-        int total = answers.length(), threes = review.optInt("threeLetter");
-        JSONObject policy = review.optJSONObject("policy");
-        JSONArray weak = policy == null ? null : policy.optJSONArray("weakAnswers");
-        if (policy != null && !policy.isNull("averageValue")) item("Fact", "Automatic answers average " + policy.optDouble("averageValue") + " on the " + (policy.optString("valueKind").equals("quality") ? "Advanced quality" : "source score") + " scale. Typed answers are not scored.", null, null);
-        int shown = 0;
-        for (int i = 0; weak != null && i < weak.length() && shown < 8; i++) {
-            String w = weak.optString(i), key = "weak:" + w;
-            if (p.dismissed.contains(key)) { hidden++; continue; }
-            Puzzle.Entry e = entryForWord(answers, w); shown++;
-            LinearLayout box = item("Advisory", w + " scores low for automatic fill.", e == null ? null : "Show", e == null ? null : () -> host.showEntry(e));
-            LinearLayout actions = row(); if (e != null) actions.addView(action("Improve around it", () -> host.improveAround(e)));
-            actions.addView(action("Dismiss", () -> host.dismiss(key))); box.addView(actions);
+    /** The drill-down of one row: open items, then satisfied checks and statistics behind one more tap. */
+    private View panel(final QualityOverview.Category c) {
+        LinearLayout panel = new LinearLayout(getContext()); panel.setOrientation(VERTICAL); panel.setPadding(dp(12), 0, dp(10), dp(8));
+        for (QualityOverview.Item item : c.items) panel.addView(item(c, item));
+        boolean showSettled = c.items.isEmpty() || settledOpen.contains(c.id);
+        if (!c.settled.isEmpty() && !c.items.isEmpty()) {
+            Button more = button((showSettled ? "Hide" : "Show") + " passed checks and statistics (" + c.settled.size() + ")", new Runnable() {
+                public void run() { if (!settledOpen.remove(c.id)) settledOpen.add(c.id); render(c.id); } });
+            more.setTextColor(MUTED); more.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            panel.addView(divider()); panel.addView(more, new LayoutParams(-1, -2));
         }
-        JSONArray crossings = review.optJSONArray("crossings");
-        for (int i = 0; crossings != null && i < crossings.length(); i++) {
-            JSONObject c = crossings.optJSONObject(i); if (c == null) continue;
-            JSONArray pairIdx = c.optJSONArray("answers"); if (pairIdx == null) continue;
-            JSONObject a = answers.optJSONObject(pairIdx.optInt(0)), b = answers.optJSONObject(pairIdx.optInt(1)); if (a == null || b == null) continue;
-            String key = "cross:" + c.optInt("cell");
-            if (p.dismissed.contains(key)) { hidden++; continue; }
-            Puzzle.Entry e = entryFor(a);
-            int cell = c.optInt("cell");
-            LinearLayout box = item("Advisory", "Two uncommon answers cross at row " + (cell / p.size + 1) + ", column " + (cell % p.size + 1) + ": " + a.optString("word") + " and " + b.optString("word")
-                + ". Uncommon words are often names or specialist terms, but the data cannot tell which. Check that the shared letter can be worked out.", e == null ? null : "Show", e == null ? null : () -> host.showEntry(e));
-            LinearLayout actions = row(); if (e != null) actions.addView(action("Improve around it", () -> host.improveAround(e)));
-            actions.addView(action("Dismiss", () -> host.dismiss(key))); box.addView(actions);
+        if (showSettled) for (QualityOverview.Item item : c.settled) panel.addView(item(c, item));
+        if (!c.actions.isEmpty()) {
+            Flow actions = new Flow(getContext(), dp(6), 0);
+            for (QualityOverview.Action a : c.actions) actions.addView(action(c, a));
+            panel.addView(divider()); panel.addView(actions);
         }
-        int share = total == 0 ? 0 : Math.round(threes * 100f / total);
-        item(share > (p.size == 21 ? 30 : 28) ? "Advisory" : "Fact", threes + " three-letter answers (" + share + "% of " + total + ")." + (share > (p.size == 21 ? 30 : 28) ? " That is a high share; editors often prefer fewer short answers." : ""), null, null);
-        int abbr = review.optInt("abbreviations"), partials = review.optInt("partials");
-        if (abbr + partials > 0) item("Advisory", abbr + " likely abbreviation" + (abbr == 1 ? "" : "s") + " (no vowels) and " + partials + " likely partial phrase" + (partials == 1 ? "" : "s") + ", by simple pattern rules.", null, null);
+        return panel;
     }
 
-    private void theme() {
-        if (p.themeWords.isEmpty() && p.themeless) return;
-        heading("Theme");
-        if (p.themeWords.isEmpty()) { item("Fact", "No theme answers are listed. Add them in the theme workshop, or mark the puzzle themeless in the submission suite.", null, null); return; }
-        Set<String> placed = new HashSet<>(); for (Puzzle.Entry e : p.entries()) placed.add(p.displayedWord(e).replace(" ", ""));
-        List<String> missing = new ArrayList<>(); boolean revealer = false;
-        for (Puzzle.ThemeWord w : p.themeWords) { String a = Puzzle.normalizeWord(w.answer); if (!placed.contains(a)) missing.add(a); if (w.revealer) revealer = true; }
-        item(missing.isEmpty() ? "Fact" : "Requirement", missing.isEmpty() ? "All " + p.themeWords.size() + " theme answers are in the grid." : "Theme answers not in the grid: " + String.join(", ", missing) + ".", null, null);
-        if (!revealer) item("Fact", "No revealer is marked.", null, null);
-    }
-
-    private void clues(JSONObject review) {
-        heading("Clues");
-        int written = 0, stale = 0, total = 0, blanks = 0, questions = 0, words = 0; Map<String, List<String>> wording = new HashMap<>();
-        List<String> containsAnswer = new ArrayList<>(), terseRare = new ArrayList<>();
-        Map<String, Double> zipf = new HashMap<>();
-        JSONArray answers = review == null ? null : review.optJSONArray("answers");
-        for (int i = 0; answers != null && i < answers.length(); i++) { JSONObject a = answers.optJSONObject(i); if (a != null && !a.isNull("zipf")) zipf.put(a.optString("word"), a.optDouble("zipf")); }
-        for (Puzzle.Entry e : p.entries()) {
-            total++; Puzzle.Clue c = p.clue(e); if (c == null || c.text.trim().isEmpty()) continue;
-            written++; if (p.clueNeedsReview(e)) stale++;
-            String t = c.text.trim(); wording.computeIfAbsent(ClueListView.normal(t), k -> new ArrayList<>()).add(e.label());
-            if (t.contains("__")) blanks++; if (t.endsWith("?")) questions++;
-            int count = t.split("\\s+").length; words += count;
-            String answer = p.displayedWord(e);
-            if (answer.length() >= 4 && t.toUpperCase(Locale.ROOT).replaceAll("[^A-Z]", "").contains(answer)) containsAnswer.add(e.label());
-            Double z = zipf.get(answer); if (count <= 2 && z != null && z < 2.6) terseRare.add(e.label() + " (" + answer + ")");
+    private View item(QualityOverview.Category c, QualityOverview.Item item) {
+        LinearLayout box = new LinearLayout(getContext()); box.setOrientation(VERTICAL);
+        box.addView(divider());
+        LinearLayout line = new LinearLayout(getContext()); line.setOrientation(HORIZONTAL); line.setPadding(0, dp(6), 0, dp(2));
+        if (item.state != null) { LayoutParams bp = new LayoutParams(dp(20), dp(20)); bp.setMargins(0, dp(1), dp(8), 0); line.addView(badge(item.state, 20), bp); }
+        else line.addView(new View(getContext()), new LayoutParams(dp(28), dp(1)));
+        LinearLayout text = new LinearLayout(getContext()); text.setOrientation(VERTICAL);
+        TextView title = label(item.title, 14, INK);
+        title.setContentDescription((item.state == null ? "" : item.stateWord() + ": ") + item.title);
+        text.addView(title);
+        text.addView(label(item.basis.label + (item.detail.isEmpty() ? "" : " · " + item.detail), 12, item.basis == QualityOverview.Basis.PUBLISHER ? BLUE : MUTED));
+        line.addView(text, new LayoutParams(0, -2, 1));
+        box.addView(line);
+        if (!item.refs.isEmpty()) {
+            Flow chips = new Flow(getContext(), dp(6), dp(6)); chips.setPadding(dp(28), dp(4), 0, dp(2));
+            for (QualityOverview.Ref ref : item.refs) chips.addView(chip(ref));
+            if (item.moreRefs > 0) { TextView more = label("+" + item.moreRefs + " more", 13, MUTED); more.setGravity(Gravity.CENTER_VERTICAL); more.setMinHeight(dp(40)); chips.addView(more); }
+            box.addView(chips);
         }
-        LinearLayout box = item(written == total && stale == 0 ? "Fact" : "Fact", written + " of " + total + " clues written; " + (total - written) + " missing; " + stale + " need review because their answers changed.", "Open all clues", host::openAllClues);
-        List<String> repeats = new ArrayList<>(); for (List<String> same : wording.values()) if (same.size() > 1) repeats.add(String.join(" / ", same));
-        if (!repeats.isEmpty()) item("Fact", "Repeated clue wording: " + String.join("; ", repeats) + ".", null, null);
-        if (!containsAnswer.isEmpty()) item("Fact", "Clues that contain their own answer: " + String.join(", ", containsAnswer) + ".", null, null);
-        if (written >= 10) {
-            heading("Clue difficulty (rough heuristic)");
-            int blankPct = Math.round(blanks * 100f / written), qPct = Math.round(questions * 100f / written);
-            float avg = words / (float) written;
-            item("Heuristic", written + " clues: " + blankPct + "% fill-in-the-blank, " + qPct + "% end in a question mark, " + String.format(Locale.US, "%.1f", avg) + " words on average. These are surface features only; they do not measure how hard solvers will find the puzzle or what an editor will accept.", null, null);
-            String day = p.targetDay;
-            boolean early = day.equals("Monday") || day.equals("Tuesday"), late = day.equals("Friday") || day.equals("Saturday");
-            if (early && qPct > 12) item("Heuristic", "More question-mark wordplay than early-week puzzles usually use.", null, null);
-            if (late && blankPct > 12) item("Heuristic", "More fill-in-the-blank clues than late-week puzzles usually use.", null, null);
-            if (!terseRare.isEmpty()) item("Heuristic", "Very short clues for uncommon answers can be ambiguous: " + String.join(", ", terseRare.subList(0, Math.min(6, terseRare.size()))) + (terseRare.size() > 6 ? " and more" : "") + ".", null, null);
-            if (day.equals("Unspecified")) note("Set a target day in the submission suite to compare with early-week or late-week conventions.");
+        if (!item.actions.isEmpty()) {
+            Flow actions = new Flow(getContext(), dp(6), 0); actions.setPadding(dp(24), 0, 0, 0);
+            for (QualityOverview.Action a : item.actions) actions.addView(action(c, a));
+            box.addView(actions);
         }
-    }
-
-    private void publisher() {
-        heading("Publisher rules: " + publisher.label);
-        if (preflight == null) return;
-        String first = !preflight.errors.isEmpty() ? preflight.errors.get(0) : !preflight.exceptions.isEmpty() ? preflight.exceptions.get(0) : !preflight.warnings.isEmpty() ? preflight.warnings.get(0) : "No technical problems found.";
-        item("Publisher", preflight.errors.size() + " to fix, " + preflight.exceptions.size() + " needing an editorial exception, " + preflight.warnings.size() + " to review. " + first
-            + " These checks use saved guideline records (checked " + PublisherRules.CHECKED + ") and never guarantee acceptance.", "Open submission suite", host::submission);
-    }
-
-    private Puzzle.Entry entryFor(JSONObject a) {
-        if (a == null) return null; Object d = a.opt("direction");
-        boolean across = d instanceof Number ? ((Number) d).intValue() == 0 : "across".equalsIgnoreCase(String.valueOf(d));
-        for (Puzzle.Entry e : p.entries()) if (e.number == a.optInt("number") && e.across == across) return e;
-        return null;
-    }
-    private Puzzle.Entry entryForWord(JSONArray answers, String word) {
-        for (int i = 0; i < answers.length(); i++) { JSONObject a = answers.optJSONObject(i); if (a != null && a.optString("word").equals(word) && !a.optBoolean("authored")) return entryFor(a); }
-        return null;
-    }
-    private static String pairText(JSONObject v) {
-        JSONArray a = v.optJSONArray("answers"); if (a == null || a.length() < 2) return v.optString("key");
-        return a.optJSONObject(0).optString("word") + " and " + a.optJSONObject(1).optString("word");
-    }
-    private static String join(JSONArray a) { StringBuilder s = new StringBuilder(); for (int i = 0; i < a.length(); i++) { if (i > 0) s.append(", "); s.append(a.optString(i)); } return s.toString(); }
-
-    private void heading(String text) { TextView t = label(text, 16, TEAL); t.setTypeface(null, Typeface.BOLD); t.setPadding(0, dp(14), 0, dp(4)); t.setAccessibilityHeading(true); body.addView(t); }
-    private void note(String text) { TextView t = label(text, 12, MUTED); t.setPadding(0, dp(4), 0, dp(4)); body.addView(t); }
-    private LinearLayout item(String kind, String text, String actionLabel, Runnable action) {
-        LinearLayout box = new LinearLayout(getContext()); box.setOrientation(VERTICAL); box.setPadding(dp(8), dp(6), dp(8), dp(6));
-        int color = kind.equals("Requirement") ? RED : kind.equals("Advisory") || kind.equals("Repeat") || kind.equals("Heuristic") ? AMBER : kind.equals("Publisher") ? 0xff345c8c : MUTED;
-        TextView tag = label(kind.toUpperCase(Locale.ROOT), 11, color); tag.setTypeface(null, Typeface.BOLD); box.addView(tag);
-        box.addView(label(text, 14, INK));
-        if (actionLabel != null && action != null) { LinearLayout actions = row(); actions.addView(action(actionLabel, action)); box.addView(actions); }
-        LayoutParams lp = new LayoutParams(-1, -2); lp.setMargins(0, dp(2), 0, dp(2)); box.setBackgroundColor(0xffffffff); body.addView(box, lp);
         return box;
     }
-    private Button action(String text, Runnable r) { Button b = button(text, r); b.setTextSize(13); return b; }
+
+    /** An answer: its number, direction and letters. Tapping goes to it on the grid, or to its clue. */
+    private View chip(final QualityOverview.Ref ref) {
+        TextView chip = label(ref.text(), 13, TEAL); chip.setTypeface(null, Typeface.BOLD); chip.setGravity(Gravity.CENTER_VERTICAL);
+        chip.setPadding(dp(10), dp(6), dp(10), dp(6)); chip.setMinHeight(dp(40));
+        GradientDrawable shape = new GradientDrawable(); shape.setColor(CHIP); shape.setCornerRadius(dp(8)); chip.setBackground(shape);
+        final Puzzle.Entry entry = entry(ref);
+        chip.setContentDescription(ref.spoken() + (ref.clue ? ". Open clue" : ". Show in grid"));
+        if (entry != null) {
+            chip.setFocusable(true); chip.setClickable(true);
+            chip.setOnClickListener(new OnClickListener() { public void onClick(View v) { if (ref.clue) host.openClue(entry); else host.showEntry(entry); } });
+        }
+        return chip;
+    }
+
+    private Button action(final QualityOverview.Category c, final QualityOverview.Action a) {
+        return button(a.label, new Runnable() { public void run() { perform(c, a); } });
+    }
+
+    private void perform(QualityOverview.Category c, QualityOverview.Action a) {
+        switch (a.kind) {
+            case IMPROVE_AROUND: { Puzzle.Entry e = a.ref == null ? null : entry(a.ref); if (e != null) host.improveAround(e); break; }
+            case IMPROVE_FILL: host.improveFill(); break;
+            case ALLOW: host.allowRepeat(a.keys); refresh(); break;
+            case STOP_ALLOWING: host.stopAllowing(a.keys); refresh(); break;
+            case DISMISS: host.dismiss(a.keys.get(0)); render(c.id); break;
+            case RESTORE_DISMISSED: host.undismissAll(); render(c.id); break;
+            case ALL_CLUES: host.openAllClues(); break;
+            case THEMES: host.themes(); break;
+            case SUBMISSION: host.submission(); break;
+            case RETRY: state = QualityOverview.Review.PENDING; review = null; render(c.id); refresh(); break;
+            default: if (a.run != null) a.run.run();
+        }
+    }
+
+    private Puzzle.Entry entry(QualityOverview.Ref ref) {
+        for (Puzzle.Entry e : p.entries()) if (e.number == ref.number && e.across == ref.across) return e;
+        return null;
+    }
+
+    /** The state as a shape on a tint: the symbol carries the meaning, the color repeats it. */
+    private TextView badge(CheckState state, int size) {
+        TextView t = new TextView(getContext()); t.setText(state.symbol); t.setGravity(Gravity.CENTER); t.setTypeface(null, Typeface.BOLD); t.setIncludeFontPadding(false);
+        // Sized in dp like an icon, so a large font setting cannot push the symbol out of its circle.
+        t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, size * 0.55f);
+        CheckState.Tone tone = state.tone;
+        t.setTextColor(tone == CheckState.Tone.RED ? RED : tone == CheckState.Tone.AMBER ? AMBER : tone == CheckState.Tone.GREEN ? TEAL : MUTED);
+        GradientDrawable circle = new GradientDrawable(); circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(tone == CheckState.Tone.RED ? RED_TINT : tone == CheckState.Tone.AMBER ? AMBER_TINT : tone == CheckState.Tone.GREEN ? GREEN_TINT : NEUTRAL_TINT);
+        t.setBackground(circle); t.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return t;
+    }
+
+    private View divider() { View v = new View(getContext()); v.setBackgroundColor(LINE); v.setLayoutParams(new LayoutParams(-1, Math.max(1, dp(1) / 2))); return v; }
     private LinearLayout row() { LinearLayout r = new LinearLayout(getContext()); r.setOrientation(HORIZONTAL); r.setGravity(Gravity.CENTER_VERTICAL); return r; }
     private TextView label(String value, int size, int color) { TextView t = new TextView(getContext()); t.setText(value); t.setTextSize(size); t.setTextColor(color); return t; }
-    private Button button(String value, Runnable action) { Button b = new Button(getContext()); b.setText(value); b.setTextSize(13); b.setAllCaps(false); b.setTextColor(TEAL); b.setBackgroundColor(0x00000000); b.setPadding(dp(4), 0, dp(4), 0); b.setMinWidth(0); b.setMinimumWidth(0); b.setOnClickListener(v -> action.run()); return b; }
+    private Button button(String value, final Runnable action) {
+        Button b = new Button(getContext()); b.setText(value); b.setTextSize(13); b.setAllCaps(false); b.setTextColor(TEAL); b.setBackgroundColor(0x00000000); b.setPadding(dp(4), 0, dp(4), 0); b.setMinWidth(0); b.setMinimumWidth(0);
+        b.setOnClickListener(new OnClickListener() { public void onClick(View v) { action.run(); } });
+        return b;
+    }
     private int dp(int value) { return (int) (value * getResources().getDisplayMetrics().density + .5f); }
+
+    /**
+     * Lays its children out left to right and starts a new line when the width runs out, so answer
+     * chips and actions wrap on a narrow screen or at a large font size and are never clipped.
+     */
+    static final class Flow extends ViewGroup {
+        private final int gapX, gapY;
+        Flow(Context context, int gapX, int gapY) { super(context); this.gapX = gapX; this.gapY = gapY; }
+
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            boolean bounded = MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED;
+            int limit = bounded ? Math.max(0, MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight()) : Integer.MAX_VALUE;
+            int childWidth = bounded ? MeasureSpec.makeMeasureSpec(limit, MeasureSpec.AT_MOST) : MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            int childHeight = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            int[] size = place(limit, childWidth, childHeight, false);
+            setMeasuredDimension(resolveSize(size[0] + getPaddingLeft() + getPaddingRight(), widthSpec), resolveSize(size[1] + getPaddingTop() + getPaddingBottom(), heightSpec));
+        }
+
+        @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            place(Math.max(0, right - left - getPaddingLeft() - getPaddingRight()), 0, 0, true);
+        }
+
+        /** One pass for measuring and for layout, so both always agree. Returns the content width and height. */
+        private int[] place(int limit, int childWidth, int childHeight, boolean layout) {
+            int x = 0, y = 0, line = 0, widest = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View child = getChildAt(i); if (child.getVisibility() == GONE) continue;
+                if (!layout) child.measure(childWidth, childHeight);
+                int w = child.getMeasuredWidth(), h = child.getMeasuredHeight();
+                if (x > 0 && x + gapX + w > limit) { y += line + gapY; x = 0; line = 0; }
+                if (x > 0) x += gapX;
+                if (layout) child.layout(getPaddingLeft() + x, getPaddingTop() + y, getPaddingLeft() + x + w, getPaddingTop() + y + h);
+                x += w; line = Math.max(line, h); widest = Math.max(widest, x);
+            }
+            return new int[] { widest, y + line };
+        }
+    }
 }

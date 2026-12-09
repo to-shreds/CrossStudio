@@ -117,15 +117,19 @@ public final class EngineController {
     }
 
     /**
-     * A stateless, read-only review of one complete grid (the Quality screen). It loads the
-     * word-quality inputs if needed and never changes or restarts the fill search.
+     * A stateless, read-only review for the Quality screen: the quality review of one complete
+     * grid, or, when the command names the wordFamilies operation, the repeated-word check of the
+     * complete answers of a partly filled grid. It loads the word-quality inputs if needed and
+     * never changes or restarts the fill search.
      */
     public void review(JSONObject command, CandidateListener callback) {
         worker.post(() -> {
             if (!ready || closed) { main.post(() -> callback.result(-1, null)); return; }
             try {
                 ensureQuality();
-                JSONObject result = call(new JSONObject(command.toString()).put("op", "qualityReview"));
+                JSONObject request = new JSONObject(command.toString());
+                if (!"wordFamilies".equals(request.optString("op"))) request.put("op", "qualityReview");
+                JSONObject result = call(request);
                 main.post(() -> { if (!closed) callback.result(0, result); });
             } catch (Throwable error) {
                 android.util.Log.e("CrosswordStudio", "Quality review failed", error);
