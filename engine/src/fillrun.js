@@ -42,7 +42,7 @@ const FILL_LIMITS={
   quick:{taskMs:60,stall:60,polishMs:1500,rebuilds:2,repairStall:25,repairMs:1200},
   balanced:{taskMs:90,stall:220,polishMs:Infinity,rebuilds:4,repairStall:40,repairMs:2500},
   best:{taskMs:140,stall:600,polishMs:Infinity,rebuilds:8,repairStall:60,repairMs:5000},
-  deep:{taskMs:250,stall:4000,polishMs:Infinity,rebuilds:1000,repairStall:120,repairMs:12000}
+  deep:{taskMs:250,stall:4000,polishMs:Infinity,rebuilds:1000,repairStall:120,repairMs:4000}
 };
 // Letters from the scarcest in crossword answers to the most common: which letter to place first
 // when several are to be seeded, and which to prefer among letters missed equally often.

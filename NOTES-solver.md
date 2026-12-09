@@ -431,12 +431,18 @@ While the c6 runs were going I reread the home ranking for the edge I had listed
   3 x 3 request whose answers each have words but whose first propagation fails; the second
   call threw on the source of commit 3f1ecfd).
 - When it can happen through the runner: the home search was built without the request's
-  required words, so it saw fewer words than the builds. A required word from outside the
-  wordlist in an answer that no listed word fits (a length the list lacks, or locked letters only
-  that word matches) makes the home search's first propagation fail although fills exist. The
-  first seeded build would then run without homes and the second would throw inside `step`.
-  I did not reproduce this through the public API (no time to construct the request); the
-  reasoning is from the code.
+  required words, so it saw fewer words than the builds. The throw needs a contradiction that
+  only propagation finds: every answer has listed words of its own, but the request is
+  consistent only with a required word from outside the wordlist (for example locked letters in
+  several answers that cross the required word's answer, which together rule out every listed
+  word for it). The first seeded build would then run without homes and the second would throw
+  inside `step`. Corrected at 16:35 after reading the constructor: when an answer has no listed
+  word at all (a length the list lacks, or locked letters on the answer itself that only the
+  outside word matches) the search is marked infeasible when it is built, and the ranking ended
+  without homes on every call even before the fix; the commit message of 7543454 names that
+  wider case and is wrong on this point. I did not reproduce the throw through the public API
+  (no time to construct such a request); the reasoning is from the code, and the reproduction
+  is on the search core.
 - Fix, two lines: `stepHomes` ends without homes whenever no root mark exists
   (`||!this.rootMark`), on every call; and the runner gives the home search the request's
   required words (`required:this.required`), so the ranking sees the words the builds see.
@@ -515,3 +521,27 @@ request reads, and the host suite is run again on it; c7 stays the checked fallb
   "8 requests, 0 different" (open-15-2, original-15-5, themed-daily-15-012 with Familiar,
   sunday-21-063, and required-15-1 to required-15-4 with Familiar). So the samples measured with
   c6 stand for c7 as far as this check and the argument above go.
+
+## 16:42: the Deep comparison, and the change it decided (bundle c8, final)
+
+`runs/deepab-c7-0.json` (repair burst 12,000 ms, bundle c7) and `runs/deepab-c7d-0.json` (4,000 ms,
+bundle 3c8ee4da...), run side by side, Curated, Deep, 90 s, evaluated with `bench-evaluate.mjs`:
+
+| Deep repair burst | Runs | Filled | Both requirements | Mean quality | Weak answers per fill | Largest step |
+|---|---|---|---|---|---|---|
+| 12,000 ms (c7) | 6 | 6 | 1 | 59.8 | 6.0 | 28 ms |
+| 4,000 ms | 6 | 6 | 5 | 60.5 | 5.0 | 39 ms |
+
+Per run (12,000 then 4,000): theme-rails-15-11-down seed 1 lacks Q, then both at 50.1 s; seed 2
+lacks V, then both at 88.1 s; themed-daily-15-063 seed 1 both at 58.7 s, then both at 47.9 s;
+seed 2 lacks Q, then both at 14.7 s; themeless-15-016 seed 1 lacks Q and X, then both at 53.0 s;
+seed 2 lacks Q and Z, then lacks F and Q. Four runs gained, none lost, and the one run both
+qualified is earlier with 4,000. The rule written before the runs is met, so
+`FILL_LIMITS.deep.repairMs` is 4,000 from here on. Six pairs remain weak evidence; what carries
+the decision is that the direction matches the diagnosis and the first trace.
+
+The edit is that one constant. The worktree bundle after it has SHA-256 3c8ee4da..., the same file
+that was measured as `c7d`; it is kept as `engines/c8.js`. No Quick, Balanced or Best request
+reads `FILL_LIMITS.deep`, so every Quick measurement made with c6 or c7 stands for c8. The host
+suite is run again on this commit, and c7 against c8 is put through the identity tool on two
+Quick requests and one Deep request.
