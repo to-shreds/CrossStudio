@@ -32,3 +32,15 @@ Measured on host renders (`bash tooling/ui_shots.sh menu menu@narrow menu@bigfon
 | bigfont (1.3) | 391.2 x 404.2 dp | 391.2 x 776 dp | no |
 | narrow 360 x 640 dp | 342 x 396 dp | 342 x 592 dp (the maximum) | Puzzles, Construction, Fill & repair and Clues & review open scroll |
 | land 915 x 412 dp | six headings visible, no scroll | 594.7 x 363.8 dp (the maximum) | every open heading scrolls; the list moves the opened heading to the top |
+
+### Stage 2: Settings screen (done)
+
+- `SettingsScreen` is now a `LinearLayout` with `setFitsSystemWindows(true)`: a fixed dark bar ("‹ Grid", "Settings", as on Puzzle quality) over one scrolling list. It was a `ScrollView` whose content started at 6.1 dp, under the 24 dp status bar; "‹ Grid" now lies at y = 28.2 dp (text dump of `settings-1`).
+- Every setting is one row: its name with the control beside it. Intro paragraph, section note and all per-setting paragraphs are gone (what they said that is worth keeping is in Help). A tinted row is this puzzle's own choice; an override sits directly under its setting, named "This puzzle", with the first option "Same as all puzzles" (was "Follow all puzzles (Advanced)").
+- Option labels are the bare names (Advanced, Standard; Quick, Balanced, Best quality; Off, Prefer, Require; Curated, Familiar, Clean, Broader). A drop-down is as wide as its widest option and the chosen value is right-aligned, so nothing is ellipsized and a long name wraps instead.
+- Rows that open something show their state on the right (History "Every 5 min, keep 100", Theme AI connection "Not connected", Allowed repeats "None").
+- Sections: Fill, Requirements, Repair, Clue references, Vocabulary tracking, App (was nine sections).
+- `Host` interface unchanged, preference keys and stored values unchanged, the order of options in every drop-down unchanged (so indexes map as before).
+- `ThemeAssistant.connectionLabel` texts shortened (they are shown in the Settings row and at the top of the theme assistant).
+
+Measured on host renders (`bash tooling/ui_shots.sh settings settings@narrow settings@bigfont`, 3 of 3 passed; a host render, not a device): phone 3 pages (6 before), narrow 4 pages, bigfont 3 pages; `ELLIPSIZED`, `CLIPPED`, `CUT OFF`, `NO LABEL` findings: 0 in all 13 text dumps (3 `ELLIPSIZED` on every page before). At font scale 1.3 "Recommended defaults" and three long names wrap to two lines.

@@ -85,10 +85,13 @@ public final class Scenarios {
             if (ui.has(firstAction[firstAction.length - 1])) throw new UiHost.Failure("The open heading did not close on a second tap.");
             ui.snapshot("menu-closed-again");
         });
-        add("settings", "Settings, page by page", ui -> {
+        add("settings", "Settings, page by page, and one drop-down list open", ui -> {
             ui.project("daily-15").launch().settle();
             ui.menu("Settings");
             ui.snapshotPages("settings", 12);
+            ui.scrollTo("Search intensity").tap("Search intensity, this puzzle");
+            ui.waitFor("the drop-down list", 10000, () -> ui.windows() > 1);
+            ui.settle().snapshot("settings-options");
         });
         add("words", "The word list for the selected entry of the fresh 15 x 15 puzzle", ui -> {
             ui.launch().waitForFill(FILL_MS);
