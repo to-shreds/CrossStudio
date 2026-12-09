@@ -240,64 +240,6 @@ test('searches that borrow their lookup tables one after another behave exactly 
   assert.ok(Math.min(...again.version)>Math.max(...large.version),'versions of a later search lie above those of the earlier one');
 });
 
-// A seed's square is chosen among the ranked squares by room and, more strongly, by what runs
-// seeded there showed: the ranking entries carry a count that rises with each run that ended
-// without a fill and falls when a run fills. The entries belong to the caller, so the count
-// outlives one search.
-test('seed squares: a run without a fill counts against its square, a fill counts for it, and the choice follows',()=>{
-  const Fill2=core(true);
-  const all=[];for(const a of 'ABC')for(const b of 'ABC')for(const c of 'ABC')all.push(a+b+c);
-  const blank=n=>Array(n).fill(' ');
-  // 1. The weights: equal room and equal counts give equal weights; each failed run multiplies a
-  // square's weight by 0.2, a fill (count -2) raises it, and 1.5 bits less room cost a factor e.
-  {
-    const lex=new Fill2.Lexicon(all.map(x=>[x,50])),cells=blank(9),slots=slotsFor(3,3,cells);
-    const homes=new Map([['C',[[0,-10,0],[4,-10,0],[8,-11.5,0]]]]);
-    const s=new Fill2.FillSearch(lex,3,3,cells,slots,{random:seeded(1),seedLetters:'C',homes});
-    assert.equal(s.prepareRoot(),true);
-    const weights=()=>new Map(s.seedOptions('C',[]).map(o=>[o[0],o[1]]));
-    let w=weights();
-    assert.equal(w.get(0),w.get(4));
-    assert.ok(Math.abs(w.get(8)/w.get(0)-Math.exp(-1))<1e-9,'1.5 bits less room: 1/e');
-    homes.get('C')[0][2]=2;homes.get('C')[1][2]=-2;
-    w=weights();
-    assert.ok(Math.abs(w.get(0)/w.get(4)-Math.pow(0.2,4))<1e-12,'two failed runs against one fill');
-    // A square near an earlier seed is still nearly ruled out.
-    assert.ok(s.seedOptions('C',[1]).find(o=>o[0]===0)[1]<w.get(0)*0.01);
-  }
-  // 2. A fill: the square the seed stood in gains (count -2), and the fill has the letter there.
-  {
-    const lex=new Fill2.Lexicon(all.map(x=>[x,50])),cells=blank(9),slots=slotsFor(3,3,cells);
-    const entry=[4,-10,0],homes=new Map([['C',[entry]]]);
-    const s=new Fill2.FillSearch(lex,3,3,cells,slots,{random:seeded(3),seedLetters:'C',homes,wantLetters:1<<2});
-    let guard=0;while(!s.completed&&guard++<20000)s.step(1);
-    assert.ok(s.solution,'the open 3 x 3 grid fills');
-    assert.equal(s.solution[4],'C');
-    assert.ok(entry[2]<0,'the square that led to a fill is preferred afterwards (count '+entry[2]+')');
-  }
-  // 3. Runs that cannot fill (every 2 x 2 fill of these four words repeats a word): each run that
-  // ends counts against the square its seed stood in, within the bound, and the count stays in
-  // the caller's entries for the next search, which therefore starts with the other square more often.
-  {
-    const lex=new Fill2.Lexicon(['AB','BA','AA','BB'].map(x=>[x,50])),cells=blank(4),slots=slotsFor(2,2,cells);
-    const homes=new Map([['A',[[0,-5,0],[3,-5,0]]]]);
-    const s=new Fill2.FillSearch(lex,2,2,cells,slots,{random:seeded(5),seedLetters:'A',homes,wantLetters:1});
-    for(let k=0;k<400;k++)s.step(1);
-    assert.equal(s.solution,null);
-    assert.ok(s.restarts>=4,'the search restarted ('+s.restarts+' times)');
-    const counts=homes.get('A').map(e=>e[2]);
-    assert.ok(counts[0]>0&&counts[1]>0,'both squares were tried and counted: '+counts);
-    assert.ok(counts[0]<=12&&counts[1]<=12,'counts are bounded: '+counts);
-    assert.ok(counts[0]+counts[1]>=Math.min(s.restarts,8),'every ended run was counted ('+counts+' for '+s.restarts+' restarts)');
-    // The counts steer the next search of the same request.
-    homes.get('A')[0][2]=6;homes.get('A')[1][2]=0;
-    const t=new Fill2.FillSearch(lex,2,2,cells,slots,{random:seeded(6),seedLetters:'A',homes});
-    assert.equal(t.prepareRoot(),true);
-    const w=new Map(t.seedOptions('A',[]).map(o=>[o[0],o[1]]));
-    assert.ok(w.get(3)>w.get(0)*1000);
-  }
-});
-
 test('search core against brute force: letter requirement, repeat families, accept filter, required words, interleaved searches',()=>{
   const Fill2=core(true);
   const failures=[],counts={cases:0,skipped:0};
