@@ -1732,20 +1732,25 @@ public final class MainActivity extends Activity {
     private void protectedAnswers() {
         List<Puzzle.Entry> list = RepairPlan.lockEntries(puzzle);
         if (list.isEmpty()) { toast("No complete answer to lock yet."); return; }
-        String[] labels = new String[list.size()]; boolean[] checked = new boolean[list.size()];
+        String[] labels = new String[list.size()], words = new String[list.size()]; boolean[] checked = new boolean[list.size()];
         for (int i = 0; i < labels.length; i++) {
             Puzzle.Entry e = list.get(i); String why = RepairPlan.protection(puzzle, e);
-            labels[i] = e.label() + "  " + puzzle.displayedWord(e) + ("theme".equals(why) || puzzle.themeUnlocked(e) ? "  · theme" : "");
+            words[i] = puzzle.displayedWord(e);
+            labels[i] = e.label() + "  " + words[i] + ("theme".equals(why) || puzzle.themeUnlocked(e) ? "  · theme" : "");
             checked[i] = why != null;
         }
         boolean[] chosenLocks = checked.clone();
         new AlertDialog.Builder(this).setTitle("Locked answers").setMultiChoiceItems(labels, chosenLocks, (d, w, on) -> chosenLocks[w] = on)
             .setNegativeButton("Cancel", null).setPositiveButton("Save", (d, w) -> {
-                boolean any = false; for (int i = 0; i < chosenLocks.length; i++) any |= chosenLocks[i] != checked[i];
-                if (!any) return;
-                remember();
-                for (int i = 0; i < chosenLocks.length; i++) if (chosenLocks[i] != checked[i]) { if (chosenLocks[i]) puzzle.lock(list.get(i)); else puzzle.unlock(list.get(i)); }
-                if (screen.equals("grid")) refreshed(); else { flow.edited(); metadataChanged(); }
+                int asked = 0; for (int i = 0; i < chosenLocks.length; i++) if (chosenLocks[i] != checked[i]) asked++;
+                if (asked == 0) return;
+                // A background fill may have changed a listed suggestion meanwhile: only the words shown in the list are locked.
+                List<Puzzle.Entry> skipped = RepairPlan.saveLocks(puzzle.copy(), list, words, checked, chosenLocks);
+                if (skipped.size() < asked) {
+                    remember(); RepairPlan.saveLocks(puzzle, list, words, checked, chosenLocks);
+                    if (screen.equals("grid")) refreshed(); else { flow.edited(); metadataChanged(); }
+                }
+                if (!skipped.isEmpty()) toast("Not locked: " + Puzzle.names(skipped) + " changed.");
             }).show();
     }
 

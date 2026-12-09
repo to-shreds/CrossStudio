@@ -771,11 +771,59 @@ public final class LockModelTest {
         return false;
     }
 
+    /**
+     * The Locked answers dialog lists answers and words when it opens; a background fill may replace
+     * or clear suggested letters before Save (review finding R1). Before RepairPlan.saveLocks the
+     * dialog locked whatever the grid showed at Save (a word never listed) or threw
+     * IllegalStateException when the suggestion had been cleared.
+     */
+    private static void lockManager(int size) {
+        Puzzle p = grid(size);
+        Puzzle.Entry typed = entry(p, true, size * 2), row = entry(p, true, size), down = entry(p, false, size * 4 + 8);
+        type(p, typed, pad("TYPED", typed.cells.length));
+        p.setWitness(fill(p, 1));
+        List<Puzzle.Entry> list = RepairPlan.lockEntries(p);
+        String[] words = new String[list.size()]; boolean[] before = new boolean[list.size()];
+        int iTyped = -1, iRow = -1, iDown = -1;
+        for (int i = 0; i < words.length; i++) {
+            words[i] = p.displayedWord(list.get(i)); before[i] = p.locked(list.get(i));
+            String key = list.get(i).key();
+            if (key.equals(typed.key())) iTyped = i; else if (key.equals(row.key())) iRow = i; else if (key.equals(down.key())) iDown = i;
+        }
+        check(iTyped >= 0 && iRow >= 0 && iDown >= 0, "The dialog lists complete typed and suggested answers");
+        boolean[] after = before.clone(); after[iTyped] = after[iRow] = after[iDown] = true;
+
+        // Nothing changed meanwhile: every chosen answer is locked with the word that was listed.
+        Puzzle same = p.copy();
+        check(RepairPlan.saveLocks(same, list, words, before, after).isEmpty() && same.locked(typed) && same.locked(row) && same.locked(down)
+            && same.displayedWord(row).equals(words[iRow]) && String.join("", same.lockTokens.get(row.key())).equals(words[iRow]), "Save locks the listed words");
+
+        // A background fill replaced the suggestions: the typed answer still shows its word and is locked;
+        // the suggested ones show other words and are left alone, never locked with a word that was not listed.
+        Puzzle moved = p.copy(); moved.setWitness(fill(moved, 5));
+        check(!moved.displayedWord(row).equals(words[iRow]) && !moved.displayedWord(down).equals(words[iDown]), "The fixture changes both suggested answers");
+        List<Puzzle.Entry> skipped = RepairPlan.saveLocks(moved, list, words, before, after);
+        check(moved.locked(typed) && !moved.locked(row) && !moved.locked(down) && skipped.size() == 2, "Only answers that still show the listed word are locked");
+        check(moved.manualCount() == p.manualCount() && moved.lockTokens.size() == 1, "A skipped answer gets no entered letters and no lock");
+
+        // The first answer of a new search did not settle and cleared the suggestion: Save does not throw.
+        Puzzle cleared = p.copy(); cleared.suggestion = null;
+        check(refuses(() -> cleared.lock(row), IllegalStateException.class), "Locking a cleared suggestion directly throws, which is what Save used to do");
+        boolean[] threw = { false };
+        try { skipped = RepairPlan.saveLocks(cleared, list, words, before, after); } catch (RuntimeException error) { threw[0] = true; }
+        check(!threw[0] && cleared.locked(typed) && !cleared.locked(row) && !cleared.locked(down) && skipped.size() == 2, "Save skips answers that are no longer complete instead of throwing");
+
+        // Unlocking from the dialog works whatever the fill does meanwhile.
+        Puzzle locked = same.copy(); boolean[] was = after.clone(), now = after.clone(); now[iTyped] = now[iRow] = false;
+        locked.setWitness(fill(locked, 9));
+        check(RepairPlan.saveLocks(locked, list, words, was, now).isEmpty() && !locked.locked(typed) && !locked.locked(row) && locked.locked(down), "Unlocking from the dialog releases the chosen answers");
+    }
+
     public static void main(String[] args) throws Exception {
         String root = args.length > 0 ? args[0] : ".";
         for (int size : new int[] { 15, 21 }) {
             locks(size); provenance(size); undo(size); themes(size); migration(root, size); persistence(size); applyFill(size); deleteWord(size); profiles(size);
-            requests(size); engineOptions(size); proposals(size); themePlans(size);
+            requests(size); engineOptions(size); proposals(size); themePlans(size); lockManager(size);
         }
         System.out.println("PASS LockModelTest: " + assertions + " assertions, both 15x15 and 21x21.");
     }

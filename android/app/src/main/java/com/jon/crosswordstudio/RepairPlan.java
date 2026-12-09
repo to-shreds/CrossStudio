@@ -56,6 +56,26 @@ public final class RepairPlan {
         return out;
     }
 
+    /**
+     * Saves the lock manager's choices: list and words are the answers and words the dialog showed,
+     * before and after the ticks as it opened and as saved. A background fill can replace or clear
+     * suggested letters while the dialog is open, so an answer is locked only when it still shows
+     * the listed word; otherwise it is left as it is and returned, and nothing throws. Unlocking
+     * needs no such check (a locked answer cannot change). Returns the answers not locked.
+     */
+    public static List<Puzzle.Entry> saveLocks(Puzzle p, List<Puzzle.Entry> list, String[] words, boolean[] before, boolean[] after) {
+        List<Puzzle.Entry> skipped = new ArrayList<>();
+        for (int i = 0; i < list.size(); i++) {
+            if (before[i] == after[i]) continue;
+            Puzzle.Entry e = p.entry(list.get(i).key());
+            if (!after[i]) { p.unlock(e); continue; }
+            if (e != null && p.locked(e)) continue;
+            if (e == null || !p.lockable(e) || !p.displayedWord(e).equals(words[i])) { skipped.add(list.get(i)); continue; }
+            p.lock(e);
+        }
+        return skipped;
+    }
+
     public static List<Puzzle.Entry> typedEntries(Puzzle p) {
         List<Puzzle.Entry> out = new ArrayList<>();
         for (Puzzle.Entry e : p.entries()) for (int i : e.cells) if (p.manual[i] != ' ') { out.add(e); break; }
