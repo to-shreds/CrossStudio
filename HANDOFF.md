@@ -1,5 +1,13 @@
 # Crossword Studio handoff
 
+## First owner phone-test findings (December 8, 2026)
+
+Jon reports poor automatic fill quality, almost no pangrams in his trials, and many layouts failing to produce a complete fill. A screenshot of a 15 × 15 provisional fill also showed a misleading "11 repeated words" warning; policy.js counts strict conflicting answer pairs, not distinct repeated words, and the exact conflicts for that screenshot have not been independently reproduced. No phone timings, reproducible project export or solver trace have been collected yet. No code change has been made.
+
+The release verification already found that only 97/162 daily and 10/126 Sunday catalog layouts produced a checked starter fill within 15 s / 40 s, respectively; only 26/162 daily layouts met both editorial requirements. The selected 10-layout daily benchmark met both requirements in 10/30 Balanced runs. These are not proof that the other layouts are intrinsically unfillable. The owner report corroborates a material practical usability limitation.
+
+Recommended next work, pending Jon's implementation approval: focus the next release on fill reliability, pangram construction, wordlist quality and diagnostic clarity, not more UI features. Compare Standard and Advanced first-witness performance, Familiar and Clean dictionaries, early rare-letter constraints and wider/restart search against the 1.0 baseline; audit generated layout difficulty; curate/precompute checked high-quality qualifying starters, clearly separate unverified layouts, and provide configurable search effort. Inspect false-positive repeat families and show exact conflicts rather than calling pair counts "repeated words." Preserve manual entries, exclusions, existing projects, and frozen Legacy traces. Use representative catalog-wide and themed/edited cases, independent validation, separate fill/pangram/repeat/quality metrics, and physical-phone observations before describing practical reliability as solved. Immediate workaround: Clean wordlist, longer Best quality search, pangram Require, repetition Prefer if acceptable, and starter-filled layouts. None of these workarounds is guaranteed.
+
 ## Shipped version 1.0.0
 
 The stable APK is available from the private CrossStudio repository. Download it on the Android phone, open it, tap **Update**, then **Open**. [Download 1.0.0](https://github.com/to-shreds/CrossStudio/releases/download/v1.0.0/Crossword-Studio-1.0.0.apk) · [Release files](https://github.com/to-shreds/CrossStudio/releases/tag/v1.0.0)
