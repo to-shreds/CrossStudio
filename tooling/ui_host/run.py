@@ -14,6 +14,7 @@ Started by tooling/ui_shots.sh. Steps, each of which stops with a plain message 
      collect PNG and text files.
 """
 import argparse
+import fcntl
 import hashlib
 import json
 import os
@@ -234,6 +235,12 @@ def main():
         say('ui_shots: sources %s' % root)
         jars = fetch()
         work.mkdir(parents=True, exist_ok=True)
+        # The work folder is rebuilt by every run, so two runs for the same sources must not overlap.
+        guard = open(work / '.lock', 'w')
+        try:
+            fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise Stop('another ui_shots run is using %s; wait for it to end' % work)
         classpath, sdk = build(root, work, jars)
         listing = run(java_command(classpath, sdk, out, [], args.render, 256) + ['--list'])
         # Every scenario except the harness self-tests, which run only when they are named.

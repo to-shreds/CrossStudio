@@ -120,6 +120,13 @@ public final class Scenarios {
             ui.snapshot("selftest-missing-before");
             ui.tap("No such control", "Nor this one");
         });
+        add(SELFTEST + "popup", "Harness self-test: a drop-down list (a popup window) is captured over the screen it belongs to", ui -> {
+            ui.project("daily-15").pref("studio", "clueView", "all").launch().settle();
+            openAllClues(ui);
+            ui.tap("Show clues");
+            ui.waitFor("the drop-down list", 10000, () -> ui.windows() > 1);
+            ui.settle().snapshot("selftest-popup");
+        });
         add(SELFTEST + "crash", "Harness self-test: ends the JVM in the middle of a scenario; the scenarios after it must still run", ui -> {
             ui.project("daily-15").launch().settle();
             ui.snapshot("selftest-crash-before");

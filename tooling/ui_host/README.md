@@ -31,6 +31,8 @@ and a wrong download stops the run. Later runs do not use the network.
 | `--out <folder>` | Where the files go. |
 
 Exit code 0 when every scenario passed, 1 when one failed, 2 when the setup could not be done.
+Two runs for the same sources cannot overlap (the second stops with a message); runs with
+different `--root` values can.
 
 Devices are words joined by `+`: `phone` (412 x 915 dp, density 2.625, the default), `narrow`
 (360 x 640 dp, density 2.0), `land` (landscape), `bigfont` (font scale 1.3), `nobars` (no system bar
@@ -56,7 +58,8 @@ it looks like.
 `grid-15` (fresh install after the first fill), `grid-15-typed` (typing and the long-press actions),
 `grid-21` (a saved 21 x 21), `new-21` (layout gallery, then a new 21 x 21), `menu`, `settings`,
 `words`, `all-clues`, `clue` (the single-clue view), `quality`, and the measurement `clue-rows`.
-`selftest-missing` and `selftest-crash` test the harness itself and run only when named.
+`selftest-missing`, `selftest-crash` and `selftest-popup` test the harness itself (a missing control,
+a JVM that dies, a drop-down list) and run only when named.
 
 Saved projects are in `projects/` (written by `make_projects.py` from the reviewed fills under
 `fixtures/benchmarks/`): `daily-15` has 46 of 78 clues, one long clue, one clue that contains its
