@@ -67,6 +67,15 @@ Saved projects are in `projects/` (written by `make_projects.py` from the review
 `fixtures/benchmarks/`): `daily-15` has 46 of 78 clues, one long clue, one clue that contains its
 answer and two clues that need review; `daily-15-noclues` and `sunday-21` have none.
 
+The status row and the repeat marks: `repeats` (project `repeats-15`: one clear repeat and two
+possible ones; the marks on the grid, then the Repeats drill-down) and `status-long` (project
+`missing-15`: six missing letters; the status row, then the Pangram drill-down). Three checks fail
+when the app misbehaves: `repeats-live` (the marks follow Dismiss, Allow in this puzzle, Undo, a
+typed letter and a deleted letter), `delete-key` (a long press on the delete key, and Delete
+word, clear the answer once, in one Undo step, and decline the word for the session only) and
+`keys-21` (on `narrow` a 21 x 21 grid starts with the keys hidden, and Show keys and Hide keys
+stand once chosen).
+
 ### Add a scenario
 
 Add a few lines to the static block of `java/.../uihost/Scenarios.java`:

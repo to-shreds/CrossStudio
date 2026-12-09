@@ -98,6 +98,103 @@ public final class Scenarios {
             ui.waitForEngine(ENGINE_MS).settle();
             ui.snapshotPages("quality", 12);
         });
+        add("repeats", "Main screen with a fill that has a clear repeat and two possible ones: the marks on the grid, then the Repeats drill-down", ui -> {
+            ui.project("repeats-15").launch().waitForEngine(ENGINE_MS);
+            // The live check asks the engine a moment after the grid has stopped changing.
+            ui.pause(900).waitForEngine(ENGINE_MS).settle();
+            ui.snapshot("repeats");
+            ui.tap(ui.findContaining("Repeats:"));
+            ui.snapshot("repeats-drilldown");
+        });
+        add("repeats-live", "Check: the repeat marks on the grid follow Dismiss, Allow in this puzzle, Undo, a typed letter and a deleted letter", ui -> {
+            ui.project("repeats-15").launch().waitForEngine(ENGINE_MS);
+            // AGE is a clear repeat (42 Down AGEONE, 47 Across AGE); OVER and ONE are possible ones.
+            java.util.Set<Integer> none = new java.util.TreeSet<>(), age = squares(ui, "42D", "47A"), over = squares(ui, "2D", "14A"), one = squares(ui, "13D", "42D", "56A", "58A");
+            if (age.size() != 8 || over.size() != 14 || one.size() != 25) throw new UiHost.Failure("The repeats-15 project is not the grid this check was written for: " + age.size() + ", " + over.size() + " and " + one.size() + " squares");
+            marks(ui, "at the start", age, less(both(over, one), age));
+            // An answer in the list selects it on the grid; Improve around goes on from that answer.
+            ui.tap(ui.findContaining("Repeats:"));
+            ui.tap("47A AGE");
+            if (ui.windows() != 1 || !"47A".equals(selected(ui))) throw new UiHost.Failure("A tap on 47A AGE in the Repeats list left " + ui.windows() + " windows and " + selected(ui) + " selected");
+            ui.tap(ui.findContaining("Repeats:"));
+            ui.tap("Improve around 14A");
+            if (!ui.has("Improve which area?") || !"14A".equals(selected(ui))) throw new UiHost.Failure("Improve around 14A did not ask for the area around 14 Across; selected " + selected(ui));
+            ui.back();
+            ui.tap(ui.findContaining("Repeats:"));
+            ui.tap("Dismiss");
+            marks(ui, "after Dismiss on OVER", age, less(one, age));
+            ui.tap("Allow in this puzzle");
+            marks(ui, "after Allow in this puzzle on AGE", none, one);
+            ui.snapshot("repeats-live-allowed");
+            ui.tap("Close");
+            ui.tap("Undo");
+            marks(ui, "after Undo of the allowance", age, less(one, age));
+            ui.tapCell(10, 0).type("X");
+            marks(ui, "after X typed over the A of AGE", none, one);
+            ui.tap("Undo");
+            marks(ui, "after Undo of the typed letter", age, less(one, age));
+            ui.tapCell(10, 0).tap("Delete letter. Long press deletes the word.");
+            // The grid is now partly filled. The engine may propose the A again; the marks follow what is on screen.
+            ui.pause(900).waitForEngine(ENGINE_MS);
+            Object puzzle = field(ui.activity(), "puzzle");
+            boolean back = false;
+            for (Object entry : (java.util.List<?>) call(puzzle, "entries")) if (field(entry, "number").equals(47) && (Boolean) field(entry, "across")) back = "AGE".equals(puzzle.getClass().getMethod("displayedWord", entry.getClass()).invoke(puzzle, entry));
+            marks(ui, "after the A of AGE was deleted" + (back ? " and proposed again" : ""), back ? age : none, back ? less(one, age) : one);
+            ui.snapshot("repeats-live-deleted");
+        });
+        add("keys-21", "Check: a 21 x 21 grid on a small phone starts with the typing keys hidden; Show keys brings them and that choice stands", ui -> {
+            ui.project("sunday-21").launch().waitForEngine(ENGINE_MS);
+            boolean small = !ui.device().landscape && ui.device().heightDp < 700;
+            if (small && !ui.has("Show keys")) throw new UiHost.Failure("On " + ui.device().name + " the 21 x 21 grid started with the keys on screen");
+            if (!small && !ui.has("Hide keys")) throw new UiHost.Failure("On " + ui.device().name + " the keys were hidden without being asked");
+            if (small) ui.tap("Show keys");
+            if (!ui.has("Hide keys") || !ui.has("Q")) throw new UiHost.Failure("Show keys did not bring the keys");
+            ui.snapshot("keys-21-shown");
+            // The grid is small with the keys shown, and the app must not hide them again on its own.
+            ui.tapCell(0, 0).type("A").settle();
+            if (!ui.has("Hide keys")) throw new UiHost.Failure("The keys the constructor asked for were hidden again after a letter");
+            ui.tap("Hide keys");
+            if (!ui.has("Show keys") || ui.has("Q")) throw new UiHost.Failure("Hide keys did not hide the keys");
+            ui.snapshot("keys-21-hidden");
+        });
+        add("status-long", "Main screen with a fill that misses six letters: the status row, then the Pangram drill-down", ui -> {
+            ui.project("missing-15").launch().waitForEngine(ENGINE_MS);
+            ui.pause(900).waitForEngine(ENGINE_MS).settle();
+            ui.snapshot("status-long");
+            ui.tap(ui.findContaining("Pangram:"));
+            ui.snapshot("status-long-drilldown");
+        });
+        add("delete-key", "Check: a long press on the delete key clears the selected answer once, in one Undo step, and the release deletes nothing more; Delete word does the same", ui -> {
+            ui.launch().waitForFill(FILL_MS);
+            ui.tapCell(0, 1).tapCell(0, 0).type("PLANET");
+            ui.waitForFillOrGiveUp(60000);
+            ui.waitForEngine(ENGINE_MS).settle();
+            for (String how : new String[] { "a long press on the delete key", "Delete word" }) {
+                Object puzzle = field(ui.activity(), "puzzle"), edits = field(ui.activity(), "edits");
+                Object entry = call(puzzle, "selectedEntry");
+                String word = (String) puzzle.getClass().getMethod("displayedWord", entry.getClass()).invoke(puzzle, entry);
+                int[] cells = (int[]) field(entry, "cells");
+                int entered = entered(puzzle, cells), steps = (Integer) call(edits, "undoSteps"), selected = (Integer) field(puzzle, "selected");
+                if (entered != 6 || selected == cells[0]) throw new UiHost.Failure("Before " + how + ": expected the six typed letters of 1 Across and the cursor past its first square, found " + entered + " letters, cursor at " + selected);
+                if (how.equals("Delete word")) ui.tap("Delete word"); else ui.longPress("Delete letter. Long press deletes the word.");
+                Object after = field(ui.activity(), "puzzle");
+                int left = entered(after, cells), stepsAfter = (Integer) call(edits, "undoSteps"), selectedAfter = (Integer) field(after, "selected");
+                if (left != 0) throw new UiHost.Failure(how + " left " + left + " of the answer's entered letters");
+                if (stepsAfter != steps + 1) throw new UiHost.Failure(how + " took " + (stepsAfter - steps) + " Undo steps, not one");
+                if (selectedAfter != selected) throw new UiHost.Failure(how + " moved the cursor from " + selected + " to " + selectedAfter + ": the release of the key acted as a second tap");
+                boolean declined = ((java.util.Set<?>) field(after, "declined")).contains(word), rejected = ((java.util.Set<?>) field(after, "rejected")).contains(word);
+                if (word.matches("[A-Z]{3,21}") && !declined) throw new UiHost.Failure(how + " did not decline " + word + " for the next search");
+                if (rejected) throw new UiHost.Failure(how + " left " + word + " out of the puzzle for good; the removal is for this session only");
+                ui.waitForFillOrGiveUp(60000);
+                ui.snapshot(how.equals("Delete word") ? "delete-word" : "delete-key");
+                ui.tap("Undo");
+                Object undone = field(ui.activity(), "puzzle");
+                if (entered(undone, cells) != 6) throw new UiHost.Failure("One Undo after " + how + " did not bring the six letters back");
+                if (((java.util.Set<?>) field(undone, "declined")).contains(word)) throw new UiHost.Failure("Undo after " + how + " kept " + word + " declined");
+                ui.waitForFillOrGiveUp(60000);
+                ui.waitForEngine(ENGINE_MS).settle();
+            }
+        });
         add("clue-rows", "Measurement: rows of All Clues that are fully visible, with and without a 300 dp keyboard, for each density", ui -> {
             // Each line: what is set in the "studio" preferences before the app starts. clueListCompact is
             // the 1.0 switch; clueDensity is the 1.1 key (a build that does not read a key shows its default).
@@ -136,6 +233,49 @@ public final class Scenarios {
             System.out.flush();
             Runtime.getRuntime().halt(3);
         });
+    }
+
+    // What the delete-key and repeats-live checks read of the app's state: the puzzle, its Undo history and the grid's marks.
+    private static Object field(Object owner, String name) throws ReflectiveOperationException {
+        java.lang.reflect.Field field = owner.getClass().getDeclaredField(name); field.setAccessible(true); return field.get(owner);
+    }
+    private static Object call(Object owner, String name) throws ReflectiveOperationException {
+        java.lang.reflect.Method method = owner.getClass().getMethod(name); method.setAccessible(true); return method.invoke(owner);
+    }
+    /** Every square of the named answers ("42D", "47A") of the puzzle on screen. */
+    private static java.util.Set<Integer> squares(UiHost ui, String... answers) throws ReflectiveOperationException {
+        Object puzzle = field(ui.activity(), "puzzle"); java.util.Set<Integer> out = new java.util.TreeSet<>();
+        for (Object entry : (java.util.List<?>) call(puzzle, "entries")) {
+            String name = field(entry, "number") + ((Boolean) field(entry, "across") ? "A" : "D");
+            if (java.util.Arrays.asList(answers).contains(name)) for (int cell : (int[]) field(entry, "cells")) out.add(cell);
+        }
+        return out;
+    }
+    /** The selected answer of the puzzle on screen, as "47A". */
+    private static String selected(UiHost ui) throws ReflectiveOperationException {
+        Object entry = call(field(ui.activity(), "puzzle"), "selectedEntry");
+        return entry == null ? "nothing" : field(entry, "number") + ((Boolean) field(entry, "across") ? "A" : "D");
+    }
+    private static java.util.Set<Integer> both(java.util.Set<Integer> a, java.util.Set<Integer> b) { java.util.Set<Integer> out = new java.util.TreeSet<>(a); out.addAll(b); return out; }
+    private static java.util.Set<Integer> less(java.util.Set<Integer> a, java.util.Set<Integer> b) { java.util.Set<Integer> out = new java.util.TreeSet<>(a); out.removeAll(b); return out; }
+    /** The squares the grid view itself holds as marked: "strictCells" for clear repeats, "advisoryCells" for possible ones. */
+    private static java.util.Set<Integer> drawn(UiHost ui, String which) throws ReflectiveOperationException {
+        java.util.Set<Integer> out = new java.util.TreeSet<>();
+        for (int cell : (int[]) field(field(ui.activity(), "grid"), which)) out.add(cell);
+        return out;
+    }
+    /** Waits for these marks, then checks that they are still there once the live check and the engine have come to rest. */
+    private static void marks(UiHost ui, String when, java.util.Set<Integer> strict, java.util.Set<Integer> advisory) throws ReflectiveOperationException {
+        String problem = null;
+        try { ui.waitFor("the repeat marks " + when, 30000, () -> drawn(ui, "strictCells").equals(strict) && drawn(ui, "advisoryCells").equals(advisory)); }
+        catch (UiHost.Failure late) { problem = "never appeared"; }
+        if (problem == null) { ui.pause(900).waitForEngine(ENGINE_MS); if (!drawn(ui, "strictCells").equals(strict) || !drawn(ui, "advisoryCells").equals(advisory)) problem = "did not stay"; }
+        if (problem != null) throw new UiHost.Failure("The repeat marks " + when + " " + problem + ". Clear repeats: " + drawn(ui, "strictCells") + ", expected " + strict + ". Possible repeats: " + drawn(ui, "advisoryCells") + ", expected " + advisory);
+    }
+    private static int entered(Object puzzle, int[] cells) throws ReflectiveOperationException {
+        char[] manual = (char[]) field(puzzle, "manual"); int count = 0;
+        for (int cell : cells) if (manual[cell] != ' ') count++;
+        return count;
     }
 
     /** Opens the All Clues list from the main screen, whichever clue view the build opens first. */
