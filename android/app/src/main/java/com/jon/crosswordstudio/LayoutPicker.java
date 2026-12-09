@@ -25,19 +25,25 @@ import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Layout gallery: publisher-aware filters, sorting, favorites and recycled preview cards. */
+/**
+ * Layout gallery: publisher-aware filters, sorting, favorites and recycled preview cards. Each card
+ * carries a mark for what the host audit found under the active vocabulary profile. The list opens
+ * on the layouts verified to fill; "Show all" brings back every layout of the catalog.
+ */
 public final class LayoutPicker extends LinearLayout {
     public interface Host { void chosen(JSONObject template, LayoutFilter filter); void blank(int size); void back(); }
     private final JSONArray catalog; private final Host host; private final SharedPreferences prefs;
+    private final LayoutAudit audit; private final String profile;
     private final LayoutFilter filter; private final TextView count; private final ListView list; private final ScrollView panel;
-    private final Button filtersButton, size15, size21; private final Adapter adapter = new Adapter();
+    private final Button filtersButton, size15, size21, showAll; private final Adapter adapter = new Adapter();
     private List<JSONObject> shown = new ArrayList<>();
     private EditText minWords, maxWords, maxBlocks, minLongest, minThemeSlot, maxThrees;
     private Spinner publisher, kind, day, sort; private CheckBox starterOnly, favoritesOnly, exceptions;
     private boolean building;
 
-    public LayoutPicker(Context context, JSONArray catalog, int initialSize, Host host) {
-        super(context); this.catalog = catalog; this.host = host; setOrientation(VERTICAL); setPadding(dp(10), dp(6), dp(10), dp(6)); setBackgroundColor(0xfff4f5f1); setFitsSystemWindows(true);
+    /** profile is the active vocabulary profile, by its LayoutAudit name; the marks and the default list follow it. */
+    public LayoutPicker(Context context, JSONArray catalog, LayoutAudit audit, String profile, int initialSize, Host host) {
+        super(context); this.catalog = catalog; this.audit = audit == null ? LayoutAudit.empty() : audit; this.profile = profile; this.host = host; setOrientation(VERTICAL); setPadding(dp(10), dp(6), dp(10), dp(6)); setBackgroundColor(0xfff4f5f1); setFitsSystemWindows(true);
         prefs = context.getSharedPreferences("studio", Context.MODE_PRIVATE);
         JSONObject saved = null; try { String raw = prefs.getString("galleryFilter", null); if (raw != null) saved = new JSONObject(raw); } catch (Exception ignored) { }
         filter = LayoutFilter.fromJson(saved, initialSize == 21 ? 21 : 15); if (saved == null) filter.size = initialSize == 21 ? 21 : 15;
@@ -48,7 +54,8 @@ public final class LayoutPicker extends LinearLayout {
         size21 = button("21 × 21", () -> { filter.size = 21; if (filter.day > 0 && filter.day < 7) filter.day = 0; changed(); });
         sizes.addView(size15, new LayoutParams(0, dp(44), 1)); sizes.addView(size21, new LayoutParams(0, dp(44), 1));
         filtersButton = button("Filters and sort", this::toggleFilters); sizes.addView(filtersButton, new LayoutParams(0, dp(44), 1)); addView(sizes);
-        count = text("", 13); addView(count);
+        LinearLayout counts = row(); count = text("", 13); counts.addView(count, new LayoutParams(0, -2, 1));
+        showAll = button("Show all", () -> { filter.showAll = !filter.showAll; changed(); }); counts.addView(showAll, new LayoutParams(dp(112), dp(40))); addView(counts);
         panel = new ScrollView(context); panel.addView(buildPanel()); panel.setVisibility(GONE); addView(panel, new LayoutParams(-1, 0, 1));
         list = new ListView(context); list.setAdapter(adapter); list.setDividerHeight(dp(1)); addView(list, new LayoutParams(-1, 0, 1));
         render();
@@ -57,13 +64,13 @@ public final class LayoutPicker extends LinearLayout {
     private View buildPanel() {
         building = true;
         LinearLayout box = new LinearLayout(getContext()); box.setOrientation(VERTICAL); box.setPadding(0, dp(4), 0, dp(12));
-        box.addView(text("Filters are optional. Publisher limits come from the app's saved guideline records (checked " + PublisherRules.CHECKED + "); geometry alone never guarantees acceptance.", 12));
         publisher = spinner(box, "Target publication", LayoutFilter.PUBLISHERS, filter.publisher, v -> filter.publisher = v);
         kind = spinner(box, "Puzzle type", LayoutFilter.KINDS, filter.kind, v -> filter.kind = v);
         day = spinner(box, "Target day (Sunday is 21 × 21)", LayoutFilter.DAYS, filter.day, filter::chooseDay);
         sort = spinner(box, "Sort", LayoutFilter.SORTS, filter.sort, v -> filter.sort = v);
         LinearLayout r1 = row(); minWords = field(r1, "Min words", filter.minWords); maxWords = field(r1, "Max words", filter.maxWords); maxBlocks = field(r1, "Max blocks", filter.maxBlocks); box.addView(r1);
         LinearLayout r2 = row(); minLongest = field(r2, "Longest ≥", filter.minLongest); minThemeSlot = field(r2, "Theme slots ≥", filter.minThemeSlot); maxThrees = field(r2, "Max % 3-letter", filter.maxThreePercent); box.addView(r2);
+        minThemeSlot.setContentDescription("Theme slots: at least two answers this long");
         starterOnly = check(box, "Only layouts with a checked starter fill", filter.starterOnly, v -> filter.starterOnly = v);
         favoritesOnly = check(box, "Only favorites", filter.favoritesOnly, v -> filter.favoritesOnly = v);
         exceptions = check(box, "Include layouts that need an editorial exception (off by default)", filter.includeExceptions, v -> filter.includeExceptions = v);
@@ -72,7 +79,6 @@ public final class LayoutPicker extends LinearLayout {
         actions.addView(button("Reset filters", this::resetFilters), new LayoutParams(0, dp(44), 1));
         actions.addView(button("Blank grid", () -> host.blank(filter.size)), new LayoutParams(0, dp(44), 1));
         box.addView(actions);
-        box.addView(text("Theme slots ≥ keeps layouts with at least two answers that long (a symmetric pair). Host fill times come from one cold test on a cloud computer, not a phone, and do not guarantee a fill.", 12));
         building = false;
         return box;
     }
@@ -109,14 +115,17 @@ public final class LayoutPicker extends LinearLayout {
     private void save() { prefs.edit().putString("galleryFilter", filter.toJson().toString()).apply(); }
 
     private void render() {
-        shown = filter.apply(catalog);
+        LayoutFilter.Listing listing = filter.list(catalog, audit, profile); shown = listing.shown;
         size15.setEnabled(filter.size != 15); size21.setEnabled(filter.size != 21);
+        showAll.setText(filter.showAll ? "Verified only" : "Show all");
+        showAll.setContentDescription(filter.showAll ? "Show only layouts verified to fill" : "Show all layouts, " + listing.hidden + " hidden");
         StringBuilder s = new StringBuilder();
-        s.append(shown.size()).append(shown.size() == 1 ? " layout" : " layouts").append(" · ").append(filter.size).append(" × ").append(filter.size);
+        s.append(shown.size()).append(shown.size() == 1 ? " layout" : " layouts").append(" · ").append(listing.hidden).append(" hidden")
+            .append(" · ").append(filter.size).append(" × ").append(filter.size).append(" · ").append(LayoutAudit.label(profile)).append(" list");
         if (filter.publisher > 0) s.append(" · ").append(LayoutFilter.PUBLISHERS[filter.publisher]);
         if (filter.kind > 0) s.append(" · ").append(LayoutFilter.KINDS[filter.kind].toLowerCase(java.util.Locale.ROOT));
         s.append(" · sorted by ").append(LayoutFilter.SORTS[filter.sort].toLowerCase(java.util.Locale.ROOT));
-        if (shown.isEmpty()) s.append("\nNo layout matches. Reset or widen the filters, or start a blank grid.");
+        if (shown.isEmpty() && listing.hidden == 0) s.append("\nNo layout matches. Reset or widen the filters, or start a blank grid.");
         count.setText(s); adapter.notifyDataSetChanged();
     }
 
@@ -148,7 +157,10 @@ public final class LayoutPicker extends LinearLayout {
             JSONObject m = t.optJSONObject("metrics"); int w = LayoutFilter.words(t);
             int threes = m == null ? 0 : m.optInt("threeLetterWords");
             metrics.setText(w + " words · " + LayoutFilter.blocks(t) + " black squares · longest " + LayoutFilter.longest(t) + " · " + threes + " three-letter (" + (w == 0 ? 0 : Math.round(threes * 100f / w)) + "%)");
-            why.setText(filter.why(t)); fill.setText(LayoutFilter.fillLabel(t));
+            why.setText(filter.why(t));
+            LayoutAudit.Verdict v = audit.verdict(t, profile);
+            fill.setText(v.mark()); fill.setContentDescription(v.spoken());
+            fill.setTextColor(v.fills() ? 0xff1b6e3c : v.state == LayoutAudit.State.IMPOSSIBLE ? 0xff9b2c2c : 0xff5c6b68);
             boolean fav = filter.favorites.contains(t.optString("id"));
             star.setText(fav ? "★ Favorite" : "☆ Favorite"); star.setContentDescription((fav ? "Remove favorite " : "Add favorite ") + t.optString("name"));
             use.setContentDescription("Use layout " + t.optString("name"));

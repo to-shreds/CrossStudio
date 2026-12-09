@@ -64,6 +64,7 @@ public final class MainActivity extends Activity {
     private ThemePlannerView themeView;
     private int themeTargetSize, themeScope;
     private JSONArray layouts = new JSONArray();
+    private LayoutAudit layoutAudit = LayoutAudit.empty();
     private byte[] exportBytes;
     private JSONArray templates = new JSONArray();
     private boolean destroyed, background;
@@ -85,6 +86,8 @@ public final class MainActivity extends Activity {
                 JSONObject data = new JSONObject(ProjectStore.read(input, 500000)); templates = data.getJSONArray("templates");
             }
             try (InputStream input = getAssets().open("layout-catalog.json")) { layouts = new JSONObject(ProjectStore.read(input, 2000000)).getJSONArray("templates"); }
+            // The audit is optional evidence: without it the gallery falls back to the catalog's own starters.
+            try (InputStream input = getAssets().open("layout-audit.json")) { layoutAudit = LayoutAudit.parse(ProjectStore.read(input, 2000000)); } catch (Exception missing) { layoutAudit = LayoutAudit.empty(); }
             puzzle = store.current();
             if (puzzle == null) puzzle = createPuzzle(15, 0);
             initializeDefaultBans();
@@ -897,7 +900,7 @@ public final class MainActivity extends Activity {
 
     private void showLayouts(int size) {
         leaveWorkspace(); screen = "layouts"; themeView = null;
-        setContentView(new LayoutPicker(this, layouts, size, new LayoutPicker.Host() {
+        setContentView(new LayoutPicker(this, layouts, layoutAudit, LayoutAudit.profile(puzzle.familiarOnly, puzzle.minScore), size, new LayoutPicker.Host() {
             public void back() { showGrid(); }
             public void chosen(JSONObject template, LayoutFilter filter) {
                 try {
@@ -1111,15 +1114,12 @@ public final class MainActivity extends Activity {
             String row = rows.getString(y); if (row.length() != p.size) throw new IllegalArgumentException("Invalid template width.");
             for (int x = 0; x < p.size; x++) p.blocks[y * p.size + x] = row.charAt(x) == '#';
         }
-        JSONArray witness = template.optJSONArray("referenceSolutionRows");
-        if (witness != null && witness.length() == p.size) {
-            List<String> values = new ArrayList<>();
-            for (int y = 0; y < p.size; y++) {
-                String row = witness.getString(y);
-                for (int x = 0; x < row.length(); x++) values.add(row.charAt(x) == '#' ? "." : Character.toString(row.charAt(x)));
-            }
-            if (values.size() == p.size * p.size) p.warmSolution = values.toArray(new String[0]);
-        }
+        // The starter for the active vocabulary profile: the audit's best checked fill, or the catalog's
+        // reference fill. It is a warm start only (never typed, never locked, not a cold solve): the
+        // engine validates it again under the current exclusions and ratings, and may replace it.
+        Puzzle active = puzzle != null ? puzzle : p;
+        String[] starter = layoutAudit.starter(template, LayoutAudit.profile(active.familiarOnly, active.minScore));
+        if (starter != null && starter.length == p.size * p.size) p.warmSolution = starter;
         JSONArray manualRows = template.optJSONArray("manualRows");
         if (manualRows != null) {
             if (manualRows.length() != p.size) throw new IllegalArgumentException("Invalid demonstration grid height.");

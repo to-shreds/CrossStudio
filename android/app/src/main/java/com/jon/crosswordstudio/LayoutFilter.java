@@ -3,9 +3,11 @@ package com.jon.crosswordstudio;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -13,7 +15,9 @@ import org.json.JSONObject;
 /**
  * Gallery filters and sorting over the layout catalog. Pure model code (no views), so the host
  * tests can compare its publisher outcomes with the submission desk. Word limits come from
- * PublisherRules; nothing here claims that a layout can be filled or will be accepted.
+ * PublisherRules; nothing here claims that a layout will be accepted. What is known about filling
+ * a layout comes from LayoutAudit: list() shows the layouts verified to fill under the active
+ * vocabulary profile unless showAll is set, and never drops a layout from the catalog.
  */
 public final class LayoutFilter {
     public static final String[] PUBLISHERS = {"Any publisher", "New York Times", "Wall Street Journal", "Los Angeles Times"};
@@ -25,6 +29,8 @@ public final class LayoutFilter {
     public int size = 15, publisher, kind, day, sort;
     public int minWords, maxWords, maxBlocks, minLongest, minThemeSlot, maxThreePercent;
     public boolean starterOnly, favoritesOnly, includeExceptions;
+    /** Off (the default): list() holds back layouts not verified to fill under the active profile. */
+    public boolean showAll;
     public final Set<String> favorites = new LinkedHashSet<>();
     public final List<String> recent = new ArrayList<>();
 
@@ -36,7 +42,7 @@ public final class LayoutFilter {
     /** Clears every filter but keeps the size, favorites and recent list. */
     public void reset() {
         publisher = kind = day = sort = 0; minWords = maxWords = maxBlocks = minLongest = minThemeSlot = maxThreePercent = 0;
-        starterOnly = favoritesOnly = includeExceptions = false;
+        starterOnly = favoritesOnly = includeExceptions = showAll = false;
     }
 
     /** Sunday is a 21 × 21 day; weekdays are 15 × 15. Choosing a day sets the size to match. */
@@ -66,7 +72,10 @@ public final class LayoutFilter {
 
     public PublisherRules.Fit fit(JSONObject t) { return PublisherRules.fit(target(), size(t), themelessTarget(t), words(t)); }
 
-    public boolean matches(JSONObject t) {
+    public boolean matches(JSONObject t) { return fits(t) && (!starterOnly || starter(t)); }
+
+    /** Every filter except the two about fills (starterOnly and showAll). */
+    private boolean fits(JSONObject t) {
         if (size(t) != size) return false;
         if (kind == 1 && kindOf(t).equals("themeless") || kind == 2 && kindOf(t).equals("themed")) return false;
         int w = words(t), b = blocks(t);
@@ -74,7 +83,6 @@ public final class LayoutFilter {
         if (minLongest > 0 && longest(t) < minLongest) return false;
         if (minThemeSlot > 0) { int pairs = 0; for (int length : themeSlots(t)) if (length >= minThemeSlot) pairs++; if (pairs < 2) return false; }
         if (maxThreePercent > 0 && w > 0 && threes(t) * 100 > maxThreePercent * w) return false;
-        if (starterOnly && !starter(t)) return false;
         if (favoritesOnly && !favorites.contains(t.optString("id"))) return false;
         PublisherRules.Fit f = fit(t);
         if (f == PublisherRules.Fit.OVER) return false;
@@ -89,8 +97,46 @@ public final class LayoutFilter {
         return out;
     }
 
+    /** What the gallery lists: the layouts shown, in order, and how many more match the filters but are held back. */
+    public static final class Listing {
+        public final List<JSONObject> shown; public final int hidden;
+        Listing(List<JSONObject> shown, int hidden) { this.shown = shown; this.hidden = hidden; }
+    }
+
+    /** The default view lists a layout only when a checked fill exists for the active profile. */
+    public static boolean listedByDefault(LayoutAudit.State state) { return state == LayoutAudit.State.QUALIFIED || state == LayoutAudit.State.FILLED; }
+
+    /** Recommended order: both requirements met, then a checked fill, then not verified, then proved impossible. */
+    public static int tier(LayoutAudit.State state) {
+        return state == LayoutAudit.State.QUALIFIED ? 0 : state == LayoutAudit.State.FILLED ? 1 : state == LayoutAudit.State.IMPOSSIBLE ? 3 : 2;
+    }
+
+    /**
+     * The gallery listing under the active vocabulary profile. Without showAll only layouts verified
+     * to fill are shown and the rest are counted as hidden; with it every matching layout is shown.
+     * The starter-only filter keeps layouts with a checked fill for the profile.
+     */
+    public Listing list(JSONArray catalog, LayoutAudit audit, String profile) {
+        List<JSONObject> out = new ArrayList<>(); int hidden = 0;
+        final Map<JSONObject, Integer> tiers = new IdentityHashMap<>();
+        for (int i = 0; i < catalog.length(); i++) {
+            JSONObject t = catalog.optJSONObject(i); if (t == null || !fits(t)) continue;
+            LayoutAudit.State state = audit.verdict(t, profile).state;
+            if (starterOnly && !listedByDefault(state)) continue;
+            if (!showAll && !listedByDefault(state)) { hidden++; continue; }
+            tiers.put(t, tier(state)); out.add(t);
+        }
+        Collections.sort(out, comparator(tiers));
+        return new Listing(out, hidden);
+    }
+
     /** Ties always fall back to the stable layout identifier, so the order is reproducible. */
-    public Comparator<JSONObject> comparator() {
+    public Comparator<JSONObject> comparator() { return comparator(null); }
+
+    /** With tiers (from list), Recommended and the tie-break of Favorites first put verified layouts first. */
+    private Comparator<JSONObject> comparator(Map<JSONObject, Integer> tiers) {
+        Comparator<JSONObject> recommended = tiers == null ? Comparator.comparingLong(LayoutFilter::recommended)
+            : Comparator.comparingInt((JSONObject t) -> tiers.get(t)).thenComparingLong(LayoutFilter::recommended);
         Comparator<JSONObject> primary;
         switch (sort) {
             case 1: primary = Comparator.comparingInt(LayoutFilter::words); break;
@@ -100,9 +146,9 @@ public final class LayoutFilter {
             case 5: primary = Comparator.comparingInt((JSONObject t) -> -longest(t)); break;
             case 6: primary = Comparator.comparingInt((JSONObject t) -> -themeCapacity(t)); break;
             case 7: primary = Comparator.comparingLong(LayoutFilter::fillRank); break;
-            case 8: primary = Comparator.comparingInt((JSONObject t) -> favorites.contains(t.optString("id")) ? 0 : 1).thenComparingLong(LayoutFilter::recommended); break;
+            case 8: primary = Comparator.comparingInt((JSONObject t) -> favorites.contains(t.optString("id")) ? 0 : 1).thenComparing(recommended); break;
             case 9: primary = Comparator.comparingInt((JSONObject t) -> { int i = recent.indexOf(t.optString("id")); return i < 0 ? Integer.MAX_VALUE : i; }); break;
-            default: primary = Comparator.comparingLong(LayoutFilter::recommended);
+            default: primary = recommended;
         }
         return primary.thenComparing(t -> t.optString("id"));
     }
@@ -154,7 +200,7 @@ public final class LayoutFilter {
             o.put("size", size).put("publisher", publisher).put("kind", kind).put("day", day).put("sort", sort)
              .put("minWords", minWords).put("maxWords", maxWords).put("maxBlocks", maxBlocks).put("minLongest", minLongest)
              .put("minThemeSlot", minThemeSlot).put("maxThreePercent", maxThreePercent).put("starterOnly", starterOnly)
-             .put("favoritesOnly", favoritesOnly).put("includeExceptions", includeExceptions)
+             .put("favoritesOnly", favoritesOnly).put("includeExceptions", includeExceptions).put("showAll", showAll)
              .put("favorites", new JSONArray(favorites)).put("recent", new JSONArray(recent));
         } catch (Exception impossible) { throw new IllegalStateException(impossible); }
         return o;
@@ -169,6 +215,7 @@ public final class LayoutFilter {
         f.minWords = Math.max(0, o.optInt("minWords")); f.maxWords = Math.max(0, o.optInt("maxWords")); f.maxBlocks = Math.max(0, o.optInt("maxBlocks"));
         f.minLongest = Math.max(0, o.optInt("minLongest")); f.minThemeSlot = Math.max(0, o.optInt("minThemeSlot")); f.maxThreePercent = Math.max(0, o.optInt("maxThreePercent"));
         f.starterOnly = o.optBoolean("starterOnly"); f.favoritesOnly = o.optBoolean("favoritesOnly"); f.includeExceptions = o.optBoolean("includeExceptions");
+        f.showAll = o.optBoolean("showAll");
         JSONArray fav = o.optJSONArray("favorites"); if (fav != null) for (int i = 0; i < fav.length(); i++) f.favorites.add(fav.optString(i));
         JSONArray rec = o.optJSONArray("recent"); if (rec != null) for (int i = 0; i < rec.length() && i < 20; i++) f.recent.add(rec.optString(i));
         return f;
