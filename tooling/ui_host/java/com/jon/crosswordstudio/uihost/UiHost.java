@@ -812,6 +812,13 @@ public final class UiHost implements AutoCloseable {
                 if (layout.getHeight() > label.getHeight() - label.getCompoundPaddingTop() - label.getCompoundPaddingBottom() + 1 && !(label instanceof EditText) && label.getScrollY() == 0 && !label.canScrollVertically(1)) {
                     tree.append(" CLIPPED"); findings.add("CLIPPED (text taller than its view) " + type + " " + shown + " " + bounds);
                 }
+                // A label on one line that is wider than the room inside its view is cut at the edge
+                // without an ellipsis (a text field is left out: its text scrolls with the cursor).
+                float widest = 0; for (int i = 0; i < layout.getLineCount(); i++) widest = Math.max(widest, layout.getLineMax(i));  // without the space a wrapped line ends in
+                int room = label.getWidth() - label.getCompoundPaddingLeft() - label.getCompoundPaddingRight();
+                if (!cut && !(label instanceof EditText) && widest > room + 1) {
+                    tree.append(" CUT-OFF"); findings.add("CUT OFF (text " + dp(widest, density) + " dp wide, room " + dp(room, density) + " dp) " + type + " " + shown + " " + bounds);
+                }
             }
         }
         if (!view.isEnabled()) tree.append(" disabled");

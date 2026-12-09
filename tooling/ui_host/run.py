@@ -10,7 +10,8 @@ Started by tooling/ui_shots.sh. Steps, each of which stops with a plain message 
      tooling/prepare_assets.py,
   4. compile the app (Java 8 level, as the release build) and the harness,
   5. write the resource archive (build_resources.py; no aapt2 in a session),
-  6. run each requested scenario in a JVM of its own and collect PNG and text files.
+  6. run the requested scenarios in one JVM (again in a JVM each for any it did not finish) and
+     collect PNG and text files.
 """
 import argparse
 import hashlib
@@ -218,9 +219,9 @@ def main():
     parser.add_argument('--device', default='phone', help='device for scenarios named without @device: words of phone, narrow, land, bigfont, nobars joined by + (default phone)')
     parser.add_argument('--all-devices', action='store_true', help='run each named scenario on phone, narrow, land and bigfont')
     parser.add_argument('--render', default='hardware', choices=['hardware', 'software'], help='hardware (the device renderer, default) or software (View.draw on a canvas)')
-    parser.add_argument('--one-jvm', action='store_true', help='run all scenarios in one JVM (faster; a crash stops the rest)')
+    parser.add_argument('--isolate', action='store_true', help='run every scenario in a JVM of its own (slower; by default one JVM runs them all and only the scenarios it did not finish are run again on their own)')
     parser.add_argument('--heap', type=int, default=1500, help='JVM heap limit in MB (default 1500)')
-    parser.add_argument('--timeout', type=int, default=900, help='seconds one JVM may run before it is stopped (default 900)')
+    parser.add_argument('--timeout', type=int, default=300, help='seconds allowed per scenario; a JVM is stopped after this times the number of scenarios it runs (default 300)')
     parser.add_argument('--list', action='store_true', help='list the scenarios and stop')
     parser.add_argument('scenarios', nargs='*', help='scenario or scenario@device; none means every scenario')
     args = parser.parse_args()
@@ -248,16 +249,21 @@ def main():
         origin = describe_source(root)
         (out / 'SOURCE.json').write_text(json.dumps(origin, indent=2) + '\n')
         source = '%s at %s (%s)%s' % (origin['root'], origin['commit'][:12], origin['branch'], ', with %d uncommitted changes' % len(origin['uncommitted']) if origin['uncommitted'] else '')
-        groups = [specs] if args.one_jvm else [[spec] for spec in specs]
+        # One JVM runs every scenario (the Android runtime is loaded once). A scenario that fails is
+        # reported and the next one starts; scenarios the JVM never finished, because it crashed or was
+        # stopped, are run again in a JVM each.
+        pending = [[spec] for spec in specs] if args.isolate else [specs]
         passed, failed = [], []
-        for group in groups:
+        while pending:
+            group = pending.pop(0)
+            limit = args.timeout * len(group)
             command = java_command(classpath, sdk, out, group, args.render, args.heap, source)
             log = work / ('run-%s.log' % re.sub(r'[^A-Za-z0-9._-]', '_', '+'.join(group))[:120])
-            ok = set()
+            ok, bad = set(), set()
             with open(log, 'w') as record:
                 process = subprocess.Popen(command, cwd=work, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-                deadline = time.time() + args.timeout
-                killer = threading.Timer(args.timeout, process.kill)
+                deadline = time.time() + limit
+                killer = threading.Timer(limit, process.kill)
                 killer.start()
                 try:
                     for line in process.stdout:
@@ -268,15 +274,24 @@ def main():
                             say(line.rstrip('\n'))
                         if line.startswith('DONE '):
                             ok.add(line.split()[1])
+                        named = re.match(r'FAILED (\S+@\S+): ', line)
+                        if named:
+                            bad.add(named.group(1))
                     code = process.wait()
                 finally:
                     killer.cancel()
                 if time.time() >= deadline and code != 0:
-                    say('FAILED: the JVM was stopped after %d s (see %s)' % (args.timeout, log))
+                    say('FAILED: the JVM was stopped after %d s (see %s)' % (limit, log))
                 elif code not in (0, 1):
                     say('FAILED: the JVM ended with code %d (see %s)' % (code, log))
-            for spec in group:
-                (passed if spec in ok else failed).append(spec)
+            passed += [spec for spec in group if spec in ok]
+            failed += [spec for spec in group if spec in bad and spec not in ok]
+            unfinished = [spec for spec in group if spec not in ok and spec not in bad]
+            if unfinished and len(group) > 1:
+                say('ui_shots: the JVM ended before %d scenario(s) finished; running each in a JVM of its own' % len(unfinished))
+                pending = [[spec] for spec in unfinished] + pending
+            else:
+                failed += unfinished
         say('ui_shots: %d of %d scenario runs passed in %.0f s; output in %s' % (len(passed), len(specs), time.time() - started, out))
         if failed:
             say('ui_shots: failed: ' + ', '.join(failed) + ' (logs in %s)' % work)
