@@ -23,6 +23,31 @@ All measurements below are development evidence on a shared cloud host with the 
 - `engine/tools/bench.mjs`: one additive field in each result, `stats` (the runner's `policyStats`),
   so the diagnosis can read where the time went. Nothing else in the tool changed; the evaluator
   ignores the field.
+- Nothing else. New files of mine: `engine/tools/fill2-identity.mjs` (the identity tool of step 7),
+  `tests/evidence/1.1/solver-dev/` (evidence, with `table.mjs`, `rechecks.mjs`, `steps.mjs`), this
+  file. One test added to `engine/tests/fill2-brute.test.mjs`; no existing test was changed.
+  `engine/src/policy.js` and `engine/src/adapter.js` are untouched.
+
+## What I touched near the required-word code (for REQ-ENGINE)
+
+`engine/src/fill2.js`:
+
+- `step()`: the loop header (clock rule, one seeding move per pass). The required-word decision
+  block inside the loop is unchanged.
+- `beginRun()`: the lines before `this.requiredQueue=...` (seeding state). That line is unchanged.
+- The frame object lost the fields `direct` and `tried`, and the backtrack section lost the two
+  branches of the removed options, which read `frame.required`
+  (`if(!frame.required&&this.useLast)...`, `if(!frame.required&&frame.direct&&this.useProbe...)`).
+- `prepareRoot()` is unchanged.
+
+`engine/src/fillrun.js`:
+
+- `racer()`: word searches get a `life` field; the `complete` racer (required words) is unchanged.
+- `startConstruct()` and `stepConstruct()`: the `complete` racer joins the race in a piece of
+  work of its own (the function returns after building it); when it joins is unchanged.
+- `beginBuild()`: the home search is built with `required:this.required` (the c7 fix), so it
+  reads the runner's list of required words. If that list changes shape, this line follows it.
+- `this.required`, `openTest()`, `offer()` are unchanged.
 
 ## Log
 
@@ -334,8 +359,43 @@ pieces. A step can therefore still run past its time by the length of one such p
 clock used for these measurements advances in 4 ms ticks on this host, so the figures below are
 good to about 4 ms.
 
-Largest step, `budgetMs` 18, `--clock cpu` (before = base runs, after = candidate `c5` runs; filled
-in from the result files when the runs end):
+Largest `step` call under `--clock cpu` (the benchmark calls `step` with `budgetMs` 20, the app
+uses 18; the figure covers the whole command with its reply). Before = base, after = c6 on the
+samples and c7 on the rechecks; made with `tests/evidence/1.1/solver-dev/steps.mjs`:
+
+| Result set | Runs | Largest step | p95 of the runs' largest step | Median | Runs over 50 ms |
+|---|---|---|---|---|---|
+| daily Curated, base | 108 | 73 ms | 47 ms | 31 ms | 4 |
+| daily Curated, c5 | 108 | 47 ms | 33 ms | 27 ms | 0 |
+| daily Curated, c6 | 108 | 45 ms | 40 ms | 27 ms | 0 |
+| Sunday Curated, base | 32 | 84 ms | 72 ms | 44 ms | 12 |
+| Sunday Curated, c5 (seed 1) | 16 | 44 ms | 44 ms | 35 ms | 0 |
+| Sunday Curated, c6 | 32 | 53 ms | 48 ms | 29 ms | 1 |
+| daily Familiar, base | 108 | 58 ms | 50 ms | 36 ms | 3 |
+| 14 Sunday rechecks (area proofs), c5 | 14 | 76 ms | 76 ms | 43 ms | 1 |
+| 14 Sunday rechecks (area proofs), c7 | 14 | 48 ms | 48 ms | 32 ms | 0 |
+
+So the worst step fell from 73 to 45 ms on 15 x 15 and from 84 to 53 ms on 21 x 21, the typical
+run's worst step is 27 to 29 ms for a budget of 20 (the budget, one 4 ms clock tick and a few
+milliseconds), and the proof attempt no longer joins in one long piece (76 ms with c5, at most
+39 ms in the 13 runs of c7 that ended in a proof). A step still does not always return close to
+its budget: 25 to 33 ms over in the worst runs.
+
+What is left, measured at 16:50 with `scratch/calib.mjs` on bundle c8 (CPU time, quiet machine):
+the first propagation of a whole-grid search takes 8 to 22 ms on sunday-21-047 and sunday-21-039
+(4 to 9 ms on themeless-15-016), in one piece, and one `step(1)` call of a running search took
+up to 15 to 17 ms on those two layouts (11 ms on the 15 x 15 one). The runner starts such a search
+whenever at least 7 ms of the call are left, so a call can run about 15 ms past its time on
+21 x 21 for that reason alone. Next step, not taken because the result could not be measured
+again in the time left: give a whole-grid search start a call of its own in the construct stage
+(`if(worked&&this.startsSearch()&&(this.stage==='construct'||slice<START_MARGIN_MS))return;`),
+which would bound a call to about the length of the start itself; and after that, time-slice
+`prepareRoot()`. Also not bounded: a fill rejected by the runner's `accept` filter costs one
+`evaluatePolicy` call that the work counter does not see, and several can fall between two
+readings of the clock in a small window search. Not measured to matter (three of c6's six
+longest daily steps, on layouts that finish in a few seconds, were run again singly with the
+trace script and stayed at 24 to 26 ms, so part of the long steps in the benchmark is something
+outside the engine's own work, probably garbage collection after the previous case).
 
 ## 15:46 to 15:56: first results of candidate c5, and candidate c6
 
@@ -545,3 +605,35 @@ that was measured as `c7d`; it is kept as `engines/c8.js`. No Quick, Balanced or
 reads `FILL_LIMITS.deep`, so every Quick measurement made with c6 or c7 stands for c8. The host
 suite is run again on this commit, and c7 against c8 is put through the identity tool on two
 Quick requests and one Deep request.
+
+## Results on the two samples (evaluator; tables and per-layout lists in `tests/evidence/1.1/solver-dev/`)
+
+Daily sample, Curated, Quick, 15 s, seeds 1 and 2, 108 runs:
+
+| Engine | Filled | Both | Seed 1 both | Seed 2 both | Mean quality | Weak per fill | Largest step | Median start call |
+|---|---|---|---|---|---|---|---|---|
+| base | 102 | 79 (73.1%) | 41 | 38 | 64.2 | 3.7 | 73 ms | 2,282 ms |
+| c5 | 102 | 86 (79.6%) | 43 | 43 | 64.1 | 4.0 | 47 ms | 2,876 ms |
+| c6 | 102 | 83 (76.9%) | 41 | 42 | 64.2 | 3.7 | 45 ms | 2,857 ms |
+
+c5 and c6 are two measurements of one strategy and differ on 5 runs in "both" and on 6 runs in
+whether there is a fill. Stable against base: 7 runs gained in both measurements, 3 lost in
+both; 4 gained in one only, 1 lost in one only. Honest reading: not worse than base, a gain of
+4 to 7 runs in 108 that is about as large as the difference between two runs of the same code,
+no change in quality, measured while the machine was about a quarter slower for the candidate.
+At seed 1 c6 equals base. The open themeless layouts are not helped: there the seeded builds
+mostly run out of their share.
+
+Sunday sample, Curated, Quick, 40 s, seeds 1 and 2, 32 runs (start calls equal, 2.54 s and 2.56 s):
+
+| Engine | Filled | Both | Seed 1 filled / both | Seed 2 filled / both | Mean quality | Weak per fill | Largest step |
+|---|---|---|---|---|---|---|---|
+| base | 22 (68.8%) | 20 (62.5%) | 9 / 9 | 13 / 11 | 63.0 | 8.1 | 84 ms |
+| c6 | 25 (78.1%) | 21 (65.6%) | 12 / 11 | 13 / 10 | 63.3 | 7.9 | 53 ms |
+| c5, seed 1 only | 12 of 16 | 11 of 16 | 12 / 11 | not run | | | 44 ms |
+
+Three fills gained, all at seed 1, on layouts base fills at seed 2 (theme-rails-21-12,
+sunday-21-047, sunday-21-063); none lost. One "both" lost at seed 2 (sunday-21-039: filled
+earlier than base, Q not found in the time left). sunday-21-007 and sunday-21-031: no fill and
+no proof at either seed in either engine. sunday-21-023: impossible at both seeds in both
+engines, each report confirmed by the evaluator.
