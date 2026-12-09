@@ -94,6 +94,7 @@ function createQualityModel(tokenText, lemmaText) {
   // The frequency of one token exactly as the model lists it (undefined when it does not).
   score.tokenZipf = word => zipf.get(word);
   score.isLemma = word => lemmas.has(word);
+  score.lemmaParts = word => lemmas.get(word) || null;
   score.modelCounts = {tokens: zipf.size, lemmas: lemmas.size};
   return score;
 }

@@ -46,9 +46,10 @@ function normalizePolicy(p) {
 const knownWord=w=>allWords.has(w)||corrections.has(w);
 
 // Plural and verb endings with a known shorter form. Returns null for a base word.
-function inflectionBase(word) {
+// The base forms an inflected word could come from, most likely first (JETS: JET; TRIED: TRY).
+function inflectionCandidates(word) {
   const n=word.length;
-  if(n<4)return null;
+  if(n<4)return [];
   const tries=[];
   if(word.endsWith('S')&&!/(SS|US|IS)$/.test(word))tries.push(word.slice(0,-1));
   if(/(S|X|Z|CH|SH)ES$/.test(word))tries.push(word.slice(0,-2));
@@ -59,7 +60,11 @@ function inflectionBase(word) {
   const stems=s=>/[^AEIOU][AEIOU][^AEIOUWXY]$/.test(s)?[s+'E',s]:[s,s+'E'];
   if(word.endsWith('ED')&&n>=5){const s=word.slice(0,-2);tries.push(...stems(s));if(/(.)\1$/.test(s))tries.push(s.slice(0,-1));}
   if(word.endsWith('ING')&&n>=6){const s=word.slice(0,-3);tries.push(...stems(s));if(/(.)\1$/.test(s))tries.push(s.slice(0,-1));}
-  for(const base of tries)if(base.length>=3&&knownWord(base))return base;
+  return tries.filter(base=>base.length>=3);
+}
+
+function inflectionBase(word) {
+  for(const base of inflectionCandidates(word))if(knownWord(base))return base;
   return null;
 }
 

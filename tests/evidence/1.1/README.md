@@ -24,4 +24,16 @@ The daily counts equal the historical 1.0 record (97 and 26 of 162). The Sunday 
 
 "Met both requirements" is each engine's own report here. The release benchmark applies one independent evaluator and the 1.1 repeat classifier to both engines' fills, uses several seeds and runs on GitHub with both engines in the same job.
 
+### Three vocabulary profiles on one sample (54 daily layouts)
+
+`sample54-{familiar,curated,clean}-quick-{0..3}.json` are three runs of the 1.1 solver on every third daily layout of the gallery (54 of 162, chosen by position, not by result), each with Advanced scoring, pangram Require, repeats Require, Quick and 15 s. The numbers below come from `engine/tools/bench-evaluate.mjs`, which rereads every recorded grid, checks each answer against the profile, and applies the 1.1 repeat classifier itself rather than trusting the engine's report. Engine bundles: Familiar `6a6ce8c501b4dcfae388cc553569d0d48c5e782a465e5028f699382328a71a22`, Curated `31c51c2da0d58ac8804d0560fbe3cd202e7b6540f8d3465b300bc2046543a96d`, Clean `1c9cc59d5ed22b6d211695d06fa14ec024a600b390401b58134113c21f5ac3c1` (the solver did not change between them; the Curated rules and tests did).
+
+| Profile | Filled | Pangram | No strict repeat | Both | Median first fill | Mean quality | Weak answers per fill | Answers outside Curated per fill |
+|---|---|---|---|---|---|---|---|---|
+| Familiar | 37 of 54 | 18 | 37 | 18 | 1,891 ms | 68.1 | 0.4 | 0.3 |
+| Curated | 49 of 54 | 41 | 49 | 41 | 2,826 ms | 64.5 | 3.7 | 0 |
+| Clean | 54 of 54 | 47 | 54 | 47 | 2,395 ms | 61.4 | 7.3 | 9.2 |
+
+No recorded fill was invalid and no run claimed a layout impossible. The 1.0.0 engine filled 34 of these 54 layouts and met both requirements on 6 with Familiar words, measured earlier in the same session on a host that was running faster, so the fair same-machine comparison is the GitHub benchmark, not this table. The sample guided tuning and the Curated short-word review, so it is development evidence, not a held-out result.
+
 Known at this checkpoint: the open themeless layouts mostly do not fill with Familiar words in either engine at 15 s (vocabulary breadth, not search order, is the limit there), and about a third of filled layouts still lack one or two rare letters at 15 s.

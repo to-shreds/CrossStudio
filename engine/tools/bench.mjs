@@ -74,7 +74,7 @@ function runCase(source,load,banned,c,config,seed,engineInfo){
   const policy=config.policy?{...config.policy,budgetMs,rareLetters:'JKQVXZ',rareTarget:2,...(c.allowedRepeats?{allowedRepeats:c.allowedRepeats}:{})}:null;
   const args={op:'start',revision:1,width:c.width||c.size,height:c.height||c.size,cells,banned,seed,
     ...profileArgs(config.profile,engineInfo),advanced:config.scoring==='advanced',...(policy?{policy}:{}),
-    ...(c.requiredWords?{requiredWords:c.requiredWords}:{}),...(config.extra||{}),...(c.extra||{})};
+    ...(c.required?{required:c.required}:{}),...(c.hints?{hints:c.hints}:{}),...(config.extra||{}),...(c.extra||{})};
   const began=Date.now(),cpu0=process.cpuUsage();
   let peakRss=process.memoryUsage().rss,steps=0,maxStepMs=0,first=null,firstQualified=null,firstSolution=null;
   let s=call(args);

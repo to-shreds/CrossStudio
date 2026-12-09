@@ -17,6 +17,7 @@ let repairPlanner = null;
 let improvePlanner = null;
 // Optional Advanced fill and personal ratings. With Advanced off and no Preferred or
 // Discouraged ratings, none of this state is consulted and Standard runs unchanged.
+let curatedRules = null, curatedWords = null;
 let qualityInputs = null, qualityModel = null, corrections = new Map(), familiarCorrections = new Set();
 const qualityCache = new Map();
 let ordering = null, bandOf = word => band(eligible.get(word));
@@ -81,6 +82,59 @@ function qualityOf(word) {
   return q;
 }
 
+// Which vocabulary gate a request asks for: 'curated', true (Familiar) or false (the source list).
+function profileGate(args) {
+  return args&&args.profile==='curated'?'curated':!!(args&&args.familiarOnly===true);
+}
+
+// The Curated profile (CrossStudio 1.1): every Familiar word, the reviewed short words of
+// data/curated-rules.txt, and longer answers with independent evidence that an ordinary solver
+// knows them: a whole word of moderate frequency, an inflection of a common word, a documented
+// phrase, or a phrase made only of common words. The reviewed removals are left out. Each rule
+// reads the separately licensed frequency and phrase models at run time; no merged list is stored.
+function curatedAccepts(word) {
+  if(curatedRules.remove.has(word))return false;
+  if(curatedRules.restore.has(word))return true;
+  if(familiarWords.has(word)||familiarCorrections.has(word))return true;
+  if(word.length<5)return false;
+  const zipf=w=>qualityModel.tokenZipf(w)||0;
+  // The frequency model lists a word only from Zipf 2.0 up, so "listed at all" is the floor.
+  if(zipf(word)>=2)return true;
+  const lemma=qualityModel.lemmaParts(word);
+  if(lemma&&lemma.every(p=>zipf(p)>=(p.length<=2?3:2.8)))return true;
+  for(const base of inflectionCandidates(word))if(base.length>=4&&zipf(base)>=2)return true;
+  if(word.length<6)return false;
+  const a=qualityModel.analyze(word);
+  if(lemma)return a.zipf>=1.6;
+  return a.kind==='segmented'&&!!a.parts&&a.parts.length<=4&&a.parts.every(p=>zipf(p)>=(p.length<=2?4.5:3.5));
+}
+
+function curatedSet() {
+  if(curatedWords)return curatedWords;
+  if(!curatedRules)throw Error('The Curated vocabulary rules have not been loaded.');
+  if(!familiarityLoaded||familiarWords.size===0)throw Error('The familiar vocabulary list has not been loaded.');
+  if(!qualityInputs)throw Error('The Curated vocabulary needs the word-quality inputs, which have not been loaded.');
+  if(!qualityModel)qualityModel=createQualityModel(qualityInputs.tokens,qualityInputs.lemmas);
+  curatedWords=new Set();
+  for(const word of allWords.keys())if(curatedAccepts(word))curatedWords.add(word);
+  for(const word of corrections.keys())if(curatedAccepts(word))curatedWords.add(word);
+  return curatedWords;
+}
+
+function parseCuratedRules(text) {
+  const rules={remove:new Set(),restore:new Set()};
+  let section=null;
+  for(const raw of String(text).split(/\r?\n/)){
+    const line=raw.trim();
+    if(!line||line.startsWith('#'))continue;
+    if(line==='[remove]'||line==='[restore]'){section=line.slice(1,-1);continue;}
+    if(!section||!/^[A-Z]{3,21}$/.test(line))throw Error('Invalid Curated vocabulary rules.');
+    rules[section].add(line);
+  }
+  if(!rules.restore.size)throw Error('The Curated vocabulary rules are empty.');
+  return rules;
+}
+
 function ensureProfile(minScore,banned,familiarOnly=false,advanced=false,ratings=null) {
   if(familiarOnly&&(!familiarityLoaded||familiarWords.size===0))throw Error('The familiar vocabulary list has not been loaded.');
   if(advanced&&!qualityInputs)throw Error('Advanced fill needs the word-quality inputs, which have not been loaded.');
@@ -91,9 +145,12 @@ function ensureProfile(minScore,banned,familiarOnly=false,advanced=false,ratings
   const personal=advanced||preferred.length>0||discouraged.length>0;
   const key=personal?JSON.stringify([minScore,ban,familiarOnly,advanced,preferred,discouraged]):JSON.stringify([minScore,ban,familiarOnly]);
   if(key===profileKey)return;
+  const curated=familiarOnly==='curated'?curatedSet():null;
+  const admits=curated?word=>curated.has(word):familiarOnly?word=>familiarWords.has(word):null;
+  const admitsCorrection=curated?word=>curated.has(word):familiarOnly?word=>familiarCorrections.has(word):null;
   eligible=new Map();
-  for(const [word,score] of allWords)if(score>=minScore&&!bannedSet.has(word)&&(!familiarOnly||familiarWords.has(word)))eligible.set(word,score);
-  if(advanced)for(const [word,score] of corrections)if(!eligible.has(word)&&score>=minScore&&!bannedSet.has(word)&&(!familiarOnly||familiarCorrections.has(word)))eligible.set(word,score);
+  for(const [word,score] of allWords)if(score>=minScore&&!bannedSet.has(word)&&(!admits||admits(word)))eligible.set(word,score);
+  if(advanced)for(const [word,score] of corrections)if(!eligible.has(word)&&score>=minScore&&!bannedSet.has(word)&&(!admitsCorrection||admitsCorrection(word)))eligible.set(word,score);
   if(!personal){
     ordering=null;bandOf=word=>band(eligible.get(word));
   }else{
@@ -114,6 +171,7 @@ function loadDictionary(args) {
   allWords=new Map();
   familiarityLoaded=typeof args.familiarText==='string'||typeof args.familiarTokens==='string';
   familiarityModelCounts=null;
+  curatedRules=typeof args.curatedRules==='string'?parseCuratedRules(args.curatedRules):null;curatedWords=null;
   qualityInputs=null;qualityModel=null;qualityCache.clear();corrections=new Map();familiarCorrections=new Set();ordering=null;
   familyCache.clear();flagCache.clear();runCache.clear();improvePlanner=null;
   familiarWords=new Set(typeof args.familiarText==='string'?args.familiarText.split(/\r?\n/).map(w=>w.trim().toUpperCase()).filter(w=>/^[A-Z]{3,21}$/.test(w)):[]);
@@ -134,9 +192,9 @@ function loadDictionary(args) {
     familiarityModelCounts=accepts.modelCounts;
   }
   if(typeof args.qualityTokens==='string'||typeof args.phraseLemmas==='string'||typeof args.scoreCorrections==='string')loadQuality(args);
-  ensureProfile(args.minScore===undefined?50:Number(args.minScore),args.banned||[],args.familiarOnly===true,args.advanced===true,args.ratings||null);
+  ensureProfile(args.minScore===undefined?50:Number(args.minScore),args.banned||[],profileGate(args),args.advanced===true,args.ratings||null);
   const extra=qualityInputs?{qualityAvailable:true,corrections:corrections.size,qualityModelCounts:qualityModel?qualityModel.modelCounts:null}:{};
-  return {ok:true,state:'ready',entries:allWords.size,eligibleEntries:eligible.size,familiarEntries:familiarWords.size,familiarOnly:args.familiarOnly===true,familiarityModelCounts,rejectedLines:rejected,maxLength:21,...extra};
+  return {ok:true,state:'ready',entries:allWords.size,eligibleEntries:eligible.size,familiarEntries:familiarWords.size,familiarOnly:args.familiarOnly===true,...(curatedRules?{curatedAvailable:true}:{}),...(args.profile==='curated'?{profile:'curated'}:{}),familiarityModelCounts,rejectedLines:rejected,maxLength:21,...extra};
 }
 
 // The word-quality inputs are loaded only when Advanced fill is first used, so Standard
@@ -154,6 +212,8 @@ function loadQuality(args) {
   // The gate is rebuilt here and released afterward, so Standard never holds it.
   const familiar=typeof args.familiarTokens==='string'?createFamiliarityGate(args.familiarTokens,args.familiarExceptions||''):word=>familiarWords.has(word);
   familiarCorrections=new Set(Array.from(next.keys()).filter(word=>familiar(word)));
+  if(typeof args.curatedRules==='string')curatedRules=parseCuratedRules(args.curatedRules);
+  curatedWords=null;
   corrections=next;qualityInputs={tokens:args.qualityTokens,lemmas:args.phraseLemmas};
   qualityModel=createQualityModel(qualityInputs.tokens,qualityInputs.lemmas);qualityCache.clear();familyCache.clear();flagCache.clear();
   if(ordering&&ordering.advanced)profileKey=null;
@@ -327,7 +387,7 @@ function start(args,fromTheme=false) {
   const width=Number(args.width),height=Number(args.height);
   if(!Number.isInteger(width)||!Number.isInteger(height)||width<3||height<3||width>21||height>21)throw Error('Grid dimensions must be between 3 and 21.');
   const minScore=args.minScore===undefined?50:Number(args.minScore);
-  const familiarOnly=args.familiarOnly===true;
+  const familiarOnly=profileGate(args);
   if(!Number.isFinite(minScore)||minScore<0||minScore>100)throw Error('Invalid minimum score.');
   const cells=normalizeCells(args.cells,width,height);
   const previous=current;
@@ -437,7 +497,7 @@ function snapshot(extra) {
     resultSerial:current.resultSerial,elapsedMs:Date.now()-current.started,
     steps:current.steps,improvements:current.improvements,phase:current.phase,strategy:current.strategy,restarts:current.restarts,
     candidateVisits:current.previousVisits+(runner?runner.candidateVisits||0:0),
-    eligibleEntries:eligible.size,minScore:current.minScore,familiarOnly:current.familiarOnly,
+    eligibleEntries:eligible.size,minScore:current.minScore,familiarOnly:current.familiarOnly===true,...(current.familiarOnly==='curated'?{profile:'curated'}:{}),
     ...(current.advanced?{advanced:true}:{}),
     diagnostics:current.diagnostics,validation:current.validation,...(current.policy?policySnapshot():{}),...extra};
 }
@@ -568,6 +628,18 @@ function dispatch(args) {
     case 'snapshot':return snapshot();
     case 'candidates':return candidates(args);
     case 'alternatives':return alternatives(args);
+    case 'eligibility':{
+      // Which of these answers the given vocabulary settings admit (for required words and tests).
+      ensureProfile(args.minScore===undefined?50:Number(args.minScore),args.banned||[],profileGate(args),args.advanced===true,args.ratings||null);
+      const words=(args.words||[]).map(w=>String(w).toUpperCase().replace(/[^A-Z]/g,''));
+      return {ok:true,eligibleEntries:eligible.size,words:words.map(word=>({word,eligible:eligible.has(word)}))};
+    }
+    case 'wordQuality':{
+      // The quality model's value and flags for each answer (for the Quality screen and benchmarks).
+      if(!qualityModel)throw Error('Word quality needs the word-quality inputs, which have not been loaded.');
+      const words=(args.words||[]).map(w=>String(w).toUpperCase().replace(/[^A-Z]/g,''));
+      return {ok:true,words:words.map(word=>({word,quality:qualityOf(word),flags:answerFlags(word)}))};
+    }
     case 'wordFamilies':{
       // Repeated-word check for a list of answers (for fixtures and the Quality screen).
       if(!qualityModel)throw Error('Repeated-word checks need the word-quality inputs, which have not been loaded.');

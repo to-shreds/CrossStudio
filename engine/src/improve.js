@@ -17,7 +17,7 @@ class ImprovePlanner {
     if(policy.intensity==='quick')policy.intensity='balanced';
     if(args.budgetMs!==undefined)policy.budgetMs=Math.max(500,Math.min(600000,Number(args.budgetMs)||policy.budgetMs));
     if(policy.duplication!=='off'&&!qualityModel)throw Error('Repeated-word checks need the word-quality inputs, which have not been loaded.');
-    ensureProfile(minScore,args.banned||[],args.familiarOnly===true,args.advanced===true,args.ratings||null);
+    ensureProfile(minScore,args.banned||[],profileGate(args),args.advanced===true,args.ratings||null);
     const slots=slotsFor(width,height,cells);
     this.width=width;this.height=height;this.cells=cells;this.slots=slots;this.policy=policy;
     this.state='searching';this.diagnostics=[];this.proposals=[];this.reason=null;
