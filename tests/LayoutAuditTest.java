@@ -188,7 +188,9 @@ public final class LayoutAuditTest {
         for (LayoutAudit.Verdict v : all) {
             String mark = v.mark(), spoken = v.spoken();
             // A symbol and words, so the state never rests on color; and a plain sentence for a screen reader.
-            check(mark.matches("[✓✕?] \\S.*") && mark.length() <= 40, "a symbol, then a few words: " + mark);
+            // The cross was U+2715 at first. It is now U+00D7, which the app already draws ("15 × 15"): no
+            // device was at hand to confirm that every phone has a glyph for U+2715. The check is as strict.
+            check(mark.matches("[✓×?] \\S.*") && mark.length() <= 40, "a symbol, then a few words: " + mark);
             check(spoken.matches("[A-Z][A-Za-z0-9 ,]+"), "spoken text has no symbols: " + spoken);
             check(!seen.contains(mark) && !heard.contains(spoken), "every state reads differently: " + mark);
             check(!mark.contains("guarantee") && !spoken.contains("guarantee"), "no promise");
@@ -199,7 +201,7 @@ public final class LayoutAuditTest {
         same(all[1].spoken(), "Verified fill, missing J, Q, 1 repeated word", "filled, spoken");
         same(new LayoutAudit.Verdict(LayoutAudit.State.FILLED, "", 3, false).mark(), "✓ Fills · 3 repeats", "repeats only");
         same(new LayoutAudit.Verdict(LayoutAudit.State.FILLED, "JKQVXYZ", 0, false).mark(), "✓ Fills · 7 letters short", "many letters stay compact");
-        same(all[5].mark(), "✕ No fill exists", "impossible"); same(all[4].mark(), "? No fill found", "unfilled"); same(all[3].mark(), "? Not tested", "unchecked");
+        same(all[5].mark(), "× No fill exists", "impossible"); same(all[4].mark(), "? No fill found", "unfilled"); same(all[3].mark(), "? Not tested", "unchecked");
         // An unfilled layout is never described as impossible.
         check(!all[4].spoken().toLowerCase().contains("impossible") && !all[4].mark().contains("No fill exists"), "unfilled is not a proof");
     }

@@ -37,7 +37,10 @@ public final class LayoutAudit {
         /** A checked fill exists, so the default gallery view lists the layout. */
         public boolean fills() { return state == State.QUALIFIED || state == State.FILLED; }
 
-        /** The compact mark on a gallery card: a symbol and a few words, never color alone. */
+        /**
+         * The compact mark on a gallery card: a symbol and a few words, never color alone. The symbols
+         * are ones the app already shows elsewhere (the check mark, and the cross of "15 × 15").
+         */
         public String mark() {
             switch (state) {
                 case QUALIFIED: return "✓ All 26 letters · no repeats";
@@ -45,7 +48,7 @@ public final class LayoutAudit {
                     if (fallback) return "✓ Starter fill";
                     return "✓ Fills" + (missing.isEmpty() ? "" : missing.length() > 6 ? " · " + missing.length() + " letters short" : " · no " + spaced(missing, " "))
                         + (repeats > 0 ? " · " + repeats + (repeats == 1 ? " repeat" : " repeats") : "");
-                case IMPOSSIBLE: return "✕ No fill exists";
+                case IMPOSSIBLE: return "× No fill exists";
                 case UNFILLED: return "? No fill found";
                 default: return "? Not tested";
             }
