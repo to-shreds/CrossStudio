@@ -64,7 +64,10 @@ public final class QualityOverview {
          * other row.
          */
         public List<Item> themeRows = new ArrayList<>();
-        /** A few words the host adds to that category's summary, such as "5 required words". */
+        /**
+         * A few words the host adds to that category's summary, such as "5 required words". Without
+         * a note the summary counts the open rows supplied: "1 to fix", "2 to review", "1 to finish".
+         */
         public String themeNote;
         /**
          * The squares no search may change, in the engine's form: "." for a block, the letters of
@@ -392,13 +395,16 @@ public final class QualityOverview {
             int share = total == 0 ? 0 : Math.round(threes * 100f / total);
             String threeText = threes + " of " + total + " answers (" + share + "%)";
             // Editors often prefer fewer short answers; the count is a fact, the threshold a heuristic.
-            if (share > (p.size == 21 ? 30 : 28) && !dismissed("grid:THREE")) c.add(new Item(CheckState.ADVISORY, Basis.HEURISTIC, "Many three-letter answers", threeText).dismiss("grid:THREE"));
+            boolean many = share > (p.size == 21 ? 30 : 28) && !dismissed("grid:THREE");
+            if (many) c.add(new Item(CheckState.ADVISORY, Basis.HEURISTIC, "Many three-letter answers", threeText).dismiss("grid:THREE"));
             else if (total > 0) c.add(new Item(null, Basis.FACT, "Three-letter answers", threeText));
             c.add(new Item(null, Basis.FACT, count(total, "answer") + " · " + count(blocks, "block") + " · " + count(white, "white square"), ""));
             c.add(new Item(null, Basis.FACT, symmetric ? "Rotational symmetry" : "No rotational symmetry", ""));
             if (rebus > 0) c.add(new Item(null, Basis.FACT, count(rebus, "rebus square"), ""));
             if (circles > 0) c.add(new Item(null, Basis.FACT, count(circles, "circled square"), ""));
-            String summary = issue == null ? count(total, "answer") + " · " + count(blocks, "block") : white == 0 ? "No white squares" : shortest < 3 ? "Answer under three squares" : "White squares disconnected";
+            // The summary names what is open, so an amber or red row never shows only its statistics.
+            String summary = issue != null ? (white == 0 ? "No white squares" : shortest < 3 ? "Answer under three squares" : "White squares disconnected")
+                : many ? count(threes, "three-letter answer") + " (" + share + "%)" : count(total, "answer") + " · " + count(blocks, "block");
             return c.finish(CheckState.PASSED, summary);
         }
 
@@ -593,8 +599,15 @@ public final class QualityOverview {
                 }
                 c.add(new Item(null, Basis.FACT, revealer == null ? "No revealer is marked" : "Revealer " + revealer, ""));
             }
-            if (in.themeRows != null) for (Item row : in.themeRows) if (row != null) c.add(row);
+            int fix = 0, look = 0, finish = 0;
+            if (in.themeRows != null) for (Item row : in.themeRows) {
+                if (row == null) continue;
+                c.add(row);
+                if (row.state == CheckState.PROBLEM) fix++; else if (row.state == CheckState.ADVISORY) look++; else if (row.state == CheckState.INCOMPLETE) finish++;
+            }
+            // The host's note, or a count of its open rows, so the summary always says why the row is open.
             if (in.themeNote != null && !in.themeNote.trim().isEmpty()) summary += " · " + in.themeNote.trim();
+            else summary += (fix > 0 ? " · " + fix + " to fix" : "") + (look > 0 ? " · " + look + " to review" : "") + (finish > 0 ? " · " + finish + " to finish" : "");
             return c.action(Action.Kind.THEMES, "Theme workshop").finish(base, summary);
         }
 

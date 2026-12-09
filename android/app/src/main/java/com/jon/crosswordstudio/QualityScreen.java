@@ -62,7 +62,10 @@ public final class QualityScreen extends LinearLayout {
          * unplaced required words): see {@link QualityOverview.Input#themeRows}.
          */
         default List<QualityOverview.Item> themeRows() { return Collections.emptyList(); }
-        /** A few words for that row's summary, such as "5 required words". */
+        /**
+         * A few words for that row's summary, such as "5 required words". Without one, the summary
+         * counts the open rows supplied ("1 to fix", "2 to finish").
+         */
         default String themeNote() { return null; }
     }
 

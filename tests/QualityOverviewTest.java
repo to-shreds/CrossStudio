@@ -677,6 +677,9 @@ public final class QualityOverviewTest {
         c = gridOf(threes);
         QualityOverview.Item many = row(c, "Many three-letter answers");
         check(c.state == ADVISORY && many.state == ADVISORY && many.basis == QualityOverview.Basis.HEURISTIC && many.detail.equals("51 of 66 answers (77%)") && "grid:THREE".equals(many.dismissKey()), "Many three-letter answers are an advisory: " + (many == null ? null : many.detail));
+        // The collapsed row says why it is amber, not only how big the grid is.
+        same(c.summary, "51 three-letter answers (77%)", "The summary names the open advisory");
+        check(row(c, "66 answers · 36 blocks · 189 white squares") != null, "The counts stay among the facts");
         threes.dismissed.add("grid:THREE");
         c = gridOf(threes);
         check(c.state == PASSED && c.dismissed == 1 && c.summary.equals("66 answers · 36 blocks · 1 dismissed") && row(c, "Three-letter answers").detail.equals("51 of 66 answers (77%)"), "Dismissed, the count stays as a fact and the row says one advisory was dismissed: " + c.summary);
@@ -784,7 +787,12 @@ public final class QualityOverviewTest {
         same(o.order().get(0), QualityOverview.THEME, "A problem among the host rows brings the row to the top");
         for (QualityOverview.Category other : o.categories) if (!other.id.equals(QualityOverview.THEME)) check(!all(other).contains(lost) && !all(other).contains(unplaced), "Host rows stay in their category");
         host.themeRows = Collections.singletonList(unplaced); host.themeNote = null;
-        check(built(host).category(QualityOverview.THEME).state == INCOMPLETE && built(host).category(QualityOverview.THEME).summary.equals("Themeless"), "Only unplaced words: incomplete");
+        check(built(host).category(QualityOverview.THEME).state == INCOMPLETE && built(host).category(QualityOverview.THEME).summary.equals("Themeless · 1 to finish"), "Only unplaced words: incomplete, and without a note the summary counts them");
+        // Without a note from the host the summary still says why the row is open.
+        host.themeRows = Arrays.asList(unplaced, placed, lost, statistic, new QualityOverview.Item(ADVISORY, "A theme answer is shorter than the others", ""));
+        same(built(host).category(QualityOverview.THEME).summary, "Themeless · 1 to fix · 1 to review · 1 to finish", "Open host rows are counted in the summary");
+        host.themeRows = Arrays.asList(placed, statistic);
+        same(built(host).category(QualityOverview.THEME).summary, "Themeless", "Settled host rows add nothing to the summary");
         host.themeRows = Collections.singletonList(placed);
         same(built(host).category(QualityOverview.THEME).state, PASSED, "Only placed words: passed");
         host.themeRows = null; host.themeNote = "  ";
