@@ -164,7 +164,7 @@ Each proposal contains `id`, `rank`, `revision`, `changes` (every answer with a 
 
 ### Improve fill and region
 
-`{"op":"improveStart","revision":1,"width":15,"height":15,"cells":[...],"solution":[...],"policy":{...},"region":[...],"seed":1}` looks for better complete fills that keep every typed square, starting from the supplied checked `solution`. `region` (optional) limits changes to the listed open squares. Quick is raised to Balanced because the constructor asked. `improveStep`, `improveSnapshot` and `improveCancel` follow the usual pattern. Each proposal is independently validated and marked `better` only when it improves on the starting fill; nothing is applied by the engine.
+`{"op":"improveStart","revision":1,"width":15,"height":15,"cells":[...],"solution":[...],"policy":{...},"region":[...],"seed":1}` looks for better complete fills that keep every letter given in `cells` (the typed squares in 1.0; in 1.1 the app sends the locked letters and the squares of required words already shown), starting from the supplied checked `solution`. `region` (optional) limits changes to the listed open squares. Quick is raised to Balanced because the constructor asked. `improveStep`, `improveSnapshot` and `improveCancel` follow the usual pattern. Each proposal is independently validated and marked `better` only when it improves on the starting fill; nothing is applied by the engine.
 
 ### Quality review
 
@@ -211,9 +211,9 @@ A request without `"solver":2` still runs the 1.0 search and fills as 1.0 did. F
 | `banned` | Words left out of the list for this request. |
 | `ratings` | `{preferred:[...],discouraged:[...]}`, as in 1.0. |
 | `required` | Words that must appear as whole answers: strings, or `{word, direction, slots}`. See Required Words. |
-| `settle` | Being implemented (FOUNDATION). In this build a 1.1 request ignores it; a 1.0 request with a `policy` honors it as in 1.0. |
+| `settle` | `true` keeps a fill the host already shows. When `hints` (or `warmSolution`) is a complete fill that passes the separate check for this request (locks, word list, required words, no repeated answer) and `reroll` is not set, `start` replies at once with that fill: `state:"complete"`, `searching:false`, `phase:"settled"`, its `validation` and its policy report (which may still not qualify), `alternativesCount` 1, and nothing is searched. Hints that are not such a fill are searched as usual. A 1.0 request with a `policy` honors it as in 1.0. |
 
-`start` never returns a fill. Its reply has `state:"searching"` (or one of the end states below when the request cannot start), `solution:null`, and every field of the snapshot. The host then calls `{"op":"step","revision":7,"budgetMs":20}` while `searching` is true.
+`start` returns no fill unless `settle` kept one (above). Otherwise its reply has `state:"searching"` (or one of the end states below when the request cannot start), `solution:null`, and every field of the snapshot. The host then calls `{"op":"step","revision":7,"budgetMs":20}` while `searching` is true.
 
 ### Snapshot of a 1.1 request
 
@@ -221,7 +221,7 @@ A request without `"solver":2` still runs the 1.0 search and fills as 1.0 did. F
 
 - `solution` is null or a complete fill that passed validation, and `validation` and `policy` (the report) describe exactly that fill. A fill once shown is never withdrawn; it is replaced only by a better one, and `resultSerial` changes exactly when the shown fill does.
 - `eligibleEntries` is the size of the request's own word list.
-- `phase` is the stage of the search: `construct` (building a first fill), `repair` (a fill is shown, and missing letters or repeats are being worked on), `polish` (improving weak answers), `prove` (checking whether the requirements can be met at all). A request that ended at `start` reports `global`.
+- `phase` is the stage of the search: `construct` (building a first fill), `repair` (a fill is shown, and missing letters or repeats are being worked on), `polish` (improving weak answers), `prove` (checking whether the requirements can be met at all). A request that `settle` kept at `start` reports `settled`; one that otherwise ended at `start` reports `global`.
 - `policyStats` is for diagnosis: per stage `[attempts, improvements, ms]` under `construct`, `letter`, `polish` and `prove`, and `outcomes` with counts of how area attempts ended.
 - `strategy` and `restarts` are 1.0 fields with no meaning for a 1.1 request.
 
@@ -258,7 +258,7 @@ A request moves from `searching` to `filled` to `complete`, or ends from `search
 - `step`, `snapshot`, `candidates` and `cancel` with a `revision` that is not the current request's change nothing and return the current request's snapshot with `stale:true` (for `candidates`, in place of the list). `alternatives` returns `{ok:true,revision,stale:true,alternatives:[]}`. Without a `revision` they act on the current request, and `snapshot` never says `stale`.
 - `validate` and `policyReport` take no revision of their own: they answer for the current grid and name its revision.
 - `{"op":"cancel","revision":7}` stops a searching request: `state:"cancelled"`, `searching:false`, and the shown fill, if any, stays with its `validation` and `policy`. `candidates`, `alternatives`, `validate` and `policyReport` still answer for it. Cancelling twice changes nothing. A cancel after `complete`, `impossible`, `no_completion_found` or `invalid_grid` changes nothing either: the outcome stands. (A 1.0 request keeps the 1.0 rule: a cancel marks it `cancelled` even after it ended.)
-- A new `start`, `themeStart`, `repairStart` or `improveStart` takes the engine. A 1.1 request that was still searching is left `cancelled`. This also holds when the new request is then refused for its revision, policy or vocabulary. A `start` refused for its grid (dimensions, squares, minimum score) leaves the earlier fill search running. Any `start` call, refused or not, ends an active theme, repair or improve search, as in 1.0.
+- A new `start`, `themeStart`, `repairStart` or `improveStart` takes the engine. A 1.1 request that was still searching is left `cancelled`. This also holds when the new request is then refused for its revision, policy or vocabulary. A `start` refused for its grid (dimensions, squares, minimum score) or for a malformed `required` list (Required Words) leaves the earlier fill search running. Any `start` call, refused or not, ends an active theme, repair or improve search, as in 1.0.
 
 ### Vocabulary profiles
 
@@ -283,7 +283,8 @@ Up to three profiles are kept (`PROFILE_CACHE_LIMIT`), least recently used dropp
 | `short_entries` | `diagnostics`, `invalid_grid` | `cells`: the squares of every answer shorter than three. |
 | `disconnected` | `diagnostics`, `invalid_grid` | none. |
 | `no_candidates` | `diagnostics`, at `start` | `number`, `direction`, `pattern`, `cells`: an answer that no word of the list fits with its locked letters. One entry per such answer. |
-| `required_no_slot` | `diagnostics`, at `start` | `word`: a required word with no answer of its length (and direction or place, when given). |
+| `required_no_slot` | `diagnostics`, at `start` | `word`, `because`: a required word with no answer it may use (`because` says which limit, see Required Words). |
+| `required_locked_elsewhere` | `diagnostics`, at `start` | `word`, `number`, `direction`, `cells`, and `forced:true` when the answer is only partly locked: the word is locked, or forced by locked letters, in an answer its limits exclude. |
 | `locked_repeat` | `diagnostics` at `start`, or `policyDiagnostics` with a fill | `cells` (every square of the answers named, ascending) and `families:[{key, answers:[{number, direction, word, cells}]}]`: locked answers that repeat a word under a required repeat rule. |
 | `duplicate_fixed` | `diagnostics`, at `start`, 1.0 requests only | `word`, `cells` (ascending) and `answers:[{number, direction, cells}]`: the same fixed answer more than once. One entry per word, however often it appears. |
 | `exhaustive_contradiction` | `diagnostics`, after a search | A proof that the request has no fill. `detail:{type, slot, word}` says what the search found (`slot` and `word` only when there is one; `detail` is never nested), and the top-level fields say which case it is, below. |
@@ -318,7 +319,7 @@ A request without `"solver":2` keeps the 1.0 answer in every mode: `impossible` 
 
 ### The check and the policy report
 
-`validation` (in the snapshot, and from `validate` and `policyReport`): `valid`, `failures`, `minWordScore`, `averageWordScore`, `manualExceptions`, `entryCount`; `requiredWords` and `requiredExceptions` when the request has required words; `lockedDuplicates` when locked answers repeat a word; and the personal summary of 1.0 when ratings or Advanced are on. `failures` entries are `wrong-size`, `block-changed:i`, `incomplete-or-token-width:i`, `manual-changed:i`, `duplicate:WORD`, `ineligible:WORD` and `required-missing:WORD`.
+`validation` (in the snapshot, and from `validate` and `policyReport`): `valid`, `failures`, `minWordScore`, `averageWordScore`, `manualExceptions`, `entryCount`; `requiredWords` and `requiredExceptions` when the request has required words; `lockedDuplicates` when locked answers repeat a word; and the personal summary of 1.0 when ratings or Advanced are on. `failures` entries are `wrong-size`, `block-changed:i`, `incomplete-or-token-width:i`, `manual-changed:i`, `duplicate:WORD`, `ineligible:WORD`, `required-missing:WORD` and `required-misplaced:WORD` (the word appears only outside its limits).
 
 `policy` (the report): `qualifies`, `pangram`, `duplication`, `objective`, `averageValue`, `valueKind` (`quality` under Advanced, else `source score`), `weakAnswers`, `obscureCrossings`, `automaticAnswers`, `rankMissing`, `rankStrict`.
 
@@ -332,7 +333,7 @@ A request without `"solver":2` keeps the 1.0 answer in every mode: `impossible` 
 
 - `{"op":"validate","revision":7,"solution":[...]}` checks any fill against the current grid, locks, word list and required words, and returns `{ok, revision}` with the validation fields above. It needs a current grid.
 - `{"op":"policyReport","solution":[...],"policy":{...}}` returns `{ok, revision, validation, policy}` for any complete fill of the current grid, judged under the `policy` given here (both rules off when left out) and validated under the current request. Without `solution` it reports the shown fill. It needs a current grid, and a fill.
-- `{"op":"candidates","revision":7,"cell":0,"direction":0,"limit":40}` lists words for the answer through that square: `{ok, revision, number, direction, pattern, cells, total, candidates}`. `pattern` is the answer's locked letters with spaces for open squares, `total` counts every match, and `candidates` holds the best `limit` (1 to 200, default 40) as `{word, score, verified, cellTokens}`, with `rating` for a rated word and `quality` under Advanced. Order: the word of the shown fill first (`verified:true`), then Preferred, unrated, Discouraged, then quality under Advanced, then score, then the word. Words locked in another answer are left out. A square with no answer in that direction returns `{ok, revision, candidates:[], total:0}`. It needs a current grid.
+- `{"op":"candidates","revision":7,"cell":0,"direction":0,"limit":40}` lists words for the answer through that square: `{ok, revision, number, direction, pattern, cells, total, candidates}`, where `cells` lists the answer's squares. The request may carry its own `cells` (same shape as in `start`): the letters to match instead of the ones the current request was started with, for example the entered letters, or only the locks. They must keep the current blocks, else the reply is `{ok:false,error}` without `state` or `revision`. `pattern` is the answer's letters to match with spaces for open squares, `total` counts every match, and `candidates` holds the best `limit` (1 to 200, default 40) as `{word, score, verified, cellTokens}`, with `rating` for a rated word and `quality` under Advanced. Order: the word of the shown fill first (`verified:true`), then Preferred, unrated, Discouraged, then quality under Advanced, then score, then the word. Words that already fill another complete answer of the letters matched are left out. A square with no answer in that direction returns `{ok, revision, candidates:[], total:0}`. It needs a current grid.
 - `{"op":"alternatives","revision":7}` returns `{ok, revision, alternatives}`: the distinct checked fills kept during the current search, each `{id, current, solution, summary, policy, validation, changes}`; `alternativesCount` in the snapshot is their number.
 - `{"op":"eligibility","words":[...],...settings}` returns `{ok, eligibleEntries, words:[{word, eligible}]}` under the settings it names. Words are read as upper-case letters only.
 - `{"op":"wordQuality","words":[...]}` returns `{ok, words:[{word, quality, flags}]}`. `flags` is empty unless the profile in effect is Advanced. It needs the quality inputs.
@@ -423,7 +424,7 @@ A request without `"solver":2` does not read `required` at all, as before.
 
 ### `requiredCheck`
 
-`{"op":"requiredCheck","words":[...],"width":15,"height":15,"cells":[...]}` reads the list against a grid and reports what can be said without a search. It takes the same arguments as `requiredStart` (scope, controls and vocabulary), needs no `revision`, starts nothing and leaves a running search alone. Like `eligibility`, it selects the vocabulary it is given: while a search is running, pass that search's vocabulary.
+`{"op":"requiredCheck","words":[...],"width":15,"height":15,"cells":[...]}` reads the list against a grid and reports what can be said without a search. It takes the same arguments as `requiredStart` (scope, controls and vocabulary), needs no `revision`, starts nothing and leaves a running search alone. Like `eligibility`, it answers under the vocabulary it is given (defaults for the settings left out) and changes neither the session profile nor the word list of a running search; pass the puzzle's vocabulary to get the answer for its fills.
 
 It returns `ok`, `mode:"requiredCheck"`, `state`, `valid` (the list and the grid are well formed), `scope`, `controls`, `maxWords`, `maxWordsReason`, `entries` (the records above), `layouts` (as in the snapshot) and `diagnostics`. `state` is:
 
