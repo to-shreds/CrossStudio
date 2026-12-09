@@ -35,7 +35,18 @@ The method was committed before any run, in [tests/evidence/1.1/release/PLAN.md]
 
 `engine/tools/gallery-audit.mjs` searches every gallery layout cold, each search in a fresh engine with the 1.1 request (Advanced scoring, pangram and repeated words required, rare letters JKQVXZ with a target of two) on the CPU clock, under Familiar, Curated and Clean. Every fill is judged by the evaluator's own functions; a layout is marked "No fill exists" only when the engine's proof is confirmed by the evaluator's separate search, and a search that runs out of time is marked "No fill found". The compact result, `fixtures/layout-audit.json`, gives each layout one state per word list and its best checked starter fills, each tagged with where it came from so a starter is never counted as a cold solve; Broader uses Clean's fills. `--verify` checks that the file still matches the engine, the data and the catalog and that every starter still holds. The app reads the file for the gallery marks and the default view and falls back to the catalog's 1.0 starters for a layout the audit does not cover.
 
-<!-- RESULTS: gallery audit counts -->
+Full run on the frozen release engine (bundle SHA-256 `4bd22d72a17a612487cc2b4a803646d52908c34f10918e316a54184fe42448ec`), December 9, 2026: every layout under each profile with seed 1, and seed 2 only where seed 1 did not meet both requirements; Quick, 15 s per 15 x 15 and 40 s per 21 x 21 of engine CPU time; 1,728 searches; records and the tool's summary in `tests/evidence/1.1/gallery-audit/`. A layout's state is the best of its searches.
+
+| Profile | Size | Layouts | All 26 letters and no strict repeat | Fill that misses a requirement | No fill found | Proved to have no fill |
+|---|---|---|---|---|---|---|
+| Familiar | 15 x 15 | 162 | 83 | 38 | 41 | 0 |
+| Familiar | 21 x 21 | 126 | 29 | 8 | 54 | 35 |
+| Curated | 15 x 15 | 162 | 131 | 18 | 13 | 0 |
+| Curated | 21 x 21 | 126 | 80 | 4 | 33 | 9 |
+| Clean | 15 x 15 | 162 | 143 | 13 | 6 | 0 |
+| Clean | 21 x 21 | 126 | 101 | 1 | 23 | 1 |
+
+No recorded fill failed the independent check and no engine proof was refuted. Nine engine proofs (on five Sunday layouts) could not be confirmed by the evaluator's own search within its 60 s and are counted as "No fill found", not as proved. `node engine/tools/gallery-audit.mjs --export` wrote `fixtures/layout-audit.json` (176,351 bytes, 288 layouts, 350 starter fills, 9 of them the catalog's own), `--verify` reports that it matches the engine, the data and the catalog and that every starter still holds, `python3 tooling/verify_apk.py --repin` updated its APK pin, and `LayoutAuditTest` passes (301,439 assertions). These are host searches with a time limit: "No fill found" says nothing about whether a fill exists.
 
 ### Android device test
 
