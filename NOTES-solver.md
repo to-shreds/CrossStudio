@@ -415,3 +415,71 @@ afterwards. Two layouts of the Sunday confirmation set (sunday-21-003, sunday-21
 the 14 layouts of step 5 and were therefore also run with Familiar words, once with c5 and once
 with c6, as rechecks. `heldout.json` was never run; its 52 ids were only compared with the ids
 that were run (no overlap with the catalog).
+
+## 16:17: a defect in my own new code, found by rereading and fixed (bundle c7, commit 7543454)
+
+While the c6 runs were going I reread the home ranking for the edge I had listed as unreachable
+(a home search whose first propagation fails). It is reachable, and it threw:
+
+- `stepHomes` sets `homesDone` when `prepareRoot()` fails. The runner keeps one home search per
+  request and asks it again at the next seeded build (`startHomes` for the letters still
+  unranked). The second `stepHomes` found `rootReady` set, skipped `prepareRoot()` and called
+  `undo(this.rootMark)` with no mark: `TypeError: Cannot read properties of undefined`.
+  Reproduced at the level of the search core (`/home/user/solver-scratch/t/homes-root.mjs`: a
+  3 x 3 request whose answers each have words but whose first propagation fails; the second
+  call threw on the source of commit 3f1ecfd).
+- When it can happen through the runner: the home search was built without the request's
+  required words, so it saw fewer words than the builds. A required word from outside the
+  wordlist in an answer that no listed word fits (a length the list lacks, or locked letters only
+  that word matches) makes the home search's first propagation fail although fills exist. The
+  first seeded build would then run without homes and the second would throw inside `step`.
+  I did not reproduce this through the public API (no time to construct the request); the
+  reasoning is from the code.
+- Fix, two lines: `stepHomes` ends without homes whenever no root mark exists
+  (`||!this.rootMark`), on every call; and the runner gives the home search the request's
+  required words (`required:this.required`), so the ranking sees the words the builds see.
+  Regression test added to `engine/tests/fill2-brute.test.mjs` ("home ranking: a request whose
+  first propagation fails has no homes, however often it is asked"); it passes, and the same
+  scenario throws on the source before the fix.
+- What this means for the measurements: for a request without required words the two lines
+  change nothing (`required` is the empty list as before, and a root mark exists whenever the
+  first propagation succeeded). Every catalog run is such a request. The daily and Sunday sample
+  runs were made with c6 (commit 88234f4, bundle 62645274...); everything started after 16:21
+  (the rechecks, both confirmation sets, the constrained set, the 21 x 21 Deep trace) runs with
+  c7 (commit 7543454, bundle e09531da...). An identity check of c6 against c7 under the counted
+  virtual clock on eight requests, four of them with required words, is queued
+  (`runs/identity-c6-c7.txt`).
+- This touches code REQ-ENGINE may care about: `FillRunner.beginBuild` now passes
+  `required:this.required` to one more `FillSearch`. Nothing in the required-word code itself
+  changed.
+
+## Step 6 (Deep), first trace: theme-rails-15-11-down, Curated, seed 1, Deep, 180 s (bundle c6)
+
+`node /home/user/solver-scratch/trace.mjs theme-rails-15-11-down curated 1 engines/c6.js deep 180000`
+(CPU clock; a line is printed whenever the stage or the best fill changes; output kept as
+`runs/deep-theme-rails-15-11-down.txt`):
+
+- first fill at 3.9 s (the `start` call is 3.3 s of that), lacking J and Q; J found by letter
+  repair at 9.5 s;
+- 9.5 s to 77.1 s: Q missing all the time. Five rounds of fresh builds of about 2.5 s each
+  alternate with letter-repair bursts of about 12 s each. No progress in 68 s;
+- 77.9 s: a seeded build is a pangram (objective 54.9). Polish raises it to 59.9 by 81.5 s;
+- 81.5 s to 155.4 s: polish finds nothing better (74 s); then four improvements between 155.4
+  and 156.7 s (objective 74.9); nothing more until the allowance ends at 183.2 s.
+- The runner's account: construct 10 builds, 13.4 s (5 seeded builds finished, 4 ran out of
+  their share); letter repair 776 attempts, 60.8 s, 1 success; polish 1,000 attempts, 105.1 s,
+  9 improvements. Result: complete, qualified, reason `budget`. Largest step 41 ms.
+
+Reading: the long allowance is not idle (the engine works throughout, reaches the pangram that
+Quick does not reach on this layout and seed, and still improves the fill at 156 s), but two
+long stretches produce nothing. In the letter phase Deep spends five sixths of its time in
+repair bursts (`repairMs` 12,000 for Deep) that yielded one letter in 776 attempts, and one
+sixth in the builds that produced the pangram. That matches the diagnosis (repair succeeds
+early in a burst or not at all; block attempts mostly run out of time). Candidate fix: a shorter
+repair burst for Deep (`FILL_LIMITS.deep.repairMs` 12,000 to about 4,000), which would have
+given about three times as many rounds in the same 68 s. Not changed: it is one trace on one
+layout, and a change to the Deep limits needs its own comparison on several layouts and seeds,
+which does not fit in the time left (the host suite must run on the final code). Reported as a
+recommendation with this evidence. The polish plateau (74 s without an improvement, then four
+within 1.3 s) is the nature of the random local search over windows; a restart from a different
+qualifying fill is the idea not tried.
