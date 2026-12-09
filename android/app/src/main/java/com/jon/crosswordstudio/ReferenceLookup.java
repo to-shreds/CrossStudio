@@ -16,7 +16,7 @@ import java.util.Map;
  *   - One request is one answer: {@link #url(String)} is the whole request, and only a complete
  *     answer of letters A to Z produces one. Draft clues and the grid never reach this class.
  *   - Cache: answers already fetched are answered from memory, least recently used dropped first,
- *     bounded both by answers and by total rows.
+ *     bounded both by answers and by total rows. Nothing is written to storage.
  *   - No duplicates: one request per answer however many views ask for it.
  *   - Debounce: an automatic lookup waits {@link #DEBOUNCE_MS}; moving on within that time means
  *     the earlier answer is never requested. An explicit lookup goes at once.
@@ -26,25 +26,34 @@ import java.util.Map;
  *     that answer. It is kept in the cache, so going back costs no second request.
  *   - Opt-out: the gate is read when a lookup is asked for, again when it is about to be sent and
  *     again when its result arrives; {@link #optOut} also abandons requests already under way.
- *   - Failures: after a failed request automatic lookups pause (15 s, then 60 s, then 5 minutes,
- *     or longer when the service says so), so being offline costs a request now and then, not one
- *     per answer. An explicit lookup always tries.
+ *   - Failures. No response at all (offline, a timeout) or a response that says the service is
+ *     busy (429, 503, Retry-After) pauses automatic lookups: 15 s, then 60 s, then 5 minutes, and
+ *     for as long as the service asked. So being offline costs a request now and then, not one
+ *     per answer. Any other unusable response counts against that answer only, which is not asked
+ *     for again automatically for {@link #ANSWER_RETRY_MS}; {@link #ANSWER_FAILURES} of those in a
+ *     row pause everything as well. An explicit lookup always tries.
  *
  * Use one instance from one thread. The app uses the main thread, and its transport reports there.
  */
 public final class ReferenceLookup {
     public static final String BASE = "https://crosshare.org/api/clues/";
     public static final int MAX_IN_FLIGHT = 2, CACHE_ANSWERS = 150, CACHE_ROWS = 30000, TOP = 5;
-    public static final long DEBOUNCE_MS = 400, RETRY_AFTER_MAX_MS = 3600000L;
+    public static final long DEBOUNCE_MS = 400, RETRY_AFTER_MAX_MS = 3600000L, TOO_MANY_MS = 300000L, ANSWER_RETRY_MS = 300000L;
+    public static final int ANSWER_FAILURES = 3;
     private static final long[] PAUSE_MS = { 15000L, 60000L, 300000L };
+    private static final int FAILED_ANSWERS = 200;
 
     public interface Clock { long now(); }
     public interface Cancelable { void cancel(); }
     /** The transport calls exactly one of these, once, on the thread that owns the lookup. */
     public interface Receiver {
         void rows(List<ReferenceTools.ClueRow> rows);
-        /** retryAfterMs is how long the service asked callers to wait, or 0 when it did not say. */
-        void failed(long retryAfterMs);
+        /**
+         * status is the HTTP status of a response that could not be used, or 0 when there was no
+         * response at all (offline, no route, a timeout). retryAfterMs is how long the service
+         * asked callers to wait, or 0 when it did not say.
+         */
+        void failed(int status, long retryAfterMs);
     }
     public interface Transport { Cancelable fetch(String url, Receiver receiver); }
     /** Whether automatic lookups are switched on for this channel right now. */
@@ -86,9 +95,14 @@ public final class ReferenceLookup {
     private final Map<String, Want> wants = new LinkedHashMap<>();
     private final Map<String, Job> jobs = new LinkedHashMap<>();
     private final LinkedHashMap<String, List<ReferenceTools.ClueRow>> cache = new LinkedHashMap<>(64, .75f, true);
+    /** Answers whose own response could not be used, with the time until which they are not asked for again automatically. */
+    private final LinkedHashMap<String, Long> failed = new LinkedHashMap<String, Long>() {
+        private static final long serialVersionUID = 1L;
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Long> eldest) { return size() > FAILED_ANSWERS; }
+    };
     private Waker waker;
-    private int cachedRows, inFlight, failures;
-    private long pausedUntil;
+    private int cachedRows, inFlight, failures, pauses;
+    private long pausedUntil, askedUntil;
     private boolean pumping, pumpAgain;
 
     public ReferenceLookup(Clock clock, Transport transport, Gate gate) { this(clock, transport, gate, CACHE_ANSWERS, CACHE_ROWS); }
@@ -102,7 +116,11 @@ public final class ReferenceLookup {
     public void setWaker(Waker waker) { this.waker = waker; }
 
     /** A complete answer: letters A to Z only, all letters of rebus squares included. */
-    public static boolean valid(String answer) { return answer != null && answer.matches("[A-Z]{2,100}"); }
+    public static boolean valid(String answer) {
+        if (answer == null || answer.length() < 2 || answer.length() > 100) return false;
+        for (int i = 0; i < answer.length(); i++) { char c = answer.charAt(i); if (c < 'A' || c > 'Z') return false; }
+        return true;
+    }
 
     /** The whole request for one answer. Nothing else from the puzzle is ever part of it. */
     public static String url(String answer) {
@@ -139,8 +157,9 @@ public final class ReferenceLookup {
      * Asks for one answer on behalf of one channel (a view). The returned result is the state now:
      * READY from the cache, LOADING when a request is queued or under way (the listener then hears
      * the outcome, unless the channel asks for something else first), UNAVAILABLE while automatic
-     * lookups are paused after a failure, OFF when automatic lookups are switched off, INCOMPLETE
-     * when the answer is not a complete word. Asking again replaces the channel's earlier request.
+     * lookups are paused or this answer failed a short while ago, OFF when automatic lookups are
+     * switched off, INCOMPLETE when the answer is not a complete word. Asking again replaces the
+     * channel's earlier request.
      */
     public Result request(String channel, String answer, boolean automatic, Listener listener) {
         forget(channel, null, false);
@@ -150,7 +169,7 @@ public final class ReferenceLookup {
         if (hit != null) { pump(); return new Result(State.READY, answer, hit); }
         long now = clock.now();
         Job job = jobs.get(answer);
-        if (automatic && job == null && now < pausedUntil) { pump(); return new Result(State.UNAVAILABLE, answer, null); }
+        if (automatic && job == null && (paused(now) || failedLately(answer, now))) { pump(); return new Result(State.UNAVAILABLE, answer, null); }
         Want want = new Want(answer, automatic, listener);
         wants.put(channel, want);
         if (job == null) jobs.put(answer, new Job(answer, now + (automatic ? DEBOUNCE_MS : 0)));
@@ -182,7 +201,7 @@ public final class ReferenceLookup {
     public int cachedRows() { return cachedRows; }
     public int inFlight() { return inFlight; }
     /** Milliseconds for which automatic lookups stay paused after failures; 0 when they are not. */
-    public long pausedFor() { return Math.max(0, pausedUntil - clock.now()); }
+    public long pausedFor() { return Math.max(0, Math.max(pausedUntil, askedUntil) - clock.now()); }
 
     /**
      * Sends what is due, wanted and allowed, within the limit. Returns the time in milliseconds
@@ -202,7 +221,7 @@ public final class ReferenceLookup {
                     if (!wanted(job, true)) { jobs.remove(job.answer); continue; }
                     if (job.due > now) { next = next < 0 ? job.due - now : Math.min(next, job.due - now); continue; }
                     // Queued before a failure started the pause: an automatic lookup is not sent during it.
-                    if (now < pausedUntil && !explicit(job)) { jobs.remove(job.answer); deliver(job.answer, new Result(State.UNAVAILABLE, job.answer, null)); continue; }
+                    if (paused(now) && !explicit(job)) { jobs.remove(job.answer); deliver(job.answer, new Result(State.UNAVAILABLE, job.answer, null)); continue; }
                     if (inFlight >= MAX_IN_FLIGHT && !yieldSlot()) continue;
                     start(job);
                 }
@@ -212,25 +231,43 @@ public final class ReferenceLookup {
         return next;
     }
 
+    private boolean paused(long now) { return now < pausedUntil || now < askedUntil; }
+
+    private boolean failedLately(String answer, long now) {
+        Long until = failed.get(answer);
+        if (until == null) return false;
+        if (now < until) return true;
+        failed.remove(answer); return false;
+    }
+
     private void start(final Job job) {
         job.started = true; inFlight++;
         Cancelable handle = transport.fetch(url(job.answer), new Receiver() {
-            @Override public void rows(List<ReferenceTools.ClueRow> rows) { finish(job, rows == null ? Collections.<ReferenceTools.ClueRow>emptyList() : rows, true, 0); }
-            @Override public void failed(long retryAfterMs) { finish(job, null, false, retryAfterMs); }
+            @Override public void rows(List<ReferenceTools.ClueRow> rows) { finish(job, rows == null ? Collections.<ReferenceTools.ClueRow>emptyList() : rows, true, 200, 0); }
+            @Override public void failed(int status, long retryAfterMs) { finish(job, null, false, status, retryAfterMs); }
         });
         if (!job.finished) job.handle = handle;
     }
 
-    private void finish(Job job, List<ReferenceTools.ClueRow> rows, boolean ok, long retryAfterMs) {
+    private void finish(Job job, List<ReferenceTools.ClueRow> rows, boolean ok, int status, long retryAfterMs) {
         if (job.finished) return;
         job.finished = true; inFlight--;
         if (jobs.get(job.answer) == job) jobs.remove(job.answer);
         long now = clock.now();
-        if (ok) { failures = 0; pausedUntil = 0; store(job.answer, rows); }
-        else {
+        if (ok) {
+            // The service's own request to wait (askedUntil) outlasts a success; the back-off does not.
+            failures = 0; pauses = 0; pausedUntil = 0; failed.remove(job.answer); store(job.answer, rows);
+        } else {
             failures++;
-            long pause = PAUSE_MS[Math.min(failures, PAUSE_MS.length) - 1];
-            pausedUntil = now + Math.max(pause, Math.min(Math.max(0, retryAfterMs), RETRY_AFTER_MAX_MS));
+            long asked = Math.min(Math.max(0, retryAfterMs), RETRY_AFTER_MAX_MS);
+            if (status == 429) asked = Math.max(asked, TOO_MANY_MS);
+            if (asked > 0) askedUntil = Math.max(askedUntil, now + asked);
+            boolean service = status == 0 || status == 429 || status == 503 || asked > 0;
+            if (!service) { failed.remove(job.answer); failed.put(job.answer, now + ANSWER_RETRY_MS); }
+            if (service || failures >= ANSWER_FAILURES) {
+                pauses++;
+                pausedUntil = Math.max(pausedUntil, now + PAUSE_MS[Math.min(pauses, PAUSE_MS.length) - 1]);
+            }
         }
         deliver(job.answer, ok ? new Result(State.READY, job.answer, cache.get(job.answer)) : new Result(State.UNAVAILABLE, job.answer, null));
         pump();

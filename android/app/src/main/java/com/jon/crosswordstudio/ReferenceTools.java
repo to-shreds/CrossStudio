@@ -15,6 +15,7 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -51,7 +52,7 @@ public final class ReferenceTools {
     /** A response with more rows keeps its most used rows. */
     public static final int MAX_ROWS = 5000;
     private static final int MAX_BYTES = 2000000;
-    private static final String USER_AGENT = "CrosswordStudio/1.1 (single-answer clue reference)";
+    static final String USER_AGENT = "CrosswordStudio/1.1 (single-answer clue reference)";
     private static ReferenceLookup shared;
     private ReferenceTools() { }
 
@@ -68,7 +69,7 @@ public final class ReferenceTools {
             final SharedPreferences prefs = context.getApplicationContext().getSharedPreferences(PREFS, 0);
             final Handler main = new Handler(Looper.getMainLooper());
             final ReferenceLookup lookup = new ReferenceLookup(() -> SystemClock.elapsedRealtime(), new Http(main), channel -> {
-                String key = WORKSHOP.equals(channel) ? AUTO : ROWS.equals(channel) ? LIST : null;
+                String key = settingFor(channel);
                 return key != null && prefs.getBoolean(key, false);
             });
             final Runnable pump = () -> lookup.pump();
@@ -78,7 +79,17 @@ public final class ReferenceTools {
         return shared;
     }
 
+    /** The opt-in setting that allows automatic lookups on a channel; null for a channel that only ever looks up when asked. */
+    static String settingFor(String channel) { return WORKSHOP.equals(channel) ? AUTO : ROWS.equals(channel) ? LIST : null; }
+
     public static boolean automatic(Context context, String key) { return context.getSharedPreferences(PREFS, 0).getBoolean(key, false); }
+
+    /** The one disclosure, shown at the moment a setting is switched on and nowhere else. */
+    static String disclosureTitle(String key) { return LIST.equals(key) ? "NYT reference line in All clues" : "Automatic NYT clue references"; }
+    static String disclosure(String key) {
+        return (LIST.equals(key) ? "The answer of the clue row you select" : "Each complete answer you open in the clue workshop")
+            + " is sent to crosshare.org, in the address of an HTTPS request, to fetch its historical clues. Draft clues and the grid are not sent.";
+    }
 
     /**
      * Switches one of the two automatic reference settings. Turning one on shows its disclosure
@@ -96,9 +107,7 @@ public final class ReferenceTools {
             return;
         }
         if (prefs.getBoolean(key, false)) { if (changed != null) changed.run(); return; }
-        new AlertDialog.Builder(context).setTitle(rows ? "NYT reference line in All clues" : "Automatic NYT clue references")
-            .setMessage((rows ? "The answer of the clue row you select" : "Each complete answer you open in the clue workshop")
-                + " is sent to crosshare.org, in the address of an HTTPS request, to fetch its historical clues. Draft clues and the grid are not sent.")
+        new AlertDialog.Builder(context).setTitle(disclosureTitle(key)).setMessage(disclosure(key))
             .setPositiveButton("Turn on", (dialog, which) -> prefs.edit().putBoolean(key, true).apply())
             .setNegativeButton("Cancel", null)
             .setOnDismissListener(dialog -> { if (changed != null) changed.run(); }).show();
@@ -151,36 +160,51 @@ public final class ReferenceTools {
         return Collections.unmodifiableList(result);
     }
 
-    /** How long the service asked callers to wait, in milliseconds: its Retry-After seconds, and at least five minutes for "too many requests". */
-    static long retryAfterMs(int status, String header) {
-        long wait = 0;
-        if (header != null && header.trim().matches("\\d{1,7}")) wait = Long.parseLong(header.trim()) * 1000L;
-        if (status == 429) wait = Math.max(wait, 300000L);
-        return wait;
+    /** The wait a Retry-After header asks for, in milliseconds; 0 when it is absent or not a number of seconds. */
+    static long retryAfterMs(String header) {
+        if (header == null || !header.trim().matches("\\d{1,7}")) return 0;
+        return Long.parseLong(header.trim()) * 1000L;
     }
 
-    private static final class Unavailable extends Exception {
-        private static final long serialVersionUID = 1L;
-        final long retryAfterMs;
-        Unavailable(long retryAfterMs) { super("Reference service unavailable"); this.retryAfterMs = retryAfterMs; }
+    /** Opens the connection for one request. The app's opener is the platform's; a host test supplies a stand-in. */
+    interface Opener { HttpURLConnection open(URL url) throws IOException; }
+    private static final Opener PLATFORM = url -> (HttpURLConnection) url.openConnection();
+
+    /** What one request came to: the rows, or why there are none (see {@link ReferenceLookup.Receiver#failed}). */
+    static final class Outcome {
+        final List<ClueRow> rows; final int status; final long retryAfterMs;
+        private Outcome(List<ClueRow> rows, int status, long retryAfterMs) { this.rows = rows; this.status = status; this.retryAfterMs = retryAfterMs; }
     }
 
-    /** One HTTPS GET. The address, which ends in the answer, is the only thing that differs between requests. */
-    static List<ClueRow> fetch(String url, AtomicReference<HttpURLConnection> open) throws Exception {
-        ReferenceLookup.answerOf(url);
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-        if (open != null) open.set(connection);
-        connection.setRequestMethod("GET"); connection.setConnectTimeout(10000); connection.setReadTimeout(15000); connection.setInstanceFollowRedirects(false);
-        connection.setRequestProperty("Accept", "application/json"); connection.setRequestProperty("User-Agent", USER_AGENT);
+    /**
+     * One HTTPS GET, the same request 1.0 made on demand. The address, which ends in the answer, is
+     * the only thing that differs between requests: no body, no query, and two fixed headers.
+     * Redirects are not followed. Never throws; an address that is not exactly one answer's is
+     * refused before anything is opened.
+     */
+    static Outcome attempt(String url, Opener opener, AtomicReference<HttpURLConnection> open) {
+        try { ReferenceLookup.answerOf(url); } catch (IllegalArgumentException refused) { return new Outcome(null, 0, 0); }
+        HttpURLConnection connection = null; int status = 0;
         try {
-            int status = connection.getResponseCode();
-            if (status != 200) throw new Unavailable(retryAfterMs(status, connection.getHeaderField("Retry-After")));
+            connection = opener.open(new URL(url));
+            if (open != null) open.set(connection);
+            connection.setRequestMethod("GET"); connection.setConnectTimeout(10000); connection.setReadTimeout(15000); connection.setInstanceFollowRedirects(false);
+            connection.setRequestProperty("Accept", "application/json"); connection.setRequestProperty("User-Agent", USER_AGENT);
+            status = connection.getResponseCode();
+            if (status != 200) return new Outcome(null, status, retryAfterMs(connection.getHeaderField("Retry-After")));
+            byte[] body;
             try (InputStream input = connection.getInputStream(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[8192]; int count, total = 0;
-                while ((count = input.read(buffer)) != -1) { total += count; if (total > MAX_BYTES) throw new IllegalArgumentException("Reference response is too large"); output.write(buffer, 0, count); }
-                return parse(new String(output.toByteArray(), StandardCharsets.UTF_8));
+                while ((count = input.read(buffer)) != -1) { total += count; if (total > MAX_BYTES) return new Outcome(null, status, 0); output.write(buffer, 0, count); }
+                body = output.toByteArray();
             }
-        } finally { if (open != null) open.set(null); connection.disconnect(); }
+            return new Outcome(parse(new String(body, StandardCharsets.UTF_8)), status, 0);
+        }
+        // No response, or one that broke off: the network, not this answer.
+        catch (IOException error) { return new Outcome(null, 0, 0); }
+        // A response that is not the expected list: this answer's response is unusable.
+        catch (Exception error) { return new Outcome(null, status, 0); }
+        finally { if (open != null) open.set(null); if (connection != null) connection.disconnect(); }
     }
 
     /** Runs requests on at most two background threads and reports each result on the main thread. */
@@ -199,13 +223,11 @@ public final class ReferenceTools {
             final AtomicReference<HttpURLConnection> open = new AtomicReference<>();
             pool.execute(() -> {
                 if (canceled.get()) return;
-                try {
-                    final List<ClueRow> rows = ReferenceTools.fetch(url, open);
-                    main.post(() -> { if (!canceled.get()) receiver.rows(rows); });
-                } catch (Exception error) {
-                    final long wait = error instanceof Unavailable ? ((Unavailable) error).retryAfterMs : 0;
-                    main.post(() -> { if (!canceled.get()) receiver.failed(wait); });
-                }
+                final Outcome outcome = attempt(url, PLATFORM, open);
+                main.post(() -> {
+                    if (canceled.get()) return;
+                    if (outcome.rows != null) receiver.rows(outcome.rows); else receiver.failed(outcome.status, outcome.retryAfterMs);
+                });
             });
             return () -> {
                 canceled.set(true);

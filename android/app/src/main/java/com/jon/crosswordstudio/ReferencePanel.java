@@ -23,7 +23,8 @@ import java.util.Set;
  * Historical clue references for one answer. Compact, it lists up to five of the most used clues
  * the source marks as NYT; expanded, it lists the whole returned history, NYT only until that
  * filter is turned off, with the local wording comparison. Loading, unavailable and no-result
- * states are one short line each. It never claims the archive is complete or a clue original.
+ * states are one short line each ({@link ReferenceText}). It never claims the archive is complete
+ * or a clue original.
  */
 final class ReferencePanel extends LinearLayout {
     private static final int INK = 0xff132d32, TEAL = 0xff16736b, MUTED = 0xff546569, AMBER = 0xff855b14;
@@ -49,7 +50,7 @@ final class ReferencePanel extends LinearLayout {
     ReferencePanel(Context context, String channel, boolean window) {
         super(context); this.channel = channel; this.window = window; lookup = ReferenceTools.lookup(context);
         setOrientation(VERTICAL); setVisibility(GONE);
-        LinearLayout head = new LinearLayout(context); head.setOrientation(HORIZONTAL); head.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout head = new LinearLayout(context); head.setOrientation(HORIZONTAL); head.setGravity(Gravity.CENTER_VERTICAL); head.setMinimumHeight(dp(28));
         summary = label("", 13, TEAL); summary.setTypeface(null, Typeface.BOLD); summary.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         head.addView(summary, new LayoutParams(0, -2, 1));
         toggle = button("", new Runnable() { @Override public void run() { toggled(); } });
@@ -115,40 +116,28 @@ final class ReferencePanel extends LinearLayout {
         removeCallbacks(compare); rows.removeAllViews();
         ReferenceLookup.Result r = result;
         if (r == null || r.state == ReferenceLookup.State.OFF || r.state == ReferenceLookup.State.INCOMPLETE) { setVisibility(GONE); return; }
-        setVisibility(VISIBLE); controls.setVisibility(GONE); wording.setVisibility(GONE); toggle.setVisibility(GONE);
-        if (r.state == ReferenceLookup.State.LOADING) { summary.setText("Looking up clue history…"); return; }
-        if (r.state == ReferenceLookup.State.UNAVAILABLE) {
-            summary.setText("Clue history unavailable");
-            offer(RETRY, "Retry", "Try the clue history lookup again"); return;
-        }
-        int total = r.rows.size(), nyt = r.nytCount();
-        if (total == 0) { summary.setText("No results"); return; }
-        // A response cut to its most used rows may hold more than is counted here, so its counts say "+".
-        String more = total >= ReferenceTools.MAX_ROWS ? "+" : "", count = total + more, nytCount = nyt + more;
+        boolean listing = r.state == ReferenceLookup.State.READY && !r.rows.isEmpty();
+        setVisibility(VISIBLE); wording.setVisibility(GONE); toggle.setVisibility(GONE);
+        // The window keeps XWord Info and Source at hand in every state; inline they come with the full list.
+        controls.setVisibility(window || listing && expanded ? VISIBLE : GONE); nytOnly.setVisibility(listing ? VISIBLE : INVISIBLE);
         boolean filter = !expanded || nytOnly.isChecked();
-        if (!filter) summary.setText(count + (total == 1 ? " clue" : " clues") + " · " + nytCount + " NYT · latest " + r.latestYear(false));
-        else if (nyt > 0) summary.setText("NYT · " + nytCount + (nyt == 1 ? " clue" : " clues") + " · latest " + r.latestYear(true));
-        else summary.setText("No NYT results · " + (total - nyt) + more + " other");
+        summary.setText(ReferenceText.headline(r, filter));
+        if (r.state == ReferenceLookup.State.UNAVAILABLE) offer(RETRY, "Retry", "Try the clue history lookup again");
+        if (!listing) return;
 
         // All rows that pass the filter, most used first; the wording comparison covers all of them.
         List<ReferenceTools.ClueRow> listed = r.top(filter, -1);
-        final int[] kinds = kinds(r, listed);
+        final int[] kinds = kinds(listed);
         int same = 0, similar = 0; for (int kind : kinds) { if (kind == 2) same++; else if (kind == 1) similar++; }
-        boolean drafted = !ReferenceTools.normalizedWording(draft).isEmpty();
-        if (same > 0 || similar > 0) {
-            wording.setText((same > 0 ? "Same wording: " + same : "") + (same > 0 && similar > 0 ? " · " : "") + (similar > 0 ? "Similar wording: " + similar : ""));
-            wording.setTextColor(AMBER); wording.setVisibility(VISIBLE);
-        } else if (expanded && drafted && !listed.isEmpty()) {
-            wording.setText("No matching wording in these results."); wording.setTextColor(MUTED); wording.setVisibility(VISIBLE);
-        }
+        String compared = ReferenceText.wording(same, similar, !ReferenceTools.normalizedWording(draft).isEmpty(), expanded, !listed.isEmpty());
+        if (!compared.isEmpty()) { wording.setText(compared); wording.setTextColor(same > 0 || similar > 0 ? AMBER : MUTED); wording.setVisibility(VISIBLE); }
         if (!expanded) {
             int end = Math.min(ReferenceLookup.TOP, listed.size());
-            for (int i = 0; i < end; i++) rows.addView(row(listed.get(i), kinds[i]));
-            // More NYT rows than shown: expanding lists them. Otherwise it lists every source.
-            if (total > end) offer(EXPAND, nyt == 0 ? "Show ▾" : "All " + (nyt > end ? nytCount : count) + " ▾", "Show the full returned history");
+            for (int i = 0; i < end; i++) rows.addView(row(listed.get(i), false, kinds[i]));
+            String more = ReferenceText.more(r);
+            if (more != null) offer(EXPAND, more, "Show the full returned history");
             return;
         }
-        controls.setVisibility(VISIBLE);
         if (!window) offer(COLLAPSE, "Top " + ReferenceLookup.TOP + " ▴", "Show only the most used NYT clues");
         if (same > 0 || similar > 0) {
             // Matching wording first, then similar wording; each group keeps the most-used order.
@@ -156,21 +145,21 @@ final class ReferencePanel extends LinearLayout {
             Collections.sort(order, new Comparator<Integer>() { @Override public int compare(Integer a, Integer b) { return kinds[b] - kinds[a]; } });
             List<ReferenceTools.ClueRow> sorted = new ArrayList<>(); int[] sortedKinds = new int[kinds.length];
             for (int i = 0; i < order.size(); i++) { sorted.add(listed.get(order.get(i))); sortedKinds[i] = kinds[order.get(i)]; }
-            append(sorted, sortedKinds, 0);
-        } else append(listed, kinds, 0);
+            append(sorted, sortedKinds, !filter, 0);
+        } else append(listed, kinds, !filter, 0);
     }
 
-    private void append(final List<ReferenceTools.ClueRow> listed, final int[] kinds, int start) {
+    private void append(final List<ReferenceTools.ClueRow> listed, final int[] kinds, final boolean mark, int start) {
         final int end = Math.min(start + PAGE, listed.size());
-        for (int i = start; i < end; i++) rows.addView(row(listed.get(i), kinds[i]));
+        for (int i = start; i < end; i++) rows.addView(row(listed.get(i), mark, kinds[i]));
         if (end >= listed.size()) return;
         final Button more = button("More (" + (listed.size() - end) + ")", null);
-        more.setOnClickListener(v -> { rows.removeView(more); append(listed, kinds, end); });
+        more.setOnClickListener(v -> { rows.removeView(more); append(listed, kinds, mark, end); });
         rows.addView(more, new LayoutParams(-1, dp(40)));
     }
 
     /** 2, 1 or 0 for each listed row: same wording as the draft, similar wording, or neither. */
-    private int[] kinds(ReferenceLookup.Result r, List<ReferenceTools.ClueRow> listed) {
+    private int[] kinds(List<ReferenceTools.ClueRow> listed) {
         int[] kinds = new int[listed.size()];
         String mine = ReferenceTools.normalizedWording(draft); if (mine.isEmpty()) return kinds;
         Set<String> words = ReferenceTools.wordSet(mine);
@@ -182,17 +171,14 @@ final class ReferencePanel extends LinearLayout {
         return kinds;
     }
 
-    private View row(final ReferenceTools.ClueRow item, int kind) {
+    /** One historical clue with its year and use count; mark adds the source's NYT mark where both kinds are listed. */
+    private View row(final ReferenceTools.ClueRow item, boolean mark, int kind) {
         LinearLayout line = new LinearLayout(getContext()); line.setOrientation(HORIZONTAL); line.setPadding(0, dp(3), 0, dp(3));
         TextView text = label(item.text, 15, INK); if (kind > 0) text.setTypeface(null, Typeface.BOLD);
         if (window) text.setTextIsSelectable(true);
         else line.setOnLongClickListener(v -> { copy(item.text); return true; });
-        String flag = kind == 2 ? "SAME · " : kind == 1 ? "SIMILAR · " : "";
-        // The source's mark, the year it last saw the wording, and its use count.
-        TextView meta = label(flag + (item.nyt ? "NYT · " : "Other · ") + item.year + " · ×" + item.uses, 12, kind > 0 ? AMBER : MUTED);
-        meta.setPadding(dp(8), 0, 0, 0);
-        meta.setContentDescription((kind == 2 ? "Same wording as your draft. " : kind == 1 ? "Similar wording to your draft. " : "")
-            + (item.nyt ? "Marked NYT" : "Other source") + ", last seen " + item.year + ", " + item.uses + (item.uses == 1 ? " use" : " uses"));
+        TextView meta = label(ReferenceText.meta(item, mark, kind), 12, kind > 0 ? AMBER : MUTED);
+        meta.setPadding(dp(8), 0, 0, 0); meta.setContentDescription(ReferenceText.spoken(item, kind));
         line.addView(text, new LayoutParams(0, -2, 1)); line.addView(meta, new LayoutParams(-2, -2));
         return line;
     }
