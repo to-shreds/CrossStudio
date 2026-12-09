@@ -172,6 +172,74 @@ const CORE_TEMPLATES=[
   [3,3,'   |   |   '],[4,3,'    |    |    '],[4,4,'    |    |    |    '],[5,3,'     |     |     '],[3,5,'   |   |   |   |   '],[5,4,'     |     |     |     '],[4,5,'    |    |    |    |    '],[6,3,'      |      |      ']
 ];
 
+// Area attempts run one after another on one grid and borrow their three large lookup tables from
+// one object (option `tables`) instead of allocating them each time. Borrowing must change nothing:
+// every search of a chain gives the fill, the proof and the counts it gives with tables of its own.
+test('searches that borrow their lookup tables one after another behave exactly like searches with their own',()=>{
+  const Fill2=core(true);
+  const runSearch=(s,limit=30000)=>{let guard=0;while(!s.completed&&guard++<limit)s.step(1);return s.completed;};
+  let chains=0,compared=0,solved=0,proved=0;
+  for(let c=0;c<60;c++){
+    const seed=500+c,rnd=seeded(seed*17+3);
+    const t=CORE_TEMPLATES[Math.floor(rnd()*CORE_TEMPLATES.length)];
+    const w=t[0],h=t[1],cells=t[2].split('|').join('').split('');
+    const alphabet='ABCDEFGH'.slice(0,3+Math.floor(rnd()*4));
+    const slots=slotsFor(w,h,cells),lengths=Array.from(new Set(slots.map(s=>s.cells.length)));
+    const words=new Set();
+    for(let p=0;p<2;p++){
+      const g=cells.map(ch=>ch==='.'?'.':alphabet[Math.floor(rnd()*alphabet.length)]);
+      for(const s of slots)words.add(s.cells.map(i=>g[i]).join(''));
+    }
+    for(const L of lengths){
+      const target=Math.max(1,Math.min(400,Math.floor(Math.pow(alphabet.length,L)*(0.05+rnd()*0.3))));
+      let n=0,guard=0;while(n<target&&guard++<target*4){let x='';for(let k=0;k<L;k++)x+=alphabet[Math.floor(rnd()*alphabet.length)];if(!words.has(x)){words.add(x);n++;}}
+    }
+    const list=Array.from(words),lex=new Fill2.Lexicon(list.map(x=>[x,Math.floor(rnd()*100)]));
+    // A chain of different searches on the grid: ordinary and complete runs, a letter requirement,
+    // a few squares fixed, words to avoid.
+    const plans=[];
+    for(let k=0;k<6;k++){
+      const fixedCells=cells.slice();
+      if(rnd()<0.5)for(let i=0;i<fixedCells.length;i++)if(fixedCells[i]===' '&&rnd()<0.15)fixedCells[i]=alphabet[Math.floor(rnd()*alphabet.length)];
+      let need=0;if(rnd()<0.4)need|=1<<(alphabet.charCodeAt(Math.floor(rnd()*alphabet.length))-65);
+      const avoid=rnd()<0.3?new Set(list.filter(()=>rnd()<0.05)):null;
+      // An ordinary run proves nothing, so every second run of such a search is a complete one:
+      // a grid without a fill then ends in a proof instead of running for ever.
+      plans.push({cells:fixedCells,opts:{complete:rnd()<0.4,proofEvery:2,needLetters:need,wantLetters:rnd()<0.5?Fill2.ALL26:0,avoid,restartBase:5,scarce:rnd()<0.5?6:0},rs:seed*31+k});
+    }
+    const run=tables=>plans.map(p=>{
+      const s=new Fill2.FillSearch(lex,w,h,p.cells,slotsFor(w,h,p.cells),{random:seeded(p.rs),...p.opts,...(tables?{tables}:{})});
+      const done=runSearch(s);
+      return {done,solution:s.solution?s.solution.join(''):null,proof:s.proof,exhausted:s.exhausted,nodes:s.nodes,backtracks:s.backtracks,restarts:s.restarts,visits:s.candidateVisits,work:s.work,borrowed:tables?s.ccVer===tables.ccVer&&s.res===tables.res:false};
+    });
+    const own=run(null),tables={},shared=run(tables);
+    chains++;
+    for(let k=0;k<plans.length;k++){
+      compared++;
+      assert.equal(shared[k].borrowed,true,'search '+k+' of chain '+seed+' uses the caller\'s tables');
+      const a={...own[k]},b={...shared[k]};delete a.borrowed;delete b.borrowed;
+      assert.deepEqual(b,a,'search '+k+' of chain '+seed+' ('+show(plans[k].cells,w)+')');
+      if(a.solution)solved++;else if(a.proof)proved++;
+    }
+  }
+  assert.equal(chains,60);
+  assert.ok(solved>=40&&proved>=20,'the chains hold both fills and proofs ('+solved+' fills, '+proved+' proofs of '+compared+')');
+  // Tables made for one grid are not used for a grid with other answers: they are made again.
+  const lex=new Fill2.Lexicon(['AB','BA','AA','BB','ABA','BAB','AAA','BBB'].map(x=>[x,50]));
+  const tables={},blank=n=>Array(n).fill(' ');
+  const small=new Fill2.FillSearch(lex,2,2,blank(4),slotsFor(2,2,blank(4)),{random:seeded(1),complete:true,tables});
+  const first=tables.ccVer;
+  assert.equal(small.ccVer,first);
+  const large=new Fill2.FillSearch(lex,3,3,blank(9),slotsFor(3,3,blank(9)),{random:seeded(1),complete:true,tables});
+  assert.notEqual(tables.ccVer,first,'another grid gets tables of its own size');
+  assert.equal(large.ccVer,tables.ccVer);
+  assert.equal(large.ccVer.length,large.S*32*26);
+  // And a later search starts above every version the one before it reached, so no stored count is taken for a current one.
+  const again=new Fill2.FillSearch(lex,3,3,blank(9),slotsFor(3,3,blank(9)),{random:seeded(2),complete:true,tables});
+  assert.equal(again.ccVer,large.ccVer);
+  assert.ok(Math.min(...again.version)>Math.max(...large.version),'versions of a later search lie above those of the earlier one');
+});
+
 test('search core against brute force: letter requirement, repeat families, accept filter, required words, interleaved searches',()=>{
   const Fill2=core(true);
   const failures=[],counts={cases:0,skipped:0};
