@@ -1,0 +1,8 @@
+B alone:        open grid -> complete MOPHEX/LUBING/ZACKED; M locked in square 1 -> complete MOPHEX/LUBING/ZACKED
+A loaded:       open grid -> complete TEASET/ARTSET/QWERTY
+B loaded into the same engine: ok=true entries=9 eligible=9
+B after A:      open grid -> no_completion_found solution=null policyDiagnostics=[{"type":"invalid_result","message":"A search result failed validation and was discarded.","details":["ineligible:TEASET","ineligible:TAQ","ineligible:ERW","ineligible:ATE","ineligible:SSR","ineligible:EET"]}]
+B after A:      M locked in square 1 -> impossible solution=null diagnostics=["exhaustive_contradiction: No word fits 1 Across with the locked letters around it."]
+brute force with dictionary B: open grid 1 fill(s), M locked 1 fill(s)
+solver 1, same engine, B loaded: complete MOPHEX/LUBING/ZACKED
+EXIT 0

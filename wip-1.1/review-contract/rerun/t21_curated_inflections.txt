@@ -1,0 +1,46 @@
+OBOE     IN   in: restore list (97)
+OBOES    IN   in: inflection of listed word OBOE Zipf 2.7 (105)
+EON      IN   in: restore list (97)
+EONS     IN   in: restore list (97)
+QUIP     IN   in: restore list (97)
+QUIPS    IN   in: whole word listed by the frequency model, Zipf 2.6 (102)
+VEX      IN   in: restore list (97)
+VEXES    OUT  out: 5 letters, no frequency, phrase or inflection evidence (106)
+VEXED    IN   in: whole word listed by the frequency model, Zipf 2.8 (102)
+ZITI     IN   in: restore list (97)
+ZITIS    OUT (not a Clean answer)  out: 5 letters, no frequency, phrase or inflection evidence (106)
+JINX     IN   in: restore list (97)
+JINXES   OUT (not a Clean answer)  in: inflection of listed word JINX Zipf 3.1 (105)
+JINXED   IN   in: whole word listed by the frequency model, Zipf 2.4 (102)
+EPEE     IN   in: restore list (97)
+EPEES    OUT  out: 5 letters, no frequency, phrase or inflection evidence (106)
+QTIP     IN   in: restore list (97)
+QTIPS    OUT  out: 5 letters, no frequency, phrase or inflection evidence (106)
+ADZE     IN   in: restore list (97)
+ADZES    OUT  out: 5 letters, no frequency, phrase or inflection evidence (106)
+JETE     IN   in: restore list (97)
+JETES    OUT  out: 5 letters, no frequency, phrase or inflection evidence (106)
+JILT     IN   in: restore list (97)
+JILTS    OUT  out: 5 letters, no frequency, phrase or inflection evidence (106)
+JUDD     OUT  out: remove list (96)
+JUDDS    IN   in: inflection of listed word JUDD Zipf 3.4 (105)
+THEA     OUT  out: remove list (96)
+THEAS    IN   in: inflection of listed word THEA Zipf 3 (105)
+HOJO     OUT  out: under 5 letters, not Familiar, not restored (99)
+HOJOS    IN   in: inflection of listed word HOJO Zipf 2.1 (105)
+AXE      IN   in: Familiar (98)
+AXES     IN   in: restore list (97)
+AXED     IN   in: restore list (97)
+EMU      IN   in: restore list (97)
+EMUS     IN   in: restore list (97)
+GNU      IN   in: restore list (97)
+GNUS     IN   in: restore list (97)
+
+(a) rejected answers that are a regular form of a Curated answer: 1071 by length (8 = 8 and over) {"4":23,"5":72,"6":41,"7":104,"8":831}
+4 letters: AAAS<AAA> ACLS<ACL> ALLS<ALL> ALTS<ALT> AMAS<AMA> AMCS<AMC> BAES<BAE> CMAS<CMA> DIAS<DIA> DRED<DRE> EINS<EIN> ENOS<ENO> FAMS<FAM> GMCS<GMC> GOOS<GOO> HOTS<HOT> IBMS<IBM> MOES<MOE> NOTS<NOT> POGS<POG> SKYS<SKY> TSOS<TSO> UNOS<UNO>
+5 letters: AAHED<AAH> ADZES<ADZE> AILED<AIL> ARFED<ARF> AVOWS<AVOW> AWING<AWE> BAAED<BAA> BAYED<BAY> BCCED<BCC> BOSCS<BOSC> CAWED<CAW> CLOYS<CLOY> CONKS<CONK> CUKES<CUKE> DOXED<DOX> DRUBS<DRUB> EDAMS<EDAM> EGGOS<EGGO> EGOTS<EGOT> EKING<EKE> EPEES<EPEE> EWERS<EWER> FURLS<FURL> GIBES<GIBE> GLOMS<GLOM> GROKS<GROK> HEWED<HEW> HEXED<HEX> IAMBS<IAMB> ICEES<ICEE> IVIED<IVY> IVIES<IVY> JETES<JETE> JILTS<JILT> KCUPS<KCUP> LASED<LAS> LASES<LASE> MAXES<MAX> MEWED<MEW> MEWLS<MEWL> MIFFS<MIFF> MOOED<MOO> NIXES<NIX> NOGOS<NOGO> OAKED<OAK> OARED<OAR> OOHED<OOH> OWIES<OWIE> PAWED<PAW> PEKES<PEKE> PMSED<PMS> POUFS<POUF> PRIES<PRY> PRIGS<PRIG> QTIPS<QTIP> RELOS<RELO> REUPS<REUP> ROILS<ROIL> RUING<RUE> SCOWS<SCOW> SHIES<SHY> SNITS<SNIT> STETS<STET> STIES<STY> STYES<STYE> TSKED<TSK> TUXES<TUX> TVADS<TVAD> UMPED<UMP> VEXES<VEX> YESES<YES> YIPES<YIP>
+6 letters (first 120): ADLIBS<ADLIB> ALISTS<ALIST> ATBATS<ATBAT> ATEAMS<ATEAM> BCCING<BCC> CAWING<CAW> CDROMS<CDROM> CLOYED<CLOY> CNOTES<CNOTE> COOPTS<COOPT> DEICED<DEICE> GABBED<GAB> HALOES<HALO> HEWING<HEW> HIREES<HIRE> ICHING<ICH> INLAWS<INLAW> IRKING<IRK> ITRIED<ITRY> MEWING<MEW> MEWLED<MEWL> MOOING<MOO> ORINGS<ORING> PIGGED<PIG> REDOES<REDO> REPPED<REP> ROILED<ROIL> SETTOS<SETTO> SICCED<SIC> SOPPED<SOP> TCELLS<TCELL> TVSETS<TVSET> TYPEAS<TYPEA> TYPEBS<TYPEB> UBOATS<UBOAT> UTURNS<UTURN> VEGGED<VEG> VNECKS<VNECK> VSIGNS<VSIGN> YAPPED<YAP> ZONKED<ZONK>
+
+(b) admitted by rule 7 with a base outside Curated: 289 ; base is a Clean answer that Curated rejects: 15
+AVIAS<AVIA> BOOPING<BOOP> BOOPS<BOOP> ESTOS<ESTO> GOOSED<GOOS> HOJOS<HOJO> INITS<INIT> JUDDS<JUDD> LUNES<LUNE> NENES<NENE> PEENS<PEEN> STIMMED<STIM> STIMMING<STIM> STIMS<STIM> THEAS<THEA>
+EXIT 0
