@@ -642,9 +642,9 @@ def tour():
     click("Keep word"); time.sleep(.8)
     assert selected_entry() != selected_before, "Keep word did not advance"
     key("KEYCODE_DEL"); time.sleep(.8)
-    find_containing("Partial fill")
+    find("Partial draft.", prefix=True, desc=True)
     click("Fill missing"); wait_fill(150)
-    click("Undo"); find_containing("Partial fill")
+    click("Undo"); find("Partial draft.", prefix=True, desc=True)
     click("Redo"); wait_fill(150)
     passed("The toolbar accepted and advanced, erased one suggested square, filled the hole, and restored the partial and complete states via Undo and Redo")
     if any(same(n.get("text"),"Show keys") for n in ui()): click("Show keys")
@@ -858,22 +858,25 @@ def qa_checks(seeded):
     exported = json.loads(adb("exec-out","cat","/sdcard/Download/"+filename))
     assert exported["solution"] == answers
     passed("A separate standard IPUZ traveled through Android import and export with every solution cell intact")
-    step("1.1 QA: offline edits and the independent witness checker")
-    wait_fill(150)
+    step("1.1.1 QA: rapid offline edits on a currently verified Familiar starter")
+    audit = json.loads((ROOT/"fixtures/layout-audit.json").read_text())
+    starter = next(f for f in audit["layouts"]["open-15-2"]["fills"] if "familiar" in f["valid"] and "rows" in f)
+    rows = starter["rows"]
+    assert [[c == "#" for c in row] for row in rows] == [[c == "#" for c in row] for row in grid]
+    expected_solution = ["." if c == "#" else c for row in rows for c in row]
+    editable = dict(sample, title="CheckedEditingExample", solution=[list(row) for row in rows])
+    active = import_from_provider(editable)
+    launch(); wait_fill(150)
     started = time.monotonic()
     adb("shell","input","keyevent","KEYCODE_DPAD_RIGHT","KEYCODE_DPAD_RIGHT","KEYCODE_DEL","KEYCODE_DEL","KEYCODE_DEL")
-    for _ in range(10):
-        # The search after the edit may finish before a screen is read; it is then already checked.
-        if not any(n.get("content-desc","").startswith("Checked fill on screen.") for n in ui()): break
-        time.sleep(.5)
-    wait_fill(150)
+    find("Partial draft.", prefix=True, desc=True)
+    click("Fill missing"); wait_fill(150)
     evidence["offlineEditToObservedFillMs"] = round((time.monotonic()-started)*1000)
     key("KEYCODE_HOME")
     time.sleep(.8)
-    active = exported["org.crosswordstudio.project"]["id"] + ".json"
     loaded = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+active))
     assert " " in loaded["cells"] and all(
-        token == " " or token == original for token, original in zip(loaded["cells"], fixture["solution"]))
+        token == " " or token == original for token, original in zip(loaded["cells"], expected_solution))
     witness = OUT/"device-witness.json"
     witness.write_text(json.dumps({"size":15,"cells":loaded["cells"],"solution":loaded["cachedSolution"]}))
     checked = subprocess.check_output(["node","engine/tools/verify-phase2.mjs","--device-witness",witness],cwd=ROOT)

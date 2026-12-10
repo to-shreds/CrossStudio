@@ -221,3 +221,29 @@ test('1.1.1 admissions use whole expressions, common words and reviewed referenc
   for(const w of r.words)assert.equal(w.eligible,positives.includes(w.word),w.word);
   assert.equal(call({op:'eligibility',profile:'curated',words:['JINX'],banned:[...banned,'JINX']}).words[0].eligible,false);
 });
+
+test('retained edits of the old IPUZ and a checked current starter distinguish impossible from solvable', () => {
+  const call = engine(inputs, true);
+  const readFixture = path => JSON.parse(fs.readFileSync(new URL('../../fixtures/' + path, import.meta.url), 'utf8'));
+  const oldSolution = readFixture('benchmarks/daily15-reviewed.json').solution;
+  const starters = readFixture('layout-audit.json').layouts['open-15-2'].fills;
+  const currentSolution = starters.find(fill => fill.valid.includes('familiar') && fill.rows)
+    .rows.join('').replaceAll('#', '.').split('');
+
+  function fillMissing(solution, revision) {
+    const cells = solution.slice();
+    cells.fill(' ', 0, 3);
+    let result = call({op: 'start', revision, solver: 2, width: 15, height: 15, cells,
+      enteredCells: cells, hints: cells, banned, familiarOnly: true, advanced: true, seed: 1,
+      policy: {pangram: 'prefer', duplication: 'require', intensity: 'quick', budgetMs: 1500}});
+    while (result.searching) result = call({op: 'step', revision, budgetMs: 20});
+    return result;
+  }
+
+  const incompatible = fillMissing(oldSolution, 90);
+  assert.equal(incompatible.state, 'impossible');
+  assert.equal(incompatible.diagnostics[0].pattern, ' ASOUT');
+  const completed = fillMissing(currentSolution, 91);
+  assert.equal(completed.validation.valid, true);
+  assert.deepEqual(completed.solution.slice(3), currentSolution.slice(3));
+});
