@@ -750,14 +750,26 @@ def wait_picker(seconds=20):
     return False
 
 
-def select_download(filename, open_picker=None, ready=None):
+def select_download(filename, open_picker=None, ready=None, local_file=False):
     # The picker can take a moment to come up; reading the screen before it does found the app and
     # no Downloads root (fourth device run). Wait for it, and ask once more if it never appeared.
     if open_picker is not None and not wait_picker():
         shot("picker-missing"); evidence["pickerRetried"] = True
         find(anchor()); open_picker()
         if not wait_picker(): raise AssertionError("The system file picker did not open; visible: " + visible(ui()))
-    download_folder()
+    if local_file:
+        # Unknown binary extensions can be absent from Recents and the indexed Downloads root.
+        # The app requests the real local Download directory. Older pickers may ignore that hint.
+        if not any(same(n.get("text"), filename) for n in ui()):
+            drawer = find("Show roots", desc=True); tap(drawer)
+            model = adb("shell", "getprop", "ro.product.model").decode().strip().casefold()
+            nodes = ui()
+            volumes = [n for n in nodes if n.get("text", "").casefold() in (model, "internal storage", "internal shared storage")
+                       or n.get("text", "").lower().startswith("sdk_")]
+            assert volumes, "No local storage root in DocumentsUI: " + visible(nodes)
+            tap(volumes[0]); click("Download", scroll=True)
+    else:
+        download_folder()
     shot("picker")
     find(filename, scroll=True)
     driver = "com.jon.crosswordstudio.pdfsmoke/.DocumentPicker"
@@ -783,7 +795,7 @@ def cold_clue_file():
     menu("Import project / IPUZ / PUZ"); assert wait_picker(); select_download("AutoclueCheck.crossword.json")
     key("KEYCODE_HOME"); adb("shell", "am", "force-stop", pkg); launch()
     menu("Autoclue"); click("Preview"); find_containing("70 not looked up"); click("Close")
-    menu("Autoclue"); click("Clue file…"); assert wait_picker(); select_download("ReferenceSample.cluedata", ready="Preserve existing clues")
+    menu("Autoclue"); click("Clue file…"); assert wait_picker(); select_download("ReferenceSample.cluedata", ready="Preserve existing clues", local_file=True)
     find_containing("Uses your Ginsberg clue file"); click("Allow nearest difficulty"); click("Preview")
     find_containing("30 exact · 40 nearest"); shot("autoclue-cold-file"); click("Apply")
     # Export a different filename marker so that the input clue file is never removed.
@@ -972,6 +984,12 @@ def main():
     adb("shell","input","keyevent","KEYCODE_WAKEUP");adb("shell","wm","dismiss-keyguard")
     for name in ("window_animation_scale","transition_animation_scale","animator_duration_scale"):
         adb("shell","settings","put","global",name,"0")
+    if not args.production:
+        # Fail fast on the real picker before seeding the disposable QA upgrade chain.
+        # The signed gate runs the same test after verifying the actual published install-over.
+        APP["version"] = "1.1"; install(args.current); install(ROOT/".build-tools/pdf-smoke.apk"); launch()
+        cold_clue_file(); key("KEYCODE_HOME"); adb("uninstall",pkg)
+        APP["version"] = "1.0"
     step("install 1.0.0")
     install(args.previous); launch()
     seeded = seed_one_point_zero()
@@ -1055,9 +1073,8 @@ def main():
         (OUT/"qa-memory.txt").write_bytes(adb("shell","dumpsys","meminfo",pkg))
     clean_install()
     tour()
-    if args.production: install(ROOT/".build-tools/pdf-smoke.apk")
-    cold_clue_file()
     if args.production:
+        install(ROOT/".build-tools/pdf-smoke.apk"); cold_clue_file()
         passed("Historical production signer and package accepted the install-over upgrade from the installed 1.1.1 with both projects, their locks, settings and ratings")
 
 

@@ -53,6 +53,8 @@ final class RecoveryConstruction {
             ui.menu("Autoclue").tap("Clue file…");
             org.robolectric.shadows.ShadowActivity.IntentForResult pick=org.robolectric.Shadows.shadowOf(ui.activity()).getNextStartedActivityForResult();
             require(pick!=null && android.content.Intent.ACTION_OPEN_DOCUMENT.equals(pick.intent.getAction()) && pick.intent.getBooleanExtra(android.content.Intent.EXTRA_LOCAL_ONLY,false),"local-only document selection");
+            android.net.Uri initial=pick.intent.getParcelableExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI);
+            require(initial!=null && "primary:Download".equals(android.provider.DocumentsContract.getDocumentId(initial)),"unindexed local clue files need a browsable starting folder");
             android.net.Uri uri=android.net.Uri.parse("content://test-documents/cluedata");
             byte[] binary=Files.readAllBytes(new File(fixtures,"AutoclueCheck.cluedata").toPath());
             org.robolectric.Shadows.shadowOf(ui.activity().getContentResolver()).registerInputStreamSupplier(uri,()->new java.io.ByteArrayInputStream(binary));

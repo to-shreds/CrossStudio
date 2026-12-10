@@ -1558,6 +1558,9 @@ public final class MainActivity extends Activity {
                 clueFilePuzzle=captured.id; clueFileEntry=entry==null?null:entry.key();
                 Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
                 pick.putExtra(Intent.EXTRA_LOCAL_ONLY,true);
+                String current=getSharedPreferences("studio",0).getString(AutoclueDialog.FILE_PREF,"");
+                Uri start=current.isEmpty() ? android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Download") : Uri.parse(current);
+                pick.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,start);
                 pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                 try { startActivityForResult(pick,CHOOSE_CLUEDATA); }
                 catch(android.content.ActivityNotFoundException ex) { toast("No file picker available."); }
