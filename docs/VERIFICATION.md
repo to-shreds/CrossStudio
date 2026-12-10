@@ -15,7 +15,7 @@
 | Start of the first fill | Median host CPU of a first `start` in a fresh engine, 20 runs, before and after the second wave: Curated 2,289 to 906 ms, Familiar 879 to 398 ms, Clean 1,419 to 604 ms, a 1.0 request 721 to 257 ms. Word values are identical for all 183,934 words and the compared searches are identical (`engine/tools/quality-identity.mjs`, `fill2-identity.mjs`: 0 differences). |
 | Screens on the host | `bash tooling/ui_shots.sh` renders the real screens with Robolectric and the real engine and checks each for cut-off, ellipsized or unlabeled controls. On the second-wave checkpoint 19 of 19 scenarios rendered with no finding; the third wave added two scenarios (`lock-manager`, `keep-fill`), which fail on the code before their fixes and pass after. All clues Dense shows 31 one-line rows on a 412 × 915 dp screen against 16 for 1.0 Compact, and 18 against 9 above a 300 dp keyboard (computed by ClueAppearanceTest; the host render of 1.1 shows the same 31 and 18). A host render is not a device. |
 
-<!-- RESULTS: host check on the release commit -->
+On the release branch at commit be9fd7d (the engine, app and tests as released; later commits change only documents), `bash tooling/cloud_session.sh check` passed on December 10, 2026: 144 of 144 engine tests, 22 model suites, the exporter and publisher checks (75 preflight checks, 4 PUZ exports validated by puzpy, 10 PUZ imports), the six Javet V8 harnesses, the Phase 2 and Standard benchmarks with the independent witness check, and the 46 frozen Standard traces against the 1.1.0 bundle (`4bd22d72a17a612487cc2b4a803646d52908c34f10918e316a54184fe42448ec`).
 
 ### Reviews
 
