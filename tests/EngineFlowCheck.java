@@ -150,16 +150,17 @@ public final class EngineFlowCheck {
             List<String> excluded = new ArrayList<>();
             for (String line : engine.read("data/default-exclusions.txt").split("\\r?\\n")) { line = line.trim(); if (!line.isEmpty() && !line.startsWith("#")) { String word = Puzzle.normalizeWord(line); if (word.length() >= 3 && word.length() <= 21) excluded.add(word); } }
             String[] rows = ROWS;
+            String[] legacyStarter = null;
             if (sunday) {
                 JSONArray catalog = new JSONObject(engine.read("fixtures/layout-catalog.json")).getJSONArray("templates");
                 for (int i = 0; i < catalog.length() && rows == ROWS; i++) {
                     JSONObject layout = catalog.getJSONObject(i);
-                    if (layout.optInt("size") == 21 && layout.optBoolean("fillVerified")) { rows = FillFlowTest.rows(layout.getJSONArray("rows")); System.out.println("Layout " + layout.getString("id")); }
+                    if (layout.optInt("size") == 21 && layout.optBoolean("fillVerified")) { rows = FillFlowTest.rows(layout.getJSONArray("rows")); legacyStarter = LayoutAudit.parse(engine.read("fixtures/layout-audit.json")).starter(layout, Puzzle.FAMILIAR); System.out.println("Layout " + layout.getString("id")); }
                 }
             }
             List<String> lines = new ArrayList<>();
             java.io.PrintStream out = new java.io.PrintStream(System.out, true, "UTF-8");
-            FillFlowTest.scenes(engine, rows, CONFLICT, sunday ? null : KNOT, prefs, excluded, text -> { lines.add(text); out.println(text); });
+            FillFlowTest.scenes(engine, rows, CONFLICT, sunday ? null : KNOT, prefs, excluded, text -> { lines.add(text); out.println(text); }, legacyStarter);
             System.out.println("PASS EngineFlowCheck: " + FillFlowTest.assertions + " checks against the real engine, " + engine.searches + " searches in " + engine.searchMs / 1000 + " s, " + (System.currentTimeMillis() - began) / 1000 + " s in all.");
             if (record) {
                 JSONObject fixture = new JSONObject().put("note", "Recorded by tests/EngineFlowCheck.java: the commands the app's request code sent to the real engine (production word list, embedded V8) and the answers it gave. Replayed by tests/FillFlowTest.java. Record again after a change to the requests or the scenes.")

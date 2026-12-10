@@ -67,6 +67,7 @@ public final class GridView extends View {
     }
 
     public void bind(Puzzle p) { puzzle = p; describe(); invalidate(); }
+    void viewportFrom(GridView other) { zoom = other.zoom; offsetX = other.offsetX; offsetY = other.offsetY; invalidate(); }
     public void resetZoom() { zoom = 1; offsetX = offsetY = 0; invalidate(); }
     public void toggleZoom() {
         if (zoom > 1.05) { resetZoom(); return; }

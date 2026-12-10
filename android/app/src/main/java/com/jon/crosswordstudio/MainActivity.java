@@ -131,156 +131,311 @@ public final class MainActivity extends Activity {
         requestFill();
     }
 
+    private ButtonLayouts buttonLayouts() {
+        return new ButtonLayouts(getSharedPreferences("studio", 0).getString("customButtons", "[]"));
+    }
+    private ButtonLayouts.Layout activeLayout() {
+        String global = getSharedPreferences("studio", 0).getString("buttonLayout", ButtonLayouts.CLASSIC);
+        return buttonLayouts().get(puzzle.buttonLayout.isEmpty() ? global : puzzle.buttonLayout);
+    }
+    private GridPage visiblePage;
     private void buildUi() {
         screen = "grid"; themeView = null;
-        Configuration config = getResources().getConfiguration();
-        final boolean wide = config.orientation == Configuration.ORIENTATION_LANDSCAPE;
-        float fontScale = config.fontScale;
-        // A short screen gets a one-line title and tighter rows, so the grid has the room.
-        boolean compact = !wide && config.screenHeightDp > 0 && config.screenHeightDp < 700;
-        landscape = wide;
-        final Appearance look = Appearance.of(this);
-        LinearLayout root = new LinearLayout(this); root.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL); root.setBaselineAligned(false); root.setBackgroundColor(PAPER);
-        root.setFitsSystemWindows(true); setContentView(root);
-        grid = new GridView(this, new GridView.Listener() {
-            public void selected(int cell, boolean repeat) {
-                if (repeat && !puzzle.blocks[cell]) puzzle.across = !puzzle.across;
-                puzzle.selected = cell; refreshSelection();
+        GridPage page = new GridPage(activeLayout(), false); visiblePage = page;
+        grid = page.grid;
+        stateTile = page.stateTile;
+        pangramTile = page.pangramTile;
+        repeatsTile = page.repeatsTile;
+        keyboardPanel = page.keyboardPanel;
+        heading = page.heading;
+        entryLabel = page.entryLabel;
+        stateText = page.stateText;
+        stateDetail = page.stateDetail;
+        pangramText = page.pangramText;
+        pangramDetail = page.pangramDetail;
+        repeatsText = page.repeatsText;
+        repeatsDetail = page.repeatsDetail;
+        undoButton = page.undoButton;
+        redoButton = page.redoButton;
+        keepButton = page.keepButton;
+        deleteButton = page.deleteButton;
+        directionButton = page.directionButton;
+        keyboardButton = page.keyboardButton;
+        repairButton = page.repairButton;
+        padlock = page.padlock;
+        pangramRoom = page.pangramRoom;
+        repeatsRoom = page.repeatsRoom;
+        repeatsNarrow = page.repeatsNarrow;
+        detailLines = page.detailLines;
+        keyboardHeight = page.keyboardHeight;
+        landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        repairState = ""; shownStrict = shownAdvisory = null;
+        setContentView(page.root); showStatus(); refreshSelection();
+    }
+
+    /** Live screen and read-only preview use the same native view tree at full screen dimensions. */
+    private final class GridPage {
+        final ButtonLayouts.Layout layout;
+        LinearLayout root, stateTile, pangramTile, repeatsTile, keyboardPanel;
+        TextView heading, entryLabel, stateText, stateDetail, pangramText, pangramDetail, repeatsText, repeatsDetail;
+        Button undoButton, redoButton, keepButton, deleteButton, directionButton, keyboardButton, repairButton;
+        PadlockButton padlock;
+        GridView grid;
+        int pangramRoom, repeatsRoom, repeatsNarrow, detailLines, keyboardHeight;
+        GridPage(ButtonLayouts.Layout layout, boolean preview) {
+            this.layout = layout;
+            Configuration config = getResources().getConfiguration();
+            final boolean wide = config.orientation == Configuration.ORIENTATION_LANDSCAPE;
+            float fontScale = config.fontScale;
+            // A short screen gets a one-line title and tighter rows, so the grid has the room.
+            boolean compact = !wide && config.screenHeightDp > 0 && config.screenHeightDp < 700;
+
+            final Appearance look = Appearance.of(MainActivity.this);
+            root = new LinearLayout(MainActivity.this); root.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL); root.setBaselineAligned(false); root.setBackgroundColor(PAPER);
+            root.setFitsSystemWindows(true);
+            grid = new GridView(MainActivity.this, new GridView.Listener() {
+                public void selected(int cell, boolean repeat) {
+                    if (repeat && !puzzle.blocks[cell]) puzzle.across = !puzzle.across;
+                    puzzle.selected = cell; refreshSelection();
+                }
+                public void longPressed(int cell) {
+                    puzzle.selected = cell; refreshSelection();
+                    if (!puzzle.blocks[cell]) answerActions();
+                }
+            });
+            grid.setAppearance(look);
+            // Landscape: the grid is a square of the full height, and every control stands beside it,
+            // so the grid is as large as the screen allows and no key is pushed off the screen.
+            LinearLayout panel = root;
+            if (wide) {
+                root.addView(new Square(MainActivity.this, grid, dp(300)), new LinearLayout.LayoutParams(-2, -1));
+                panel = new LinearLayout(MainActivity.this); panel.setOrientation(LinearLayout.VERTICAL); root.addView(panel, new LinearLayout.LayoutParams(0, -1, 1));
             }
-            public void longPressed(int cell) {
-                puzzle.selected = cell; refreshSelection();
-                if (!puzzle.blocks[cell]) answerActions();
+
+            heading = text("", 12, Color.rgb(191,213,208));
+            heading.setSingleLine(true); heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            Button menu = button("Menu", () -> showMenu());
+            if (compact) {
+                heading.setBackgroundColor(INK); heading.setGravity(Gravity.CENTER_VERTICAL); heading.setIncludeFontPadding(false); heading.setPadding(dp(12), 0, dp(12), 0);
+                panel.addView(heading, new LinearLayout.LayoutParams(-1, Math.max(dp(20), heading.getLineHeight() + dp(4))));
+            } else if (!wide) {
+                LinearLayout header = row(); header.setPadding(dp(12), dp(3), dp(8), dp(3)); header.setBackgroundColor(INK);
+                LinearLayout brand = new LinearLayout(MainActivity.this); brand.setOrientation(LinearLayout.VERTICAL);
+                TextView name = text("Crossword Studio", 20, Color.WHITE); name.setTypeface(null, Typeface.BOLD);
+                // 48 dp at the default font size; a larger font setting makes the header taller and cuts no line.
+                brand.setGravity(Gravity.CENTER_VERTICAL); brand.setMinimumHeight(dp(48));
+                brand.addView(name); brand.addView(heading); header.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
+                menu.setTextColor(Color.WHITE); menu.setBackgroundColor(Color.TRANSPARENT);
+                header.addView(menu, new LinearLayout.LayoutParams(dp(64), dp(48))); panel.addView(header);
             }
-        });
-        grid.setAppearance(look); shownStrict = shownAdvisory = null;
-        // Landscape: the grid is a square of the full height, and every control stands beside it,
-        // so the grid is as large as the screen allows and no key is pushed off the screen.
-        LinearLayout panel = root;
-        if (wide) {
-            root.addView(new Square(this, grid, dp(300)), new LinearLayout.LayoutParams(-2, -1));
-            panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL); root.addView(panel, new LinearLayout.LayoutParams(0, -1, 1));
+
+            // One line of tools. It fills the width, and scrolls sideways when a small screen or a
+            // large font leaves too little room, so no label is ever squeezed. Without a header the
+            // Menu button is the last tool.
+            LinearLayout toolbar = row(); toolbar.setPadding(dp(6), 0, dp(6), 0);
+            actions(toolbar, layout.top);
+            int toolHeight = dp(layout.expanded() ? 54 : wide || compact ? 40 : 44);
+            if (wide || compact) {
+                LinearLayout line = row();
+                if (wide && config.screenWidthDp - config.screenHeightDp >= 480) {
+                    heading.setTextColor(MUTED); heading.setPadding(dp(8), 0, dp(4), 0);
+                    String title = puzzle.title + " · " + puzzle.size + " × " + puzzle.size;
+                    int nameWidth = Math.min(dp(178), (int)Math.ceil(heading.getPaint().measureText(title)) + dp(12));
+                    line.addView(heading, new LinearLayout.LayoutParams(nameWidth, -2));
+                }
+                line.addView(scrolling(toolbar), new LinearLayout.LayoutParams(0, -1, 1));
+                menu.setSingleLine(true); line.addView(menu, new LinearLayout.LayoutParams(-2, -1));
+                panel.addView(line, new LinearLayout.LayoutParams(-1, toolHeight));
+            } else panel.addView(scrolling(toolbar), new LinearLayout.LayoutParams(-1, toolHeight));
+
+            // One fixed-height row: the fill state, the Pangram and Repeats indicators and the Repair
+            // button. Each is tappable on its own. The height follows the font size setting only, and
+            // the three on the right have fixed widths measured for the widest value they can show,
+            // so no status change ever moves the grid, the keys or a neighbor. What an indicator
+            // cannot fit it leaves to its drill-down: it shows a count and never a cut-off word.
+            detailLines = compact || wide || fontScale > 1.15f ? 1 : 2;
+            LinearLayout statusRow = row(); statusRow.setPadding(dp(6), dp(2), dp(6), dp(3));
+            stateTile = tile(statusRow, 1, () -> stateTapped()); stateText = tileLine(stateTile, 14, true); stateDetail = tileLine(stateTile, 11, false);
+            stateDetail.setSingleLine(detailLines == 1); stateDetail.setMaxLines(detailLines);
+            // The state takes the width the others leave; when that changes, its wording is fitted again.
+            if (!preview) stateTile.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (r - l != or - ol) handler.post(() -> { fitRow(); fitState(); }); });
+            pangramTile = tile(statusRow, 0, () -> showPangram()); pangramText = tileLine(pangramTile, 14, true); pangramDetail = tileLine(pangramTile, 11, false);
+            repeatsTile = tile(statusRow, 0, () -> showRepeats()); repeatsText = tileLine(repeatsTile, 14, true); repeatsDetail = tileLine(repeatsTile, 11, false);
+            float count = 0, number = 0;
+            for (CheckState state : CheckState.values()) { count = Math.max(count, pangramText.getPaint().measureText(state.symbol + " 26/26")); number = Math.max(number, repeatsText.getPaint().measureText(state.symbol + " 88")); }
+            pangramRoom = (int) Math.ceil(Math.max(count, pangramDetail.getPaint().measureText("Pangram")));
+            repeatsNarrow = (int) Math.ceil(Math.max(number, repeatsDetail.getPaint().measureText("Repeats")));
+            repeatsRoom = (int) Math.ceil(Math.max(repeatsNarrow, repeatsDetail.getPaint().measureText("8 possible")));
+            pangramTile.getLayoutParams().width = pangramRoom + dp(TILE_PAD * 2); repeatsTile.getLayoutParams().width = repeatsRoom + dp(TILE_PAD * 2);
+            repairButton = button("Repair", () -> { if (deepRunning()) stopSearch(); else repairWorkshop(); }); repairButton.setTextSize(13); repairButton.setSingleLine(true);
+            android.graphics.Paint bold = new android.graphics.Paint(repairButton.getPaint()); bold.setTypeface(Typeface.DEFAULT_BOLD);
+            LinearLayout.LayoutParams repairLp = new LinearLayout.LayoutParams((int) Math.ceil(bold.measureText("Repair ●")) + dp(14), -1); repairLp.setMargins(dp(4), dp(1), 0, dp(1));
+            statusRow.addView(repairButton, repairLp);
+            // The value lines have one height, that of the tallest state symbol: a symbol drawn from
+            // another font (the check mark) must not make its line taller and squeeze the caption.
+            int valueHeight = stateText.getLineHeight();
+            for (String symbol : new String[] { "✓", "!", "●", "…", "?", "~", "○", "·", "×" }) { stateText.setText(symbol + " 0"); stateText.measure(0, 0); valueHeight = Math.max(valueHeight, stateText.getMeasuredHeight()); }
+            stateText.setText("");
+            for (TextView value : new TextView[] { stateText, pangramText, repeatsText }) { value.setHeight(valueHeight); value.setGravity(Gravity.CENTER_VERTICAL); }
+            panel.addView(statusRow, new LinearLayout.LayoutParams(-1, Math.max(dp(44), valueHeight + detailLines * stateDetail.getLineHeight() + dp(9))));
+
+
+            if (!wide) panel.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1));
+            if (!preview) grid.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (r - l != or - ol || b - t != ob - ot) handler.post(() -> fitKeys()); });
+
+            LinearLayout entryRow = row(); entryRow.setPadding(dp(12), 0, dp(8), 0);
+            int entryHeight = dp(wide || compact ? 34 : 40);
+            entryLabel = text("", 14, INK); entryLabel.setTypeface(null, Typeface.BOLD); entryLabel.setSingleLine(true);
+            entryRow.addView(entryLabel, new LinearLayout.LayoutParams(0, entryHeight, 1)); entryLabel.setGravity(Gravity.CENTER_VERTICAL);
+            directionButton = button("Across ⇄", () -> { puzzle.across = !puzzle.across; refreshSelection(); }); directionButton.setSingleLine(true);
+            entryRow.addView(directionButton, new LinearLayout.LayoutParams(-2, entryHeight)); directionButton.setMinWidth(dp(96)); directionButton.setMinimumWidth(dp(96));
+            panel.addView(entryRow);
+
+            // The answer's own actions: they all act on the selected Across or Down answer.
+            LinearLayout actions = row(); actions.setPadding(dp(7), 0, dp(7), dp(3));
+            actions(actions, layout.bottom);
+            if (!layout.bottom.isEmpty()) panel.addView(scrolling(actions), new LinearLayout.LayoutParams(-1, dp(layout.expanded() ? 54 : wide || compact ? 38 : 43)));
+
+            // The keys. In portrait they have the height set in Appearance (at most 36 dp on a short
+            // screen) and the grid has the rest. In landscape they share the height that is left
+            // beside the grid, up to their set height, so all four rows are always on the screen.
+            int keyDp = compact ? Math.min(look.keyHeightDp, 36) : look.keyHeightDp, gap = dp(look.keyGapDp), side = dp(look.keySideGapDp());
+            Capped keyboard = new Capped(MainActivity.this); keyboardPanel = keyboard; keyboard.setOrientation(LinearLayout.VERTICAL); keyboard.setPadding(dp(3), dp(3), dp(3), dp(4)); keyboard.setBackgroundColor(Color.rgb(222,228,225));
+            for (String letters : new String[] { "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" }) {
+                LinearLayout keys = row();
+                if (letters.length() < 10) { View space = new View(MainActivity.this); keys.addView(space, new LinearLayout.LayoutParams(0, 1, (10 - letters.length()) / 2f)); }
+                for (int i = 0; i < letters.length(); i++) {
+                    final char letter = letters.charAt(i); Button key = button(Character.toString(letter), () -> enterLetter(letter));
+                    key.setTextSize(look.keyTextSp); key.setTypeface(null, Typeface.BOLD); key.setPadding(0,0,0,0); key.setBackground(round(Color.WHITE, 5));
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, wide ? -1 : dp(keyDp), 1); lp.setMargins(side, gap, side, gap); keys.addView(key, lp);
+                }
+                if (letters.length() < 10) { View space = new View(MainActivity.this); keys.addView(space, new LinearLayout.LayoutParams(0, 1, (10 - letters.length()) / 2f)); }
+                keyboard.addView(keys, wide ? new LinearLayout.LayoutParams(-1, 0, 1) : new LinearLayout.LayoutParams(-1, -2));
+            }
+            LinearLayout commands = row();
+            addButton(commands, "‹ Entry", () -> { puzzle.nextEntry(-1); refreshSelection(); }, 1);
+            addButton(commands, "■ / □", () -> toggleBlock(), 1).setContentDescription("Toggle black square with symmetry");
+            // A tap deletes one letter. A long press deletes the whole selected answer once; returning
+            // true consumes the press, so releasing the key does not also delete a letter.
+            Button erase = addButton(commands, "⌫", () -> backspace(), 1);
+            erase.setContentDescription("Delete letter. Long press deletes the word.");
+            erase.setOnLongClickListener(v -> { deleteWord(); return true; });
+            addButton(commands, "Entry ›", () -> { puzzle.nextEntry(1); refreshSelection(); }, 1);
+            keyboard.addView(commands, wide ? new LinearLayout.LayoutParams(-1, 0, 1) : new LinearLayout.LayoutParams(-1, dp(keyDp + 2)));
+            keyboardHeight = dp(7) + 3 * (dp(keyDp) + 2 * gap) + dp(keyDp + 2);
+            if (wide) { keyboard.maxHeight = keyboardHeight; panel.addView(keyboard, new LinearLayout.LayoutParams(-1, 0, 1)); } else panel.addView(keyboard);
+            boolean keys = keysChosen ? keyboardVisible : wide || keyboardVisible;
+            keyboard.setVisibility(keys ? View.VISIBLE : View.GONE);
+            if (keyboardButton != null) keysLabel(keyboardButton, keys, layout);
+            grid.bind(puzzle);
         }
 
-        heading = text("", 12, Color.rgb(191,213,208));
-        heading.setSingleLine(true); heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        Button menu = button("Menu", () -> showMenu());
-        if (compact) {
-            heading.setBackgroundColor(INK); heading.setGravity(Gravity.CENTER_VERTICAL); heading.setIncludeFontPadding(false); heading.setPadding(dp(12), 0, dp(12), 0);
-            panel.addView(heading, new LinearLayout.LayoutParams(-1, Math.max(dp(20), heading.getLineHeight() + dp(4))));
-        } else if (!wide) {
-            LinearLayout header = row(); header.setPadding(dp(12), dp(3), dp(8), dp(3)); header.setBackgroundColor(INK);
-            LinearLayout brand = new LinearLayout(this); brand.setOrientation(LinearLayout.VERTICAL);
-            TextView name = text("Crossword Studio", 20, Color.WHITE); name.setTypeface(null, Typeface.BOLD);
-            // 48 dp at the default font size; a larger font setting makes the header taller and cuts no line.
-            brand.setGravity(Gravity.CENTER_VERTICAL); brand.setMinimumHeight(dp(48));
-            brand.addView(name); brand.addView(heading); header.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
-            menu.setTextColor(Color.WHITE); menu.setBackgroundColor(Color.TRANSPARENT);
-            header.addView(menu, new LinearLayout.LayoutParams(dp(64), dp(48))); panel.addView(header);
-        }
-
-        // One line of tools. It fills the width, and scrolls sideways when a small screen or a
-        // large font leaves too little room, so no label is ever squeezed. Without a header the
-        // Menu button is the last tool.
-        LinearLayout toolbar = row(); toolbar.setPadding(dp(6), 0, dp(6), 0);
-        addTool(toolbar, "Fill missing", () -> fillMissing(), 1);
-        addTool(toolbar, "New fill", () -> newFill(), 1);
-        undoButton = addTool(toolbar, "Undo", () -> restoreHistory(false), 1);
-        redoButton = addTool(toolbar, "Redo", () -> restoreHistory(true), 1);
-        addTool(toolbar, "Zoom", () -> grid.toggleZoom(), 1);
-        keyboardButton = addTool(toolbar, "Hide keys", () -> toggleKeyboard(), 1); keyboardButton.setTextSize(12);
-        keyboardButton.setContentDescription("Show or hide typing keys to give the grid more room");
-        if (wide || compact) { LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -1, 1); lp.setMargins(dp(2), dp(3), dp(2), dp(3)); menu.setSingleLine(true); toolbar.addView(menu, lp); }
-        int toolHeight = dp(wide || compact ? 40 : 44);
-        if (wide && config.screenWidthDp - config.screenHeightDp >= 480) {
-            // Room beside the tools: the puzzle's name stands there.
-            LinearLayout line = row(); heading.setTextColor(MUTED); heading.setPadding(dp(12), 0, dp(4), 0);
-            line.addView(heading, new LinearLayout.LayoutParams(0, -2, 1)); line.addView(scrolling(toolbar), new LinearLayout.LayoutParams(-2, -1));
-            panel.addView(line, new LinearLayout.LayoutParams(-1, toolHeight));
-        } else panel.addView(scrolling(toolbar), new LinearLayout.LayoutParams(-1, toolHeight));
-
-        // One fixed-height row: the fill state, the Pangram and Repeats indicators and the Repair
-        // button. Each is tappable on its own. The height follows the font size setting only, and
-        // the three on the right have fixed widths measured for the widest value they can show,
-        // so no status change ever moves the grid, the keys or a neighbor. What an indicator
-        // cannot fit it leaves to its drill-down: it shows a count and never a cut-off word.
-        detailLines = compact || wide || fontScale > 1.15f ? 1 : 2;
-        LinearLayout statusRow = row(); statusRow.setPadding(dp(6), dp(2), dp(6), dp(3));
-        stateTile = tile(statusRow, 1, () -> stateTapped()); stateText = tileLine(stateTile, 14, true); stateDetail = tileLine(stateTile, 11, false);
-        stateDetail.setSingleLine(detailLines == 1); stateDetail.setMaxLines(detailLines);
-        // The state takes the width the others leave; when that changes, its wording is fitted again.
-        stateTile.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (r - l != or - ol) handler.post(() -> { fitRow(); fitState(); }); });
-        pangramTile = tile(statusRow, 0, () -> showPangram()); pangramText = tileLine(pangramTile, 14, true); pangramDetail = tileLine(pangramTile, 11, false);
-        repeatsTile = tile(statusRow, 0, () -> showRepeats()); repeatsText = tileLine(repeatsTile, 14, true); repeatsDetail = tileLine(repeatsTile, 11, false);
-        float count = 0, number = 0;
-        for (CheckState state : CheckState.values()) { count = Math.max(count, pangramText.getPaint().measureText(state.symbol + " 26/26")); number = Math.max(number, repeatsText.getPaint().measureText(state.symbol + " 88")); }
-        pangramRoom = (int) Math.ceil(Math.max(count, pangramDetail.getPaint().measureText("Pangram")));
-        repeatsNarrow = (int) Math.ceil(Math.max(number, repeatsDetail.getPaint().measureText("Repeats")));
-        repeatsRoom = (int) Math.ceil(Math.max(repeatsNarrow, repeatsDetail.getPaint().measureText("8 possible")));
-        pangramTile.getLayoutParams().width = pangramRoom + dp(TILE_PAD * 2); repeatsTile.getLayoutParams().width = repeatsRoom + dp(TILE_PAD * 2);
-        repairButton = button("Repair", () -> { if (deepRunning()) stopSearch(); else repairWorkshop(); }); repairButton.setTextSize(13); repairButton.setSingleLine(true);
-        android.graphics.Paint bold = new android.graphics.Paint(repairButton.getPaint()); bold.setTypeface(Typeface.DEFAULT_BOLD);
-        LinearLayout.LayoutParams repairLp = new LinearLayout.LayoutParams((int) Math.ceil(bold.measureText("Repair ●")) + dp(14), -1); repairLp.setMargins(dp(4), dp(1), 0, dp(1));
-        statusRow.addView(repairButton, repairLp);
-        // The value lines have one height, that of the tallest state symbol: a symbol drawn from
-        // another font (the check mark) must not make its line taller and squeeze the caption.
-        int valueHeight = stateText.getLineHeight();
-        for (String symbol : new String[] { "✓", "!", "●", "…", "?", "~", "○", "·", "×" }) { stateText.setText(symbol + " 0"); stateText.measure(0, 0); valueHeight = Math.max(valueHeight, stateText.getMeasuredHeight()); }
-        stateText.setText("");
-        for (TextView value : new TextView[] { stateText, pangramText, repeatsText }) { value.setHeight(valueHeight); value.setGravity(Gravity.CENTER_VERTICAL); }
-        panel.addView(statusRow, new LinearLayout.LayoutParams(-1, Math.max(dp(44), valueHeight + detailLines * stateDetail.getLineHeight() + dp(9))));
-        repairState = "";
-
-        if (!wide) panel.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1));
-        grid.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (r - l != or - ol || b - t != ob - ot) handler.post(() -> fitKeys()); });
-
-        LinearLayout entryRow = row(); entryRow.setPadding(dp(12), 0, dp(8), 0);
-        int entryHeight = dp(wide || compact ? 34 : 40);
-        entryLabel = text("", 14, INK); entryLabel.setTypeface(null, Typeface.BOLD); entryLabel.setSingleLine(true);
-        entryRow.addView(entryLabel, new LinearLayout.LayoutParams(0, entryHeight, 1)); entryLabel.setGravity(Gravity.CENTER_VERTICAL);
-        directionButton = button("Across ⇄", () -> { puzzle.across = !puzzle.across; refreshSelection(); }); directionButton.setSingleLine(true);
-        entryRow.addView(directionButton, new LinearLayout.LayoutParams(-2, entryHeight)); directionButton.setMinWidth(dp(96)); directionButton.setMinimumWidth(dp(96));
-        panel.addView(entryRow);
-
-        // The answer's own actions: they all act on the selected Across or Down answer.
-        LinearLayout actions = row(); actions.setPadding(dp(7), 0, dp(7), dp(3));
-        addTool(actions, "Words", () -> showCandidates(), 1);
-        addTool(actions, "Clues", () -> showClues(), 1);
-        keepButton = addTool(actions, "Keep word", () -> keepWord(), 1.3f);
-        deleteButton = addTool(actions, "Delete word", () -> deleteWord(), 1.4f);
-        padlock = new PadlockButton(this); padlock.setBackground(round(Color.rgb(235,240,235), 6)); padlock.setOnClickListener(v -> toggleLock());
-        LinearLayout.LayoutParams lockLp = new LinearLayout.LayoutParams(dp(46), -1); lockLp.setMargins(dp(2), dp(3), dp(2), dp(3)); actions.addView(padlock, lockLp);
-        panel.addView(scrolling(actions), new LinearLayout.LayoutParams(-1, dp(wide || compact ? 38 : 43)));
-
-        // The keys. In portrait they have the height set in Appearance (at most 36 dp on a short
-        // screen) and the grid has the rest. In landscape they share the height that is left
-        // beside the grid, up to their set height, so all four rows are always on the screen.
-        int keyDp = compact ? Math.min(look.keyHeightDp, 36) : look.keyHeightDp, gap = dp(look.keyGapDp), side = dp(look.keySideGapDp());
-        Capped keyboard = new Capped(this); keyboardPanel = keyboard; keyboard.setOrientation(LinearLayout.VERTICAL); keyboard.setPadding(dp(3), dp(3), dp(3), dp(4)); keyboard.setBackgroundColor(Color.rgb(222,228,225));
-        for (String letters : new String[] { "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" }) {
-            LinearLayout keys = row();
-            if (letters.length() < 10) { View space = new View(this); keys.addView(space, new LinearLayout.LayoutParams(0, 1, (10 - letters.length()) / 2f)); }
-            for (int i = 0; i < letters.length(); i++) {
-                final char letter = letters.charAt(i); Button key = button(Character.toString(letter), () -> enterLetter(letter));
-                key.setTextSize(look.keyTextSp); key.setTypeface(null, Typeface.BOLD); key.setPadding(0,0,0,0); key.setBackground(round(Color.WHITE, 5));
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, wide ? -1 : dp(keyDp), 1); lp.setMargins(side, gap, side, gap); keys.addView(key, lp);
+        private void actions(LinearLayout line, List<ButtonLayouts.Action> actions) {
+            for (ButtonLayouts.Action action : actions) {
+                if (action == ButtonLayouts.Action.LOCK) {
+                    padlock = new PadlockButton(MainActivity.this);
+                    padlock.setBackground(round(Color.rgb(235,240,235), 6));
+                    padlock.setOnClickListener(v -> runGridAction(action));
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(46), -1); lp.setMargins(dp(2), dp(3), dp(2), dp(3));
+                    line.addView(padlock, lp); continue;
+                }
+                String label = layout.compact() ? action.icon : action == ButtonLayouts.Action.KEYS ? "Hide keys" : action.label;
+                float weight = action == ButtonLayouts.Action.KEEP ? 1.3f : action == ButtonLayouts.Action.DELETE ? 1.4f : 1f;
+                Button b = addTool(line, label, () -> runGridAction(action), weight);
+                b.setContentDescription(action.label); b.setTag(action);
+                if (layout.expanded()) b.setTextSize(16);
+                switch (action) {
+                    case UNDO: undoButton = b; break;
+                    case REDO: redoButton = b; break;
+                    case KEEP: keepButton = b; break;
+                    case DELETE: deleteButton = b; break;
+                    case KEYS: keyboardButton = b; if (!layout.expanded()) b.setTextSize(12); break;
+                    default: break;
+                }
             }
-            if (letters.length() < 10) { View space = new View(this); keys.addView(space, new LinearLayout.LayoutParams(0, 1, (10 - letters.length()) / 2f)); }
-            keyboard.addView(keys, wide ? new LinearLayout.LayoutParams(-1, 0, 1) : new LinearLayout.LayoutParams(-1, -2));
         }
-        LinearLayout commands = row();
-        addButton(commands, "‹ Entry", () -> { puzzle.nextEntry(-1); refreshSelection(); }, 1);
-        addButton(commands, "■ / □", () -> toggleBlock(), 1).setContentDescription("Toggle black square with symmetry");
-        // A tap deletes one letter. A long press deletes the whole selected answer once; returning
-        // true consumes the press, so releasing the key does not also delete a letter.
-        Button erase = addButton(commands, "⌫", () -> backspace(), 1);
-        erase.setContentDescription("Delete letter. Long press deletes the word.");
-        erase.setOnLongClickListener(v -> { deleteWord(); return true; });
-        addButton(commands, "Entry ›", () -> { puzzle.nextEntry(1); refreshSelection(); }, 1);
-        keyboard.addView(commands, wide ? new LinearLayout.LayoutParams(-1, 0, 1) : new LinearLayout.LayoutParams(-1, dp(keyDp + 2)));
-        keyboardHeight = dp(7) + 3 * (dp(keyDp) + 2 * gap) + dp(keyDp + 2);
-        if (wide) { keyboard.maxHeight = keyboardHeight; panel.addView(keyboard, new LinearLayout.LayoutParams(-1, 0, 1)); } else panel.addView(keyboard);
-        showKeys(wide || keyboardVisible);
-        showStatus(); refreshSelection();
+
+        private void syncPreview(GridPage livePage) {
+            TextView[] from = {livePage.heading,livePage.entryLabel,livePage.directionButton,livePage.stateText,livePage.stateDetail,
+                    livePage.pangramText,livePage.pangramDetail,livePage.repeatsText,livePage.repeatsDetail,livePage.repairButton};
+            TextView[] to = {heading,entryLabel,directionButton,stateText,stateDetail,pangramText,pangramDetail,repeatsText,repeatsDetail,repairButton};
+            for (int i = 0; i < from.length; i++) { to[i].setText(from[i].getText()); to[i].setTextColor(from[i].getCurrentTextColor()); }
+            if (livePage.repairButton.getBackground().getConstantState() != null)
+                repairButton.setBackground(livePage.repairButton.getBackground().getConstantState().newDrawable());
+            grid.showTrouble(new HashSet<>(flow.trouble())); grid.showRepeats(live.strictCells(), live.advisoryCells());
+            setActionStates(keepButton, deleteButton, undoButton, redoButton, padlock);
+        }
+    }
+
+    android.graphics.Bitmap layoutPreview(ButtonLayouts.Layout layout) {
+        GridPage sample = new GridPage(layout, true);
+        sample.syncPreview(visiblePage); sample.grid.viewportFrom(visiblePage.grid);
+        int w = visiblePage.root.getWidth(), h = visiblePage.root.getHeight();
+        if (w <= 0 || h <= 0) {
+            View surface = findViewById(android.R.id.content);
+            w = Math.max(1, surface.getWidth()); h = Math.max(1, surface.getHeight());
+        }
+        int ws = View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), hs = View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY);
+        sample.root.measure(ws, hs); sample.root.layout(0, 0, w, h);
+        if (!keysChosen && !landscape && keyboardVisible) {
+            float cell = (Math.min(sample.grid.getWidth(),sample.grid.getHeight())-16f)/puzzle.size/getResources().getDisplayMetrics().density;
+            if (cell < 12.5f) { sample.keyboardPanel.setVisibility(View.GONE); if (sample.keyboardButton != null) keysLabel(sample.keyboardButton, false, layout); }
+        }
+        tightenPreviewRows(sample.root);
+        sample.root.measure(ws, hs); sample.root.layout(0, 0, w, h);
+        float scale = Math.min(1f, 640f / Math.max(w,h));
+        android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(Math.max(1, Math.round(w*scale)), Math.max(1, Math.round(h*scale)), android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas = new android.graphics.Canvas(bitmap); canvas.scale(scale,scale); sample.root.draw(canvas);
+        return bitmap;
+    }
+    private void tightenPreviewRows(View v) {
+        if (v instanceof HorizontalScrollView) {
+            LinearLayout row = (LinearLayout) ((HorizontalScrollView)v).getChildAt(0);
+            if (row.getWidth() > v.getWidth()) tighten(row);
+        } else if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup)v; for (int i=0; i<g.getChildCount(); i++) tightenPreviewRows(g.getChildAt(i));
+        }
+    }
+
+    private void runGridAction(ButtonLayouts.Action action) {
+        switch (action) {
+            case MISSING: fillMissing(); break;
+            case NEW: newFill(); break;
+            case UNDO: restoreHistory(false); break;
+            case REDO: restoreHistory(true); break;
+            case ZOOM: grid.toggleZoom(); break;
+            case KEYS: toggleKeyboard(); break;
+            case WORDS: showCandidates(); break;
+            case CLUES: showClues(); break;
+            case KEEP: keepWord(); break;
+            case DELETE: deleteWord(); break;
+            case LOCK: toggleLock(); break;
+            case REPAIR: if (deepRunning()) stopSearch(); else repairWorkshop(); break;
+            case IMPROVE: improveFill(null, "the whole grid"); break;
+            case AROUND: improveAround(); break;
+            case PREV: case NEXT: puzzle.nextEntry(action == ButtonLayouts.Action.PREV ? -1 : 1); refreshSelection(); break;
+            case INDIVIDUAL: showClueWorkshop(); break;
+            case ALL: showAllClues(); break;
+            case REFERENCE:
+                Puzzle.Entry e = puzzle.selectedEntry();
+                if (e == null || !puzzle.displayedWord(e).matches("[A-Z]+")) { toast("Select a complete answer."); break; }
+                Puzzle.Clue c = puzzle.clue(e); ReferenceTools.show(this, puzzle.displayedWord(e), c == null ? "" : c.text); break;
+            case LAYOUT: chooseButtonLayout(); break;
+        }
+    }
+    private void chooseButtonLayout() {
+        new ButtonLayoutPicker(this, buttonLayouts(), puzzle, () -> {
+            if (screen.equals("grid")) {
+                GridView previous = grid; buildUi(); grid.viewportFrom(previous);
+            }
+            metadataChanged();
+        }).show();
+    }
+    private void gridControls() {
+        ButtonLayouts.Action[] actions = ButtonLayouts.Action.values();
+        String[] labels = new String[actions.length];
+        for (int i=0; i<actions.length; i++) labels[i] = actions[i].label;
+        new AlertDialog.Builder(this).setTitle("Grid controls").setItems(labels,(d,i) -> runGridAction(actions[i])).setNegativeButton("Close",null).show();
     }
 
     /** Landscape: holds the grid as a square of the full height and leaves at least rest pixels beside it. */
@@ -360,7 +515,11 @@ public final class MainActivity extends Activity {
 
     private void showKeys(boolean on) {
         keyboardPanel.setVisibility(on ? View.VISIBLE : View.GONE);
-        keyboardButton.setText(on ? "Hide keys" : "Show keys");
+        if (keyboardButton != null) keysLabel(keyboardButton, on, visiblePage.layout);
+    }
+    private void keysLabel(Button button, boolean on, ButtonLayouts.Layout layout) {
+        button.setText(layout.compact() ? ButtonLayouts.Action.KEYS.icon : on ? "Hide keys" : "Show keys");
+        button.setContentDescription("Show or hide typing keys to give the grid more room");
     }
 
     /**
@@ -531,7 +690,7 @@ public final class MainActivity extends Activity {
     }
 
     private void receive(long rev, JSONObject result) {
-        if (destroyed || background || !screen.equals("grid") || rev != revision) return;
+        if (destroyed || background || rev != revision || !(screen.equals("grid") || displaySettings() && searchInputs().equals(settingsInputs))) return;
         boolean explicit = flow.kind() == FillRequest.Kind.FILL_MISSING || flow.kind() == FillRequest.Kind.NEW_FILL || flow.kind() == FillRequest.Kind.DEEP;
         FillFlow.Next next;
         try { next = flow.receive(puzzle, result, edits); }
@@ -1028,16 +1187,21 @@ public final class MainActivity extends Activity {
         Puzzle.Entry e = puzzle.selectedEntry();
         entryLabel.setText(e == null ? "Black square" : e.label() + " · " + e.cells.length + " squares");
         directionButton.setText(puzzle.across ? "Across ⇄" : "Down ⇄");
+        setActionStates(keepButton, deleteButton, undoButton, redoButton, padlock);
+    }
+    private void setActionStates(Button keepButton, Button deleteButton, Button undoButton, Button redoButton, PadlockButton padlock) {
+        Puzzle.Entry e = puzzle.selectedEntry();
         boolean locked = puzzle.locked(e), lockable = puzzle.lockable(e);
         enable(keepButton, puzzle.canKeep(e));
         enable(deleteButton, e != null && (locked || puzzle.deletable(e) > 0));
         enable(undoButton, edits.canUndo()); enable(redoButton, edits.canRedo());
         // The padlock shows the selected answer's state and is disabled, with the reason, while the answer is incomplete.
+        if (padlock == null) return;
         padlock.setLocked(locked); padlock.setEnabled(locked || lockable); padlock.setAlpha(locked || lockable ? 1f : .38f);
         padlock.setContentDescription(e == null ? "Lock answer. Unavailable: select a white square." : locked ? "Unlock answer" : lockable ? "Lock answer" : "Lock answer. Unavailable: the answer is incomplete.");
     }
 
-    private void enable(View view, boolean on) { view.setEnabled(on); view.setAlpha(on ? 1f : .38f); }
+    private void enable(View view, boolean on) { if (view == null) return; view.setEnabled(on); view.setAlpha(on ? 1f : .38f); }
 
     /**
      * Words that fit the selected answer. An unlocked answer is matched against every entered letter,
@@ -1200,6 +1364,8 @@ public final class MainActivity extends Activity {
             case "Export IPUZ": export(true); break;
             case "Import project / IPUZ / PUZ":
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT); intent.addCategory(Intent.CATEGORY_OPENABLE); intent.setType("*/*"); startActivityForResult(intent, 71); break;
+            case "Button layout": chooseButtonLayout(); break;
+            case "Grid controls": gridControls(); break;
             case "Settings": showSettings(); break;
             case "Appearance": showAppearance(); break;
             case "How to use": help(); break;
@@ -1255,14 +1421,29 @@ public final class MainActivity extends Activity {
         }).setNegativeButton("Close", null).show();
     }
 
+    private SettingsScreen.State settingsPage = new SettingsScreen.State();
+    private String settingsInputs;
+    private boolean settingsPaused;
+    private boolean displaySettings() { return screen.equals("settings") || screen.equals("appearance"); }
+    private String searchInputs() {
+        try { return fill().engineOptions(puzzle,ratings).toString() + puzzle.profile() + puzzle.vocabularyOptOut; }
+        catch (Exception e) { return ""; }
+    }
+    private void enterSettings() {
+        if (!displaySettings()) {
+            if (!screen.equals("grid")) leaveWorkspace();
+            settingsInputs = searchInputs(); settingsPage = new SettingsScreen.State();
+        }
+    }
     private void showSettings() {
-        leaveWorkspace(); screen = "settings"; themeView = null;
+        enterSettings(); screen = "settings"; themeView = null;
         setContentView(new SettingsScreen(this, new SettingsScreen.Host() {
             public Puzzle puzzle() { return puzzle; }
             public android.content.SharedPreferences prefs() { return getSharedPreferences("studio", 0); }
             public void puzzleChanged(Runnable change) { remember(); change.run(); puzzle.suggestion = null; flow.edited(); metadataChanged(); }
             public void back() { showGrid(); }
             public void appearance() { showAppearance(); }
+            public void buttonLayouts() { chooseButtonLayout(); }
             public void wordRatings() { MainActivity.this.wordRatings(); }
             public void protectedAnswers() { MainActivity.this.protectedAnswers(); }
             public void history() { openHistory(); }
@@ -1271,13 +1452,13 @@ public final class MainActivity extends Activity {
             public void credits() { MainActivity.this.credits(); }
             public void allowedRepeats() { MainActivity.this.allowedRepeats(); }
             public void resetVocabulary() { MainActivity.this.resetVocabulary(); }
-        }));
+        }, settingsPage));
     }
 
     /** Appearance for all puzzles, opened from Settings and returning to it. The grid reads the stored choices when it is next built. */
     private void showAppearance() {
-        leaveWorkspace(); screen = "appearance"; themeView = null;
-        setContentView(new AppearanceScreen(this, getSharedPreferences("studio", 0), this::showSettings));
+        enterSettings(); screen = "appearance"; themeView = null;
+        setContentView(new AppearanceScreen(this, getSharedPreferences("studio", 0), this::showSettings, this::chooseButtonLayout));
     }
 
     private void allowedRepeats() {
@@ -1348,7 +1529,13 @@ public final class MainActivity extends Activity {
         handler.removeCallbacks(saveLater); handler.postDelayed(saveLater, 180);
     }
 
-    private void showGrid() { leaveWorkspace(); buildUi(); requestFill(); }
+    private void showGrid() {
+        if (displaySettings()) {
+            boolean changed = settingsPaused || !searchInputs().equals(settingsInputs); settingsPaused = false;
+            buildUi();
+            if (changed) { flow.edited(); requestFill(); }
+        } else { leaveWorkspace(); buildUi(); requestFill(); }
+    }
 
     /** Opens the clue view used last: one at a time (the default) or the All clues list. */
     private void showClues() {
@@ -2141,7 +2328,7 @@ public final class MainActivity extends Activity {
         return super.onKeyDown(code,event);
     }
 
-    @Override protected void onPause() { super.onPause(); if (solveView != null && screen.equals("solve")) solveView.saveNow(); background = true; saveNow(false); handler.removeCallbacks(historyTick); if (themeView != null) themeView.pauseSearch(); if (requiredView != null) requiredView.pauseSearch(); if (engine != null) engine.pause(); }
+    @Override protected void onPause() { super.onPause(); if (displaySettings()) settingsPaused = true; if (solveView != null && screen.equals("solve")) solveView.saveNow(); background = true; saveNow(false); handler.removeCallbacks(historyTick); if (themeView != null) themeView.pauseSearch(); if (requiredView != null) requiredView.pauseSearch(); if (engine != null) engine.pause(); }
     @Override public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
         // The authoring screens remeasure naturally. Keep their fields, dialogs,

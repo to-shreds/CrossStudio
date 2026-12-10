@@ -116,11 +116,64 @@ public final class Scenarios {
             if (ui.windows() != 1 || !ui.has("Reset all")) throw new UiHost.Failure("Appearance did not open from the menu.");
             ui.snapshot("menu-appearance");
         });
+        add("button-layouts", "Apply every grid arrangement and check the native preview, unchanged selection and search revision", ui -> {
+            ui.project(ui.device().landscape ? "sunday-21" : "daily-15").launch().waitForEngine(ENGINE_MS);
+            java.lang.reflect.Field model=ui.activity().getClass().getDeclaredField("puzzle"), revision=ui.activity().getClass().getDeclaredField("revision");
+            model.setAccessible(true); revision.setAccessible(true);
+            com.jon.crosswordstudio.Puzzle p=(com.jon.crosswordstudio.Puzzle)model.get(ui.activity());
+            String[] cells=p.shownCells(); int selected=p.selected; long initial=revision.getLong(ui.activity());
+            String previous="Classic";
+            for(String name:new String[]{"Compact","Construction","Word Review","Clue Editing","Bottom Controls","Top Controls","Expanded","Classic"}) {
+                ui.menu("Button layout").tap(previous+"  ▾");
+                android.widget.ListView choices=ui.first(android.widget.ListView.class);
+                if(!ui.has(name) && choices!=null) for(int i=0;i<choices.getCount();i++) if(name.equals(choices.getItemAtPosition(i).toString())) { choices.setSelection(i); ui.settle(); break; }
+                ui.tap(name);
+                if (!shows(ui,name+" preview, "+p.size+" by "+p.size)) throw new UiHost.Failure("Missing render for "+name);
+                ui.snapshot("preview-"+name.replace(' ','-'));
+                ui.tap("Apply");
+                if (!java.util.Arrays.equals(cells,p.shownCells()) || p.selected!=selected || initial!=revision.getLong(ui.activity())) throw new UiHost.Failure("Layout changed the puzzle or started a search");
+                ui.snapshot("grid-"+name.replace(' ','-')); previous=name;
+            }
+            ui.menu("Button layout").tap("This puzzle").tap("Inherit · Classic  ▾").tap("Compact").tap("Apply");
+            if(!"Compact".equals(p.buttonLayout)) throw new UiHost.Failure("Local layout did not persist");
+            ui.menu("Button layout").tap("This puzzle").tap("Reset").tap("Apply");
+            if(!p.buttonLayout.isEmpty()) throw new UiHost.Failure("Reset did not inherit");
+            ui.menu("Button layout").tap("Customize").enterText("Layout name","Personal review");
+            ui.tap("Fill missing").tap("Move below grid");
+            ui.scrollTo("Save").tap("Save").tap("Apply");
+            String saved=ui.activity().getSharedPreferences("studio",0).getString("customButtons","");
+            if(!saved.contains("Personal review")) throw new UiHost.Failure("Named custom layout was lost");
+            ui.menu("Button layout").tap("Reset").tap("Apply");
+        });
+        add("settings-routes", "Every accordion group, explicit equal override, reset, appearance and keyboard-hidden layout preview", ui -> {
+            ui.project("daily-15").launch().waitForEngine(ENGINE_MS);
+            ui.tap("Hide keys").menu("Button layout").tap("Cancel");
+            ui.menu("Settings");
+            String[][] groups={{"Fill & search","Word scoring"},{"Word lists & ratings","Word ratings"},{"Pangram & repeats","Recommended defaults"},{"Repair & locks","Changes per repair"},{"Appearance & button layouts","Button layout"},{"Keyboard & navigation","Show the typing keys when the grid opens"},{"Clues & references","Clue reference source and privacy"},{"History & autosave","History"},{"AI & connections","Theme AI connection"},{"Help & credits","About / credits"}};
+            for(String[] g:groups) {
+                ui.scrollTo(g[0]+", collapsed").tap(g[0]+", collapsed");
+                ui.scrollTo(g[1]); if(!ui.has(g[1])) throw new UiHost.Failure("Missing setting "+g[1]);
+            }
+            ui.scrollTo("Fill & search, collapsed").tap("Fill & search, collapsed");
+            ui.scrollTo("Show inherited puzzle settings").tap("Show inherited puzzle settings");
+            ui.scrollTo("Word scoring, this puzzle").tap("Word scoring, this puzzle").tap("Advanced");
+            ui.scrollTo("Hide inherited puzzle settings").tap("Hide inherited puzzle settings");
+            if(!ui.has("Word scoring, this puzzle")) throw new UiHost.Failure("Equal explicit override disappeared");
+            ui.tap("Word scoring, this puzzle").tap("Inherit · Advanced");
+            if(ui.has("Word scoring, this puzzle")) throw new UiHost.Failure("Reset did not restore inheritance");
+            ui.scrollTo("Appearance & button layouts, collapsed").tap("Appearance & button layouts, collapsed");
+            ui.tap("Appearance").scrollTo("Button layout").tap("Button layout").tap("Cancel").tap("‹ Settings");
+            if(!ui.has("Appearance & button layouts, expanded")) throw new UiHost.Failure("Settings lost its open section");
+        });
         add("settings", "Settings, page by page, and one drop-down list open", ui -> {
             ui.project("daily-15").launch().settle();
             ui.menu("Settings");
             ui.snapshotPages("settings", 12);
-            ui.scrollTo("Search intensity").tap("Search intensity, this puzzle");
+            if (ui.has("Search intensity")) throw new UiHost.Failure("A section was expanded on entry");
+            ui.tap("Fill & search, collapsed");
+            if (ui.has("Search intensity, this puzzle")) throw new UiHost.Failure("An inherited override was shown");
+            ui.scrollTo("Show inherited puzzle settings").tap("Show inherited puzzle settings");
+            ui.scrollTo("Search intensity, this puzzle").tap("Search intensity, this puzzle");
             ui.waitFor("the drop-down list", 10000, () -> ui.windows() > 1);
             ui.settle().snapshot("settings-options");
         });

@@ -21,7 +21,7 @@ Menu shows six headings. Tap one to open it; the one that was open closes.
 | Fill & repair | Fill missing, New fill, Deep search, Improve fill, Improve around this square, Alternative fills, Repair workshop, Word ratings, Locked answers |
 | Clues & review | All clues, Individual clues, Puzzle quality, Submission preview, Test solve, Submission suite / PDF / PUZ |
 | Import & export | Export project, Export IPUZ, Import project / IPUZ / PUZ |
-| Settings & help | Settings, Appearance, How to use, About / credits |
+| Settings & help | Settings, Appearance, Button layout, Grid controls, How to use, About / credits |
 
 ## Fill a grid
 
@@ -46,7 +46,7 @@ Select a complete answer and tap the padlock to lock or unlock it. Locked square
 
 The row above the grid shows the fill state, Pangram (letters used of 26), Repeats and Repair. Tap one for detail. When a better fill would change letters you entered, the fill state shows it, for example Fill · changes 3 answers: tap it to preview the fill and Apply it, in one Undo step. Nothing changes until you do.
 
-Repair opens the repair workshop at any time. Find repairs looks for the smallest change to your unlocked letters that lets the grid fill, one answer at a time and, if Settings allows it, two together. Tap a repair to preview it with its checked complete fill: a corner flag marks the squares that change and a corner square marks the locked ones. Nothing changes until you choose Apply repair, and Undo reverses it. Settings > Repair holds the search allowance and the number of answers a repair may change.
+Repair opens the repair workshop at any time. Find repairs looks for the smallest change to your unlocked letters that lets the grid fill, one answer at a time and, if Settings allows it, two together. Tap a repair to preview it with its checked complete fill: a corner flag marks the squares that change and a corner square marks the locked ones. Nothing changes until you choose Apply repair, and Undo reverses it. Settings > Repair & locks holds the search allowance and the number of answers a repair may change.
 
 A direct contradiction or an exhausted search proves that no completion exists with the current settings. A search that ran out of time proves nothing. Menu > Fill & repair > Deep search gives a hard grid 3 minutes at 15 × 15 or 5 minutes at 21 × 21; the elapsed time shows in the status row, and the Repair button reads Stop until it ends.
 
@@ -60,11 +60,11 @@ While a word is on the list, every later fill keeps it, except with Legacy / fas
 
 A clear repeat is one word used twice: LEGO SET with ART SET, SET with SETS, ICE CREAM with ICE CUBE. SET with ASSET is not a repeat. A possible repeat is only worth a look. On the grid a solid bar under the letters marks a clear repeat and a dashed bar a possible one.
 
-Tap Repeats on the status row, or open Puzzle quality, to list each repeat with its answers by number and direction; tap an answer to go to it. Allow in this puzzle accepts a repeat on purpose, for example in a theme built on a shared word, and Dismiss hides a possible one. Settings > Requirements > Allowed repeats, this puzzle lists what you allowed.
+Tap Repeats on the status row, or open Puzzle quality, to list each repeat with its answers by number and direction; tap an answer to go to it. Allow in this puzzle accepts a repeat on purpose, for example in a theme built on a shared word, and Dismiss hides a possible one. Settings > Pangram & repeats > Allowed repeats, this puzzle lists what you allowed.
 
 ## Settings
 
-Menu > Settings & help > Settings. A row named This puzzle under a setting overrides it for the open puzzle only; Same as all puzzles removes the override.
+Menu > Settings & help > Settings. Tap a heading to expand it. Show inherited puzzle settings reveals local controls. An explicit override stays visible until you select Inherit. Under Appearance & button layouts, Button layout previews each arrangement. Choose All puzzles or This puzzle, or customize and name an arrangement. Grid controls in the menu lists actions omitted from the current layout.
 
 - **Word list, this puzzle**: Curated (the default for a new install: familiar words, reviewed short words, documented phrases), Familiar (the 1.0 list), Clean (source entries rated 50 and above) or Broader (40 and above). A new puzzle takes the list of the puzzle you are in. The app never switches to a looser list by itself.
 - **Word scoring**: Advanced (the default) tries the best-rated answers first, using openly licensed word-quality data. Standard is the original scoring. Neither adds words.
@@ -111,7 +111,7 @@ Both edit the same saved clues, and clue text saves as you type. Filling pauses 
 
 Clue history fetches historical clues for the complete answer. NYT only starts checked. The list shows the five most used NYT clues first; More lists the rest. Matching and similar wording is marked, with the source's last-seen year and use count. The archive may be incomplete, so no match does not prove a clue is new. XWord Info opens that site in your browser.
 
-Automatic NYT clue references are off until you switch them on in Settings > Clue references (or with Auto in the clue workshop), where the app says once what is sent. The second switch there adds a reference line for the selected row in All clues. A lookup is an HTTPS request to crosshare.org that carries the answer and nothing else from the puzzle: no draft clues, no grid. See [Clues and AI](CLUES-AND-AI.md) for details.
+Automatic NYT clue references are off until you switch them on in Settings > Clues & references (or with Auto in the clue workshop), where the app says once what is sent. The second switch there adds a reference line for the selected row in All clues. A lookup is an HTTPS request to crosshare.org that carries the answer and nothing else from the puzzle: no draft clues, no grid. See [Clues and AI](CLUES-AND-AI.md) for details.
 
 ## Place theme answers and a revealer
 
@@ -182,4 +182,4 @@ Menu > Settings & help > Appearance sets colors and sizes for the grid, the keyb
 
 ## Vocabulary tracking
 
-Settings > Vocabulary tracking is off by default. When on, it counts how many of your saved puzzles use each automatically filled answer and gently favors other answers once one appears in several puzzles (three by default). Theme answers and answers you type are never counted. The counts stay on this device, Clear vocabulary tracking forgets them, and Leave this puzzle out of tracking excludes the open puzzle.
+Settings > Word lists & ratings is off by default. When on, it counts how many of your saved puzzles use each automatically filled answer and gently favors other answers once one appears in several puzzles (three by default). Theme answers and answers you type are never counted. The counts stay on this device, Clear vocabulary tracking forgets them, and Leave this puzzle out of tracking excludes the open puzzle.

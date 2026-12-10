@@ -72,6 +72,7 @@ public final class Puzzle {
     public final Set<String> rejected = new LinkedHashSet<>();
     /** Advanced fill override: "default" follows the app setting, or "standard" / "advanced". */
     public String fillMode = "default";
+    public String buttonLayout = "";
     /** A pre-0.4.0 project's copy of the old global ban list; read once on import, never saved. */
     public final Set<String> legacyBans = new LinkedHashSet<>();
     /** Explicit lock choices keyed by Entry.key(): true locks the answer; false is an explicit unlock,
@@ -129,7 +130,7 @@ public final class Puzzle {
         p.id = id; p.title = title; p.selected = selected; p.across = across;
         p.symmetry = symmetry; p.minScore = minScore; p.modified = modified;
         p.familiarOnly = familiarOnly; p.importedIpuz = importedIpuz;
-        p.rejected.addAll(rejected); p.fillMode = fillMode; p.entryLocks.putAll(entryLocks);
+        p.buttonLayout = buttonLayout; p.rejected.addAll(rejected); p.fillMode = fillMode; p.entryLocks.putAll(entryLocks);
         for (Map.Entry<String,String[]> lock : lockTokens.entrySet()) p.lockTokens.put(lock.getKey(), lock.getValue().clone());
         p.themePlacements.putAll(themePlacements); p.declined.addAll(declined); p.curated = curated;
         p.pangramMode = pangramMode; p.duplicationMode = duplicationMode; p.intensityMode = intensityMode;
@@ -163,6 +164,7 @@ public final class Puzzle {
      * taken from the latest puzzle: locks, their tokens and theme placements travel with the letters
      * they protect, so Undo and Redo restore them together with the grid. */
     public void preserveAuthoringFrom(Puzzle latest) {
+        buttonLayout = latest.buttonLayout;
         targetDay=latest.targetDay; difficulty=latest.difficulty; fileSurname=latest.fileSurname;
         title = latest.title; author = latest.author; email = latest.email; phone = latest.phone; address = latest.address;
         copyright = latest.copyright; notes = latest.notes; themeDescription = latest.themeDescription; publicationProfile = latest.publicationProfile;

@@ -77,6 +77,7 @@ public final class ProjectStore {
             .put("minScore", p.minScore).put("modified", p.modified).put("familiarOnly", p.familiarOnly);
         // 0.4.0 stores only this puzzle's own rejections; the global ratings are not copied into projects.
         if (!p.rejected.isEmpty()) data.put("rejected", new JSONArray(p.rejected));
+        if (!p.buttonLayout.isEmpty()) data.put("buttonLayout", p.buttonLayout);
         if (!"default".equals(p.fillMode)) data.put("fillMode", p.fillMode);
         // 1.0 fields are written only when set, so a project that uses none reads exactly as in 0.4.1.
         if (!"default".equals(p.pangramMode)) data.put("pangramMode", p.pangramMode);
@@ -145,6 +146,7 @@ public final class ProjectStore {
         // Before 0.4.0 every project carried a copy of the global ban list. It is kept aside so
         // an import can honor it for that puzzle without changing anyone's global ratings.
         words(data.optJSONArray("banned"), p.legacyBans);
+        p.buttonLayout = data.optString("buttonLayout", "");
         p.fillMode = Puzzle.fillMode(data.optString("fillMode", "default"));
         p.pangramMode = FillSettings.override(data.optString("pangramMode", "default"), false);
         p.duplicationMode = FillSettings.override(data.optString("duplicationMode", "default"), false);
@@ -278,7 +280,7 @@ public final class ProjectStore {
             p.revealerPosition = embedded.revealerPosition; p.themesAcrossOnly = embedded.themesAcrossOnly;
             p.themeSymmetry = embedded.themeSymmetry; p.aiAssisted = embedded.aiAssisted; p.themeless = embedded.themeless;
             p.symmetry = embedded.symmetry; p.inheritVocabulary(embedded);
-            p.rejected.addAll(embedded.rejected); p.legacyBans.addAll(embedded.legacyBans); p.fillMode = embedded.fillMode; p.entryLocks.putAll(embedded.entryLocks);
+            p.rejected.addAll(embedded.rejected); p.legacyBans.addAll(embedded.legacyBans); p.fillMode = embedded.fillMode; p.buttonLayout = embedded.buttonLayout; p.entryLocks.putAll(embedded.entryLocks);
             // Locks and theme placements come along where the outer grid still holds their exact letters.
             // A locked answer that was changed outside the app cannot keep its lock; no letter is changed back.
             for (Map.Entry<String,String[]> lock : embedded.lockTokens.entrySet()) p.lockTokens.put(lock.getKey(), lock.getValue().clone());

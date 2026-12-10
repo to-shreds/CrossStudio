@@ -244,6 +244,15 @@ def wait_for(text, seconds, fail=()):
     raise TimeoutError("No "+text+" within "+str(seconds)+" s")
 
 
+def compact_setting_values(groups):
+    values = {}
+    for group, labels in groups:
+        click(group + ", collapsed", desc=True, scroll=True)
+        for label in labels:
+            values[label] = spinner_value(label)
+    return values
+
+
 def spinner_value(description):
     """The value a drop-down shows, found by its content description (scrolling to it)."""
     # A row found at the very edge of the screen is in the hierarchy without its value; scroll it in.
@@ -542,7 +551,7 @@ def check_upgrade(seeded):
     passed("First project after install-over: every letter, the rebus, circle, clue and stale draft unchanged; 1 Across stays locked with its rebus token, the explicit unlock of 1 Down stays, the theme answer " + seeded["theme"] + " became a locked placement, and the rest of the kept fill is unlocked")
     step("1.1: settings kept")
     menu("Settings")
-    values = {d: spinner_value(d) for d in ("Word scoring, this puzzle", "Word list, this puzzle", "Pangram")}
+    values = compact_setting_values([("Fill & search", ["Word scoring, this puzzle"]), ("Word lists & ratings", ["Word list, this puzzle"]), ("Pangram & repeats", ["Pangram"])])
     assert values == {"Word scoring, this puzzle": "Standard", "Word list, this puzzle": "Clean", "Pangram": "Prefer"}, values
     click("‹ Grid"); find("Menu")
     evidence["settingsAfterUpgrade"] = values
@@ -574,7 +583,7 @@ def clean_install():
     adb("uninstall",pkg); install(args.current); launch(); shot("clean-install")
     wait_fill(150)
     menu("Settings")
-    values = {d: spinner_value(d) for d in ("Word list, this puzzle", "Word scoring", "Pangram", "Repeated words")}
+    values = compact_setting_values([("Fill & search", ["Word scoring"]), ("Word lists & ratings", ["Word list, this puzzle"]), ("Pangram & repeats", ["Pangram", "Repeated words"])])
     expected = {"Word list, this puzzle": default_profile(), "Word scoring": "Advanced", "Pangram": "Require", "Repeated words": "Require"}
     assert values == expected, (values, expected)
     click("‹ Grid"); find("Menu")

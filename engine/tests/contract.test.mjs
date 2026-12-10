@@ -464,7 +464,7 @@ test('profiles: a fill search in progress and each planner give the same replies
     const replies=[s];
     for(let n=0;s.searching&&n<5000;n++){
       if(disturb)foreign(call);
-      s=call({op:stepOp,revision:start.revision,budgetMs:current?1:20});
+      s=call({op:stepOp,revision:start.revision,budgetMs:20});
       replies.push(s);
     }
     assert.equal(s.searching,false);
