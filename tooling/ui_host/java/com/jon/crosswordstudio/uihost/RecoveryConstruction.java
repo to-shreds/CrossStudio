@@ -50,8 +50,18 @@ final class RecoveryConstruction {
         shared.set(null,new ReferenceLookup(()->0,(url,r)->{ throw new UiHost.Failure("Unexpected network request"); },c->false));
         try {
             ui.menu("Autoclue").tap("Preview").waitForText("Autoclue preview",10000); ui.findContaining("70 not looked up"); ui.tap("Close");
-            ui.pref("studio","autoclueLocalCluedata",new File(fixtures,"AutoclueCheck.cluedata").toURI().toString());
-            ui.menu("Autoclue").tap("Allow nearest difficulty").tap("Preview").waitForText("Autoclue preview",15000);
+            ui.menu("Autoclue").tap("Clue file…");
+            org.robolectric.shadows.ShadowActivity.IntentForResult pick=org.robolectric.Shadows.shadowOf(ui.activity()).getNextStartedActivityForResult();
+            require(pick!=null && android.content.Intent.ACTION_OPEN_DOCUMENT.equals(pick.intent.getAction()) && pick.intent.getBooleanExtra(android.content.Intent.EXTRA_LOCAL_ONLY,false),"local-only document selection");
+            android.net.Uri uri=android.net.Uri.parse("content://test-documents/cluedata");
+            byte[] binary=Files.readAllBytes(new File(fixtures,"AutoclueCheck.cluedata").toPath());
+            org.robolectric.Shadows.shadowOf(ui.activity().getContentResolver()).registerInputStreamSupplier(uri,()->new java.io.ByteArrayInputStream(binary));
+            org.robolectric.android.controller.ActivityController<?> controller=(org.robolectric.android.controller.ActivityController<?>)Scenarios.field(ui,"controller");
+            controller.pause();
+            Method receive=ui.activity().getClass().getDeclaredMethod("onActivityResult",int.class,int.class,android.content.Intent.class);receive.setAccessible(true);
+            receive.invoke(ui.activity(),pick.requestCode,android.app.Activity.RESULT_OK,new android.content.Intent().setData(uri));
+            controller.resume();
+            ui.waitForText("Preserve existing clues",10000).tap("Allow nearest difficulty").tap("Preview").waitForText("Autoclue preview",15000);
             require(p.clues.isEmpty(),"preview modified the puzzle"); ui.findContaining("0 no match"); ui.snapshot("cold-clue-file"); ui.tap("Apply");
             require(p.clues.size()==70,"file failed to populate all 70 entries");
             ui.tap("Undo");require(p.clues.isEmpty(),"undo whole batch");ui.tap("Redo");require(p.clues.size()==70,"redo whole batch");

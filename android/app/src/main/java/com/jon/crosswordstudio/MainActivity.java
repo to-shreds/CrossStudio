@@ -1547,6 +1547,7 @@ public final class MainActivity extends Activity {
 
     private static final int CHOOSE_CLUEDATA=73;
     private String clueFilePuzzle, clueFileEntry;
+    private boolean reopenClueFile;
     private void autoclue(Puzzle.Entry entry) {
         final Puzzle captured=puzzle; final long rev=revision; final long changed=puzzle.modified;
         final String page=screen;
@@ -2243,6 +2244,19 @@ public final class MainActivity extends Activity {
         } catch (Exception error) { showError(error.getMessage() == null ? "The project could not be prepared for export." : error.getMessage()); }
     }
 
+    // Returning from DocumentsUI resumes the grid solver and gives it a new revision.
+    // Capture the Autoclue stale guard after that resume, even for an already-completed grid.
+    private void reopenClueSource() {
+        if(!reopenClueFile || background || destroyed) return;
+        reopenClueFile=false;
+        if(puzzle.id.equals(clueFilePuzzle)) {
+            Puzzle.Entry selected=null;
+            for(Puzzle.Entry e:puzzle.entries()) if(e.key().equals(clueFileEntry)) selected=e;
+            if(clueFileEntry==null || selected!=null) autoclue(selected);
+        }
+        clueFilePuzzle=null; clueFileEntry=null;
+    }
+
     private void setClueFile(String uri) {
         android.content.SharedPreferences prefs=getSharedPreferences("studio",0);
         String previous=prefs.getString(AutoclueDialog.FILE_PREF,"");
@@ -2262,12 +2276,8 @@ public final class MainActivity extends Activity {
                 if(!"content".equals(uri.getScheme())) { toast("Choose a local document."); return; }
                 getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 setClueFile(uri.toString());
-                if(puzzle.id.equals(clueFilePuzzle)) {
-                    Puzzle.Entry selected=null;
-                    for(Puzzle.Entry e:puzzle.entries()) if(e.key().equals(clueFileEntry)) selected=e;
-                    if(clueFileEntry==null || selected!=null) autoclue(selected);
-                }
-                clueFilePuzzle=null; clueFileEntry=null;
+                reopenClueFile=true;
+                handler.post(this::reopenClueSource);
             } else if (request == 72 && exportBytes != null) {
                 try (OutputStream output = getContentResolver().openOutputStream(uri)) { if (output == null) throw new IllegalStateException(); output.write(exportBytes); }
                 toast("Exported " + exportName + "."); exportData = null; exportBytes = null;
@@ -2386,6 +2396,7 @@ public final class MainActivity extends Activity {
         // in-flight exports and AI callbacks attached to the same live views.
         if (screen.equals("grid")) { buildUi(); requestFill(); }
     }
+    @Override protected void onPostResume() { super.onPostResume(); reopenClueSource(); }
     @Override protected void onResume() { super.onResume(); if (background) { background = false; saveNow(false); requestFill(); } }
     @Override public void onBackPressed() {
         if (screen.equals("solve") && solveView != null) { solveView.saveNow(); solveView = null; }

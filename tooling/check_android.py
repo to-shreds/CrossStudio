@@ -62,9 +62,10 @@ if patch_base is None:
 if not args.signed:
     current=OUT/"current-qa.apk"
     run("bash","build.sh","--emulator-test","--abis","x86_64","--output",current)
-    run(sys.executable,"tooling/pdf-smoke/build.py")
 else:
     current=args.signed
+# Both native gates use the DocumentsUI picker instrumentation for the local clue file.
+run(sys.executable,"tooling/pdf-smoke/build.py")
 
 process=None
 with (OUT/"emulator.log").open("wb") as log:
