@@ -52,3 +52,7 @@ The targets are judged on run B (Curated words, the 1.1 fresh-install default) a
 ## Also reported
 
 Per run and per size: runs, filled, pangrams, fills without a strict repeat, joint, invalid fills (expected 0), "impossible" reports with how many the evaluator confirmed or refuted, median and 95th-percentile time to the first fill, median time to a fill meeting both, mean word quality, weak answers per fill, answers outside Curated per fill, peak memory, the largest single step (the longest the engine holds the worker between two progress reports) and CPU time. Layouts that neither engine fills, layouts proven to have no fill in a profile, and a few individual fills are named and read, not only averaged.
+
+## Notes added during the runs
+
+- 2026-12-10, 00:18 UTC: the cloud container restarted at about 00:15 UTC while four shards of run B, seed 2 (`B-e1-catalog-curated-s2-1` to `-4`) were running. No shard had finished, so all four were started again from the beginning with the same command; their partial files were set aside and are not judged. No other run was affected: every other shard had either finished before the restart or had not started.
