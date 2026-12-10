@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## 1.1.1 development checkpoints
+
+Base checkpoint. The private development/1.1.1 branch was created and read back at current main 3c804a073081e8864cfe0e407d15d8caa7360d32. The released 1.1.0 tag resolves to d95a6e5c96088b2fe28dd83f5f590e9e3ecac330. Both repositories grant write access. GitHub reports main is unprotected. Node 24.22.3, Java 21 and checksum-pinned Android tools are available. The unchanged host suite is running from the base. Signing and native upgrade verification use the private Actions workflow.
+
 ## Version 1.1.0 (released from main, December 10, 2026)
 
 On the phone with 1.0.0 installed, download the APK, open it, tap **Update**, then **Open**. [Download 1.1.0](https://github.com/to-shreds/CrossStudio/releases/download/v1.1.0/Crossword-Studio-1.1.0.apk) · [Release files](https://github.com/to-shreds/CrossStudio/releases/tag/v1.1.0)
