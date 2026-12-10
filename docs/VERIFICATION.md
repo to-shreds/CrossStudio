@@ -2,6 +2,17 @@
 
 ## 1.1.2 recovery verification
 
+Install the private APK over the existing 1.1.1 app and choose **Update**. It retains application ID `com.jon.crosswordstudio`, uses version code 9 and supports Android 10 or newer on ARM64 and x86_64. [Download the signed APK](https://github.com/to-shreds/CrossStudio/releases/download/v1.1.2/Crossword-Studio-1.1.2.apk) · [Private release](https://github.com/to-shreds/CrossStudio/releases/tag/v1.1.2)
+
+| Record | Contents |
+|---|---|
+| [Signed identity](https://github.com/to-shreds/CrossStudio/releases/download/v1.1.2/Verification.json) | Exact APK byte count, SHA-256, both ABIs and the original certificate fingerprint `00f0f8a7bf6de5ba574c63bfa6d728ded0c9e4dcb0fab5cb3a2869f79222ac90` |
+| [Checksums](https://github.com/to-shreds/CrossStudio/releases/download/v1.1.2/SHA256SUMS) and [independent archive](https://github.com/to-shreds/ProjectStatus/tree/main/projects/crossword-studio/artifacts/1.1.2) | Downloaded stable files and their comparison with the checked private candidate |
+| [Android and construction evidence](https://github.com/to-shreds/CrossStudio/releases/download/v1.1.2/Verification-evidence.tar.gz) | Signed install-over and clean-install records, separate QA upgrade, five benchmark trials, regression outputs and PDF validation |
+| [Release source](https://github.com/to-shreds/CrossStudio/commit/10cd63096583be7255314a2084c90a22d37fb058) and [private signing run](https://github.com/to-shreds/CrossStudio/actions/runs/48589552261) | Exact revision and workflow for the released bytes |
+
+The Android upgrade test follows the released 1.0.0, 1.1.0 and 1.1.1 packages. Its last hop installs 1.1.2 over the signed 1.1.1 APK with SHA-256 `451475b838efbc380c6be8e5a45b0918f8516c1f2c8e5cc7cf4230c11a5911d9`. It compares two saved projects, their locks, ratings, settings and pinned history. A third 1.1.1 project has one hole, gray letters and an authored clue. Fill missing restores the hole and Undo restores the original draft. The evidence archive contains the separate `signed-upgrade.json` and `android-smoke.json` receipts. The owner's physical phone is the remaining device check.
+
 The reported NYT themeless filter was reproduced on the released native activity under Robolectric. The recovered activity showed 36 daily matches and 23 checked starters. It also recovered from a persisted starter-only preference with an empty audit and retained favorites and numeric limits until Reset filters. Every checked starter returned by the actual gallery-opening path was passed to the production engine and independently evaluated across and down, covering 155 Familiar, 233 Curated, 256 Clean and 256 Broader layout/profile pairs. Cold search, New fill and Fill missing use separate construction tests. [Recovery measurements](../tests/evidence/1.1.2/RECOVERY.md) · [Reported gallery](../tests/evidence/1.1.2/gallery-1.1.1.png) · [Restored gallery](../tests/evidence/1.1.2/gallery-1.1.2.png)
 
 Cold-cache Autoclue used the native clue-file path on a complete 70-entry puzzle. With generated historical-format rows, 30 exact and 40 nearest clues applied in one edit and survived Undo, Redo, restart and one-entry reroll. The same reader produced 144/144 selections in the Sunday model. A controlled paced transport separately requested only each distinct eligible answer. The public Crosshare service was verified for APPLE only. Whole-puzzle online use remains open. [Autoclue reproduction and source limits](../tests/evidence/1.1.2/RECOVERY.md#autoclue-with-an-empty-cache)
