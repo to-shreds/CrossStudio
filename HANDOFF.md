@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## CircleCI automation migration (December 10, 2026)
+
+The successful manual private Android runner probe is preserved at 04d69f93298b6ffce494d545b839c2246463172b. This isolated infrastructure branch adds an event-gated short automation probe and a reusable milestone verification configuration. See docs/CIRCLECI.md. Trigger choice: PR marked ready for review, no all-push triggers. Owner must enable that preset once; an agent will mark the infrastructure PR ready and verify the exact head status. The real milestone jobs are not yet executed. Do not build obsolete 1.1.2/1.1.3 as part of this test; focus on the next intended release. Owner accepts fresh install if the original signing key cannot be recovered; do not rotate or create a key now, and preserve/export existing data where possible. Signing and private publishing are not configured in this verification-only branch.
+
 ## 1.1.2 production install-over and document picker
 
 The original-signed candidate installed over the published 1.1.1 APK. It retained two legacy projects, a partial gray-letter draft, authored clues, locks, settings and pinned history. Its clean NYT themeless gallery showed 36 layouts and 23 checked starters. Keep Word, Fill missing and Undo passed. The final offline-clue test stopped when DocumentsUI Recent contained older project exports and omitted the staged JSON. The workflow withheld publication. [Signed run](https://github.com/to-shreds/CrossStudio/actions/runs/48589552261)
