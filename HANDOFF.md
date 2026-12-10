@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## 1.1.2 recovery checkpoints
+
+Started the targeted 1.1.2 recovery at current main fd164f4 on hotfix/1.1.2. Reproduced the released Curated NYT themeless daily listing with the real gallery model and catalog. Without the explicit starter filter it reports 0 shown and 36 hidden. With the filter it reports 0 shown and 0 hidden. Clean shows 30. The complete eight-case cold benchmark is being rerun from the exact released revision; 1.1.1 remains blocked for ordinary Curated construction.
+
 ## URGENT: 1.1.1 owner phone regression (December 10, 2026)
 
 **Not ready for normal construction with Curated.** Owner reports empty NYT themeless 15 x 15 gallery and autofill failure. The actual shipped dictionary cut Advanced Curated from 97,180 to 27,148 entries and matched fills from 8/8 to 3/8. The audit has six Curated starter layouts total, zero of the 36 NYT themeless daily matches (Clean has 30). Static check of the earlier Curated starter rows against the seven new explicit bans leaves candidates for all 233 previously verified layouts, including 23 NYT themeless daily layouts; independent current-runtime revalidation is required. Follow [HOTFIX-1.1.2.md](docs/HOTFIX-1.1.2.md) immediately. Restore practical vocabulary coverage with explicit exclusions retained, fix gallery visibility even with no checked starters, and test real cold/autofill and upgrade over 1.1.1. Do not roll back or remove the owner's data. Temporary workaround: select Clean and reveal unverified layouts. App code and APK unchanged during triage; exact device autofill failure remains unverified. The 1.1.1 signed release evidence below is historical, not current readiness.
