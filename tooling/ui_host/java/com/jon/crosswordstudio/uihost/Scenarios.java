@@ -35,6 +35,7 @@ public final class Scenarios {
     private static boolean shows(UiHost ui, String part) { for (String label : ui.labels()) if (label.contains(part)) return true; return false; }
 
     static {
+        add("autoclue-file", "Cold 70-entry offline clue-file preview, batch Apply, Undo, redo, restart and individual reroll", RecoveryConstruction::clueFile);
         add("recovery-gallery", "Open the NYT themeless gallery and recover from empty saved filters", RecoveryConstruction::gallery);
         add("recovery-starters", "Open every checked layout with the active profile", RecoveryConstruction::starters);
         for(String id:new String[]{"themeless-15-001","open-15-2","original-21-4"})
@@ -147,7 +148,7 @@ public final class Scenarios {
             if(!saved.contains("Personal review")) throw new UiHost.Failure("Named custom layout was lost");
             ui.menu("Button layout").tap("Reset").tap("Apply");
         });
-        add("autoclue", "Single permitted lookup, weekday filters, offline batch preview, Apply, Undo and individual reroll", ui -> {
+        add("autoclue", "Single-answer history, weekday filters, cached batch Apply, Undo and an empty-cache individual reroll", ui -> {
             ui.project("daily-15").pref("studio","autoclueDay",3).launch().waitForEngine(ENGINE_MS);
             com.jon.crosswordstudio.Puzzle p=(com.jon.crosswordstudio.Puzzle)field(ui.activity(),"puzzle");
             com.jon.crosswordstudio.Puzzle.Entry chosen=null;
@@ -155,11 +156,12 @@ public final class Scenarios {
             if(chosen==null) throw new UiHost.Failure("No complete unclued entry for fixture");
             p.selected=chosen.cells[0]; p.across=chosen.across; String answer=p.displayedWord(chosen);
             final java.util.List<String> sent=new java.util.ArrayList<>();
-            com.jon.crosswordstudio.ReferenceLookup mock=new com.jon.crosswordstudio.ReferenceLookup(()->0,(url,response)->{
+            com.jon.crosswordstudio.ReferenceLookup.Transport transport=(url,response)->{
                 sent.add(url);
                 try { response.rows(com.jon.crosswordstudio.ReferenceTools.parse("[{\"c\":\"Synthetic reference one\",\"n\":true,\"d\":36,\"f\":12,\"y\":2018},{\"c\":\"Synthetic reference two\",\"n\":true,\"d\":9,\"f\":3,\"y\":2002}]")); } catch(Exception problem){ throw new RuntimeException(problem); }
                 return ()->{};
-            },channel->false);
+            };
+            com.jon.crosswordstudio.ReferenceLookup mock=new com.jon.crosswordstudio.ReferenceLookup(()->0,transport,channel->false);
             java.lang.reflect.Field shared=com.jon.crosswordstudio.ReferenceTools.class.getDeclaredField("shared"); shared.setAccessible(true); Object old=shared.get(null); shared.set(null,mock);
             try {
                 ui.menu("Grid controls"); chooseListItem(ui,"References");
@@ -174,10 +176,11 @@ public final class Scenarios {
                 String first=p.clue(chosen).text;
                 ui.tap("‹ Grid").tap("Undo");
                 if(p.clue(chosen)!=null) throw new UiHost.Failure("Autoclue Undo left its clue");
+                shared.set(null,new com.jon.crosswordstudio.ReferenceLookup(()->0,transport,channel->false));
                 ui.tap("Redo").menu("Individual clues").tap("New clue").tap("Preview");
                 ui.waitFor("reroll preview",10000,()->ui.has("Autoclue preview")); ui.tap("Apply");
                 if(p.clue(chosen).text.equals(first)) throw new UiHost.Failure("New clue repeated its own wording");
-                if(!sent.equals(java.util.Arrays.asList(com.jon.crosswordstudio.ReferenceLookup.BASE+answer))) throw new UiHost.Failure("Unexpected transport requests "+sent.size());
+                if(!sent.equals(java.util.Arrays.asList(com.jon.crosswordstudio.ReferenceLookup.BASE+answer,com.jon.crosswordstudio.ReferenceLookup.BASE+answer))) throw new UiHost.Failure("Unexpected transport requests "+sent.size());
             } finally { shared.set(null,old); }
         });
         add("settings-routes", "Every accordion group, explicit equal override, reset, appearance and keyboard-hidden layout preview", ui -> {

@@ -1545,12 +1545,25 @@ public final class MainActivity extends Activity {
         if ("all".equals(getSharedPreferences("studio", 0).getString("clueView", "one"))) showAllClues(); else showClueWorkshop();
     }
 
+    private static final int CHOOSE_CLUEDATA=73;
+    private String clueFilePuzzle, clueFileEntry;
     private void autoclue(Puzzle.Entry entry) {
         final Puzzle captured=puzzle; final long rev=revision; final long changed=puzzle.modified;
         final String page=screen;
         new AutoclueDialog(this,new AutoclueDialog.Host() {
             public Puzzle puzzle() { return MainActivity.this.puzzle; }
             public boolean current() { return !destroyed && !background && captured==puzzle && rev==revision && changed==puzzle.modified && page.equals(screen); }
+            public void chooseClueFile() {
+                clueFilePuzzle=captured.id; clueFileEntry=entry==null?null:entry.key();
+                Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                pick.putExtra(Intent.EXTRA_LOCAL_ONLY,true);
+                pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                try { startActivityForResult(pick,CHOOSE_CLUEDATA); }
+                catch(android.content.ActivityNotFoundException ex) { toast("No file picker available."); }
+            }
+            public void forgetClueFile() {
+                setClueFile(""); autoclue(entry);
+            }
             public void applied() {
                 metadataChanged();
                 if (screen.equals("clues")) showClues(); else refreshSelection();
@@ -2230,12 +2243,32 @@ public final class MainActivity extends Activity {
         } catch (Exception error) { showError(error.getMessage() == null ? "The project could not be prepared for export." : error.getMessage()); }
     }
 
+    private void setClueFile(String uri) {
+        android.content.SharedPreferences prefs=getSharedPreferences("studio",0);
+        String previous=prefs.getString(AutoclueDialog.FILE_PREF,"");
+        prefs.edit().putString(AutoclueDialog.FILE_PREF,uri).apply();
+        if(!previous.isEmpty() && !previous.equals(uri)) {
+            try { getContentResolver().releasePersistableUriPermission(Uri.parse(previous),Intent.FLAG_GRANT_READ_URI_PERMISSION); }
+            catch(SecurityException ignored) { /* The document provider already revoked the grant. */ }
+        }
+    }
+
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request,result,data);
         if (result != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
         try {
-            if (request == 72 && exportBytes != null) {
+            if(request==CHOOSE_CLUEDATA) {
+                if(!"content".equals(uri.getScheme())) { toast("Choose a local document."); return; }
+                getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                setClueFile(uri.toString());
+                if(puzzle.id.equals(clueFilePuzzle)) {
+                    Puzzle.Entry selected=null;
+                    for(Puzzle.Entry e:puzzle.entries()) if(e.key().equals(clueFileEntry)) selected=e;
+                    if(clueFileEntry==null || selected!=null) autoclue(selected);
+                }
+                clueFilePuzzle=null; clueFileEntry=null;
+            } else if (request == 72 && exportBytes != null) {
                 try (OutputStream output = getContentResolver().openOutputStream(uri)) { if (output == null) throw new IllegalStateException(); output.write(exportBytes); }
                 toast("Exported " + exportName + "."); exportData = null; exportBytes = null;
             } else if (request == 71) {

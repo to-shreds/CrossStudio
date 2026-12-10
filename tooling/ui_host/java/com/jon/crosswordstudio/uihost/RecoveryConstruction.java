@@ -41,6 +41,27 @@ final class RecoveryConstruction {
         ui.findContaining("No favorite matches"); ui.tap("Reset filters"); ui.findContaining("162 layouts · 15 × 15 · 0 hidden");
     }
 
+    static void clueFile(UiHost ui) throws Exception {
+        File fixtures=new File(System.getProperty("uihost.projects"),"../../../build/autoclue-fixtures");
+        String project=new String(Files.readAllBytes(new File(fixtures,"AutoclueCheck.crossword.json").toPath()),StandardCharsets.UTF_8);
+        ui.projectJson(project).pref("studio","autoclueDay",3).launch().waitForEngine(WAIT);
+        Puzzle p=active(ui); require(p.complete() && p.entries().size()==70 && p.clues.isEmpty(),"cold 70-entry puzzle");
+        java.lang.reflect.Field shared=ReferenceTools.class.getDeclaredField("shared"); shared.setAccessible(true); Object old=shared.get(null);
+        shared.set(null,new ReferenceLookup(()->0,(url,r)->{ throw new UiHost.Failure("Unexpected network request"); },c->false));
+        try {
+            ui.menu("Autoclue").tap("Preview").waitForText("Autoclue preview",10000); ui.findContaining("70 not looked up"); ui.tap("Close");
+            ui.pref("studio","autoclueLocalCluedata",new File(fixtures,"AutoclueCheck.cluedata").toURI().toString());
+            ui.menu("Autoclue").tap("Allow nearest difficulty").tap("Preview").waitForText("Autoclue preview",15000);
+            require(p.clues.isEmpty(),"preview modified the puzzle"); ui.findContaining("0 no match"); ui.snapshot("cold-clue-file"); ui.tap("Apply");
+            require(p.clues.size()==70,"file failed to populate all 70 entries");
+            ui.tap("Undo");require(p.clues.isEmpty(),"undo whole batch");ui.tap("Redo");require(p.clues.size()==70,"redo whole batch");
+            ui.relaunch();p=active(ui);require(p.clues.size()==70,"all clues persisted");
+            Puzzle.Entry selected=p.selectedEntry(); String previous=p.clue(selected).text;
+            ui.menu("Individual clues").tap("New clue").tap("Preview").waitForText("Autoclue preview",15000).tap("Apply");
+            require(!p.clue(selected).text.equals(previous) && p.clues.size()==70,"single cold local reroll");
+        } finally {shared.set(null,old);}
+    }
+
     static void starters(UiHost ui) throws Exception {
         ui.launch().waitForFill(WAIT).waitForEngine(WAIT);
         Puzzle current = active(ui); String original = current.profile();

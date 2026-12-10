@@ -4,8 +4,10 @@ from pathlib import Path
 import json
 import os
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+subprocess.run([sys.executable, str(ROOT / 'tests/fixtures/autoclue-1.1.2/generate.py')], check=True)
 CACHE = ROOT / '.build-tools'
 OUT = ROOT / 'build/model-regressions'
 OUT.mkdir(parents=True, exist_ok=True)

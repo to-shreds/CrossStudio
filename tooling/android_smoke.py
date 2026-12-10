@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import time
 import traceback
 import xml.etree.ElementTree as ET
@@ -749,7 +750,7 @@ def wait_picker(seconds=20):
     return False
 
 
-def select_download(filename, open_picker=None):
+def select_download(filename, open_picker=None, ready=None):
     # The picker can take a moment to come up; reading the screen before it does found the app and
     # no Downloads root (fourth device run). Wait for it, and ask once more if it never appeared.
     if open_picker is not None and not wait_picker():
@@ -766,9 +767,34 @@ def select_download(filename, open_picker=None):
     for enter in ("KEYCODE_ENTER","KEYCODE_DPAD_CENTER"):
         key(enter)
         time.sleep(1)
-        if any(n.get("package") == pkg and same(n.get("text"), anchor()) for n in ui()):
+        if any(n.get("package") == pkg and same(n.get("text"), ready or anchor()) for n in ui()):
             return
     raise AssertionError("The system did not open its focused document: " + filename)
+
+
+def cold_clue_file():
+    step("Autoclue from an empty cache using a local reference file")
+    subprocess.run([sys.executable, str(ROOT/"tests/fixtures/autoclue-1.1.2/generate.py")], check=True)
+    fixtures = ROOT / "build/autoclue-fixtures"
+    for name in ("AutoclueCheck.crossword.json", "AutoclueCheck.cluedata"):
+        name_on_device = "ReferenceSample.cluedata" if name.endswith(".cluedata") else name
+        adb("push", str(fixtures/name), "/sdcard/Download/"+name_on_device)
+        adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Download/"+name_on_device)
+    menu("Import project / IPUZ / PUZ"); assert wait_picker(); select_download("AutoclueCheck.crossword.json")
+    key("KEYCODE_HOME"); adb("shell", "am", "force-stop", pkg); launch()
+    menu("Autoclue"); click("Preview"); find_containing("70 not looked up"); click("Close")
+    menu("Autoclue"); click("Clue file…"); assert wait_picker(); select_download("ReferenceSample.cluedata", ready="Preserve existing clues")
+    find_containing("Uses your Ginsberg clue file"); click("Allow nearest difficulty"); click("Preview")
+    find_containing("30 exact · 40 nearest"); shot("autoclue-cold-file"); click("Apply")
+    # Export a different filename marker so that the input clue file is never removed.
+    result = export_project("AutoclueCheck")
+    assert len(result["clues"]) == 70 and all(v.get("historyText") and v.get("historyDay") in (2,3) for v in result["clues"].values())
+    click("Undo"); assert not export_project("AutoclueCheck")["clues"]
+    click("Redo"); key("KEYCODE_HOME"); adb("shell", "am", "force-stop", pkg); launch()
+    reopened = export_project("AutoclueCheck"); assert reopened["clues"] == result["clues"]
+    menu("Autoclue"); find_containing("Uses your Ginsberg clue file"); click("Cancel")
+    evidence["autoclueEmptyCache"] = {"entries":70,"exact":30,"nearest":40,"source":"controlled local Ginsberg file", "undoRedoRestart":True}
+    passed("Autoclue on an empty cache read one local reference file for 70 entries, preserved provenance, and passed native Undo, Redo and restart")
 
 
 def import_from_provider(data):
@@ -1029,6 +1055,8 @@ def main():
         (OUT/"qa-memory.txt").write_bytes(adb("shell","dumpsys","meminfo",pkg))
     clean_install()
     tour()
+    if args.production: install(ROOT/".build-tools/pdf-smoke.apk")
+    cold_clue_file()
     if args.production:
         passed("Historical production signer and package accepted the install-over upgrade from the installed 1.1.1 with both projects, their locks, settings and ratings")
 
