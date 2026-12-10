@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## URGENT: 1.1.1 owner phone regression (December 10, 2026)
+
+**Not ready for normal construction with Curated.** Owner reports empty NYT themeless 15 x 15 gallery and autofill failure. The actual shipped dictionary cut Advanced Curated from 97,180 to 27,148 entries and matched fills from 8/8 to 3/8. The audit has six Curated starter layouts total, zero of the 36 NYT themeless daily matches (Clean has 30). Static check of the earlier Curated starter rows against the seven new explicit bans leaves candidates for all 233 previously verified layouts, including 23 NYT themeless daily layouts; independent current-runtime revalidation is required. Follow [HOTFIX-1.1.2.md](docs/HOTFIX-1.1.2.md) immediately. Restore practical vocabulary coverage with explicit exclusions retained, fix gallery visibility even with no checked starters, and test real cold/autofill and upgrade over 1.1.1. Do not roll back or remove the owner's data. Temporary workaround: select Clean and reveal unverified layouts. App code and APK unchanged during triage; exact device autofill failure remains unverified. The 1.1.1 signed release evidence below is historical, not current readiness.
+
 ## Version 1.1.1
 
 Install the signed APK over the existing app and choose **Update**. The permanent private release and the candidate have identical downloadable bytes. [Download the APK](https://github.com/to-shreds/CrossStudio/releases/download/v1.1.1/Crossword-Studio-1.1.1.apk) · [Release files](https://github.com/to-shreds/CrossStudio/releases/tag/v1.1.1) · [Checked source](https://github.com/to-shreds/CrossStudio/tree/f7adb353f72fa30f65306e3c9dce418b54ff04ab)
