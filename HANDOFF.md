@@ -2,6 +2,8 @@
 
 ## 1.1.1 development checkpoints
 
+Native run 48500880977 passed the audited gallery counts and the theme and submission screens. A test-driver XML attribute error then stopped the Keep check before the first tap. Replayed the captured 1 Across · 6 squares Android hierarchy: the previous reader reproduced the TypeError and the corrected reader returned its entry identity, handled Across and Down and rejected a missing selection. The complete Keep, advance, erase, local fill, Undo, Redo, previous-entry and Delete sequence also passed on the narrow rendered activity. The complete native check is required again.
+
 Native PR run 48497021713 passed both seeded-project upgrade comparisons, restart, ratings, history, lock migration, offline file exchange, save recovery and clean-install defaults. Its gallery assertion assumed a plural count. The replacement checks the filtered count against the audited Sunday layouts, all 126 layouts via Show all, and the return to verified-only. A narrow rendered activity reproduced this route. Separate production-grid activity tests previewed, applied and undid one-square repairs and strictly better local changes on both sizes, with all 78 and 144 entries independently checked. The native test also saves a named layout and verifies it after restart.
 
 Android acceptance now preserves the whole historical IPUZ exchange and separately edits a verified Familiar starter of the same geometry. A deterministic paired engine regression proves that the old retained pattern has no eligible 2 Down and that the checked starter completes without moving any retained square. The activity test explicitly taps Fill missing and uses the accessible draft state at all widths.

@@ -649,7 +649,12 @@ def tour():
     # Keep word needs a shown fill and an answer with letters not yet entered (MainActivity.refreshSelection).
     wait_fill(150, after=lambda nodes: any(same(n.get("text"), "Keep word") and n.get("enabled") == "true" for n in nodes))
     def selected_entry():
-        return next(n["text"] for n in ui() if re.match(r"^\d+ (Across|Down) · \d+ squares", n.get("text","")))
+        nodes = ui()
+        for node in nodes:
+            match = re.fullmatch(r"(\d+ (?:Across|Down)) · \d+ squares", node.get("text", ""))
+            if match:
+                return match.group(1)
+        raise AssertionError("The grid did not expose its selected entry: " + visible(nodes))
     selected_before = selected_entry()
     click("Keep word"); time.sleep(.8)
     assert selected_entry() != selected_before, "Keep word did not advance"
