@@ -1,8 +1,25 @@
 # Crossword Studio handoff
 
+## Version 1.1.1
+
+Install the signed APK over the existing app and choose **Update**. The permanent private release and the candidate have identical downloadable bytes. [Download the APK](https://github.com/to-shreds/CrossStudio/releases/download/v1.1.1/Crossword-Studio-1.1.1.apk) · [Release files](https://github.com/to-shreds/CrossStudio/releases/tag/v1.1.1) · [Checked source](https://github.com/to-shreds/CrossStudio/tree/f7adb353f72fa30f65306e3c9dce418b54ff04ab)
+
+| Release identity | Verified value |
+|---|---|
+| Package | `com.jon.crosswordstudio`, version code 8, Android 10+, ARM64 and x86_64 |
+| Signed APK | 55,229,084 bytes, SHA-256 `451475b838efbc380c6be8e5a45b0918f8516c1f2c8e5cc7cf4230c11a5911d9` |
+| Original signing certificate, SHA-256 | `00f0f8a7bf6de5ba574c63bfa6d728ded0c9e4dcb0fab5cb3a2869f79222ac90` |
+| Source commit | `f7adb353f72fa30f65306e3c9dce418b54ff04ab` |
+
+The private workflow installed the exact released 1.0.0 and 1.1.0 APKs, seeded two projects through the apps, then installed the signed 1.1.1 over 1.1.0 without uninstalling. Both project exports retained their authoring and policy fields. The check reopened the pinned checkpoints, checked ratings and settings, undid an edit, restarted and exercised a clean install. The release was downloaded and its checksums, certificate, version, ABIs, offline assets and upgrade receipts were checked again. [Signing and release run](https://github.com/to-shreds/CrossStudio/actions/runs/48509436579) · [Verification details](docs/VERIFICATION.md)
+
+Fill missing preserves the visible grid around deletions. Keep word advances. The patch also tightens vocabulary, adds eight layouts with custom presets and previews, collapses Settings, displays Crosshare weekday estimates and adds reversible Autoclue from references opened in the current session. Automated Crosshare batch retrieval remains unavailable. The owner can now install this APK over 1.1.0 and check a saved puzzle on the phone. [Release notes](docs/RELEASE-1.1.1.md) · [Editorial comparison](tests/evidence/1.1.1/EDITORIAL.md) · [Repair and Improve examples](tests/evidence/1.1.1/LOCAL-CONSTRUCTION.md)
+
 ## 1.1.1 development checkpoints
 
-Native run 48500880977 passed the audited gallery counts and the theme and submission screens. A test-driver XML attribute error then stopped the Keep check before the first tap. Replayed the captured 1 Across · 6 squares Android hierarchy: the previous reader reproduced the TypeError and the corrected reader returned its entry identity, handled Across and Down and rejected a missing selection. The complete Keep, advance, erase, local fill, Undo, Redo, previous-entry and Delete sequence also passed on the narrow rendered activity. The complete native check is required again.
+PR #11 passed the complete host and Android checks after the selected-entry correction. The private signing workflow then passed 20 checks on the production APK and 27 on the separate QA build. [Passing PR checks](https://github.com/to-shreds/CrossStudio/actions/runs/48505123150) · [Published release verification](https://github.com/to-shreds/CrossStudio/actions/runs/48509436579)
+
+Native run 48500880977 passed the audited gallery counts and the theme and submission screens. A test-driver XML attribute error then stopped the Keep check before the first tap. Replayed the captured 1 Across · 6 squares Android hierarchy: the previous reader reproduced the TypeError and the corrected reader returned its entry identity, handled Across and Down and rejected a missing selection. The complete Keep, advance, erase, local fill, Undo, Redo, previous-entry and Delete sequence also passed on the narrow rendered activity. The subsequent complete native run is recorded above.
 
 Native PR run 48497021713 passed both seeded-project upgrade comparisons, restart, ratings, history, lock migration, offline file exchange, save recovery and clean-install defaults. Its gallery assertion assumed a plural count. The replacement checks the filtered count against the audited Sunday layouts, all 126 layouts via Show all, and the return to verified-only. A narrow rendered activity reproduced this route. Separate production-grid activity tests previewed, applied and undid one-square repairs and strictly better local changes on both sizes, with all 78 and 144 entries independently checked. The native test also saves a named layout and verifies it after restart.
 
