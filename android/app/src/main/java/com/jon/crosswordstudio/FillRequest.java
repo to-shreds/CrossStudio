@@ -29,6 +29,7 @@ public final class FillRequest {
     public enum Kind {
         /** Background fill: locked and entered letters hold; the shown fill is the hint. */
         STAGE1,
+        FILL_MISSING,
         /** Background fill when stage 1 found nothing that meets the requirements: only locks hold. Its result is a proposal, never applied by itself. */
         STAGE2,
         /** New fill: only locks hold and the shown fill is ignored. */
@@ -47,11 +48,19 @@ public final class FillRequest {
     public static JSONObject start(Puzzle p, JSONObject options, Kind kind, boolean settle) throws Exception {
         JSONObject command = new JSONObject(options.toString()).put("width", p.size).put("height", p.size);
         boolean stage1 = kind == Kind.STAGE1;
-        command.put("cells", new JSONArray(stage1 ? p.cells() : p.hardCells()));
+        boolean missing = kind == Kind.FILL_MISSING;
+        command.put("cells", new JSONArray(missing ? p.shownCells() : stage1 ? p.cells() : p.hardCells()));
+        if (missing) {
+            // Temporary gray constraints are not a manual exception to vocabulary admission.
+            command.put("enteredCells", new JSONArray(p.cells()));
+            if (!command.has("policy") && !p.required.isEmpty()) {
+                command.put("solver", 2).put("policy", new JSONObject().put("pangram", "off").put("duplication", "off").put("intensity", "balanced"));
+            }
+        }
         if (command.has("policy")) {
             if (kind == Kind.NEW_FILL) command.put("reroll", true);
             else {
-                command.put("hints", new JSONArray(p.hints()));
+                command.put("hints", new JSONArray(missing ? p.shownCells() : p.hints()));
                 if (settle) command.put("settle", true);
             }
             // The required words: every 1.1 search returns only fills that hold each of them. The
@@ -59,7 +68,7 @@ public final class FillRequest {
             RequiredWords.require(command, p);
         } else {
             String[] warm = stage1 ? p.warmSolution : shownFill(p);
-            if (warm != null) command.put("warmSolution", new JSONArray(warm));
+            if (!missing && warm != null) command.put("warmSolution", new JSONArray(warm));
             command.put("reroll", kind == Kind.NEW_FILL);
         }
         return command;
@@ -185,7 +194,7 @@ public final class FillRequest {
      */
     public static String message(JSONObject diagnostic, Kind kind) {
         String text = diagnostic == null ? "" : diagnostic.optString("message", "");
-        return kind == Kind.STAGE1 ? text.replace("locked letters", "entered letters").replace("Locked answers", "Entered answers") : text;
+        return kind == Kind.FILL_MISSING ? text.replace("locked letters", "retained letters").replace("Locked answers", "Retained answers") : kind == Kind.STAGE1 ? text.replace("locked letters", "entered letters").replace("Locked answers", "Entered answers") : text;
     }
 
     /**

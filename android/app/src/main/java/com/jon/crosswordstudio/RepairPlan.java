@@ -146,7 +146,7 @@ public final class RepairPlan {
         /** Changes only the proposal's squares and offers its fill as the hint to validate again. */
         public void apply(Puzzle p) {
             for (int i : changedCells) p.setManualToken(i, solution[i]);
-            p.warmSolution = solution.clone();
+            p.setWitness(solution);
         }
 
         public String summary() {

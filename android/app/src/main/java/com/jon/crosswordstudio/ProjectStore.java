@@ -107,6 +107,7 @@ public final class ProjectStore {
         JSONObject clues = new JSONObject(); for (Map.Entry<String,Puzzle.Clue> c : p.clues.entrySet()) clues.put(c.getKey(), new JSONObject().put("text", c.getValue().text).put("answer", c.getValue().answer).put("source", c.getValue().source)); data.put("clues", clues);
         JSONArray themes = new JSONArray(); for (Puzzle.ThemeWord w : p.themeWords) themes.put(new JSONObject().put("answer", w.answer).put("revealer", w.revealer)); data.put("themeWords", themes);
         if (p.importedIpuz != null) data.put("importedIpuz", new JSONObject(p.importedIpuz));
+        if (p.draftSuggestions != null) data.put("draftSuggestions", new String(p.draftSuggestions));
         if (p.warmSolution != null) data.put("cachedSolution", new JSONArray(p.warmSolution));
         return data;
     }
@@ -165,6 +166,11 @@ public final class ProjectStore {
             String[] witness = new String[cached.length()]; boolean valid = true;
             for (int i = 0; i < witness.length; i++) { witness[i] = cached.optString(i, ""); if (!witness[i].matches("[A-Z]{1,12}|[.#]")) valid = false; }
             if (valid) p.warmSolution = witness;
+        }
+        String draft = data.optString("draftSuggestions", "");
+        if (draft.length() == p.manual.length && draft.matches("[ A-Z]+")) {
+            p.draftSuggestions = draft.toCharArray();
+            for (int i = 0; i < p.manual.length; i++) if (p.blocks[i] || p.manual[i] != ' ') p.draftSuggestions[i] = ' ';
         }
         if (version == 1 && original != null) {
             Puzzle source = parseIpuz(original);
@@ -337,7 +343,7 @@ public final class ProjectStore {
             for (int i = 0; i < outer.manual.length; i++) {
                 if (outer.blocks[i] != embedded.blocks[i]) return false;
                 if (withSolution && !outer.blocks[i]) {
-                    String expected = embedded.manual[i] != ' ' ? embedded.fixedToken(i) : embedded.warmSolution == null ? " " : embedded.warmSolution[i];
+                    String expected = embedded.draftSuggestions != null ? embedded.displayedToken(i) : embedded.manual[i] != ' ' ? embedded.fixedToken(i) : embedded.warmSolution == null ? " " : embedded.warmSolution[i];
                     if (!expected.equals(outer.fixedToken(i))) return false;
                 }
             }

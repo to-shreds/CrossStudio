@@ -602,7 +602,7 @@ function validateWitness(solution,request,slots) {
   const lockedWords=request.solver===2?new Set():null,lockedDuplicates=new Set();
   for(const slot of slots) {
     const word=slot.cells.map(i=>solution[i]).join('');
-    const manual=slot.cells.every(i=>request.cells[i]!==' ');
+    const manual=slot.cells.every(i=>(request.enteredCells||request.cells)[i]!==' ');
     if(used.has(word)){
       if(lockedWords&&manual&&lockedWords.has(word))lockedDuplicates.add(word);
       else failures.push('duplicate:'+word);
@@ -775,6 +775,8 @@ function start(args,fromTheme=false) {
   const previous=current;
   stopSearch();revision=Number(args.revision);
   if(!Number.isSafeInteger(revision)||revision<0)throw Error('A nonnegative integer revision is required.');
+  const enteredCells=args.enteredCells ? normalizeCells(args.enteredCells,width,height) : null;
+  if(enteredCells && enteredCells.some((token,i)=>token!==' ' && token!==cells[i]))throw Error('Entered cells conflict with retained letters.');
   const advanced=args.advanced===true;
   const solver=Number(args.solver)===2?2:1;
   // The 1.1 runner always works under a policy; a request without one asks for no requirements.
@@ -788,6 +790,8 @@ function start(args,fromTheme=false) {
     ...(solver===2?{solver:2}:{})};
   // The profile this request runs under, whatever other requests select in between.
   current.vocab=activeProfile;
+  if(enteredCells)current.enteredCells=enteredCells;
+  if(args.inspectDraft===true){current.state='draft';return snapshot();}
   if(solver===2)prepareLexicon();
   if(policy)Object.assign(current,{policy,settle:args.settle===true,deadline:current.started+policy.budgetMs,pool:new FillPool(slots,6),
     report:null,proof:null,policyDiagnostics:[],policyReason:null});
@@ -805,6 +809,11 @@ function start(args,fromTheme=false) {
   const customFits=s=>customRequired.some(w=>w.length===s.expandedLength&&Array.from(s.pattern).every((c,i)=>c===' '||c===w[i]));
   for(const s of slots) {
     if(!s.pattern.includes(' ')) {
+      if(enteredCells && !s.cells.every(i=>enteredCells[i]!==' ') && !eligible.has(s.pattern) && !customRequired.includes(s.pattern)){
+        current.state='impossible';
+        current.diagnostics.push({type:'ineligible_retained',cells:s.cells,message:'A retained suggested answer is outside this vocabulary: '+s.pattern});
+        return snapshot();
+      }
       const same=fixed.get(s.pattern);
       if(!same)fixed.set(s.pattern,[s]);
       else{

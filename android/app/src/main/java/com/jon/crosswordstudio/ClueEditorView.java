@@ -87,7 +87,7 @@ public final class ClueEditorView extends LinearLayout {
         answer = label("", 22, INK); answer.setTypeface(Typeface.MONOSPACE, Typeface.BOLD); answer.setTextIsSelectable(true); editor.addView(answer);
         LinearLayout stateRow = row(); stateRow.setMinimumHeight(dp(36));
         state = label("", 13, MUTED); stateRow.addView(state, new LayoutParams(0, -2, 1));
-        keepButton = button("Keep this answer", () -> { if (current != null) { host.onKeepAnswer(current); refresh(); } });
+        keepButton = button("Keep this answer", () -> { if (current != null) { host.onKeepAnswer(current); current = host.getPuzzle().selectedEntry(); refresh(); } });
         stateRow.addView(keepButton, new LayoutParams(-2, dp(36))); editor.addView(stateRow);
         review = label("", 13, AMBER); review.setPadding(0, dp(2), 0, 0); editor.addView(review);
         acceptButton = button("Use this clue for the current answer", () -> acceptCurrentAnswer()); editor.addView(acceptButton, new LayoutParams(-1, dp(40)));
@@ -229,7 +229,7 @@ public final class ClueEditorView extends LinearLayout {
         boolean complete = completeAnswer(p, current), fixed = true;
         for (int cell : current.cells) if (p.fixedToken(cell).trim().isEmpty()) fixed = false;
         state.setText(current.label() + " · " + current.cells.length + " squares" + (complete ? fixed ? "" : " · suggested" : " · incomplete"));
-        keepButton.setVisibility(complete && !fixed ? VISIBLE : GONE);
+        keepButton.setVisibility(p.canKeep(current) ? VISIBLE : GONE);
         Puzzle.Clue c = p.clue(current); boolean changed = c != null && !c.text.trim().isEmpty() && p.clueNeedsReview(current);
         review.setVisibility(changed ? VISIBLE : GONE); acceptButton.setVisibility(changed ? VISIBLE : GONE); acceptButton.setEnabled(complete);
         if (changed) review.setText("Review: written for " + c.answer.replace(' ', '·') + "." + (complete ? "" : " Finish the answer first."));

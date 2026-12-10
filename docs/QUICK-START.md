@@ -18,7 +18,7 @@ Menu shows six headings. Tap one to open it; the one that was open closes.
 | --- | --- |
 | Puzzles | Saved puzzles, New 15 × 15 puzzle, New 21 × 21 puzzle, Layout gallery, Rename / save, Puzzle history / checkpoints |
 | Construction | Rebus / circle this square, Symmetry, Delete word, Keep entire fill, Required words, Theme workshop / word placement |
-| Fill & repair | New fill, Deep search, Improve fill, Improve around this square, Alternative fills, Repair workshop, Word ratings, Locked answers |
+| Fill & repair | Fill missing, New fill, Deep search, Improve fill, Improve around this square, Alternative fills, Repair workshop, Word ratings, Locked answers |
 | Clues & review | All clues, Individual clues, Puzzle quality, Submission preview, Test solve, Submission suite / PDF / PUZ |
 | Import & export | Export project, Export IPUZ, Import project / IPUZ / PUZ |
 | Settings & help | Settings, Appearance, How to use, About / credits |
@@ -36,7 +36,9 @@ Bold letters are yours: typed, chosen or kept. Regular letters are the suggested
 
 ## Lock answers
 
-Only a lock protects an answer. Typed and kept letters are not protected: New fill, Deep search, Improve, Alternative fills and Repair may replace them.
+Fill missing completes blank squares and keeps every visible letter. Erasing part of a suggestion retains the surrounding letters in a draft. Keep word accepts the answer and advances in the same direction.
+
+Only a lock protects an answer during New fill. Typed and kept letters are not protected: New fill, Deep search, Improve, Alternative fills and Repair may replace them.
 
 Select a complete answer and tap the padlock to lock or unlock it. Locked squares show a small padlock. Theme answers placed by the theme workshop start locked. Changing or deleting a locked answer asks to unlock it first. Menu > Fill & repair > Locked answers lists every complete answer of the open puzzle with its lock.
 

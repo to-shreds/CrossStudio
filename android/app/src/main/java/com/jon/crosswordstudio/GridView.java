@@ -225,6 +225,7 @@ public final class GridView extends View {
     private void drawLetter(Canvas canvas, Puzzle p, int i, boolean warm, float x, float y, int state, int marks, Appearance a) {
         String text = null; char letter = 0;
         if (p.manual[i] != ' ') { if (p.rebus[i] != null) text = p.rebus[i]; else letter = p.manual[i]; }
+        else if (p.draftSuggestions != null) letter = p.draftSuggestions[i];
         else if (warm) text = p.warmSolution[i];
         else if (p.suggestion != null && i < p.suggestion.length) letter = p.suggestion[i];
         final int length = text != null ? visible(text) : letter > ' ' ? 1 : 0;

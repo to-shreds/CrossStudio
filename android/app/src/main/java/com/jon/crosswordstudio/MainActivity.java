@@ -182,6 +182,7 @@ public final class MainActivity extends Activity {
         // large font leaves too little room, so no label is ever squeezed. Without a header the
         // Menu button is the last tool.
         LinearLayout toolbar = row(); toolbar.setPadding(dp(6), 0, dp(6), 0);
+        addTool(toolbar, "Fill missing", () -> fillMissing(), 1);
         addTool(toolbar, "New fill", () -> newFill(), 1);
         undoButton = addTool(toolbar, "Undo", () -> restoreHistory(false), 1);
         redoButton = addTool(toolbar, "Redo", () -> restoreHistory(true), 1);
@@ -401,12 +402,12 @@ public final class MainActivity extends Activity {
 
     private void backspace() {
         if (puzzle.blocks[puzzle.selected]) return;
-        if (puzzle.manual[puzzle.selected] == ' ') {
+        if (" ".equals(puzzle.displayedToken(puzzle.selected))) {
             puzzle.moveWithinEntry(-1);
-            if (puzzle.manual[puzzle.selected] == ' ') { refreshSelection(); return; }
+            if (" ".equals(puzzle.displayedToken(puzzle.selected))) { refreshSelection(); return; }
         }
         final int cell = puzzle.selected; final List<Puzzle.Entry> locks = puzzle.locksAgainst(cell, " ");
-        unlockThen(locks, () -> { remember(); release(locks); puzzle.setManualToken(cell, " "); changed(); });
+        unlockThen(locks, () -> { remember(); release(locks); puzzle.eraseToken(cell); changed(); });
     }
 
     private void toggleBlock() {
@@ -417,11 +418,7 @@ public final class MainActivity extends Activity {
 
     /** Keep word: the shown letters become entered letters. It never locks and never rates. */
     private void keepWord() {
-        Puzzle.Entry entry = puzzle.selectedEntry();
-        // Nothing to keep when the answer is locked or every letter of it is already entered.
-        if (entry == null || puzzle.suggestion == null || puzzle.locked(entry) || puzzle.enteredWord(entry) != null) return;
-        remember();
-        puzzle.keep(entry); refreshed();
+        if (puzzle.keepAndAdvance(edits)) refreshed();
     }
 
     /**
@@ -504,6 +501,11 @@ public final class MainActivity extends Activity {
     private void send(JSONObject command) throws Exception { revision = engine.submit(command, FillRequest.limitMs(command)); }
 
     /** New fill: every unlocked letter may change. Nothing on screen changes until a checked fill arrives. */
+    private void fillMissing() {
+        if (puzzle.complete()) { toast("No missing squares."); return; }
+        explicitSearch(FillRequest.Kind.FILL_MISSING);
+    }
+
     private void newFill() { explicitSearch(FillRequest.Kind.NEW_FILL); }
 
     /** Deep search: several minutes with only the locks held, showing the best fill so far, until it ends or is stopped. */
@@ -530,7 +532,7 @@ public final class MainActivity extends Activity {
 
     private void receive(long rev, JSONObject result) {
         if (destroyed || background || !screen.equals("grid") || rev != revision) return;
-        boolean explicit = flow.kind() == FillRequest.Kind.NEW_FILL || flow.kind() == FillRequest.Kind.DEEP;
+        boolean explicit = flow.kind() == FillRequest.Kind.FILL_MISSING || flow.kind() == FillRequest.Kind.NEW_FILL || flow.kind() == FillRequest.Kind.DEEP;
         FillFlow.Next next;
         try { next = flow.receive(puzzle, result, edits); }
         catch (Exception error) { android.util.Log.w("CrosswordStudio", "A fill answer was not applied", error); return; }
@@ -551,7 +553,7 @@ public final class MainActivity extends Activity {
         if (stateText == null || grid == null) return;
         grid.showTrouble(new HashSet<>(flow.trouble()));
         FillFlow.Mode mode = flow.mode();
-        boolean explicit = flow.busy() && (flow.kind() == FillRequest.Kind.NEW_FILL || flow.kind() == FillRequest.Kind.DEEP);
+        boolean explicit = flow.busy() && (flow.kind() == FillRequest.Kind.FILL_MISSING || flow.kind() == FillRequest.Kind.NEW_FILL || flow.kind() == FillRequest.Kind.DEEP);
         stateText.setTextColor(explicit || mode == FillFlow.Mode.FILL || mode == FillFlow.Mode.SEARCHING ? TEAL : mode == FillFlow.Mode.IMPOSSIBLE || mode == FillFlow.Mode.ERROR ? RED : AMBER);
         boolean offer = flow.proposal() != null; String message = flow.message();
         stateDetail.setTextColor(offer ? TEAL : MUTED); stateDetail.setTypeface(null, offer ? Typeface.BOLD : Typeface.NORMAL);
@@ -1027,7 +1029,7 @@ public final class MainActivity extends Activity {
         entryLabel.setText(e == null ? "Black square" : e.label() + " · " + e.cells.length + " squares");
         directionButton.setText(puzzle.across ? "Across ⇄" : "Down ⇄");
         boolean locked = puzzle.locked(e), lockable = puzzle.lockable(e);
-        enable(keepButton, e != null && puzzle.suggestion != null && !locked && puzzle.enteredWord(e) == null);
+        enable(keepButton, puzzle.canKeep(e));
         enable(deleteButton, e != null && (locked || puzzle.deletable(e) > 0));
         enable(undoButton, edits.canUndo()); enable(redoButton, edits.canRedo());
         // The padlock shows the selected answer's state and is disabled, with the reason, while the answer is incomplete.
@@ -1184,6 +1186,7 @@ public final class MainActivity extends Activity {
             case "Improve around this square": improveAround(); break;
             case "Alternative fills": alternativeFills(); break;
             case "Deep search": deepSearch(); break;
+            case "Fill missing": fillMissing(); break;
             case "New fill": newFill(); break;
             case "Word ratings": wordRatings(); break;
             case "Locked answers": protectedAnswers(); break;
@@ -1384,10 +1387,7 @@ public final class MainActivity extends Activity {
             public void onClueChanged() { metadataChanged(); }
             public void onReturnToGrid() { showGrid(); }
             public void onKeepAnswer(Puzzle.Entry entry) {
-                if (puzzle.displayedWord(entry).contains(" ")) { toast("Finish this answer first."); return; }
-                remember();
-                puzzle.keep(entry);
-                metadataChanged();
+                if (puzzle.keepAndAdvance(edits)) metadataChanged();
             }
         }));
     }
@@ -1851,7 +1851,7 @@ public final class MainActivity extends Activity {
                     return;
                 }
                 if (!beforeChange("Before repair")) return;
-                remember(); p.apply(puzzle); changed();
+                remember(); p.apply(puzzle); puzzle.reviveEntered(); flow.choose(); refreshed();
             }).show();
     }
 
@@ -2057,7 +2057,7 @@ public final class MainActivity extends Activity {
             { "Locks", "Only a lock protects an answer. Typed and kept letters are not protected: a search may replace them. Select a complete answer and tap the padlock to lock or unlock it. Locked squares show a small padlock. Theme answers start locked. Changing or deleting a locked answer asks to unlock it first." },
             { "Status row", "Above the grid: fill state, Pangram (letters used of 26), Repeats and Repair. Tap one for detail. Repair looks for the smallest change to your unlocked letters that lets the grid fill. Nothing changes until you apply one." },
             { "Fill", "The grid fills in the background. New fill looks for a different complete fill: every unlocked letter may change, and Undo brings the earlier fill back. Menu > Fill & repair adds Deep search (several minutes, with Stop), Improve fill, Improve around this square and Alternative fills. Your fill stays until you accept another." },
-            { "Keep and delete", "Keep word turns a suggested answer into your letters. It does not lock. Delete word, or a long press on ⌫, clears the selected answer in one Undo step and keeps that word out of later fills until you close the puzzle." },
+            { "Keep and delete", "Keep word accepts the answer and advances. Fill missing keeps the letters on screen. Delete word, or a long press on ⌫, clears the selected answer in one Undo step and keeps that word out of later fills until you close the puzzle." },
             { "Words and ratings", "Words lists what fits the selected answer. ✓ marks a word from a checked complete fill. Long-press a word to leave it out of this puzzle or to rate it for every puzzle: Preferred is tried first, Discouraged only when needed, Excluded never. Ratings apply to automatic fill, not to what you type." },
             { "Required words", "Menu > Construction > Required words. List the answers the puzzle must contain, then choose Anywhere, Symmetric or Spread out. Each result is a checked complete fill, and nothing changes until you apply one. While a word is on the list, every later search keeps it." },
             { "Repeats", "A clear repeat is one word used twice: SET with SETS, ICE CREAM with ICE CUBE. A possible repeat is only worth a look. On the grid a solid bar under the letters marks a clear repeat, a dashed bar a possible one. In Puzzle quality, Allow in this puzzle accepts a repeat on purpose and Dismiss hides a possible one. Settings lists the repeats you allowed." },

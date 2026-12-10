@@ -7,6 +7,7 @@ python3 tooling/setup_host.py
 node engine/build.mjs
 node --test --test-isolation=none --test-reporter=tap engine/tests/*.test.mjs | tee build/checks/engine.tap
 python3 tests/run_java.py | tee build/checks/models.txt
+bash tooling/check_local_construction.sh | tee build/checks/local-construction.txt
 python3 tests/submission/run.py | tee build/checks/exports.txt
 javet=.build-tools/javet-6.0.4.jar
 java -jar .build-tools/ecj-3.40.0.jar -8 -nowarn -encoding UTF-8 -cp "$javet" -d build/checks/classes tooling/V8{Smoke,EngineSmoke,ProductionCancellationTest,ThemeCancellationTest,AdvancedSmoke,RepairSmoke}.java

@@ -35,6 +35,29 @@ public final class Scenarios {
     private static boolean shows(UiHost ui, String part) { for (String label : ui.labels()) if (label.contains(part)) return true; return false; }
 
     static {
+        add("fill-missing", "Keep and advance, erase a suggested square, fill the hole and undo through the actual controls", ui -> {
+            ui.launch().waitForFill(FILL_MS).waitForEngine(ENGINE_MS);
+            java.lang.reflect.Field model = ui.activity().getClass().getDeclaredField("puzzle"); model.setAccessible(true);
+            com.jon.crosswordstudio.Puzzle p = (com.jon.crosswordstudio.Puzzle)model.get(ui.activity());
+            com.jon.crosswordstudio.Puzzle next = p.copy(); next.nextEntry(1);
+            ui.tap("Keep word");
+            if (p.selected != next.selected) throw new UiHost.Failure("Keep did not advance");
+            ui.waitForEngine(ENGINE_MS);
+            String[] retained = p.shownCells();
+            int hole = p.selected;
+            ui.tap("⌫");
+            if (!" ".equals(p.displayedToken(hole))) throw new UiHost.Failure("The square was not erased");
+            ui.tap("Fill missing").waitForEngine(ENGINE_MS);
+            if (!p.complete()) throw new UiHost.Failure("Known-solvable grid did not complete");
+            for (int i=0; i<retained.length; i++) if (i!=hole && !retained[i].equals(p.displayedToken(i)))
+                throw new UiHost.Failure("Fill missing changed retained square "+i);
+            ui.tap("Undo").waitForEngine(ENGINE_MS);
+            p=(com.jon.crosswordstudio.Puzzle)model.get(ui.activity());
+            if (!" ".equals(p.displayedToken(hole))) throw new UiHost.Failure("Undo did not restore the hole");
+            ui.menu("Fill missing").waitForEngine(ENGINE_MS);
+            if (!p.complete()) throw new UiHost.Failure("Fill missing menu action did not complete the puzzle");
+            ui.snapshot("fill-missing");
+        });
         add("grid-15", "Main screen on a fresh install: the default 15 x 15 puzzle once the engine has settled on a fill", ui -> {
             ui.launch().waitForFill(FILL_MS).waitForEngine(ENGINE_MS);
             ui.snapshot("grid-15");
