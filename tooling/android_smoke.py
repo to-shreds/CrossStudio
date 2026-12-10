@@ -1,10 +1,9 @@
 """Upgrade check on a disposable test emulator: the 1.0.0 app is given real data through its own
 screens, 1.1.0 is installed and seeded, then 1.1.1 is installed and the data and screens are checked.
 
-Two modes. QA (default): both builds are debuggable test builds of com.jon.crosswordstudio.qa, so the
-saved files can also be read with run-as. --production: the published original-signed 1.0.0 APK and
-the signed candidate; nothing can be read with run-as, so every comparison goes through the app's own
-project export. Every step is named in build/device-checks/qa-steps.txt and in the report; a failure
+QA builds use com.jon.crosswordstudio.qa and allow saved files to be read with run-as. The production
+check installs the published original-signed 1.0.0 and 1.1.0 APKs followed by the signed candidate.
+It compares projects through the app's own export. Every step is named in build/device-checks/qa-steps.txt and in the report; a failure
 leaves last-screen.xml, last-failure.png and qa-failure-log.txt (failed step, error, logcat).
 """
 import argparse
@@ -24,7 +23,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 ADB = os.environ.get("CROSSWORD_ADB", str(ROOT / ".build-tools/platform-tools/platform-tools/adb"))
 parser = argparse.ArgumentParser()
 parser.add_argument("previous", type=Path, help="The 1.0.0 APK (a test build from v1.0.0 source, or the published APK with --production)")
-parser.add_argument("current", type=Path, help="The 1.1.0 APK")
+parser.add_argument("current", type=Path, help="The 1.1.1 APK to install over the existing app")
 parser.add_argument("--production", action="store_true")
 parser.add_argument("--intermediate", type=Path)
 args = parser.parse_args()
@@ -629,7 +628,20 @@ def tour():
     click("‹ Construction"); find("Menu")
     passed("Test solve: typed, checked and revealed a square and returned to the construction")
     step("1.1 tour: gallery, theme workshop, submission desk")
-    menu("Layout gallery"); click("21 × 21"); find_containing("layouts · 21 × 21"); click("‹ Grid"); find("Menu")
+    menu("Layout gallery"); click("21 × 21")
+    catalog = json.loads((ROOT / "fixtures/layout-catalog.json").read_text())["templates"]
+    audit = json.loads((ROOT / "fixtures/layout-audit.json").read_text())
+    sundays = [item for item in catalog if item["size"] == 21]
+    profile = audit["profiles"].index(default_profile().lower())
+    verified = sum(audit["layouts"][item["id"]]["s"][profile] in ("q", "f") for item in sundays)
+    filtered = find_containing("· 21 × 21").get("text", "")
+    count = re.match(r"^(\d+) layouts? · 21 × 21", filtered)
+    assert count and int(count.group(1)) == verified, (filtered, verified)
+    assert str(len(sundays) - verified) + " hidden" in filtered, filtered
+    click("Show all")
+    find_containing(f"{len(sundays)} layouts · 21 × 21")
+    click("Verified only"); find_containing(filtered)
+    click("‹ Grid"); find("Menu")
     menu("Theme workshop / word placement"); find("AI theme workshop", scroll=True); key("KEYCODE_BACK"); find("Menu")
     menu("Submission suite / PDF / PUZ"); find("Submission desk"); find("Target day", scroll=True); key("KEYCODE_BACK"); find("Menu")
     passed("Layout gallery, theme workshop and submission desk open offline")
@@ -668,9 +680,13 @@ def tour():
     tap(edit_field()); adb("shell","input","keyevent","KEYCODE_MOVE_END",*(["KEYCODE_DEL"]*12)); time.sleep(1)
     click("‹ Grid"); find("Menu")
     passed("Required words opened and counted JUKEBOX as a ready word: " + counts[0])
-    menu("Button layout"); click("Customize"); find("Layout name"); click("Cancel"); click("Cancel")
+    menu("Button layout"); click("Customize")
+    tap(edit_field()); adb("shell", "input", "text", "PatchRows"); click("Save")
+    find("PatchRows", prefix=True); click("Apply"); find("Menu")
+    key("KEYCODE_HOME"); adb("shell", "am", "force-stop", pkg); launch()
+    menu("Button layout"); find("PatchRows", prefix=True); click("Reset"); click("Apply")
     menu("Autoclue"); find("Preserve existing clues"); find("Allow nearest difficulty"); click("Cancel")
-    passed("The native activity opened layout customization and the offline Autoclue controls")
+    passed("The native activity saved a named layout, reopened it after restart, reset it, and opened the offline Autoclue controls")
 
 
 
