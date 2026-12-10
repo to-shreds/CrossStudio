@@ -6,6 +6,7 @@ import shutil
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'android/app/src/main/assets'
 ASSETS.mkdir(parents=True, exist_ok=True)
+shutil.copytree(ROOT / "solving", ASSETS / "solving", dirs_exist_ok=True)
 for source, target in [
     ('engine/dist/crossword-engine.js', 'crossword-engine.js'),
     ('data/wordlist.txt', 'wordlist.txt'),

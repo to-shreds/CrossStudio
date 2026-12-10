@@ -39,7 +39,7 @@ ANDROID_ALL = 'android-all-instrumented-16-robolectric-13921718-i7.jar'
 PACKAGE = 'com.jon.crosswordstudio'
 # What the snapshot of a checkout holds: everything the engine build, the asset step, the resource
 # archive and the Java compile read. Paths that do not exist in a checkout are skipped.
-SNAPSHOT = ['engine/build.mjs', 'engine/src', 'engine/vendor', 'engine/NOTICE.md', 'scripts/data', 'data', 'fixtures',
+SNAPSHOT = ['engine/build.mjs', 'engine/src', 'engine/vendor', 'engine/NOTICE.md', 'scripts/data', 'data', 'fixtures', 'solving',
             'tooling/prepare_assets.py', 'tooling/licenses', 'android/app/src/main/AndroidManifest.xml',
             'android/app/src/main/res', 'android/app/src/main/java']
 

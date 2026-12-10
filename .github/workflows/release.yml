@@ -283,27 +283,14 @@ jobs:
         env:
           CROSSSTUDIO_SIGNING_ZIP_B64: ${{ secrets.CROSSSTUDIO_SIGNING_ZIP_B64 }}
         run: python3 tooling/restore_release_identity.py
-      - name: Verify the exact signed APK, its install over the published 1.1.2 and a clean install
+      - name: Check the original signer, exact published upgrade paths and clean install
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           ./build.sh
           apk=$(find dist -maxdepth 1 -name 'Crossword-Studio-*.apk' -print -quit)
-          python3 tooling/verify_apk.py "$apk" > build/device-checks/release-identity.json
-          gh release download v1.0.0 -R "$GITHUB_REPOSITORY" -p 'Crossword-Studio-1.0.0.apk' -D "$RUNNER_TEMP/previous"
-          echo "6c6966dc14bf059597bc9f6485d87a686177a26609a5a922191b9bd5cb57ba86  $RUNNER_TEMP/previous/Crossword-Studio-1.0.0.apk" | sha256sum -c -
-          gh release download v1.1.0 -R "$GITHUB_REPOSITORY" -p 'Crossword-Studio-1.1.0.apk' -D "$RUNNER_TEMP/previous"
-          echo "c75a4a8316a9f2721941b995fde48186d369070b66014aee7cbab218bdd544ee  $RUNNER_TEMP/previous/Crossword-Studio-1.1.0.apk" | sha256sum -c -
-          gh release download v1.1.1 -R "$GITHUB_REPOSITORY" -p 'Crossword-Studio-1.1.1.apk' -D "$RUNNER_TEMP/previous"
-          echo "451475b838efbc380c6be8e5a45b0918f8516c1f2c8e5cc7cf4230c11a5911d9  $RUNNER_TEMP/previous/Crossword-Studio-1.1.1.apk" | sha256sum -c -
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v1.1.2" --jq .object.sha)" = db2a1c760d996675968f5b9a704d334e9c24e7f7
-          gh release download v1.1.2 -R "$GITHUB_REPOSITORY" -p 'Crossword-Studio-1.1.2.apk' -p Verification.json -p SHA256SUMS -D "$RUNNER_TEMP/previous"
-          prev_digest=$(jq -er 'select(.version=="1.1.2" and .versionCode==9 and .certificateSha256=="00f0f8a7bf6de5ba574c63bfa6d728ded0c9e4dcb0fab5cb3a2869f79222ac90") | .sha256' "$RUNNER_TEMP/previous/Verification.json")
-          echo "$prev_digest  $RUNNER_TEMP/previous/Crossword-Studio-1.1.2.apk" | sha256sum -c -
-          test "$(awk '$2=="Crossword-Studio-1.1.2.apk" {print $1}' "$RUNNER_TEMP/previous/SHA256SUMS")" = "$prev_digest"
-          python3 tooling/check_android.py --signed "$apk" --previous "$RUNNER_TEMP/previous/Crossword-Studio-1.0.0.apk" --previous-1-1 "$RUNNER_TEMP/previous/Crossword-Studio-1.1.0.apk" --previous-1-1-1 "$RUNNER_TEMP/previous/Crossword-Studio-1.1.1.apk" --previous-1-1-2 "$RUNNER_TEMP/previous/Crossword-Studio-1.1.2.apk"
-          jq -e --arg previous "$prev_digest" '.passed == true and .beforeUpgradeVersion == "1.1.2" and .installOverApkSha256 == $previous and .onePointOneOneApkSha256 == "451475b838efbc380c6be8e5a45b0918f8516c1f2c8e5cc7cf4230c11a5911d9" and .intermediateApkSha256 == "c75a4a8316a9f2721941b995fde48186d369070b66014aee7cbab218bdd544ee"' build/device-checks/signed-upgrade.json > /dev/null
+          bash tooling/check_signed_candidate.sh "$apk" build/device-checks/release-identity.json
           python3 tooling/package_source.py
       - name: Remove private signing files
         if: always()

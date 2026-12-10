@@ -110,6 +110,7 @@ public final class ProjectStore {
             Puzzle.Clue c=item.getValue();
             JSONObject value=new JSONObject().put("text",c.text).put("answer",c.answer).put("source",c.source);
             if(!c.historyText.isEmpty()) value.put("historyText",c.historyText).put("historyDay",c.historyDay).put("historyYear",c.historyYear).put("historyUses",c.historyUses);
+            if (c.historyEdited) value.put("historyEdited",true);
             clues.put(item.getKey(),value);
         }
         data.put("clues",clues);
@@ -146,7 +147,7 @@ public final class ProjectStore {
         JSONArray circles = data.optJSONArray("circles"); if (circles != null) for (int i = 0; i < circles.length(); i++) { int at = circles.getInt(i); if (at >= 0 && at < p.circles.length && !p.blocks[at]) p.circles[at] = true; }
         JSONObject clueData = data.optJSONObject("clues"); if (clueData != null) {
             java.util.Iterator<String> keys = clueData.keys(); while (keys.hasNext()) { String key = keys.next(); JSONObject c = clueData.optJSONObject(key); if (c != null) { Puzzle.Clue clue = new Puzzle.Clue(c.optString("text"), c.optString("answer")); clue.source = c.optString("source");
-                clue.historyText=c.optString("historyText"); clue.historyDay=c.optInt("historyDay",-1);
+                clue.historyText=c.optString("historyText"); clue.historyEdited=c.optBoolean("historyEdited") || !clue.historyText.isEmpty() && !clue.historyText.equals(clue.text); clue.historyDay=c.optInt("historyDay",-1);
                 clue.historyYear=c.optInt("historyYear"); clue.historyUses=c.optInt("historyUses"); p.clues.put(key, clue); } }
         }
         JSONArray themes = data.optJSONArray("themeWords"); if (themes != null) for (int i = 0; i < themes.length(); i++) { JSONObject w = themes.getJSONObject(i); p.themeWords.add(new Puzzle.ThemeWord(w.optString("answer"), w.optBoolean("revealer"))); }

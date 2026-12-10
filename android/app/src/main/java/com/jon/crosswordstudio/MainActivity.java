@@ -1336,6 +1336,7 @@ public final class MainActivity extends Activity {
     private void menuAction(String item) {
         if (MenuModel.stays(item)) { puzzle.symmetry = !puzzle.symmetry; saveNow(false); return; }
         switch (item) {
+            case "Solve puzzles": startActivity(new Intent(this,SolvingActivity.class)); break;
             case "Saved puzzles": showProjects(); break;
             case "New 15 × 15 puzzle": newPuzzleMenu(15); break;
             case "New 21 × 21 puzzle": newPuzzleMenu(21); break;
@@ -1564,6 +1565,9 @@ public final class MainActivity extends Activity {
                 pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                 try { startActivityForResult(pick,CHOOSE_CLUEDATA); }
                 catch(android.content.ActivityNotFoundException ex) { toast("No file picker available."); }
+            }
+            public void undoBatch() {
+                if(captured==puzzle && edits.cluesOnly(false)) { restoreHistory(false); if(screen.equals("clues")) showClues(); }
             }
             public void forgetClueFile() {
                 setClueFile(""); autoclue(entry);

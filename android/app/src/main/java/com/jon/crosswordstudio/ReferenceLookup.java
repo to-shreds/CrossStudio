@@ -70,7 +70,10 @@ public final class ReferenceLookup {
         public final String answer;
         /** The rows as returned; empty unless the state is READY. Never modified. */
         public final List<ReferenceTools.ClueRow> rows;
-        Result(State state, String answer, List<ReferenceTools.ClueRow> rows) {
+        final int status;
+        Result(State state, String answer, List<ReferenceTools.ClueRow> rows) { this(state,answer,rows,-1); }
+        Result(State state, String answer, List<ReferenceTools.ClueRow> rows,int status) {
+            this.status=status;
             this.state = state; this.answer = answer == null ? "" : answer;
             this.rows = rows == null ? Collections.<ReferenceTools.ClueRow>emptyList() : rows;
         }
@@ -298,7 +301,7 @@ public final class ReferenceLookup {
                 pausedUntil = Math.max(pausedUntil, now + PAUSE_MS[Math.min(pauses, PAUSE_MS.length) - 1]);
             }
         }
-        deliver(job.answer, ok ? new Result(State.READY, job.answer, cache.get(job.answer)) : new Result(State.UNAVAILABLE, job.answer, null));
+        deliver(job.answer, ok ? new Result(State.READY, job.answer, cache.get(job.answer)) : new Result(State.UNAVAILABLE, job.answer, null,status));
         pump();
     }
 

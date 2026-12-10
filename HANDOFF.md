@@ -4,9 +4,13 @@
 
 This branch integrates the active file-free Autoclue work with PR #20. GitHub reported both CircleCI jobs successful on aa5aaac. The production upgrade baseline is the published 1.1.1 APK. The 1.1.2 and 1.1.3 hotfixes were never published.
 
-## 1.1.3 file-free Autoclue
+Version 1.2.0 (code 11) applies successful Autoclue batches immediately by default, tracks wording edits across reopen and preserves changed-answer drafts without explicit permission. Choose **Menu → Puzzles → Solve puzzles** for public archives, local imports, favorites, offline play and completion. The same solver assets and source registry serve CrossWeb. [Quick start](docs/QUICK-START.md) · [Puzzle sources and import checks](docs/SOLVING.md)
 
-The full host and Android runs passed at revision 6186003. On the native emulator, the no-file preview fetched 70 answers individually and the separate offline reference file populated all 70 clues. Both passed Apply, Undo, Redo and restart. The follow-up now tests the exact published 1.1.2 revision in both upgrade paths. [Native and host results](https://github.com/to-shreds/CrossStudio/actions/runs/48599792959)
+The host suite passed 151 engine tests, 4,466 Autoclue checks and all 46 frozen construction traces. The production package inspection passed for the unsigned dual-ABI APK. The automated private release checks the historical certificate, the published upgrade baselines and both candidate and stable downloads. CircleCI requires account access to verify the Free balance and restricted signing context before the next signed run. The exact production release available for installation remains 1.1.1. [Release workflow](docs/CIRCLECI.md) · [Current verification and release record](https://github.com/to-shreds/ProjectStatus/blob/main/projects/crossword-studio/STATUS.md)
+
+## Earlier 1.1.3 file-free Autoclue work
+
+The full host and Android runs passed at revision 6186003. On the native emulator, the no-file preview fetched 70 answers individually and the separate offline reference file populated all 70 clues. Both passed Apply, Undo, Redo and restart. The follow-up tested the pinned 1.1.2 development revision in the migration path. [Native and host results](https://github.com/to-shreds/CrossStudio/actions/runs/48599792959)
 
 The next device run found the physical volume but a coordinate tap on its Download folder left the device at the root. The test now focuses the actual DocumentsUI folder row, opens it with the keyboard and checks that navigation completed before selecting the exact file. [Observed picker state](https://github.com/to-shreds/CrossStudio/actions/runs/48597762373)
 
@@ -14,7 +18,7 @@ The controlled native emulator passed all 70 file-free lookups, observed progres
 
 A real UI lookup populated both missing clues in a 68-authored, 70-entry puzzle. The emulator also caught repeated identical progress announcements. The counter now changes only when the completed entry count changes. The controlled device test waits for an accessible zero-of-70 progress value before the first response, then checks the completed preview and the actual per-answer spacing.
 
-The signed release gate covers direct updates from the published 1.1.1 and 1.1.2 APKs. The independent direct 1.1.1 case saves a completed native project and a clue, installs 1.1.3 over it, and compares every exported authored field. The separate longer chain still preserves the two older projects, gray draft and history across all releases.
+The signed release gate covers direct updates from the published 1.1.1 APK and a separately built 1.1.2 fixture. The independent direct 1.1.1 case saves a completed native project and a clue, installs 1.1.3 over it, and compares every exported authored field. The separate longer chain still preserves the two older projects, gray draft and history across all releases.
 
 The native follow-up to the gallery hotfix uses the private CrossWeb approach for a deliberate preview. It fetches one missing answer at a time, observes a shared 2.2-second interval and source backoff, skips authored and cached entries, and retains partial results. In a live empty-cache 70-entry demo the production code made 70 successful individual requests. Fifty exact and six nearest clues applied, survived storage and reversed as one edit. Fourteen answers had no qualifying clue. The 144-entry controlled Sunday also passed. Version code 10 retains the original identity and builds on the 1.1.2 gallery recovery. [Live and controlled evidence](tests/evidence/1.1.3/AUTOCLUE.md) · [Data source](docs/CLUES-AND-AI.md) · [Owner report](https://github.com/to-shreds/CrossStudio/issues/13)
 

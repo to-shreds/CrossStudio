@@ -21,6 +21,7 @@ public final class EditHistory {
     private void remember(Step step) { undo.addLast(step); while(undo.size()>LIMIT) undo.removeFirst(); redo.clear(); }
     public void remember(Puzzle p) { remember(new Step(p)); }
     void rememberClues(Map<String,Puzzle.Clue> before,Map<String,Puzzle.Clue> after) { remember(new Step(before,after)); }
+    Object latestUndo() { return undo.peekLast(); }
     public boolean canUndo() { return !undo.isEmpty(); }
     public boolean canRedo() { return !redo.isEmpty(); }
     public int undoSteps() { return undo.size(); }

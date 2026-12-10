@@ -5,6 +5,7 @@ import java.util.*;
 /** Local historical-clue drafting. Cache access is injected and cannot dispatch a network request. */
 final class Autoclue {
     enum Mode { BALANCED, MOST, LEAST, RANDOM }
+    enum Scope { EMPTY, GENERATED, ALL }
     interface Cache { List<ReferenceTools.ClueRow> rows(String answer); }
     static final String[] DAYS={"Mon","Tue","Wed","Thur","Fri","Sat"};
     static int target(String s) {
@@ -25,14 +26,15 @@ final class Autoclue {
         final List<Pick> picks=new ArrayList<>();
         final Set<String> used=new HashSet<>();
         final Map<String,List<ReferenceTools.ClueRow>> seen=new HashMap<>();
-        final Mode mode; final int target; final boolean fallback, replace, single;
+        final Mode mode; final int target; final boolean fallback, replaceReviewed, single; final Scope scope;
         final Random random;
         final Puzzle snapshot;
         int index, exact, nearby, unavailable, preserved, incomplete, notFetched, sourceFailures;
-        boolean cancelled, applied, rerollHistorical, lookupPaused;
-        Draft(Puzzle p, String only, int target, Mode mode, boolean fallback, boolean replace, Random random) {
+        boolean cancelled, applied, lookupPaused;
+        int keptAfterMiss;
+        Draft(Puzzle p, String only, int target, Mode mode, boolean fallback, Scope scope, boolean replaceReviewed, Random random) {
             if(target<0 || target>=DAYS.length) throw new IllegalArgumentException("Select Mon through Sat");
-            this.target=target; this.mode=mode; this.fallback=fallback; this.replace=replace; this.random=random; this.single=only!=null;
+            this.target=target; this.mode=mode; this.fallback=fallback; this.scope=scope; this.replaceReviewed=replaceReviewed; this.random=random; this.single=only!=null;
             id=p.id; snapshot=p.copy(); cells=p.shownCells(); entries=new ArrayList<>();
             for (Map.Entry<String,Puzzle.Clue> e:p.clues.entrySet()) {
                 saved.put(e.getKey(),e.getValue().copy());
@@ -48,7 +50,9 @@ final class Autoclue {
         }
         private boolean keeps(Puzzle.Entry entry) {
             Puzzle.Clue prior=snapshot.clue(entry);
-            return prior!=null && !prior.text.trim().isEmpty() && !replace && !((single||rerollHistorical)&&prior.historical());
+            if (prior==null || prior.text.trim().isEmpty()) return false;
+            if (snapshot.clueNeedsReview(entry) && !replaceReviewed) return true;
+            return scope==Scope.EMPTY || scope==Scope.GENERATED && !prior.autoclued();
         }
         String nextAnswer() {
             if(cancelled || index>=entries.size()) return null;
@@ -67,7 +71,10 @@ final class Autoclue {
         boolean step(Cache cache) {
             if(cancelled || index>=entries.size()) return false;
             Puzzle.Entry entry=entries.get(index++); String answer=snapshot.displayedWord(entry);
-            if(!ReferenceLookup.valid(answer)) incomplete++;
+            if(!ReferenceLookup.valid(answer)) {
+                incomplete++;
+                if (hasWording(entry)) keptAfterMiss++;
+            }
             else if(keeps(entry)) preserved++;
             else {
                 if(!seen.containsKey(answer)) seen.put(answer,cache.rows(answer));
@@ -75,6 +82,7 @@ final class Autoclue {
                 ReferenceTools.ClueRow row=rows==null ? null : choose(rows,answer,target,mode,fallback,used,random);
                 if(row==null) {
                     unavailable++;
+                    if (hasWording(entry)) keptAfterMiss++;
                     if(rows==null) notFetched++;
                 } else {
                     rememberWording(used,ReferenceTools.normalizedWording(row.text)); picks.add(new Pick(entry,answer,row));
@@ -83,11 +91,13 @@ final class Autoclue {
             }
             return index<entries.size();
         }
+        private boolean hasWording(Puzzle.Entry entry) {
+            Puzzle.Clue clue=snapshot.clue(entry);
+            return clue!=null && !clue.text.trim().isEmpty();
+        }
         String counts() {
-            String count=exact+" exact · "+nearby+" nearest · "+(unavailable-notFetched)+" no match · "+preserved+" kept · "+incomplete+" incomplete";
-            if(notFetched>sourceFailures) count+=" · "+(notFetched-sourceFailures)+" not looked up";
-            if(sourceFailures>0) count+=" · "+sourceFailures+" source unavailable";
-            return count;
+            return exact+" exact · "+nearby+" nearest · "+(preserved+keptAfterMiss)+" preserved · "
+                +(unavailable-sourceFailures+incomplete)+" unavailable · "+sourceFailures+" failed";
         }
         boolean apply(Puzzle p,EditHistory edits) {
             if(index!=entries.size() || picks.isEmpty() || !matches(p)) return false;

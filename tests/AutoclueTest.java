@@ -11,7 +11,7 @@ public final class AutoclueTest {
         return new ReferenceTools.ClueRow(text,nyt,2024,uses,(average+1)*uses);
     }
     static Autoclue.Draft plan(Puzzle p,String only,int day,Autoclue.Mode mode,boolean fallback,boolean replace) {
-        return new Autoclue.Draft(p,only,day,mode,fallback,replace,new Random(31));
+        return new Autoclue.Draft(p,only,day,mode,fallback,replace ? Autoclue.Scope.ALL : only!=null ? Autoclue.Scope.GENERATED : Autoclue.Scope.EMPTY,replace,new Random(31));
     }
     static void finish(Autoclue.Draft draft, Autoclue.Cache cache) { while(draft.step(cache)) { } }
     static void difficulty() throws Exception {
@@ -100,6 +100,16 @@ public final class AutoclueTest {
         Autoclue.Draft replace=plan(reopened,authored.key(),1,Autoclue.Mode.MOST,false,true); finish(replace,a->Collections.singletonList(row("Another option",2,1,true)));
         EditHistory replaced=new EditHistory();check(replace.apply(reopened,replaced),"explicit replacement");
         replaced.restore(reopened,false);check(reopened.clue(authored).answer.equals("OLD") && reopened.clueNeedsReview(authored),"replacement undo restores review signature");
+        Puzzle typed=reopened.copy(); Puzzle.Clue original=typed.clue(edited);
+        typed.setClue(edited,original.text+"!",original.answer);
+        typed.setClue(edited,original.text,original.answer);
+        typed=ProjectStore.decode(ProjectStore.encode(typed));
+        check(!typed.clue(edited).autoclued(),"retyped wording stays manual after reopen");
+        Autoclue.Draft generated=new Autoclue.Draft(typed,null,1,Autoclue.Mode.MOST,true,Autoclue.Scope.GENERATED,false,new Random(1));
+        finish(generated,other);
+        for(Autoclue.Pick selectedPick:generated.picks) check(!selectedPick.key.equals(edited.key()) && !selectedPick.key.equals(authored.key()),"generated scope preserves manual and changed-answer clues");
+        Autoclue.Draft guarded=new Autoclue.Draft(typed,authored.key(),1,Autoclue.Mode.MOST,true,Autoclue.Scope.ALL,false,new Random(1));
+        finish(guarded,other); check(guarded.preserved==1,"all scope alone cannot replace changed-answer draft");
         Autoclue.Draft stale=plan(p,null,1,Autoclue.Mode.RANDOM,true,true);finish(stale,other);
         check(!stale.matches(grid(size)),"puzzle switch"); p.setManualToken(size*2+2," "); check(!stale.apply(p,new EditHistory()),"stale edit refused");
         Autoclue.Draft partial=plan(p,null,1,Autoclue.Mode.RANDOM,false,true);finish(partial,a->null);
@@ -170,7 +180,7 @@ public final class AutoclueTest {
         ControlledSource restricted=new ControlledSource(false);
         Autoclue.Draft offline=plan(p,null,2,Autoclue.Mode.MOST,true,false);
         restricted.finish(new AutoclueRetrieval(offline,restricted.lookup));
-        check(offline.notFetched==70 && offline.sourceFailures==0 && offline.counts().contains("70 not looked up") && restricted.answers.isEmpty(),"cold service without puzzle permission clearly labelled");
+        check(offline.notFetched==70 && offline.sourceFailures==0 && offline.counts().contains("70 unavailable") && restricted.answers.isEmpty(),"cold service without puzzle permission clearly labelled");
         Autoclue.Draft one=plan(p,first.key(),2,Autoclue.Mode.MOST,true,false);
         restricted.finish(new AutoclueRetrieval(one,restricted.lookup));
         check(one.exact==1 && restricted.answers.size()==1,"single answer fetch without opening history");
@@ -181,14 +191,16 @@ public final class AutoclueTest {
         AutoclueRetrieval run=new AutoclueRetrieval(d,net.lookup);
         run.advance();check(d.preserved==1 && d.exact==1 && net.answers.size()==2,"kept and cached answers skipped before transport");
         net.open--;net.pending.failed(429,1200000);net.pending=null;net.finish(run);
-        check(d.sourceFailures==1 && d.lookupPaused && d.counts().contains("67 not looked up") && d.counts().contains("1 source unavailable") && net.answers.size()==2 && net.lookup.pausedFor()>=1199000,"honest rate limit without flooding");
+        check(d.sourceFailures==1 && d.lookupPaused && d.notFetched-d.sourceFailures==67 && d.counts().contains("1 failed") && net.answers.size()==2 && net.lookup.pausedFor()>=1199000,"honest rate limit without flooding");
         Autoclue.Draft paused=plan(p,null,2,Autoclue.Mode.MOST,true,false);
         net.finish(new AutoclueRetrieval(paused,net.lookup));
         check(paused.lookupPaused && paused.sourceFailures==0 && paused.notFetched==68 && net.answers.size()==2,"a service pause distinguishes unattempted answers");
         ControlledSource noNet=new ControlledSource(true);
         d=plan(p,null,2,Autoclue.Mode.MOST,true,false);run=new AutoclueRetrieval(d,noNet.lookup);run.advance();
+        noNet.open--;noNet.pending.failed(0,0);noNet.pending=null;
+        while(noNet.pending==null) { long wait=run.advance();check(wait>=0,"temporary error waits to retry");noNet.now+=Math.max(1,wait); }
         noNet.open--;noNet.pending.failed(0,0);noNet.pending=null;noNet.finish(run);
-        check(d.sourceFailures==1 && d.lookupPaused && d.counts().contains("68 not looked up") && noNet.answers.size()==1 && p.clues.size()==1,"offline failure is bounded and leaves authored work alone");
+        check(d.sourceFailures==1 && d.lookupPaused && d.notFetched-d.sourceFailures==68 && noNet.answers.size()==2 && p.clues.size()==1,"offline failure is bounded and leaves authored work alone");
         ControlledSource cancel=new ControlledSource(true);
         d=plan(p,null,2,Autoclue.Mode.MOST,true,false);run=new AutoclueRetrieval(d,cancel.lookup);run.advance();
         ReferenceLookup.Receiver late=cancel.pending;run.cancel();late.rows(Collections.singletonList(row("Too late",1,2,true)));
@@ -204,7 +216,7 @@ public final class AutoclueTest {
         check(repeated.answers.size()==3 && duplicates.entries().size()==6,"repeated answers deduplicated");
         ControlledSource none=new ControlledSource(true);d=plan(p,first.key(),2,Autoclue.Mode.MOST,false,false);
         run=new AutoclueRetrieval(d,none.lookup);run.advance();none.open--;none.pending.rows(Collections.emptyList());none.pending=null;none.finish(run);
-        check(d.counts().contains("1 no match") && d.notFetched==0 && d.sourceFailures==0,"successful empty history differs from a cache miss or a failure");
+        check(d.counts().contains("1 unavailable") && d.notFetched==0 && d.sourceFailures==0,"successful empty history differs from a cache miss or a failure");
     }
     static void localFile(String root,String id,int count) throws Exception {
         Puzzle p=complete(root,id);Autoclue.Draft d=plan(p,null,2,Autoclue.Mode.MOST,true,false);

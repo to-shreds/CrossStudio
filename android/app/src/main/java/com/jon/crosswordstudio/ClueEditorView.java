@@ -146,6 +146,7 @@ public final class ClueEditorView extends LinearLayout {
                 if (loading || current == null) return;
                 Puzzle p = host.getPuzzle(); Puzzle.Clue clue = p.clue(current);
                 if (clue == null) { p.setClue(current, clueInput.getText().toString(), p.displayedWord(current)); clue = p.clue(current); }
+                if (!clue.historyText.isEmpty() && !clue.source.equals(editable.toString())) clue.historyEdited=true;
                 clue.source = editable.toString(); host.onClueChanged();
             }
         });

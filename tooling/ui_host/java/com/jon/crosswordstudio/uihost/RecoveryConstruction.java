@@ -59,13 +59,13 @@ final class RecoveryConstruction {
         try {
             shared.set(null,new ReferenceLookup(android.os.SystemClock::elapsedRealtime,source,c->false));
             Puzzle p=active(ui); require(p.clues.isEmpty() && p.entries().size()==70,"cold 70-entry project");
-            ui.menu("Autoclue"); ui.findContaining("Preview sends missing answers");
-            require(sent.isEmpty(),"requests before preview"); ui.tap("Allow nearest difficulty").tap("Preview");
+            ui.menu("Autoclue"); ui.findContaining("Autoclue sends eligible answers");
+            require(sent.isEmpty(),"requests before preview"); ui.tap("Allow nearest difficulty").tap("Find clues");
             ui.findContaining("Checking clue history");
             org.robolectric.shadows.ShadowLooper.shadowMainLooper().idleFor(java.time.Duration.ofSeconds(180));
-            ui.waitForText("Autoclue preview",10000); ui.findContaining("35 exact · 35 nearest");
-            require(sent.size()==70 && p.clues.isEmpty(),"all 70 answers fetched before apply");
-            ui.snapshot("online-clue-preview"); ui.tap("Apply"); require(p.clues.size()==70,"70 applied");
+            ui.waitForText("Autoclue applied",10000); ui.findContaining("35 exact · 35 nearest");
+            require(sent.size()==70 && p.clues.size()==70,"all 70 answers applied on completion");
+            ui.snapshot("online-clue-applied"); ui.tap("Done"); require(p.clues.size()==70,"70 applied");
             ui.tap("Undo"); require(p.clues.isEmpty(),"one undo restored all entries");
             ui.tap("Redo").relaunch(); require(active(ui).clues.size()==70,"all 70 survived redo and restart");
         } finally { shared.set(null,old); }
@@ -79,7 +79,7 @@ final class RecoveryConstruction {
         java.lang.reflect.Field shared=ReferenceTools.class.getDeclaredField("shared"); shared.setAccessible(true); Object old=shared.get(null);
         shared.set(null,new ReferenceLookup(()->0,(url,r)->{ throw new UiHost.Failure("Unexpected network request"); },c->false,150,30000,false));
         try {
-            ui.menu("Autoclue").tap("Preview").waitForText("Autoclue preview",10000); ui.findContaining("70 not looked up"); ui.tap("Close");
+            ui.menu("Autoclue").tap("Find clues").waitForText("Autoclue finished",10000); ui.findContaining("70 unavailable"); ui.tap("Done");
             ui.menu("Autoclue").tap("Clue file…");
             org.robolectric.shadows.ShadowActivity.IntentForResult pick=org.robolectric.Shadows.shadowOf(ui.activity()).getNextStartedActivityForResult();
             require(pick!=null && android.content.Intent.ACTION_OPEN_DOCUMENT.equals(pick.intent.getAction()) && pick.intent.getBooleanExtra(android.content.Intent.EXTRA_LOCAL_ONLY,false),"local-only document selection");
@@ -93,13 +93,13 @@ final class RecoveryConstruction {
             Method receive=ui.activity().getClass().getDeclaredMethod("onActivityResult",int.class,int.class,android.content.Intent.class);receive.setAccessible(true);
             receive.invoke(ui.activity(),pick.requestCode,android.app.Activity.RESULT_OK,new android.content.Intent().setData(uri));
             controller.resume();
-            ui.waitForText("Preserve existing clues",10000).tap("Allow nearest difficulty").tap("Preview").waitForText("Autoclue preview",15000);
-            require(p.clues.isEmpty(),"preview modified the puzzle"); ui.findContaining("0 no match"); ui.snapshot("cold-clue-file"); ui.tap("Apply");
+            ui.waitForText("Review clues before applying",10000).tap("Review clues before applying").tap("Allow nearest difficulty").tap("Preview").waitForText("Autoclue preview",15000);
+            require(p.clues.isEmpty(),"preview modified the puzzle"); ui.findContaining("0 unavailable"); ui.snapshot("cold-clue-file"); ui.tap("Apply").tap("Done");
             require(p.clues.size()==70,"file failed to populate all 70 entries");
             ui.tap("Undo");require(p.clues.isEmpty(),"undo whole batch");ui.tap("Redo");require(p.clues.size()==70,"redo whole batch");
             ui.relaunch();p=active(ui);require(p.clues.size()==70,"all clues persisted");
             Puzzle.Entry selected=p.selectedEntry(); String previous=p.clue(selected).text;
-            ui.menu("Individual clues").tap("New clue").tap("Preview").waitForText("Autoclue preview",15000).tap("Apply");
+            ui.menu("Individual clues").tap("New clue").tap("Fill empty clues only").tap("Fill empty and replace Autoclued clues").tap("Preview").waitForText("Autoclue preview",15000).tap("Apply");
             require(!p.clue(selected).text.equals(previous) && p.clues.size()==70,"single cold local reroll");
         } finally {shared.set(null,old);}
     }
