@@ -1,0 +1,39 @@
+version: 2.1
+# No paid services, automatic builds, signing credentials or publishing.
+# Run only with the explicit Boolean pipeline parameter run_pilot=true.
+parameters:
+  run_pilot:
+    type: boolean
+    default: false
+jobs:
+  runner-probe:
+    machine:
+      image: android:default
+    resource_class: medium
+    steps:
+      - checkout
+      - run:
+          name: Verify private checkout and Android acceleration
+          command: |
+            set -euo pipefail
+            timeout 90s bash -euo pipefail -c '
+              git rev-parse HEAD
+              test -f build.sh
+              test -f tooling/check_android.py
+              test "$(uname -m)" = x86_64
+              test -r /dev/kvm && test -w /dev/kvm
+              emulator_bin="$(command -v emulator || true)"
+              if [[ -z "$emulator_bin" ]]; then
+                emulator_bin="${ANDROID_HOME:?}/emulator/emulator"
+              fi
+              "$emulator_bin" -accel-check
+              java -version
+              python3 --version
+              if command -v node >/dev/null; then node --version; fi
+              df -h .
+            '
+workflows:
+  manual-android-runner-probe:
+    when: << pipeline.parameters.run_pilot >>
+    jobs:
+      - runner-probe
