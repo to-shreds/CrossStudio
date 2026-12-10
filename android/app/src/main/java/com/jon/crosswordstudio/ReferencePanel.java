@@ -45,7 +45,19 @@ final class ReferencePanel extends LinearLayout {
     private ReferenceLookup.Result result;
     private final IdentityHashMap<ReferenceTools.ClueRow, String> normal = new IdentityHashMap<>();
     private boolean expanded, binding;
-    private int toggleAction;
+    private int toggleAction, dayFilter=-2, daySort;
+    private LinearLayout difficulty;
+    private Button filterButton, sortButton;
+    private void chooseFilter() {
+        String[] options={"Any difficulty","Mon","Tue","Wed","Thur","Fri","Sat","Unknown"};
+        new android.app.AlertDialog.Builder(getContext()).setTitle("Estimated difficulty").setItems(options,(d,i)->{
+            dayFilter=i==0?-2:i==7?-1:i-1; filterButton.setText(options[i]); render();
+        }).show();
+    }
+    private void chooseSort() {
+        String[] options={"Most used","Easiest first","Hardest first"};
+        new android.app.AlertDialog.Builder(getContext()).setTitle("Sort history").setItems(options,(d,i)->{ daySort=i; sortButton.setText(options[i]); render(); }).show();
+    }
 
     /** window: shown alone in the full-history window, always expanded, with selectable text. */
     ReferencePanel(Context context, String channel, boolean window) {
@@ -104,6 +116,13 @@ final class ReferencePanel extends LinearLayout {
         super.onDetachedFromWindow(); removeCallbacks(compare); lookup.release(channel, listener);
     }
 
+    private void difficultyControls() {
+        if(difficulty!=null) return;
+        difficulty=new LinearLayout(getContext());
+        filterButton=button("Any difficulty",this::chooseFilter); sortButton=button("Most used",this::chooseSort);
+        difficulty.addView(filterButton,new LayoutParams(0,dp(40),1)); difficulty.addView(sortButton,new LayoutParams(0,dp(40),1));
+        addView(difficulty,indexOfChild(controls)+1);
+    }
     private void apply(ReferenceLookup.Result update) { result = update; normal.clear(); render(); }
 
     private void toggled() {
@@ -122,13 +141,20 @@ final class ReferencePanel extends LinearLayout {
         setVisibility(VISIBLE); wording.setVisibility(GONE); toggle.setVisibility(GONE);
         // The window keeps XWord Info and Source at hand in every state; inline they come with the full list.
         controls.setVisibility(window || listing && expanded ? VISIBLE : GONE); nytOnly.setVisibility(listing ? VISIBLE : INVISIBLE);
+        if (window || expanded) difficultyControls();
+        if(difficulty!=null) difficulty.setVisibility(listing && (window || expanded) ? VISIBLE : GONE);
         boolean filter = !expanded || nytOnly.isChecked();
         summary.setText(ReferenceText.headline(r, filter));
         if (r.state == ReferenceLookup.State.UNAVAILABLE) offer(RETRY, "Retry", "Try the clue history lookup again");
         if (!listing) return;
 
         // All rows that pass the filter, most used first; the wording comparison covers all of them.
-        List<ReferenceTools.ClueRow> listed = r.top(filter, -1);
+        List<ReferenceTools.ClueRow> listed = new java.util.ArrayList<>(r.top(filter, -1));
+        if (window || expanded) {
+            if(dayFilter!=-2) listed.removeIf(row -> row.day()!=dayFilter);
+            if(daySort!=0) listed.sort((a,b) -> a.day()<0 || b.day()<0 ? Integer.compare(a.day()<0?1:0,b.day()<0?1:0)
+                    : daySort==1 ? Double.compare(a.average(),b.average()) : Double.compare(b.average(),a.average()));
+        }
         final int[] kinds = kinds(listed);
         int same = 0, similar = 0; for (int kind : kinds) { if (kind == 2) same++; else if (kind == 1) similar++; }
         String compared = ReferenceText.wording(same, similar, !ReferenceTools.normalizedWording(draft).isEmpty(), expanded, !listed.isEmpty());
@@ -179,8 +205,8 @@ final class ReferencePanel extends LinearLayout {
         TextView text = label(item.text, 15, INK); if (kind > 0) text.setTypeface(null, Typeface.BOLD);
         if (window) text.setTextIsSelectable(true);
         else line.setOnLongClickListener(v -> { copy(item.text); return true; });
-        TextView meta = label(ReferenceText.meta(item, mark, kind), 12, kind > 0 ? AMBER : MUTED);
-        meta.setPadding(dp(8), 0, 0, 0); meta.setContentDescription(ReferenceText.spoken(item, kind));
+        TextView meta = label(ReferenceText.meta(item, mark, kind) + (item.day()<0 && (window || expanded) ? " · ?" : ""), 12, kind > 0 ? AMBER : MUTED);
+        meta.setPadding(dp(8), 0, 0, 0); meta.setContentDescription(ReferenceText.spoken(item, kind) + (item.day()<0 ? ", difficulty unknown" : ""));
         line.addView(text, new LayoutParams(0, -2, 1)); line.addView(meta, new LayoutParams(-2, -2));
         return line;
     }

@@ -11,6 +11,14 @@ Clue text and optional factual source notes save as they are edited. The progres
 
 When a layout change removes an entry, its clue and source stay in retained drafts (Drafts). A retained draft can be copied into the current entry, with a replacement check when that entry already has a clue. Its old answer signature remains available for review.
 
+## Autoclue and estimated difficulty in 1.1.1
+
+Open Autoclue from Clues & review or All clues. Choose a Monday through Saturday target, a strategy, and whether to allow the nearest difficulty. A Sunday puzzle requires an explicit choice. Only complete answers with eligible NYT-marked reference wording can receive a clue. Existing drafts are preserved by default. Confirm replacement to include authored drafts. New clue in the individual workshop rerolls a historical clue. The preview lists replacements and actual estimated days. Apply is one Undo step. Historical provenance travels with the project and publisher preflight calls for original replacement wording.
+
+Autoclue uses references already opened in this session. The public Crosshare implementation documents a single-answer lookup. Authorization for whole-puzzle automated network retrieval could not be verified. The batch itself makes zero requests. Use Clue history on an individual answer to populate its cache. Closing the app clears the reference cache and retains the applied draft clues.
+
+For each historical wording, the weekday is the rounded value of aggregate difficulty divided by uses, minus one, indexed from Mon through Sat. Counts, years and the NYT mark retain their previous meanings. Full history supports sorting and filtering by estimated difficulty, including unknown rows. A controlled single-answer APPLE lookup returned HTTP 200 and 493 rows including the aggregate and count fields. No archive rows are distributed with the application. [Crosshare display](https://github.com/crosshare-org/crosshare/blob/master/app/components/ClueSuggestionOverlay.tsx) · [Crosshare source fields](https://github.com/crosshare-org/crosshare/blob/master/app/lib/ginsbergCommon.ts)
+
 ## Historical clue references
 
 A lookup is one HTTPS GET request to Crosshare's public historical-clue endpoint, `https://crosshare.org/api/clues/` followed by the answer, with `Accept: application/json`, the User-Agent `CrosswordStudio/1.1 (single-answer clue reference)`, a 10 s connect and 15 s read timeout and no redirects. Crosshare also receives ordinary request details such as the device's IP address. Draft clues, the grid and other puzzle data are never sent. The NYT filter uses the source's NYT flag. Results show clue wording, last-seen year and use count. Matching wording ignores case and punctuation; an overlapping-word hint identifies some similar wording. These comparisons are local.

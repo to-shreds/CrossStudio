@@ -1,4 +1,14 @@
-# Curated vocabulary: what it is, where it comes from and its limits
+# Curated vocabulary
+
+## Version 1.1.1
+
+New and existing puzzles use the saved profile. The packaged rule file adds two sections, both original CC0 editorial data. The engine combines these inputs in memory. An automatic exclusion applies across every profile and takes precedence over personal preference during search. It does not modify any stored rating. A fully entered or locked answer and an explicitly required answer keep their existing exceptions. No stored puzzle needs conversion.
+
+The Familiar gate now accepts whole frequency tokens and reviewed expressions. With these inputs a split into familiar words no longer suffices. Curated accepts the reviewed short list, whole editorial exceptions (including the original long-phrase supplement) and reviewed expressions such as PEDALTOTHEMETAL. Other short words need whole-token Zipf 3.9, longer words 3.55. A documented WordNet phrase can enter when its parts have Zipf 3.35 or higher (4 for one or two letters). An inflection needs whole-token evidence of at least 2.65 and a recognized base. Reviewed removals and their forms take precedence. No general rule excludes names, borrowed words or multiword answers.
+
+Clean and Broader retain their source-score thresholds and gain the automatic exclusions. The 1.1.0 rules and measurements below describe the released historical inputs.
+
+## Version 1.1.0
 
 Curated is a vocabulary profile that sits between Familiar and Clean. It is computed in memory when the app loads its dictionary. No merged or rescored word list is distributed: the crossword dictionary, the frequency model, the phrase evidence and the rule file below stay separate files under their own terms.
 

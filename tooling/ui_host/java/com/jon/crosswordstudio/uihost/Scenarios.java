@@ -35,6 +35,29 @@ public final class Scenarios {
     private static boolean shows(UiHost ui, String part) { for (String label : ui.labels()) if (label.contains(part)) return true; return false; }
 
     static {
+        add("fill-missing", "Keep and advance, erase a suggested square, fill the hole and undo through the actual controls", ui -> {
+            ui.launch().waitForFill(FILL_MS).waitForEngine(ENGINE_MS);
+            java.lang.reflect.Field model = ui.activity().getClass().getDeclaredField("puzzle"); model.setAccessible(true);
+            com.jon.crosswordstudio.Puzzle p = (com.jon.crosswordstudio.Puzzle)model.get(ui.activity());
+            com.jon.crosswordstudio.Puzzle next = p.copy(); next.nextEntry(1);
+            ui.tap("Keep word");
+            if (p.selected != next.selected) throw new UiHost.Failure("Keep did not advance");
+            ui.waitForEngine(ENGINE_MS);
+            String[] retained = p.shownCells();
+            int hole = p.selected;
+            ui.tap("⌫");
+            if (!" ".equals(p.displayedToken(hole))) throw new UiHost.Failure("The square was not erased");
+            ui.tap("Fill missing").waitForEngine(ENGINE_MS);
+            if (!p.complete()) throw new UiHost.Failure("Known-solvable grid did not complete");
+            for (int i=0; i<retained.length; i++) if (i!=hole && !retained[i].equals(p.displayedToken(i)))
+                throw new UiHost.Failure("Fill missing changed retained square "+i);
+            ui.tap("Undo").waitForEngine(ENGINE_MS);
+            p=(com.jon.crosswordstudio.Puzzle)model.get(ui.activity());
+            if (!" ".equals(p.displayedToken(hole))) throw new UiHost.Failure("Undo did not restore the hole");
+            ui.menu("Fill missing").waitForEngine(ENGINE_MS);
+            if (!p.complete()) throw new UiHost.Failure("Fill missing menu action did not complete the puzzle");
+            ui.snapshot("fill-missing");
+        });
         add("grid-15", "Main screen on a fresh install: the default 15 x 15 puzzle once the engine has settled on a fill", ui -> {
             ui.launch().waitForFill(FILL_MS).waitForEngine(ENGINE_MS);
             ui.snapshot("grid-15");
@@ -93,11 +116,96 @@ public final class Scenarios {
             if (ui.windows() != 1 || !ui.has("Reset all")) throw new UiHost.Failure("Appearance did not open from the menu.");
             ui.snapshot("menu-appearance");
         });
+        add("button-layouts", "Apply every grid arrangement and check the native preview, unchanged selection and search revision", ui -> {
+            ui.project(ui.device().landscape ? "sunday-21" : "daily-15").launch().waitForEngine(ENGINE_MS);
+            java.lang.reflect.Field model=ui.activity().getClass().getDeclaredField("puzzle"), revision=ui.activity().getClass().getDeclaredField("revision");
+            model.setAccessible(true); revision.setAccessible(true);
+            com.jon.crosswordstudio.Puzzle p=(com.jon.crosswordstudio.Puzzle)model.get(ui.activity());
+            String[] cells=p.shownCells(); int selected=p.selected; long initial=revision.getLong(ui.activity());
+            String previous="Classic";
+            for(String name:new String[]{"Compact","Construction","Word Review","Clue Editing","Bottom Controls","Top Controls","Expanded","Classic"}) {
+                ui.menu("Button layout").tap(previous+"  ▾");
+                chooseListItem(ui,name);
+                if (!shows(ui,name+" preview, "+p.size+" by "+p.size)) throw new UiHost.Failure("Missing render for "+name);
+                ui.snapshot("preview-"+name.replace(' ','-'));
+                ui.tap("Apply");
+                if (!java.util.Arrays.equals(cells,p.shownCells()) || p.selected!=selected || initial!=revision.getLong(ui.activity())) throw new UiHost.Failure("Layout changed the puzzle or started a search");
+                ui.snapshot("grid-"+name.replace(' ','-')); previous=name;
+            }
+            ui.menu("Button layout").tap("This puzzle").tap("Inherit · Classic  ▾").tap("Compact").tap("Apply");
+            if(!"Compact".equals(p.buttonLayout)) throw new UiHost.Failure("Local layout did not persist");
+            ui.menu("Button layout").tap("This puzzle").tap("Reset").tap("Apply");
+            if(!p.buttonLayout.isEmpty()) throw new UiHost.Failure("Reset did not inherit");
+            ui.menu("Button layout").tap("Customize").enterText("Layout name","Personal review");
+            ui.tap("Fill missing").tap("Move below grid");
+            ui.scrollTo("Save").tap("Save").tap("Apply");
+            String saved=ui.activity().getSharedPreferences("studio",0).getString("customButtons","");
+            if(!saved.contains("Personal review")) throw new UiHost.Failure("Named custom layout was lost");
+            ui.menu("Button layout").tap("Reset").tap("Apply");
+        });
+        add("autoclue", "Single permitted lookup, weekday filters, offline batch preview, Apply, Undo and individual reroll", ui -> {
+            ui.project("daily-15").pref("studio","autoclueDay",3).launch().waitForEngine(ENGINE_MS);
+            com.jon.crosswordstudio.Puzzle p=(com.jon.crosswordstudio.Puzzle)field(ui.activity(),"puzzle");
+            com.jon.crosswordstudio.Puzzle.Entry chosen=null;
+            for(com.jon.crosswordstudio.Puzzle.Entry e:p.entries()) if(p.clue(e)==null && p.displayedWord(e).matches("[A-Z]+")) { chosen=e; break; }
+            if(chosen==null) throw new UiHost.Failure("No complete unclued entry for fixture");
+            p.selected=chosen.cells[0]; p.across=chosen.across; String answer=p.displayedWord(chosen);
+            final java.util.List<String> sent=new java.util.ArrayList<>();
+            com.jon.crosswordstudio.ReferenceLookup mock=new com.jon.crosswordstudio.ReferenceLookup(()->0,(url,response)->{
+                sent.add(url);
+                try { response.rows(com.jon.crosswordstudio.ReferenceTools.parse("[{\"c\":\"Synthetic reference one\",\"n\":true,\"d\":36,\"f\":12,\"y\":2018},{\"c\":\"Synthetic reference two\",\"n\":true,\"d\":9,\"f\":3,\"y\":2002}]")); } catch(Exception problem){ throw new RuntimeException(problem); }
+                return ()->{};
+            },channel->false);
+            java.lang.reflect.Field shared=com.jon.crosswordstudio.ReferenceTools.class.getDeclaredField("shared"); shared.setAccessible(true); Object old=shared.get(null); shared.set(null,mock);
+            try {
+                ui.menu("Grid controls"); chooseListItem(ui,"References");
+                ui.tap("Any difficulty").tap("Wed").tap("Most used").tap("Hardest first");
+                if(!shows(ui,"Wed · 2018 · ×12")) throw new UiHost.Failure("No weekday on historical reference");
+                ui.snapshot("weekday-history"); ui.tap("Close");
+                ui.menu("All clues").tap("Autoclue").tap("Preview");
+                ui.waitFor("Autoclue preview",10000,()->ui.has("Autoclue preview"));
+                if(p.clue(chosen)!=null) throw new UiHost.Failure("Preview changed a clue");
+                ui.snapshot("autoclue-preview"); ui.tap("Apply");
+                if(p.clue(chosen)==null || p.clue(chosen).historyDay!=2) throw new UiHost.Failure("The selection was not applied");
+                String first=p.clue(chosen).text;
+                ui.tap("‹ Grid").tap("Undo");
+                if(p.clue(chosen)!=null) throw new UiHost.Failure("Autoclue Undo left its clue");
+                ui.tap("Redo").menu("Individual clues").tap("New clue").tap("Preview");
+                ui.waitFor("reroll preview",10000,()->ui.has("Autoclue preview")); ui.tap("Apply");
+                if(p.clue(chosen).text.equals(first)) throw new UiHost.Failure("New clue repeated its own wording");
+                if(!sent.equals(java.util.Arrays.asList(com.jon.crosswordstudio.ReferenceLookup.BASE+answer))) throw new UiHost.Failure("Unexpected transport requests "+sent.size());
+            } finally { shared.set(null,old); }
+        });
+        add("settings-routes", "Every accordion group, explicit equal override, reset, appearance and keyboard-hidden layout preview", ui -> {
+            ui.project("daily-15").launch().waitForEngine(ENGINE_MS);
+            ui.tap("Hide keys").menu("Button layout").tap("Cancel");
+            ui.menu("Settings");
+            String[][] groups={{"Fill & search","Word scoring"},{"Word lists & ratings","Word ratings"},{"Pangram & repeats","Recommended defaults"},{"Repair & locks","Changes per repair"},{"Appearance & button layouts","Button layout"},{"Keyboard & navigation","Show the typing keys when the grid opens"},{"Clues & references","Clue reference source and privacy"},{"History & autosave","History"},{"AI & connections","Theme AI connection"},{"Help & credits","About / credits"}};
+            for(String[] g:groups) {
+                ui.scrollTo(g[0]+", collapsed").tap(g[0]+", collapsed");
+                ui.scrollTo(g[1]); if(!ui.has(g[1])) throw new UiHost.Failure("Missing setting "+g[1]);
+            }
+            ui.scrollTo("Fill & search, collapsed").tap("Fill & search, collapsed");
+            ui.scrollTo("Show inherited puzzle settings").tap("Show inherited puzzle settings");
+            ui.scrollTo("Word scoring, this puzzle").tap("Word scoring, this puzzle").tap("Advanced");
+            ui.scrollTo("Hide inherited puzzle settings").tap("Hide inherited puzzle settings");
+            if(!ui.has("Word scoring, this puzzle")) throw new UiHost.Failure("Equal explicit override disappeared");
+            ui.tap("Word scoring, this puzzle").tap("Inherit · Advanced");
+            if(ui.has("Word scoring, this puzzle")) throw new UiHost.Failure("Reset did not restore inheritance");
+            ui.scrollTo("Appearance & button layouts, collapsed").tap("Appearance & button layouts, collapsed");
+            ui.tap("Appearance").scrollTo("Button layout").tap("Button layout").tap("Cancel").tap("‹ Settings");
+            if(!ui.has("Appearance & button layouts, expanded")) throw new UiHost.Failure("Settings lost its open section");
+            ui.snapshot("settings-return");
+        });
         add("settings", "Settings, page by page, and one drop-down list open", ui -> {
             ui.project("daily-15").launch().settle();
             ui.menu("Settings");
             ui.snapshotPages("settings", 12);
-            ui.scrollTo("Search intensity").tap("Search intensity, this puzzle");
+            if (ui.has("Search intensity")) throw new UiHost.Failure("A section was expanded on entry");
+            ui.tap("Fill & search, collapsed");
+            if (ui.has("Search intensity, this puzzle")) throw new UiHost.Failure("An inherited override was shown");
+            ui.scrollTo("Show inherited puzzle settings").tap("Show inherited puzzle settings");
+            ui.scrollTo("Search intensity, this puzzle").tap("Search intensity, this puzzle");
             ui.waitFor("the drop-down list", 10000, () -> ui.windows() > 1);
             ui.settle().snapshot("settings-options");
         });
@@ -406,6 +514,14 @@ public final class Scenarios {
     }
 
     // What the delete-key and repeats-live checks read of the app's state: the puzzle, its Undo history and the grid's marks.
+    private static void chooseListItem(UiHost ui,String name) {
+        android.widget.ListView choices=ui.first(android.widget.ListView.class);
+        if(!ui.has(name) && choices!=null) for(int i=0;i<choices.getCount();i++) {
+            if(name.equals(choices.getItemAtPosition(i).toString())) { choices.setSelection(i); ui.settle(); break; }
+        }
+        ui.tap(name);
+    }
+
     private static Object field(Object owner, String name) throws ReflectiveOperationException {
         java.lang.reflect.Field field = owner.getClass().getDeclaredField(name); field.setAccessible(true); return field.get(owner);
     }

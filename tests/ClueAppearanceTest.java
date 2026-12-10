@@ -271,7 +271,7 @@ public final class ClueAppearanceTest {
             "clue.setIncludeFontPadding(false)", "answer.setIncludeFontPadding(false)", "answer.setFallbackLineSpacing(false)", "clue.setBackground(null)", "hairline.setSize(1, 1)" })
             check(code.contains(used), "ClueListView lays out with the dimensions these numbers are computed from; missing: " + used);
         // Every part of the header, the tools row and the navigation row takes its height from the same constant.
-        same(2, count(code, "dp(ClueAppearance.HEADER_DP)"), "Header: its least height and the back button");
+        same(3, count(code, "dp(ClueAppearance.HEADER_DP)"), "Header: minimum height, back and Autoclue controls");
         same(1, count(code, "Math.round(ClueAppearance.HEADER_DP * density)"), "Header: the view switch");
         same(4, count(code, "dp(ClueAppearance.TOOLS_DP)"), "Tools: filter, search, drafts and density");
         same(3, count(code, "dp(ClueAppearance.NAV_DP)"), "Navigation: previous, next unfinished and next");

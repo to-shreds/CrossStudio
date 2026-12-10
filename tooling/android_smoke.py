@@ -1,10 +1,9 @@
 """Upgrade check on a disposable test emulator: the 1.0.0 app is given real data through its own
-screens, 1.1.0 is installed over it, and the data and the 1.1 screens are checked.
+screens, 1.1.0 is installed and seeded, then 1.1.1 is installed and the data and screens are checked.
 
-Two modes. QA (default): both builds are debuggable test builds of com.jon.crosswordstudio.qa, so the
-saved files can also be read with run-as. --production: the published original-signed 1.0.0 APK and
-the signed candidate; nothing can be read with run-as, so every comparison goes through the app's own
-project export. Every step is named in build/device-checks/qa-steps.txt and in the report; a failure
+QA builds use com.jon.crosswordstudio.qa and allow saved files to be read with run-as. The production
+check installs the published original-signed 1.0.0 and 1.1.0 APKs followed by the signed candidate.
+It compares projects through the app's own export. Every step is named in build/device-checks/qa-steps.txt and in the report; a failure
 leaves last-screen.xml, last-failure.png and qa-failure-log.txt (failed step, error, logcat).
 """
 import argparse
@@ -24,7 +23,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 ADB = os.environ.get("CROSSWORD_ADB", str(ROOT / ".build-tools/platform-tools/platform-tools/adb"))
 parser = argparse.ArgumentParser()
 parser.add_argument("previous", type=Path, help="The 1.0.0 APK (a test build from v1.0.0 source, or the published APK with --production)")
-parser.add_argument("current", type=Path, help="The 1.1.0 APK")
+parser.add_argument("current", type=Path, help="The 1.1.1 APK to install over the existing app")
 parser.add_argument("--production", action="store_true")
 parser.add_argument("--intermediate", type=Path)
 args = parser.parse_args()
@@ -242,6 +241,15 @@ def wait_for(text, seconds, fail=()):
         if any(same(t, f) for t in texts for f in fail): raise AssertionError("Unexpected result: "+str(texts)[:1500])
         time.sleep(1)
     raise TimeoutError("No "+text+" within "+str(seconds)+" s")
+
+
+def compact_setting_values(groups):
+    values = {}
+    for group, labels in groups:
+        click(group + ", collapsed", desc=True, scroll=True)
+        for label in labels:
+            values[label] = spinner_value(label)
+    return values
 
 
 def spinner_value(description):
@@ -542,7 +550,7 @@ def check_upgrade(seeded):
     passed("First project after install-over: every letter, the rebus, circle, clue and stale draft unchanged; 1 Across stays locked with its rebus token, the explicit unlock of 1 Down stays, the theme answer " + seeded["theme"] + " became a locked placement, and the rest of the kept fill is unlocked")
     step("1.1: settings kept")
     menu("Settings")
-    values = {d: spinner_value(d) for d in ("Word scoring, this puzzle", "Word list, this puzzle", "Pangram")}
+    values = compact_setting_values([("Fill & search", ["Word scoring, this puzzle"]), ("Word lists & ratings", ["Word list, this puzzle"]), ("Pangram & repeats", ["Pangram"])])
     assert values == {"Word scoring, this puzzle": "Standard", "Word list, this puzzle": "Clean", "Pangram": "Prefer"}, values
     click("‹ Grid"); find("Menu")
     evidence["settingsAfterUpgrade"] = values
@@ -574,7 +582,7 @@ def clean_install():
     adb("uninstall",pkg); install(args.current); launch(); shot("clean-install")
     wait_fill(150)
     menu("Settings")
-    values = {d: spinner_value(d) for d in ("Word list, this puzzle", "Word scoring", "Pangram", "Repeated words")}
+    values = compact_setting_values([("Fill & search", ["Word scoring"]), ("Word lists & ratings", ["Word list, this puzzle"]), ("Pangram & repeats", ["Pangram", "Repeated words"])])
     expected = {"Word list, this puzzle": default_profile(), "Word scoring": "Advanced", "Pangram": "Require", "Repeated words": "Require"}
     assert values == expected, (values, expected)
     click("‹ Grid"); find("Menu")
@@ -620,14 +628,45 @@ def tour():
     click("‹ Construction"); find("Menu")
     passed("Test solve: typed, checked and revealed a square and returned to the construction")
     step("1.1 tour: gallery, theme workshop, submission desk")
-    menu("Layout gallery"); click("21 × 21"); find_containing("layouts · 21 × 21"); click("‹ Grid"); find("Menu")
+    menu("Layout gallery"); click("21 × 21")
+    catalog = json.loads((ROOT / "fixtures/layout-catalog.json").read_text())["templates"]
+    audit = json.loads((ROOT / "fixtures/layout-audit.json").read_text())
+    sundays = [item for item in catalog if item["size"] == 21]
+    profile = audit["profiles"].index(default_profile().lower())
+    verified = sum(audit["layouts"][item["id"]]["s"][profile] in ("q", "f") for item in sundays)
+    filtered = find_containing("· 21 × 21").get("text", "")
+    count = re.match(r"^(\d+) layouts? · 21 × 21", filtered)
+    assert count and int(count.group(1)) == verified, (filtered, verified)
+    assert str(len(sundays) - verified) + " hidden" in filtered, filtered
+    click("Show all")
+    find_containing(f"{len(sundays)} layouts · 21 × 21")
+    click("Verified only"); find_containing(filtered)
+    click("‹ Grid"); find("Menu")
     menu("Theme workshop / word placement"); find("AI theme workshop", scroll=True); key("KEYCODE_BACK"); find("Menu")
     menu("Submission suite / PDF / PUZ"); find("Submission desk"); find("Target day", scroll=True); key("KEYCODE_BACK"); find("Menu")
     passed("Layout gallery, theme workshop and submission desk open offline")
     step("1.1 tour: Keep word, then Delete word")
     # Keep word needs a shown fill and an answer with letters not yet entered (MainActivity.refreshSelection).
     wait_fill(150, after=lambda nodes: any(same(n.get("text"), "Keep word") and n.get("enabled") == "true" for n in nodes))
-    click("Keep word"); time.sleep(.8); click("Delete word"); time.sleep(.8)
+    def selected_entry():
+        nodes = ui()
+        for node in nodes:
+            match = re.fullmatch(r"(\d+ (?:Across|Down)) · \d+ squares", node.get("text", ""))
+            if match:
+                return match.group(1)
+        raise AssertionError("The grid did not expose its selected entry: " + visible(nodes))
+    selected_before = selected_entry()
+    click("Keep word"); time.sleep(.8)
+    assert selected_entry() != selected_before, "Keep word did not advance"
+    key("KEYCODE_DEL"); time.sleep(.8)
+    find("Partial draft.", prefix=True, desc=True)
+    click("Fill missing"); wait_fill(150)
+    click("Undo"); find("Partial draft.", prefix=True, desc=True)
+    click("Redo"); wait_fill(150)
+    passed("The toolbar accepted and advanced, erased one suggested square, filled the hole, and restored the partial and complete states via Undo and Redo")
+    if any(same(n.get("text"),"Show keys") for n in ui()): click("Show keys")
+    click("‹ Entry"); assert selected_entry() == selected_before
+    click("Delete word"); time.sleep(.8)
     menu("Word ratings"); find_containing("1 deleted this session"); key("KEYCODE_BACK"); find("Menu")
     passed("Delete word cleared the kept answer and declined it for this session only")
     step("1.1 tour: Required words accepts a word")
@@ -646,6 +685,14 @@ def tour():
     tap(edit_field()); adb("shell","input","keyevent","KEYCODE_MOVE_END",*(["KEYCODE_DEL"]*12)); time.sleep(1)
     click("‹ Grid"); find("Menu")
     passed("Required words opened and counted JUKEBOX as a ready word: " + counts[0])
+    menu("Button layout"); click("Customize")
+    tap(edit_field()); adb("shell", "input", "text", "PatchRows"); click("Save")
+    find("PatchRows", prefix=True); click("Apply"); find("Menu")
+    key("KEYCODE_HOME"); adb("shell", "am", "force-stop", pkg); launch()
+    menu("Button layout"); find("PatchRows", prefix=True); click("Reset"); click("Apply")
+    menu("Autoclue"); find("Preserve existing clues"); find("Allow nearest difficulty"); click("Cancel")
+    passed("The native activity saved a named layout, reopened it after restart, reset it, and opened the offline Autoclue controls")
+
 
 
 # ---------------------------------------------------------------------------------------------
@@ -832,22 +879,25 @@ def qa_checks(seeded):
     exported = json.loads(adb("exec-out","cat","/sdcard/Download/"+filename))
     assert exported["solution"] == answers
     passed("A separate standard IPUZ traveled through Android import and export with every solution cell intact")
-    step("1.1 QA: offline edits and the independent witness checker")
-    wait_fill(150)
+    step("1.1.1 QA: rapid offline edits on a currently verified Familiar starter")
+    audit = json.loads((ROOT/"fixtures/layout-audit.json").read_text())
+    starter = next(f for f in audit["layouts"]["open-15-2"]["fills"] if "familiar" in f["valid"] and "rows" in f)
+    rows = starter["rows"]
+    assert [[c == "#" for c in row] for row in rows] == [[c == "#" for c in row] for row in grid]
+    expected_solution = ["." if c == "#" else c for row in rows for c in row]
+    editable = dict(sample, title="CheckedEditingExample", solution=[list(row) for row in rows])
+    active = import_from_provider(editable)
+    launch(); wait_fill(150)
     started = time.monotonic()
     adb("shell","input","keyevent","KEYCODE_DPAD_RIGHT","KEYCODE_DPAD_RIGHT","KEYCODE_DEL","KEYCODE_DEL","KEYCODE_DEL")
-    for _ in range(10):
-        # The search after the edit may finish before a screen is read; it is then already checked.
-        if not any(n.get("content-desc","").startswith("Checked fill on screen.") for n in ui()): break
-        time.sleep(.5)
-    wait_fill(150)
+    find("Partial draft.", prefix=True, desc=True)
+    click("Fill missing"); wait_fill(150)
     evidence["offlineEditToObservedFillMs"] = round((time.monotonic()-started)*1000)
     key("KEYCODE_HOME")
     time.sleep(.8)
-    active = exported["org.crosswordstudio.project"]["id"] + ".json"
     loaded = json.loads(adb("exec-out","run-as",pkg,"cat","files/puzzles/"+active))
     assert " " in loaded["cells"] and all(
-        token == " " or token == original for token, original in zip(loaded["cells"], fixture["solution"]))
+        token == " " or token == original for token, original in zip(loaded["cells"], expected_solution))
     witness = OUT/"device-witness.json"
     witness.write_text(json.dumps({"size":15,"cells":loaded["cells"],"solution":loaded["cachedSolution"]}))
     checked = subprocess.check_output(["node","engine/tools/verify-phase2.mjs","--device-witness",witness],cwd=ROOT)
@@ -881,16 +931,47 @@ def main():
     if not args.production:
         step("1.0: navigation timing")
         launch(); measure_navigation("1.0.0"); key("KEYCODE_HOME")
-    for version in [args.intermediate, args.current]:
-        if version is None: continue
-        step("install over: " + version.name)
-        install(version)
+    if args.intermediate:
+        step("Install 1.1.0 over the seeded projects and create 1.1-specific data")
+        evidence["installOverApkSha256"] = hashlib.sha256(args.intermediate.read_bytes()).hexdigest()
+        if args.production and args.intermediate.name == "Crossword-Studio-1.1.0.apk":
+            assert evidence["installOverApkSha256"] == "c75a4a8316a9f2721941b995fde48186d369070b66014aee7cbab218bdd544ee"
+        install(args.intermediate)
+        APP["version"] = "1.1"
+        launch()
+        evidence["beforeUpgradeVersion"] = adb("shell","dumpsys","package",pkg).decode().split("versionName=")[1].splitlines()[0].strip()
+        assert evidence["beforeUpgradeVersion"] == "1.1.0", evidence["beforeUpgradeVersion"]
+        open_saved("SecondMarker")
+        menu("Required words")
+        tap(edit_field()); adb("shell","input","text","ZEBRA")
+        find_containing("1 of 40"); click("‹ Grid"); find("Menu")
+        open_history(); click("New checkpoint"); adb("shell","input","text","PatchCheckpoint")
+        click("Pin this checkpoint"); click("Save"); find("★ PatchCheckpoint",prefix=True); click("Close")
+        prior = {}
+        for marker in ("UpgradeMarker","SecondMarker"):
+            open_saved(marker); prior[marker] = export_project(marker)
+        assert prior["SecondMarker"].get("requiredText","").strip() == "ZEBRA"
+        key("KEYCODE_HOME")
+    step("Install 1.1.1 over the existing app: " + args.current.name)
+    install(args.current)
     APP["version"] = "1.1"
     launch()
+    if args.intermediate:
+        version = adb("shell","dumpsys","package",pkg).decode().split("versionName=")[1].splitlines()[0].strip()
+        assert version == "1.1.1", version
+        for marker, previous in prior.items():
+            open_saved(marker); now = export_project(marker)
+            # Engine warm witnesses and save timestamps may change on opening; compare every stored authoring and policy field.
+            omit = {"modified","cachedSolution"}
+            keys = (set(previous)|set(now))-omit
+            changed = [k for k in keys if now.get(k) != previous.get(k)]
+            assert not changed, (marker,"fields changed across immediate 1.1.0 upgrade",changed)
+        open_history(); find("★ PatchCheckpoint",prefix=True); click("Close")
+        passed("Both exported projects kept every authoring field over 1.1.0, including entered cells, draft clues with signatures and source notes, locks, circles, rebus and the 1.1 required list. The pinned 1.1 checkpoint reopened.")
     check_upgrade(seeded)
     if not args.production:
         step("1.1: navigation timing")
-        launch(); measure_navigation("1.1.0"); key("KEYCODE_HOME")
+        launch(); measure_navigation("1.1.1"); key("KEYCODE_HOME")
         install(ROOT/".build-tools/pdf-smoke.apk")
         qa_checks(seeded)
         launch()
@@ -899,7 +980,7 @@ def main():
     clean_install()
     tour()
     if args.production:
-        passed("Historical production signer and package accepted the install-over upgrade from the published 1.0.0 with both projects, their locks, settings and ratings")
+        passed("Historical production signer and package accepted the install-over upgrade from the installed 1.1.0 with both projects, their locks, settings and ratings")
 
 
 try:

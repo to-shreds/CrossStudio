@@ -60,7 +60,17 @@ public final class ReferenceTools {
         public final String text;
         public final boolean nyt;
         public final int year, uses;
-        public ClueRow(String text, boolean nyt, int year, int uses) { this.text = text; this.nyt = nyt; this.year = year; this.uses = uses; }
+        final double aggregate;
+        public ClueRow(String text, boolean nyt, int year, int uses, double aggregate) {
+            this.text=text; this.nyt=nyt; this.year=year; this.uses=uses; this.aggregate=aggregate;
+        }
+        double average() { return uses > 0 ? aggregate / uses - 1 : Double.NaN; }
+        int day() {
+            double v=average(); if (!Double.isFinite(v)) return -1;
+            long day=Math.round(v); return day >= 0 && day < Autoclue.DAYS.length ? (int)day : -1;
+        }
+        String weekday() { return day()<0 ? "" : Autoclue.DAYS[day()]; }
+        public ClueRow(String text, boolean nyt, int year, int uses) { this(text,nyt,year,uses,Double.NaN); }
     }
 
     /** The app's one lookup queue and in-memory cache. Main thread only. */
@@ -117,7 +127,7 @@ public final class ReferenceTools {
     public static void about(Context context) {
         TextView body = new TextView(context); body.setTextSize(14); body.setTextColor(INK);
         int pad = (int) (20 * context.getResources().getDisplayMetrics().density + .5f); body.setPadding(pad, pad / 2, pad, pad / 2);
-        body.setText("Source. Historical clues come from Crosshare (crosshare.org) / the Ginsberg database. NYT marks a clue the source lists as having appeared in the NYT. The year is when the source last saw that wording, and × is its count of uses, in any publication.\n\n"
+        body.setText("Source. Historical clues come from Crosshare (crosshare.org) / the Ginsberg database. NYT marks a clue the source lists as having appeared in the NYT. The year is when the source last saw that wording, and × is its count of uses, in any publication. Mon to Sat is the estimated average difficulty across appearances.\n\n"
             + "What is sent. A lookup is one HTTPS request with the answer in its address. Crosshare also receives ordinary request details such as your IP address. Draft clues, the grid and other puzzle data are not sent. Wording is compared on this device.\n\n"
             + "What is kept. Up to " + ReferenceLookup.CACHE_ANSWERS + " looked-up answers stay in memory until the app closes. Nothing is saved to storage.\n\n"
             + "Limits. The archive can be incomplete or dated. A clue that is not listed is not shown to be new or original.\n\n"
@@ -154,7 +164,7 @@ public final class ReferenceTools {
             JSONObject row = data.optJSONObject(i); if (row == null || !(row.opt("c") instanceof String) || !(row.opt("n") instanceof Boolean)) continue;
             String clue = row.getString("c").trim(); int year = row.optInt("y", 0), uses = row.optInt("f", 0);
             if (clue.isEmpty() || clue.length() > 2000 || year < 1900 || year > 2200 || uses < 0) continue;
-            String key = clue + "\n" + row.getBoolean("n"); if (seen.add(key)) result.add(new ClueRow(clue, row.getBoolean("n"), year, uses));
+            String key = clue + "\n" + row.getBoolean("n"); if (seen.add(key)) result.add(new ClueRow(clue, row.getBoolean("n"), year, uses, row.opt("d") instanceof Number ? row.optDouble("d",Double.NaN) : Double.NaN));
         }
         if (result.size() > MAX_ROWS) result = ReferenceLookup.top(result, false, MAX_ROWS);
         return Collections.unmodifiableList(result);

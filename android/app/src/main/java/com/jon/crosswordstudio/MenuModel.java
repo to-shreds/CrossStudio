@@ -13,10 +13,10 @@ public final class MenuModel {
     private static final String[][] ITEMS = {
         { "Saved puzzles", "New 15 × 15 puzzle", "New 21 × 21 puzzle", "Layout gallery", "Rename / save", "Puzzle history / checkpoints" },
         { "Rebus / circle this square", SYMMETRY, "Delete word", "Keep entire fill", "Required words", "Theme workshop / word placement" },
-        { "New fill", "Deep search", "Improve fill", "Improve around this square", "Alternative fills", "Repair workshop", "Word ratings", "Locked answers" },
-        { "All clues", "Individual clues", "Puzzle quality", "Submission preview", "Test solve", "Submission suite / PDF / PUZ" },
+        { "Fill missing", "New fill", "Deep search", "Improve fill", "Improve around this square", "Alternative fills", "Repair workshop", "Word ratings", "Locked answers" },
+        { "All clues", "Individual clues", "Autoclue", "Puzzle quality", "Submission preview", "Test solve", "Submission suite / PDF / PUZ" },
         { "Export project", "Export IPUZ", "Import project / IPUZ / PUZ" },
-        { "Settings", "Appearance", "How to use", "About / credits" },
+        { "Settings", "Appearance", "Button layout", "Grid controls", "How to use", "About / credits" },
     };
     /** Sizes MainActivity draws with, in dp, so the room the menu needs can be computed without a screen. */
     public static final int HEADING_DP = 48, HEADING_WIDE_DP = 40, ITEM_DP = 44, GAP_DP = 2;

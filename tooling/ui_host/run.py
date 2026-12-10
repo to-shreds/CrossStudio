@@ -187,7 +187,7 @@ def build(root, work, jars):
     built = [line for line in run(['node', copy / 'engine/build.mjs'], cwd=copy).splitlines() if line.startswith('Built ')]
     say('  engine: ' + (built[-1] if built else 'built'))
     run([sys.executable, copy / 'tooling/prepare_assets.py'], cwd=copy)
-    android_jar = need(CACHE / 'platform/android-36/android.jar', 'Run: bash tooling/cloud_session.sh setup')
+    android_jar = need(Path(os.environ.get('CROSSSTUDIO_UI_ANDROID_JAR', CACHE / 'platform/android-36/android.jar')), 'Run: bash tooling/cloud_session.sh setup')
     ecj = need(CACHE / 'ecj-3.40.0.jar', 'Run: bash tooling/cloud_session.sh setup')
     javet = need(CACHE / 'javet-6.0.4.jar', 'Run: bash tooling/cloud_session.sh setup')
     need(CACHE / 'javet-host/libjavet-v8-linux-x86_64.v.6.0.4.so', 'Run: bash tooling/cloud_session.sh setup')

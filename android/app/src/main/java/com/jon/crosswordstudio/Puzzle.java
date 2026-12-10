@@ -24,6 +24,24 @@ public final class Puzzle {
     public final String[] rebus;
     public final boolean[] circles;
     public char[] suggestion;
+    // Gray letters retained after erasing part of a fill. A draft is never a checked solution.
+    char[] draftSuggestions;
+    void beginDraft() {
+        if (draftSuggestions == null) {
+            draftSuggestions = new char[manual.length];
+            Arrays.fill(draftSuggestions, ' ');
+            if (suggestion != null) for (int i = 0; i < manual.length; i++)
+                if (!blocks[i] && manual[i] == ' ') draftSuggestions[i] = suggestion[i];
+        }
+        suggestion = null;
+    }
+    public void eraseToken(int cell) {
+        if (blocks[cell] || " ".equals(displayedToken(cell))) return;
+        if (!locksAgainst(cell, " ").isEmpty()) throw new IllegalStateException("Unlock the answer before changing this square.");
+        beginDraft();
+        setManualToken(cell, " ");
+    }
+
     public String[] warmSolution;
     public String id = UUID.randomUUID().toString();
     public String title = "Untitled";
@@ -54,6 +72,7 @@ public final class Puzzle {
     public final Set<String> rejected = new LinkedHashSet<>();
     /** Advanced fill override: "default" follows the app setting, or "standard" / "advanced". */
     public String fillMode = "default";
+    public String buttonLayout = "";
     /** A pre-0.4.0 project's copy of the old global ban list; read once on import, never saved. */
     public final Set<String> legacyBans = new LinkedHashSet<>();
     /** Explicit lock choices keyed by Entry.key(): true locks the answer; false is an explicit unlock,
@@ -105,12 +124,13 @@ public final class Puzzle {
         System.arraycopy(manual, 0, p.manual, 0, manual.length);
         System.arraycopy(rebus, 0, p.rebus, 0, rebus.length);
         System.arraycopy(circles, 0, p.circles, 0, circles.length);
+        p.draftSuggestions = draftSuggestions == null ? null : draftSuggestions.clone();
         p.suggestion = suggestion == null ? null : suggestion.clone();
         p.warmSolution = warmSolution == null ? null : warmSolution.clone();
         p.id = id; p.title = title; p.selected = selected; p.across = across;
         p.symmetry = symmetry; p.minScore = minScore; p.modified = modified;
         p.familiarOnly = familiarOnly; p.importedIpuz = importedIpuz;
-        p.rejected.addAll(rejected); p.fillMode = fillMode; p.entryLocks.putAll(entryLocks);
+        p.buttonLayout = buttonLayout; p.rejected.addAll(rejected); p.fillMode = fillMode; p.entryLocks.putAll(entryLocks);
         for (Map.Entry<String,String[]> lock : lockTokens.entrySet()) p.lockTokens.put(lock.getKey(), lock.getValue().clone());
         p.themePlacements.putAll(themePlacements); p.declined.addAll(declined); p.curated = curated;
         p.pangramMode = pangramMode; p.duplicationMode = duplicationMode; p.intensityMode = intensityMode;
@@ -144,6 +164,7 @@ public final class Puzzle {
      * taken from the latest puzzle: locks, their tokens and theme placements travel with the letters
      * they protect, so Undo and Redo restore them together with the grid. */
     public void preserveAuthoringFrom(Puzzle latest) {
+        buttonLayout = latest.buttonLayout;
         targetDay=latest.targetDay; difficulty=latest.difficulty; fileSurname=latest.fileSurname;
         title = latest.title; author = latest.author; email = latest.email; phone = latest.phone; address = latest.address;
         copyright = latest.copyright; notes = latest.notes; themeDescription = latest.themeDescription; publicationProfile = latest.publicationProfile;
@@ -163,7 +184,9 @@ public final class Puzzle {
 
     public String displayedToken(int cell) {
         String fixed = fixedToken(cell);
-        if (!" ".equals(fixed) || suggestion == null) return fixed;
+        if (!" ".equals(fixed)) return fixed;
+        if (draftSuggestions != null) return Character.toString(draftSuggestions[cell]);
+        if (suggestion == null) return fixed;
         return warmSolution != null && warmSolution.length == manual.length ? warmSolution[cell] : Character.toString(suggestion[cell]);
     }
 
@@ -176,6 +199,7 @@ public final class Puzzle {
         if (!clear && blocks[cell]) throw new IllegalArgumentException("Select a white square first.");
         String held = lockTokens.isEmpty() ? null : lockedTokens()[cell];
         if (held != null && !held.equals(token)) throw new IllegalStateException("Unlock the answer before changing this square.");
+        if (draftSuggestions != null) draftSuggestions[cell] = ' ';
         if (clear) { manual[cell] = ' '; rebus[cell] = null; return; }
         manual[cell] = token.charAt(0); rebus[cell] = token.length() > 1 ? token : null;
     }
@@ -184,7 +208,7 @@ public final class Puzzle {
     public void setClue(Entry entry, String text, String answerSignature) {
         Clue previous = clues.get(entry.key());
         Clue next = new Clue(text == null ? "" : text, answerSignature == null ? "" : answerSignature);
-        if (previous != null) next.source = previous.source;
+        if (previous != null) { next.source = previous.source; next.copyHistory(previous); }
         clues.put(entry.key(), next);
     }
     public boolean clueNeedsReview(Entry entry) {
@@ -198,8 +222,14 @@ public final class Puzzle {
 
     public static final class Clue {
         public String text, answer, source = "";
+        public String historyText = "";
+        public int historyDay = -1, historyYear, historyUses;
+        void copyHistory(Clue c) { historyText=c.historyText; historyDay=c.historyDay; historyYear=c.historyYear; historyUses=c.historyUses; }
+        boolean historical() { return !historyText.isEmpty() && (ReferenceTools.sameWording(text,historyText) || ReferenceTools.similarity(text,historyText)>=0.75); }
+        static boolean same(Clue a, Clue b) { return a==b || a!=null && b!=null && a.text.equals(b.text) && a.answer.equals(b.answer) && a.source.equals(b.source)
+            && a.historyText.equals(b.historyText) && a.historyDay==b.historyDay && a.historyYear==b.historyYear && a.historyUses==b.historyUses; }
         public Clue(String text, String answer) { this.text = text; this.answer = answer; }
-        public Clue copy() { Clue c = new Clue(text, answer); c.source = source; return c; }
+        public Clue copy() { Clue c = new Clue(text, answer); c.source = source; c.copyHistory(this); return c; }
     }
     public static final class ThemeWord {
         public String answer;
@@ -296,6 +326,7 @@ public final class Puzzle {
         if (symmetry) { int mirror = manual.length - cell - 1; blocks[mirror] = block; manual[mirror] = ' '; rebus[mirror] = null; circles[mirror] = false; }
         suggestion = null;
         warmSolution = null;
+        draftSuggestions = null;
     }
 
     public int manualCount() {
@@ -318,6 +349,7 @@ public final class Puzzle {
         if (!acceptsWitness(values)) throw new IllegalArgumentException("A fill conflicted with the current puzzle.");
         char[] s = new char[values.length];
         for (int i = 0; i < values.length; i++) s[i] = values[i].charAt(0);
+        draftSuggestions = null;
         suggestion = s;
         warmSolution = values.clone();
     }
@@ -424,6 +456,19 @@ public final class Puzzle {
 
     /** Keep word: the letters this answer shows become entered letters. Provenance is recorded when any
      * of them came from automatic fill. Keeping never locks and never rates. False when incomplete. */
+    public boolean canKeep(Entry e) {
+        return suggestion != null && e != null && !locked(e) && enteredWord(e) == null && lockable(e);
+    }
+
+    public boolean keepAndAdvance(EditHistory history) {
+        Entry e = selectedEntry();
+        if (!canKeep(e)) return false;
+        history.remember(this);
+        keep(e);
+        nextEntry(1);
+        return true;
+    }
+
     public boolean keep(Entry e) {
         if (!lockable(e)) return false;
         boolean auto = false; for (int i : e.cells) if (manual[i] == ' ') auto = true;
@@ -572,7 +617,7 @@ public final class Puzzle {
     public int deletable(Entry e) {
         if (e == null) return 0;
         String[] held = lockedTokens(); int n = 0;
-        for (int i : e.cells) if (held[i] == null && !(manual[i] != ' ' && rebus[i] != null) && (manual[i] != ' ' || suggestion != null)) n++;
+        for (int i : e.cells) if (held[i] == null && !(manual[i] != ' ' && rebus[i] != null) && !" ".equals(displayedToken(i))) n++;
         return n;
     }
 
@@ -584,10 +629,13 @@ public final class Puzzle {
     public int deleteWord(Entry e) {
         if (e == null) return 0;
         if (locked(e)) throw new IllegalStateException("Unlock the answer before deleting it.");
+        if (deletable(e) == 0) return 0;
         String word = lockable(e) ? displayedWord(e) : null;
+        beginDraft();
         String[] held = lockedTokens(); int cleared = 0;
         for (int i : e.cells) if (held[i] == null && !(manual[i] != ' ' && rebus[i] != null)) {
-            if (manual[i] != ' ' || suggestion != null) cleared++;
+            if (!" ".equals(displayedToken(i))) cleared++;
+            draftSuggestions[i] = ' ';
             manual[i] = ' '; rebus[i] = null;
         }
         if (cleared > 0) {

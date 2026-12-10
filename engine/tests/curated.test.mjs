@@ -22,7 +22,11 @@ function engine(load=inputs,virtual=false) {
   call.loaded=loaded;
   return call;
 }
-const shared=engine();
+const historical={...inputs,curatedRules:readHistoricalRules()};
+function readHistoricalRules(){
+  return fs.readFileSync(new URL('../../tests/fixtures/vocabulary-1.1.0/curated-rules.txt',import.meta.url),'utf8');
+}
+const shared=engine(historical);
 const admits=(words,extra)=>{const r=shared({op:'eligibility',words,banned,...extra});assert.equal(r.ok,true,r.error);return Object.fromEntries(r.words.map(w=>[w.word,w.eligible]));};
 const curated={profile:'curated'};
 
@@ -72,7 +76,7 @@ test('Curated leaves out the reviewed removals and unsupported entries, and admi
 });
 
 test('Curated holds every Familiar word except the reviewed removals, and nothing outside the source list at its score',()=>{
-  const rules=data('curated-rules.txt').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith('#'));
+  const rules=readHistoricalRules().split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith('#'));
   const at=rules.indexOf('[restore]');
   const remove=new Set(rules.slice(1,at)),restore=rules.slice(at+1);
   // 130 since seven forced plurals were added in 1.1 development (123 before).
@@ -129,8 +133,9 @@ function answers(solution,width,height) {
   return out;
 }
 
-test('every search path fills with Curated words only: both solvers, the candidate list, repair, improve and theme placement',()=>{
-  const call=engine(inputs,true);
+for(const [version,dataSet,expectedSize] of [['1.1.0',historical,97180],['1.1.1',inputs,27148]])
+test(version+' every search path fills with Curated words only: both solvers, candidates, repair, improve and theme placement',()=>{
+  const call=engine(dataSet,true);
   const L=catalog.find(t=>t.id==='open-15-4'),cells=cellsOf(L);
   const onlyCurated=solution=>{
     const list=answers(solution,15,15);
@@ -143,8 +148,8 @@ test('every search path fills with Curated words only: both solvers, the candida
     policy:{pangram:'require',duplication:'require',intensity:'quick',budgetMs:6000}});
   let s=call({op:'snapshot'});
   while(s.searching)s=call({op:'step',revision:1,budgetMs:20});
-  // 97,180 since a form follows its word (95,997 before); see the first test.
-  assert.equal(s.profile,'curated');assert.equal(s.eligibleEntries,97180);
+  // Current reviewed input, distinct from the original profile sizes pinned above.
+  assert.equal(s.profile,'curated');assert.equal(s.eligibleEntries,expectedSize);
   assert.ok(s.solution);assert.equal(s.validation.valid,true);onlyCurated(s.solution);
   const kept=s.solution;
   // Candidate list for one answer of that grid.
@@ -171,7 +176,15 @@ test('every search path fills with Curated words only: both solvers, the candida
   // Repair: two typed answers whose crossing cannot be filled (no answer starts QZ).
   const stuck=cells.slice();
   'QUICK'.split('').forEach((ch,k)=>{stuck[3+k]=ch;});'JAZZMEN'.split('').forEach((ch,k)=>{stuck[15+1+k]=ch;});
-  let r=call({op:'repairStart',revision:4,width:15,height:15,cells:stuck,banned,profile:'curated',advanced:true,seed:1,budgetMs:6000});
+  // Under the reviewed list, use a known completion. QZ followed by a blank has no
+  // eligible completion. All squares outside these two corrupt letters and the hole stay held.
+  const local=version==='1.1.1', repairCells=local?kept.slice():stuck;
+  let protectedCells=[];
+  if(local){
+    repairCells[blank]='Q'; repairCells[blank+1]='Z'; repairCells[blank+2]=' ';
+    protectedCells=repairCells.flatMap((t,i)=>t!=='.' && (i<blank || i>blank+2)?[i]:[]);
+  }
+  let r=call({op:'repairStart',revision:4,width:15,height:15,cells:repairCells,protectedCells,banned,profile:'curated',advanced:true,seed:1,budgetMs:6000});
   assert.equal(r.ok,true,r.error);
   for(let i=0;i<200000&&r.searching;i++)r=call({op:'repairStep',revision:4,budgetMs:20});
   assert.ok(r.proposals.length>0,'a repair is found');
@@ -184,11 +197,53 @@ test('every search path fills with Curated words only: both solvers, the candida
     assert.deepEqual(check.filter(w=>!changedAnswers.includes(w)),[]);
   }
   // Theme placement: the fill around the placed answers uses Curated words only.
-  let t=call({op:'themeStart',revision:5,themeWords:['JUKEBOX'],layouts:[{id:L.id,name:L.name||L.id,width:15,height:15,cells}],maxResults:1,maxAttempts:3,
+  const themeWord=local?answers(kept,15,15)[0]:'JUKEBOX';
+  let t=call({op:'themeStart',revision:5,themeWords:[themeWord],layouts:[{id:L.id,name:L.name||L.id,width:15,height:15,cells,...(local?{warmSolution:kept}:{})}],maxResults:1,maxAttempts:3,
     banned,profile:'curated',advanced:true,seed:1});
   assert.equal(t.ok,true,t.error);
   for(let i=0;i<200000&&t.state==='searching';i++)t=call({op:'themeStep',revision:5,budgetMs:20});
   assert.equal(t.state,'complete');assert.ok(t.results.length>0,'a placement with a checked fill');
-  const themed=answers(t.results[0].solution,15,15).filter(w=>w!=='JUKEBOX');
+  const themed=answers(t.results[0].solution,15,15).filter(w=>w!==themeWord);
   assert.deepEqual(call({op:'eligibility',words:themed,banned,profile:'curated',advanced:true}).words.filter(w=>!w.eligible),[]);
+});
+
+test('1.1.1 admissions use whole expressions, common words and reviewed references',()=>{
+  const call=engine();
+  const negative=['ITOOSINGAMERICA','TYROL','INA','LILI','YASIR','YAZIR','CORA'];
+  for(const mode of [{minScore:40},{},{familiarOnly:true},{profile:'curated'}])for(const advanced of [false,true]){
+    const result=call({op:'eligibility',words:negative,banned,advanced,ratings:{preferred:negative},...mode});
+    assert.equal(result.ok,true,result.error);
+    for(const w of result.words)assert.equal(w.eligible,false,w.word+' across profiles');
+  }
+  const positives=['PEDALTOTHEMETAL','LONGWEEKEND','ALARMSYSTEM','BOBDYLAN','QUIZSHOW','INANUTSHELL','EPEES','TOUSLED','VEXES','JINX'];
+  const marginal=['SNAPLESS','STEPLOG','ESPTEST','HASTERT','MANSCARA','IMARET','EOLITHS'];
+  const r=call({op:'eligibility',profile:'curated',banned,words:[...positives,...marginal]});
+  for(const w of r.words)assert.equal(w.eligible,positives.includes(w.word),w.word);
+  assert.equal(call({op:'eligibility',profile:'curated',words:['JINX'],banned:[...banned,'JINX']}).words[0].eligible,false);
+});
+
+test('retained edits of the old IPUZ and a checked current starter distinguish impossible from solvable', () => {
+  const call = engine(inputs, true);
+  const readFixture = path => JSON.parse(fs.readFileSync(new URL('../../fixtures/' + path, import.meta.url), 'utf8'));
+  const oldSolution = readFixture('benchmarks/daily15-reviewed.json').solution;
+  const starters = readFixture('layout-audit.json').layouts['open-15-2'].fills;
+  const currentSolution = starters.find(fill => fill.valid.includes('familiar') && fill.rows)
+    .rows.join('').replaceAll('#', '.').split('');
+
+  function fillMissing(solution, revision) {
+    const cells = solution.slice();
+    cells.fill(' ', 0, 3);
+    let result = call({op: 'start', revision, solver: 2, width: 15, height: 15, cells,
+      enteredCells: cells, hints: cells, banned, familiarOnly: true, advanced: true, seed: 1,
+      policy: {pangram: 'prefer', duplication: 'require', intensity: 'quick', budgetMs: 1500}});
+    while (result.searching) result = call({op: 'step', revision, budgetMs: 20});
+    return result;
+  }
+
+  const incompatible = fillMissing(oldSolution, 90);
+  assert.equal(incompatible.state, 'impossible');
+  assert.equal(incompatible.diagnostics[0].pattern, ' ASOUT');
+  const completed = fillMissing(currentSolution, 91);
+  assert.equal(completed.validation.valid, true);
+  assert.deepEqual(completed.solution.slice(3), currentSolution.slice(3));
 });

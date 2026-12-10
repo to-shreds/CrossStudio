@@ -101,6 +101,9 @@ public final class AppearanceScreen extends LinearLayout {
     private GradientDrawable editorSwatch;
 
     public AppearanceScreen(Context context, SharedPreferences prefs, Runnable back) {
+        this(context, prefs, back, null);
+    }
+    public AppearanceScreen(Context context, SharedPreferences prefs, Runnable back, Runnable layouts) {
         super(context); this.prefs = prefs;
         setOrientation(VERTICAL); setBackgroundColor(PAPER); setFitsSystemWindows(true);
         draft = new HashMap<>(prefs.getAll());
@@ -140,6 +143,7 @@ public final class AppearanceScreen extends LinearLayout {
         };
         body = new LinearLayout(context); body.setOrientation(VERTICAL); body.setPadding(dp(12), dp(4), dp(12), dp(24));
         scroll.addView(body); controls.addView(scroll, new LayoutParams(-1, 0, 1));
+        if (layouts != null) body.addView(button("Button layout", layouts), new LayoutParams(-1, dp(44)));
         choices();
         editor = editor(); controls.addView(editor, new LayoutParams(-1, -2));
 

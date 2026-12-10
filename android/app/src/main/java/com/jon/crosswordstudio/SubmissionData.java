@@ -21,6 +21,7 @@ public final class SubmissionData {
     public final Map<String,String> editorialFlags=new LinkedHashMap<>();
     public final Map<String,String> clues = new LinkedHashMap<>();
     public final Map<String,String> clueSources = new LinkedHashMap<>();
+    public final Set<String> historicalClues = new LinkedHashSet<>();
     public final Set<String> reviewClues = new LinkedHashSet<>();
     public final Set<String> themeKeys = new LinkedHashSet<>();
     public String revealerKey = "";

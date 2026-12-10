@@ -594,6 +594,9 @@ public final class FillFlowTest {
      * impossible. Every check holds for any correct engine; what the engine found is logged.
      */
     static void scenes(Engine engine, String[] rows, String[] conflictRows, String[] knotRows, Map<String, Object> prefs, List<String> excluded, Log log) throws Exception {
+        scenes(engine, rows, conflictRows, knotRows, prefs, excluded, log, null);
+    }
+    static void scenes(Engine engine, String[] rows, String[] conflictRows, String[] knotRows, Map<String,Object> prefs, List<String> excluded, Log log, String[] legacyStarter) throws Exception {
         FillSettings settings = FillSettings.from(prefs);
         // The Excluded ratings of a fresh install are the default exclusions.
         WordRatings ratings = new WordRatings(null, null, excluded);
@@ -757,7 +760,7 @@ public final class FillFlowTest {
 
         // 13. Legacy / fast: the 0.4.1 command and search, with the lock model's cells.
         Map<String, Object> old = new HashMap<>(LockModelTest.LEGACY);
-        Puzzle plain = layout(rows); plain.setProfile(Puzzle.FAMILIAR);
+        Puzzle plain = layout(rows); plain.setProfile(Puzzle.FAMILIAR); plain.warmSolution = legacyStarter;
         Desk l = new Desk(engine, FillSettings.from(old), ratings, plain);
         l.requestFill();
         JSONObject legacy = l.sent.get(0);

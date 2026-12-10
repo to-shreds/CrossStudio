@@ -31,6 +31,7 @@ public final class FillFlow {
     public enum Mode {
         /** No fill on screen yet; a search is running. */
         SEARCHING,
+        DRAFT,
         /** A checked fill is on screen and meets the requirements (or none are set). */
         FILL,
         /** A checked fill is on screen and misses a requirement. */
@@ -72,6 +73,8 @@ public final class FillFlow {
     private FillReport shown, base;
     /** The entered letters as they were before an explicit search applied its first fill. */
     private String[] origin;
+    private Puzzle missingOwner;
+    private boolean missingPolicy;
     /** The fill the report in shown describes; a report never outlives its fill on screen. */
     private String[] shownFor;
     private FillProposal proposal;
@@ -118,6 +121,7 @@ public final class FillFlow {
         chosen = false;
         boolean searched = key.equals(restKey);
         begin(p, FillRequest.Kind.STAGE1, command.optBoolean("settle"), searched, searched && hard.equals(restHard));
+        if (p.draftSuggestions != null) command.put("inspectDraft", true);
         return command;
     }
 
@@ -132,6 +136,11 @@ public final class FillFlow {
         JSONObject command = FillRequest.start(p, options.of(kind), kind, kind == FillRequest.Kind.DEEP);
         chosen = false;
         begin(p, kind, command.optBoolean("settle"), false, false);
+        if (kind == FillRequest.Kind.FILL_MISSING) {
+            missingOwner = p;
+            origin = p.shownCells();
+            missingPolicy = command.has("policy");
+        }
         return command;
     }
 
@@ -213,6 +222,27 @@ public final class FillFlow {
         boolean explicit = kind == FillRequest.Kind.NEW_FILL || kind == FillRequest.Kind.DEEP;
         boolean same = cells != null && p.suggestion != null && Arrays.equals(cells, p.shownCells());
 
+        if (kind == FillRequest.Kind.FILL_MISSING) {
+            if (searching) return Next.WAIT;
+            busy = false;
+            if (p != missingOwner || !Arrays.equals(origin, p.shownCells())) return Next.DONE;
+            if (cells != null && (!missingPolicy || report != null) && p.acceptsWitness(cells) && p.acceptsFill(cells)) {
+                for (int i = 0; i < cells.length; i++) if (!" ".equals(origin[i]) && !p.blocks[i] && !origin[i].equals(cells[i])) {
+                    mode = Mode.ERROR; message = "Fill conflicted with retained letters."; return Next.DONE;
+                }
+                if (!p.complete()) {
+                    history.remember(p); p.setWitness(cells); show(report, cells); applied = true; changed = true; screen(p);
+                }
+            } else {
+                failure(answer, state, paused);
+                if (mode == Mode.SEARCHING) mode = Mode.STUCK;
+                if (message.isEmpty()) message = "No suitable completion found. Try Repair or Deep search.";
+            }
+            return Next.DONE;
+        }
+        if (kind == FillRequest.Kind.STAGE1 && p.draftSuggestions != null) {
+            mode = Mode.DRAFT; busy = false; show(null, null); return Next.DONE;
+        }
         if (kind == FillRequest.Kind.STAGE1) {
             // A fill on screen that did not pass this request's check is no longer shown as checked.
             if (first && !settled && p.suggestion != null) { p.suggestion = null; show(null, null); changed = true; same = false; }
@@ -349,6 +379,7 @@ public final class FillFlow {
         if (busy && kind == FillRequest.Kind.DEEP) return (length >= 2 ? "Deep " : "") + clock(elapsedMs);
         String running = busy ? "…" : "";
         switch (mode) {
+            case DRAFT: return length >= 1 ? "Partial fill" : "…";
             case FILL: return (length >= 1 ? "✓ Fill" : "✓") + running;
             case UNMET: return (length >= 1 ? "! Fill" : "!") + running;
             case IMPOSSIBLE: return length >= 1 ? "× No fill" : "×";
@@ -364,6 +395,7 @@ public final class FillFlow {
         String running = busy ? (kind == FillRequest.Kind.DEEP ? " Deep search running, " + clock(elapsedMs) + " of " + clock(budgetMs) + "." : kind == FillRequest.Kind.NEW_FILL ? " New fill search running." : " Search running.") : "";
         String offer = proposal == null ? "" : " " + proposal.indicator() + ". Open to preview.";
         switch (mode) {
+            case DRAFT: return "Partial draft. Use Fill missing to complete it.";
             case FILL: return "Checked fill on screen." + running + offer;
             case UNMET: return "Checked fill on screen. It misses a requirement." + running + offer;
             case IMPOSSIBLE: return "No fill exists with these letters." + running + offer;

@@ -123,6 +123,7 @@ function profileGate(args) {
 // policy.js, the repeat classifier's reading of plurals and verb forms): out when the word was
 // removed (JUDDS with JUDD), in when the word is in (VEXES with VEX, EPEES with EPEE). Each rule
 // reads the separately licensed frequency and phrase models at run time; no merged list is stored.
+let editorialExceptions=new Set();
 function curatedRemoved(word,depth=0) {
   if(curatedRules.remove.has(word))return true;
   const base=depth<4?formBase(word):null;
@@ -146,6 +147,19 @@ function curatedAccepts(word,depth=0) {
   if(curatedStemmed(word)){
     const of=formBase(word);
     if(of&&curatedRemoved(of))return false;
+  }
+  if(curatedRules.reviewed){
+    if(curatedRules.reviewed.has(word)||editorialExceptions.has(word))return true;
+    const frequency=w=>qualityModel.tokenZipf(w)||0;
+    // Unreviewed short names, initials and fragments need stronger evidence than a longer word.
+    if(frequency(word)>=(word.length<=4?3.9:3.55))return true;
+    if(word.length<5)return false;
+    const parts=qualityModel.lemmaParts(word);
+    if(parts && parts.every(p=>frequency(p)>=(p.length<=2?4:3.35)))return true;
+    // An attested inflection of an ordinary base. A plausible suffix alone cannot admit a word.
+    if(depth>=3 || frequency(word)<2.65)return false;
+    const base=formBase(word);
+    return !!base && curatedAccepts(base,depth+1);
   }
   if(familiarWords.has(word)||familiarCorrections.has(word))return true;
   // Three- and four-letter answers enter only through the reviewed list and Familiar.
@@ -194,12 +208,13 @@ function curatedSet() {
 }
 
 function parseCuratedRules(text) {
-  const rules={remove:new Set(),restore:new Set()};
+  const rules={remove:new Set(),restore:new Set(),exclude:new Set(),reviewed:null};
   let section=null;
   for(const raw of String(text).split(/\r?\n/)){
     const line=raw.trim();
     if(!line||line.startsWith('#'))continue;
-    if(line==='[remove]'||line==='[restore]'){section=line.slice(1,-1);continue;}
+    if(line==='[reviewed]'){section='reviewed';rules.reviewed=new Set();continue;}
+    if(line==='[exclude]'||line==='[remove]'||line==='[restore]'){section=line.slice(1,-1);continue;}
     if(!section||!/^[A-Z]{3,21}$/.test(line))throw Error('Invalid Curated vocabulary rules.');
     rules[section].add(line);
   }
@@ -358,7 +373,7 @@ function prepareLexicon() {
 function profileFor(minScore,banned,gate=false,advanced=false,ratings=null) {
   if(gate&&(!familiarityLoaded||familiarWords.size===0))throw Error('The familiar vocabulary list has not been loaded.');
   if(advanced&&!qualityInputs)throw Error('Advanced fill needs the word-quality inputs, which have not been loaded.');
-  const ban=normalizeWords(banned);
+  const ban=normalizeWords(curatedRules && curatedRules.exclude.size ? (banned||[]).concat(Array.from(curatedRules.exclude)) : banned);
   const bannedSet=new Set(ban);
   const preferred=normalizeWords(ratings&&ratings.preferred).filter(w=>!bannedSet.has(w));
   const up=new Set(preferred);
@@ -526,6 +541,7 @@ function loadDictionary(args) {
   allWords=new Map();
   familiarityLoaded=typeof args.familiarText==='string'||typeof args.familiarTokens==='string';
   familiarityModelCounts=null;
+  editorialExceptions=new Set(String(args.familiarExceptions||'').split(/\r?\n/).map(s=>s.trim()).filter(s=>/^[A-Z]{3,21}$/.test(s)));
   curatedRules=typeof args.curatedRules==='string'?parseCuratedRules(args.curatedRules):null;curatedWords=null;
   qualityInputs=null;qualityModel=null;qualityCache.clear();corrections=new Map();familiarCorrections=new Set();ordering=null;
   familyCache.clear();flagCache.clear();runCache.clear();improvePlanner=null;
@@ -542,7 +558,7 @@ function loadDictionary(args) {
   }
   if(!allWords.size)throw Error('The dictionary contains no valid scored entries.');
   if(typeof args.familiarText!=='string'&&typeof args.familiarTokens==='string'){
-    const accepts=createFamiliarityGate(args.familiarTokens,args.familiarExceptions||'');
+    const accepts=createFamiliarityGate(args.familiarTokens,args.familiarExceptions||'',curatedRules && curatedRules.reviewed);
     for(const word of allWords.keys())if(accepts(word))familiarWords.add(word);
     familiarityModelCounts=accepts.modelCounts;
   }
@@ -565,7 +581,7 @@ function loadQuality(args) {
   }
   // The Familiar profile admits a corrected entry only if it passes the same familiarity gate.
   // The gate is rebuilt here and released afterward, so Standard never holds it.
-  const familiar=typeof args.familiarTokens==='string'?createFamiliarityGate(args.familiarTokens,args.familiarExceptions||''):word=>familiarWords.has(word);
+  const familiar=typeof args.familiarTokens==='string'?createFamiliarityGate(args.familiarTokens,args.familiarExceptions||'',curatedRules && curatedRules.reviewed):word=>familiarWords.has(word);
   familiarCorrections=new Set(Array.from(next.keys()).filter(word=>familiar(word)));
   if(typeof args.curatedRules==='string')curatedRules=parseCuratedRules(args.curatedRules);
   curatedWords=null;
@@ -602,7 +618,7 @@ function validateWitness(solution,request,slots) {
   const lockedWords=request.solver===2?new Set():null,lockedDuplicates=new Set();
   for(const slot of slots) {
     const word=slot.cells.map(i=>solution[i]).join('');
-    const manual=slot.cells.every(i=>request.cells[i]!==' ');
+    const manual=slot.cells.every(i=>(request.enteredCells||request.cells)[i]!==' ');
     if(used.has(word)){
       if(lockedWords&&manual&&lockedWords.has(word))lockedDuplicates.add(word);
       else failures.push('duplicate:'+word);
@@ -775,6 +791,8 @@ function start(args,fromTheme=false) {
   const previous=current;
   stopSearch();revision=Number(args.revision);
   if(!Number.isSafeInteger(revision)||revision<0)throw Error('A nonnegative integer revision is required.');
+  const enteredCells=args.enteredCells ? normalizeCells(args.enteredCells,width,height) : null;
+  if(enteredCells && enteredCells.some((token,i)=>token!==' ' && token!==cells[i]))throw Error('Entered cells conflict with retained letters.');
   const advanced=args.advanced===true;
   const solver=Number(args.solver)===2?2:1;
   // The 1.1 runner always works under a policy; a request without one asks for no requirements.
@@ -788,6 +806,8 @@ function start(args,fromTheme=false) {
     ...(solver===2?{solver:2}:{})};
   // The profile this request runs under, whatever other requests select in between.
   current.vocab=activeProfile;
+  if(enteredCells)current.enteredCells=enteredCells;
+  if(args.inspectDraft===true){current.state='draft';return snapshot();}
   if(solver===2)prepareLexicon();
   if(policy)Object.assign(current,{policy,settle:args.settle===true,deadline:current.started+policy.budgetMs,pool:new FillPool(slots,6),
     report:null,proof:null,policyDiagnostics:[],policyReason:null});
@@ -805,6 +825,11 @@ function start(args,fromTheme=false) {
   const customFits=s=>customRequired.some(w=>w.length===s.expandedLength&&Array.from(s.pattern).every((c,i)=>c===' '||c===w[i]));
   for(const s of slots) {
     if(!s.pattern.includes(' ')) {
+      if(enteredCells && !s.cells.every(i=>enteredCells[i]!==' ') && !eligible.has(s.pattern) && !customRequired.includes(s.pattern)){
+        current.state='impossible';
+        current.diagnostics.push({type:'ineligible_retained',cells:s.cells,message:'A retained suggested answer is outside this vocabulary: '+s.pattern});
+        return snapshot();
+      }
       const same=fixed.get(s.pattern);
       if(!same)fixed.set(s.pattern,[s]);
       else{

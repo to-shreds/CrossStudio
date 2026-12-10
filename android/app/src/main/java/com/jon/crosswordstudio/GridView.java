@@ -67,6 +67,7 @@ public final class GridView extends View {
     }
 
     public void bind(Puzzle p) { puzzle = p; describe(); invalidate(); }
+    void viewportFrom(GridView other) { zoom = other.zoom; offsetX = other.offsetX; offsetY = other.offsetY; invalidate(); }
     public void resetZoom() { zoom = 1; offsetX = offsetY = 0; invalidate(); }
     public void toggleZoom() {
         if (zoom > 1.05) { resetZoom(); return; }
@@ -225,6 +226,7 @@ public final class GridView extends View {
     private void drawLetter(Canvas canvas, Puzzle p, int i, boolean warm, float x, float y, int state, int marks, Appearance a) {
         String text = null; char letter = 0;
         if (p.manual[i] != ' ') { if (p.rebus[i] != null) text = p.rebus[i]; else letter = p.manual[i]; }
+        else if (p.draftSuggestions != null) letter = p.draftSuggestions[i];
         else if (warm) text = p.warmSolution[i];
         else if (p.suggestion != null && i < p.suggestion.length) letter = p.suggestion[i];
         final int length = text != null ? visible(text) : letter > ' ' ? 1 : 0;

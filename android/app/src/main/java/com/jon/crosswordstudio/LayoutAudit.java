@@ -75,7 +75,7 @@ public final class LayoutAudit {
 
     private List<String> profiles = Collections.emptyList();
     private Map<String, Entry> entries = Collections.emptyMap();
-    private boolean pilot;
+    private boolean pilot, checkedStartersOnly;
 
     private LayoutAudit() { }
     public static LayoutAudit empty() { return new LayoutAudit(); }
@@ -91,6 +91,7 @@ public final class LayoutAudit {
             List<String> profiles = new ArrayList<>(); for (int i = 0; i < names.length(); i++) profiles.add(names.optString(i));
             Map<String, Entry> entries = new HashMap<>();
             for (Iterator<String> ids = layouts.keys(); ids.hasNext();) { String id = ids.next(); Entry e = entry(layouts.optJSONObject(id), profiles.size()); if (e != null) entries.put(id, e); }
+            a.checkedStartersOnly = o.optBoolean("checkedStartersOnly");
             a.profiles = profiles; a.entries = entries; a.pilot = o.optBoolean("pilot");
         } catch (Exception unreadable) { return new LayoutAudit(); }
         return a;
@@ -157,7 +158,7 @@ public final class LayoutAudit {
     public Verdict verdict(JSONObject t, String profile) {
         if (t == null) return UNCHECKED;
         Entry e = entry(t); int column = column(profile);
-        if (e == null || column < 0) return catalogRows(t) != null && t.optBoolean("fillVerified") ? new Verdict(State.FILLED, "", 0, true) : UNCHECKED;
+        if (e == null || column < 0) return !checkedStartersOnly && catalogRows(t) != null && t.optBoolean("fillVerified") ? new Verdict(State.FILLED, "", 0, true) : UNCHECKED;
         char s = e.states.charAt(column); Fill f = best(e, profiles.get(column), t);
         if (s == 'q' || s == 'f') {
             // A state without its fill is not trusted, and the letters are counted here, not read.
@@ -182,6 +183,7 @@ public final class LayoutAudit {
             String[] rows = rowsOf(f, t);
             if (rows != null && agrees(rows, t.optJSONArray("manualRows"))) return tokens(rows);
         }
+        if (checkedStartersOnly) return null;
         String[] own = catalogRows(t);
         return own == null ? null : tokens(own);
     }

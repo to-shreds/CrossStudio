@@ -29,11 +29,13 @@ public final class RequiredEngineCheck {
     /** The engine, driven the way EngineController drives it: one serialized caller, searches in steps of 18 ms. */
     static final class Live implements RequiredWordsTest.Engine, AutoCloseable {
         private final String root; private final V8Runtime runtime;
+        private final String rules;
         private boolean loaded, qualityLoaded; private long revision;
         final JSONArray calls = new JSONArray(); long searches, searchMs;
 
-        Live(String root) throws Exception {
-            this.root = root;
+        Live(String root) throws Exception { this(root, "data/curated-rules.txt"); }
+        Live(String root, String rules) throws Exception {
+            this.root = root; this.rules = rules;
             System.setProperty("javet.lib.loading.type", "custom");
             System.setProperty("javet.lib.loading.path", new File(root, ".build-tools/javet-host").getAbsolutePath());
             runtime = V8Host.getV8Instance().createV8Runtime();
@@ -53,7 +55,7 @@ public final class RequiredEngineCheck {
          */
         private void load(JSONObject first) throws Exception {
             JSONObject load = new JSONObject().put("op", "loadDictionary").put("text", read("data/wordlist.txt")).put("familiarTokens", read("data/familiar-tokens.txt"))
-                .put("familiarExceptions", read("data/familiar-exceptions.txt")).put("curatedRules", read("data/curated-rules.txt"));
+                .put("familiarExceptions", read("data/familiar-exceptions.txt")).put("curatedRules", read(rules));
             boolean quality = false;
             if (first != null) {
                 load.put("minScore", first.getInt("minScore")).put("banned", first.getJSONArray("banned")).put("familiarOnly", first.getBoolean("familiarOnly"));
@@ -166,12 +168,37 @@ public final class RequiredEngineCheck {
         public void close() throws Exception { runtime.close(); }
     }
 
+    /** Actual app commands with the current editorial vocabulary, both sizes and checked starters. */
+    private static void current(String root, Map<String,Object> prefs) throws Exception {
+        try (Live engine = new Live(root)) {
+            JSONArray catalog=new JSONObject(engine.read("fixtures/layout-catalog.json")).getJSONArray("templates");
+            LayoutAudit audit=LayoutAudit.parse(engine.read("fixtures/layout-audit.json"));
+            java.util.List<String> excluded=new java.util.ArrayList<>();
+            for(String word:engine.read("data/default-exclusions.txt").split("\\s+")) if(word.matches("[A-Z]+")) excluded.add(word);
+            for(String id:new String[]{"open-15-2","original-21-4"}) {
+                JSONObject t=LayoutAuditTest.catalogLayout(catalog,id);
+                Puzzle p=FillFlowTest.layout(FillFlowTest.rows(t.getJSONArray("rows"))); p.setProfile(Puzzle.CURATED);
+                String[] witness=audit.starter(t,p.profile()); p.setWitness(witness); p.keepAll();
+                java.util.LinkedHashSet<String> words=new java.util.LinkedHashSet<>();
+                for(Puzzle.Entry e:p.entries()) if(words.size()<4) words.add(p.displayedWord(e));
+                for(Puzzle.Entry e:p.entries()) p.lock(e);
+                RequiredWordsTest.Bench b=new RequiredWordsTest.Bench(engine,FillSettings.from(prefs),new WordRatings(null,null,excluded),p,catalog);
+                if (!b.type(String.join("\n",words)).ready()) throw new AssertionError("Current list check "+id);
+                RequiredWords.Snapshot plans=b.search(RequiredWords.Search.anywhere(),0);
+                if(plans.results.isEmpty() || !RequiredWordsTest.holdsAll(p,plans.results.get(0))) throw new AssertionError("Current placement "+id+" "+plans.headline());
+                b.apply(plans.results.get(0)); if(!java.util.Arrays.equals(b.p.shownCells(),witness)||!b.undo(false)||!b.undo(true)) throw new AssertionError("Current apply or undo "+id);
+                System.out.println("PASS current Curated "+id+" list check, verified placement with four required answers, preserved locks, Apply, Undo and Redo.");
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         String root = args.length > 0 ? args[0] : "."; boolean record = args.length > 1 && args[1].equals("record");
         // Quick search with its default allowance keeps a run short; everything else is the fresh-install default.
         Map<String, Object> prefs = new LinkedHashMap<>(); prefs.put("searchIntensity", "quick"); prefs.put("quickSeconds", 20);
+        current(root,prefs);
         long began = System.currentTimeMillis();
-        try (Live engine = new Live(root)) {
+        try (Live engine = new Live(root,"tests/fixtures/vocabulary-1.1.0/curated-rules.txt")) {
             List<String> excluded = new ArrayList<>();
             for (String line : engine.read("data/default-exclusions.txt").split("\\r?\\n")) { line = line.trim(); if (!line.isEmpty() && !line.startsWith("#")) { String word = Puzzle.normalizeWord(line); if (word.length() >= 3 && word.length() <= 21) excluded.add(word); } }
             // The gallery layouts a new layout must differ from: the first four of 15 x 15 keep the recording small.

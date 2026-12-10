@@ -196,7 +196,12 @@ public final class RequiredWordsTest {
         Puzzle fewer = p.copy(); RequiredWords.edit(fewer, "JUKEBOX\nquiz show\n");
         check(words(fewer).equals("JUKEBOX QUIZSHOW") && Arrays.equals(fewer.cells(), p.cells()) && FillRequest.start(fewer, options, FillRequest.Kind.NEW_FILL, false).getJSONArray("required").length() == 2 && words(p).equals("JUKEBOX QUIZSHOW STARWARS"), "A removed line stops being required at once, and nothing else changes");
         JSONObject legacy = FillSettings.from(LockModelTest.LEGACY).engineOptions(p, ratings);
-        for (FillRequest.Kind kind : FillRequest.Kind.values()) check(FillRequest.start(p, legacy, kind, true).toString().equals(FillRequest.start(none, legacy, kind, true).toString()) && !FillRequest.start(p, legacy, kind, true).has("required"), "Legacy / fast keeps the 0.4.1 command: " + kind);
+        for (FillRequest.Kind kind : FillRequest.Kind.values()) {
+            JSONObject request = FillRequest.start(p, legacy, kind, true);
+            if (kind == FillRequest.Kind.FILL_MISSING)
+                check(request.getJSONArray("required").toString().equals(required.toString()), "Fill missing enforces the required words even on Legacy / fast");
+            else check(request.toString().equals(FillRequest.start(none, legacy, kind, true).toString()) && !request.has("required"), "Legacy / fast keeps the 0.4.1 command: " + kind);
+        }
         check(!RequiredWords.command(p, legacy, RequiredWords.Search.anywhere(), null, null).has("policy"), "The placement search under Legacy / fast asks for no requirements");
 
         // Improve and Repair: the engine's planners do not read the list, so the answers that hold a required word are held.

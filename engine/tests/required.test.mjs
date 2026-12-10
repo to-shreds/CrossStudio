@@ -582,7 +582,7 @@ test('stale revisions, cancel, the list bound, determinism and step length', () 
 // ---- The shipped word list, on gallery layouts and on generated ones. The counted clock makes
 // each of these searches repeat exactly, so the allowances below are counted milliseconds (one
 // counted millisecond is several milliseconds of work).
-test('the shipped word list: gallery layouts, generated layouts, forty words, and an allowance that runs out', () => {
+test('the 1.1.0 shipped word list: gallery layouts, generated layouts, forty words, and an allowance that runs out', () => {
   // The list as shipped, read here apart from the engine: an answer of a result must be a line of
   // the word list or of the score corrections, or a required word.
   const shipped=new Set();
@@ -592,7 +592,7 @@ test('the shipped word list: gallery layouts, generated layouts, forty words, an
   }
   const banned=data('default-exclusions.txt').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith('#'));
   const call=engine(data('wordlist.txt'),{qualityTokens:data('quality-tokens.txt'),phraseLemmas:data('phrase-lemmas.txt'),scoreCorrections:data('score-corrections.txt'),
-    familiarTokens:data('familiar-tokens.txt'),familiarExceptions:data('familiar-exceptions.txt'),curatedRules:data('curated-rules.txt')});
+    familiarTokens:data('familiar-tokens.txt'),familiarExceptions:data('familiar-exceptions.txt'),curatedRules:fs.readFileSync(new URL('../../tests/fixtures/vocabulary-1.1.0/curated-rules.txt',import.meta.url),'utf8')});
   const curated={profile:'curated',advanced:true,banned,minScore:50},familiar={familiarOnly:true,advanced:true,banned,minScore:50};
   const both={pangram:'require',duplication:'require'};
   const rowsOf=id=>catalog.find(l=>l.id===id).rows;
@@ -698,4 +698,22 @@ test('the shipped word list: gallery layouts, generated layouts, forty words, an
   checkReal(s,()=>open,forty,familiar);
   assert.equal(s.results[0].validation.requiredWords,40);
   assert.ok(s.worstStepMs<=60,'a list at the bound keeps each step short: '+s.worstStepMs);
+});
+
+test('the 1.1.1 Curated starter places forty distinct required answers with a checked pangram',()=>{
+  const t=catalog.find(l=>l.id==='open-15-2');
+  const a=JSON.parse(fs.readFileSync(new URL('../../fixtures/layout-audit.json',import.meta.url),'utf8'));
+  const f=a.layouts[t.id].fills.find(x=>x.valid.includes('curated')&&x.qualifies);
+  const witness=(f.rows||t.referenceSolutionRows).join('').replaceAll('#','.').split('');
+  const cells=gridOf(t.rows),slots=slotsFor(15,15,cells),words=[...new Set(answersOf(witness,slots))].slice(0,40);
+  const banned=data('default-exclusions.txt').split(/\r?\n/).filter(w=>/^[A-Z]+$/.test(w));
+  const call=engine(data('wordlist.txt'),{qualityTokens:data('quality-tokens.txt'),phraseLemmas:data('phrase-lemmas.txt'),scoreCorrections:data('score-corrections.txt'),
+    familiarTokens:data('familiar-tokens.txt'),familiarExceptions:data('familiar-exceptions.txt'),curatedRules:data('curated-rules.txt')});
+  const vocabulary={profile:'curated',advanced:true,banned};
+  const r=plan(call,{revision:11,width:15,height:15,cells:witness.map((t,i)=>t!=='.'&&i%9===0?' ':t),hints:witness,...vocabulary,words,policy:{pangram:'require',duplication:'require'},maxResults:1,budgetMs:6000});
+  assert.equal(words.length,40);assert.equal(r.state,'complete',JSON.stringify(r.diagnostics));
+  const first=r.results[0],answers=answersOf(first.solution,slots);
+  assert.equal(first.validation.valid,true);assert.equal(first.qualifies,true);
+  assert.ok(words.every(w=>answers.includes(w)));assert.equal(first.placements.length,40);
+  assert.deepEqual(call({op:'eligibility',words:answers,...vocabulary}).words.filter(w=>!w.eligible),[]);
 });

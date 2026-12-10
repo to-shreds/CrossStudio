@@ -1,5 +1,13 @@
 # CrossStudio verification
 
+## 1.1.1 patch verification
+
+The host ran 149 engine tests, 24 Java model suites, the independent PUZ readers and the embedded V8 flows. In the known-solvable construction test, eight retained corners, two one-square Repairs and two strictly better regional improvements passed independent apply and Undo checks. EngineFlowCheck passed on 15 × 15 and 21 × 21. RequiredEngineCheck passed the historical 179-check scenario set and current checked four-answer placements on both sizes. The independent reader validated 120 benchmark witnesses. All 46 frozen Standard traces reproduced with 39 verified completions and zero discrepancies. The current Autoclue suite exercises both sizes, signaled difficulty, offline handling, stale input, Undo/Redo and submission provenance.
+
+The actual activity was rendered in portrait, narrow large-font portrait and landscape. The tests switched all eight layouts, moved an action in a named custom layout, exercised inheritance, and checked that switching layouts preserved letters, selection and search revision. Additional scenarios opened all ten Settings groups, displayed weekday-filtered reference history and applied, undid and rerolled an Autoclue result using one controlled single-answer request. The eight-case matched vocabulary evaluation reports editorial observations, independent validation, completion, latency and memory. [Editorial evidence](../tests/evidence/1.1.1/EDITORIAL.md) · [Activity screenshots](../tests/evidence/1.1.1/ACTIVITY.md) · [Release notes](RELEASE-1.1.1.md)
+
+Four full gallery-grid cases also went through the actual activity's Repair and Improve previews, Apply and Undo. An independent evaluator checked every answer in each applied grid, the locks and the region boundaries. Additional activity scenarios covered fresh narrow-screen New fill, gray-square deletion, the lock manager, long-press deletes, keyboard controls and All clues. [Daily and Sunday examples](../tests/evidence/1.1.1/LOCAL-CONSTRUCTION.md)
+
 ## 1.1 checks · December 9, 2026
 
 1.1 replaces automatic protection of typed answers with explicit locks, adds the Curated word list, the 1.1 fill search, Required words, the rebuilt repeated-word classifier with live marks on the grid, and the compact screens described in [the release notes](RELEASE-1.1.0.md). The work was built in three waves of parallel helpers and reviewed in between; the counts below come from their recorded runs and from `HANDOFF.md`. Host measurements come from a four-core Claude cloud session with Node 24.22.3 that was shared by several processes, so wall-clock times there mean little; the benchmark and the gallery audit use the CPU clock instead (below). Nothing in this section was measured on a phone.

@@ -77,6 +77,7 @@ public final class ProjectStore {
             .put("minScore", p.minScore).put("modified", p.modified).put("familiarOnly", p.familiarOnly);
         // 0.4.0 stores only this puzzle's own rejections; the global ratings are not copied into projects.
         if (!p.rejected.isEmpty()) data.put("rejected", new JSONArray(p.rejected));
+        if (!p.buttonLayout.isEmpty()) data.put("buttonLayout", p.buttonLayout);
         if (!"default".equals(p.fillMode)) data.put("fillMode", p.fillMode);
         // 1.0 fields are written only when set, so a project that uses none reads exactly as in 0.4.1.
         if (!"default".equals(p.pangramMode)) data.put("pangramMode", p.pangramMode);
@@ -104,9 +105,17 @@ public final class ProjectStore {
             .put("copyright", p.copyright).put("notes", p.notes).put("themeDescription", p.themeDescription).put("publicationProfile", p.publicationProfile)
             .put("revealerPosition", p.revealerPosition).put("themesAcrossOnly", p.themesAcrossOnly).put("themeSymmetry", p.themeSymmetry).put("aiAssisted", p.aiAssisted).put("themeless", p.themeless);
         JSONArray circles = new JSONArray(); for (int i = 0; i < p.circles.length; i++) if (p.circles[i]) circles.put(i); data.put("circles", circles);
-        JSONObject clues = new JSONObject(); for (Map.Entry<String,Puzzle.Clue> c : p.clues.entrySet()) clues.put(c.getKey(), new JSONObject().put("text", c.getValue().text).put("answer", c.getValue().answer).put("source", c.getValue().source)); data.put("clues", clues);
+        JSONObject clues = new JSONObject();
+        for (Map.Entry<String,Puzzle.Clue> item : p.clues.entrySet()) {
+            Puzzle.Clue c=item.getValue();
+            JSONObject value=new JSONObject().put("text",c.text).put("answer",c.answer).put("source",c.source);
+            if(!c.historyText.isEmpty()) value.put("historyText",c.historyText).put("historyDay",c.historyDay).put("historyYear",c.historyYear).put("historyUses",c.historyUses);
+            clues.put(item.getKey(),value);
+        }
+        data.put("clues",clues);
         JSONArray themes = new JSONArray(); for (Puzzle.ThemeWord w : p.themeWords) themes.put(new JSONObject().put("answer", w.answer).put("revealer", w.revealer)); data.put("themeWords", themes);
         if (p.importedIpuz != null) data.put("importedIpuz", new JSONObject(p.importedIpuz));
+        if (p.draftSuggestions != null) data.put("draftSuggestions", new String(p.draftSuggestions));
         if (p.warmSolution != null) data.put("cachedSolution", new JSONArray(p.warmSolution));
         return data;
     }
@@ -136,7 +145,9 @@ public final class ProjectStore {
         p.themesAcrossOnly = data.optBoolean("themesAcrossOnly", true); p.themeSymmetry = data.optBoolean("themeSymmetry", true); p.aiAssisted = data.optBoolean("aiAssisted"); p.themeless = data.optBoolean("themeless");
         JSONArray circles = data.optJSONArray("circles"); if (circles != null) for (int i = 0; i < circles.length(); i++) { int at = circles.getInt(i); if (at >= 0 && at < p.circles.length && !p.blocks[at]) p.circles[at] = true; }
         JSONObject clueData = data.optJSONObject("clues"); if (clueData != null) {
-            java.util.Iterator<String> keys = clueData.keys(); while (keys.hasNext()) { String key = keys.next(); JSONObject c = clueData.optJSONObject(key); if (c != null) { Puzzle.Clue clue = new Puzzle.Clue(c.optString("text"), c.optString("answer")); clue.source = c.optString("source"); p.clues.put(key, clue); } }
+            java.util.Iterator<String> keys = clueData.keys(); while (keys.hasNext()) { String key = keys.next(); JSONObject c = clueData.optJSONObject(key); if (c != null) { Puzzle.Clue clue = new Puzzle.Clue(c.optString("text"), c.optString("answer")); clue.source = c.optString("source");
+                clue.historyText=c.optString("historyText"); clue.historyDay=c.optInt("historyDay",-1);
+                clue.historyYear=c.optInt("historyYear"); clue.historyUses=c.optInt("historyUses"); p.clues.put(key, clue); } }
         }
         JSONArray themes = data.optJSONArray("themeWords"); if (themes != null) for (int i = 0; i < themes.length(); i++) { JSONObject w = themes.getJSONObject(i); p.themeWords.add(new Puzzle.ThemeWord(w.optString("answer"), w.optBoolean("revealer"))); }
         JSONObject original = data.optJSONObject("importedIpuz"); if (original != null) { original = new JSONObject(original.toString()); original.remove("org.crosswordstudio.project"); p.importedIpuz = original.toString(); }
@@ -144,6 +155,7 @@ public final class ProjectStore {
         // Before 0.4.0 every project carried a copy of the global ban list. It is kept aside so
         // an import can honor it for that puzzle without changing anyone's global ratings.
         words(data.optJSONArray("banned"), p.legacyBans);
+        p.buttonLayout = data.optString("buttonLayout", "");
         p.fillMode = Puzzle.fillMode(data.optString("fillMode", "default"));
         p.pangramMode = FillSettings.override(data.optString("pangramMode", "default"), false);
         p.duplicationMode = FillSettings.override(data.optString("duplicationMode", "default"), false);
@@ -165,6 +177,11 @@ public final class ProjectStore {
             String[] witness = new String[cached.length()]; boolean valid = true;
             for (int i = 0; i < witness.length; i++) { witness[i] = cached.optString(i, ""); if (!witness[i].matches("[A-Z]{1,12}|[.#]")) valid = false; }
             if (valid) p.warmSolution = witness;
+        }
+        String draft = data.optString("draftSuggestions", "");
+        if (draft.length() == p.manual.length && draft.matches("[ A-Z]+")) {
+            p.draftSuggestions = draft.toCharArray();
+            for (int i = 0; i < p.manual.length; i++) if (p.blocks[i] || p.manual[i] != ' ') p.draftSuggestions[i] = ' ';
         }
         if (version == 1 && original != null) {
             Puzzle source = parseIpuz(original);
@@ -256,7 +273,11 @@ public final class ProjectStore {
                 Puzzle outer = parseIpuz(original);
                 for (Map.Entry<String,Puzzle.Clue> c : outer.clues.entrySet()) {
                     Puzzle.Clue old = embedded.clues.get(c.getKey());
-                    if (old == null || !old.text.equals(c.getValue().text)) embedded.clues.put(c.getKey(), c.getValue().copy());
+                    if (old == null || !old.text.equals(c.getValue().text)) {
+                        Puzzle.Clue edited=c.getValue().copy();
+                        if (old!=null) { edited.copyHistory(old); edited.source=old.source; }
+                        embedded.clues.put(c.getKey(),edited);
+                    }
                 }
                 System.arraycopy(outer.circles, 0, embedded.circles, 0, outer.circles.length);
                 return embedded;
@@ -272,7 +293,7 @@ public final class ProjectStore {
             p.revealerPosition = embedded.revealerPosition; p.themesAcrossOnly = embedded.themesAcrossOnly;
             p.themeSymmetry = embedded.themeSymmetry; p.aiAssisted = embedded.aiAssisted; p.themeless = embedded.themeless;
             p.symmetry = embedded.symmetry; p.inheritVocabulary(embedded);
-            p.rejected.addAll(embedded.rejected); p.legacyBans.addAll(embedded.legacyBans); p.fillMode = embedded.fillMode; p.entryLocks.putAll(embedded.entryLocks);
+            p.rejected.addAll(embedded.rejected); p.legacyBans.addAll(embedded.legacyBans); p.fillMode = embedded.fillMode; p.buttonLayout = embedded.buttonLayout; p.entryLocks.putAll(embedded.entryLocks);
             // Locks and theme placements come along where the outer grid still holds their exact letters.
             // A locked answer that was changed outside the app cannot keep its lock; no letter is changed back.
             for (Map.Entry<String,String[]> lock : embedded.lockTokens.entrySet()) p.lockTokens.put(lock.getKey(), lock.getValue().clone());
@@ -282,6 +303,7 @@ public final class ProjectStore {
             visibleMetadata(data, p, embedded);
             for (Map.Entry<String,Puzzle.Clue> c : p.clues.entrySet()) {
                 Puzzle.Clue old = embedded.clues.get(c.getKey());
+                if (old != null) c.getValue().copyHistory(old);
                 if (old != null && old.text.equals(c.getValue().text)) {
                     c.getValue().answer = old.answer; c.getValue().source = old.source;
                 }
@@ -337,7 +359,7 @@ public final class ProjectStore {
             for (int i = 0; i < outer.manual.length; i++) {
                 if (outer.blocks[i] != embedded.blocks[i]) return false;
                 if (withSolution && !outer.blocks[i]) {
-                    String expected = embedded.manual[i] != ' ' ? embedded.fixedToken(i) : embedded.warmSolution == null ? " " : embedded.warmSolution[i];
+                    String expected = embedded.draftSuggestions != null ? embedded.displayedToken(i) : embedded.manual[i] != ' ' ? embedded.fixedToken(i) : embedded.warmSolution == null ? " " : embedded.warmSolution[i];
                     if (!expected.equals(outer.fixedToken(i))) return false;
                 }
             }

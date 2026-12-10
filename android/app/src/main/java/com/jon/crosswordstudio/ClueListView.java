@@ -54,6 +54,7 @@ public final class ClueListView extends LinearLayout {
         Puzzle getPuzzle();
         void onClueChanged();
         void onReturnToGrid();
+        void autoclue();
         /** Opens the individual clue workshop on this entry. */
         void openEntry(Puzzle.Entry entry);
     }
@@ -104,6 +105,7 @@ public final class ClueListView extends LinearLayout {
         // Up to three short lines on a narrow phone or at a large font, so the counts are not cut off.
         progress = label("", 13, SOFT); progress.setMaxLines(3); progress.setEllipsize(TextUtils.TruncateAt.END); progress.setIncludeFontPadding(false); progress.setPadding(dp(4), 0, dp(4), 0);
         header.addView(progress, new LayoutParams(0, -2, 1));
+        Button auto=button("Autoclue",host::autoclue); auto.setTextColor(WHITE); header.addView(auto,new LayoutParams(-2,dp(ClueAppearance.HEADER_DP)));
         header.addView(viewSwitch(context, true, () -> { Puzzle.Entry e = focusedEntry(); host.openEntry(e != null ? e : firstEntry()); })); addView(header);
 
         LinearLayout tools = row(); tools.setPadding(dp(6), 0, dp(6), 0);
@@ -265,6 +267,7 @@ public final class ClueListView extends LinearLayout {
             List<String> found = new ArrayList<>();
             if (review) found.add("Review: written for " + c.answer.replace(' ', '·') + ".");
             if (written) {
+                if (c.historical()) found.add("Historical" + (c.historyDay>=0 && c.historyDay<6 ? " · "+Autoclue.DAYS[c.historyDay] : "") + " · "+c.historyYear);
                 List<String> same = wording.get(normal(c.text));
                 if (same != null && same.size() > 1) { List<String> others = new ArrayList<>(same); others.remove(entry.label()); found.add("Same wording as " + String.join(", ", others) + "."); }
                 String word = p.displayedWord(entry);
