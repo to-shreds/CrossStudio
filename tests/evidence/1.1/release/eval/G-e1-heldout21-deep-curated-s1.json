@@ -1,0 +1,91 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+ "summaries": [
+  {
+   "engine": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+   "engineSha256": "4bd22d72a17a612487cc2b4a803646d52908c34f10918e316a54184fe42448ec",
+   "set": "heldout",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "deep"
+   },
+   "budgetMs": 300000,
+   "solver": 2,
+   "seeds": [
+    1
+   ],
+   "size": 21,
+   "kind": "cold",
+   "runs": 16,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 10,
+   "invalidFills": 0,
+   "pangram": 8,
+   "noStrictRepeat": 10,
+   "joint": 8,
+   "firstFillJoint": 2,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 1,
+   "impossibleConfirmed": [
+    {
+     "id": "heldout-sunday-21-10",
+     "seed": 1,
+     "how": "every lettering of the named area (58 squares) fails",
+     "ms": 6811
+    }
+   ],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 8,
+   "firstFillMs": {
+    "median": 5400,
+    "p95": 150670
+   },
+   "startMs": {
+    "median": 590
+   },
+   "totalMs": {
+    "median": 300450,
+    "p95": 300603
+   },
+   "cpuMs": {
+    "median": 302660
+   },
+   "peakRssMb": 856,
+   "maxStepMs": 44,
+   "averageQuality": 64.5,
+   "weakPerFill": 7.3,
+   "outsideCuratedPerFill": 0,
+   "invalid": [],
+   "unfilled": [
+    "heldout-sunday-21-05",
+    "heldout-sunday-21-09",
+    "heldout-sunday-21-06",
+    "heldout-sunday-21-10",
+    "heldout-sunday-21-03",
+    "heldout-sunday-mirror-21-03"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "heldout-sunday-21-02",
+     "seed": 1,
+     "missing": "J",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-sunday-21-07",
+     "seed": 1,
+     "missing": "QX",
+     "strictRepeats": []
+    }
+   ]
+  }
+ ]
+}

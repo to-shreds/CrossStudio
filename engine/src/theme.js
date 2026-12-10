@@ -38,7 +38,7 @@ class ThemePlanner {
     this.policy=args.policy?normalizePolicy(args.policy):null;
     if(this.policy&&this.policy.duplication!=='off'&&!qualityModel)throw Error('Repeated-word checks need the word-quality inputs, which have not been loaded.');
     if(this.words.filter(w=>w.revealer).length>1)throw Error('Identify only one revealer.');
-    ensureProfile(args.minScore===undefined?50:Number(args.minScore),args.banned||[],args.familiarOnly===true,args.advanced===true,args.ratings||null);
+    ensureProfile(args.minScore===undefined?50:Number(args.minScore),args.banned||[],profileGate(args),args.advanced===true,args.ratings||null);
     // 1.0: build new symmetric layouts around the theme instead of (not in addition to) choosing presets.
     if(args.generate===true){
       this.generator=new ThemeLayoutGenerator(args,this.words.map(w=>({answer:w.answer,tokens:w.tokens,length:w.tokens?w.tokens.length:w.answer.length,revealer:w.revealer,index:w.index})),seededRandom((Number(args.seed)||1)*7919+13),
@@ -192,7 +192,7 @@ class ThemePlanner {
         this.attempts++;this.active={assignment,started:Date.now()};
         const layout=assignment.layout;
         const snap=start({revision:this.revision,width:layout.width,height:layout.height,cells:assignment.cells,warmSolution:layout.warm,
-          minScore:this.args.minScore===undefined?50:this.args.minScore,banned:this.args.banned||[],familiarOnly:this.args.familiarOnly===true,
+          minScore:this.args.minScore===undefined?50:this.args.minScore,banned:this.args.banned||[],familiarOnly:this.args.familiarOnly===true,profile:this.args.profile,
           ...(this.args.advanced===true?{advanced:true}:{}),...(this.args.ratings?{ratings:this.args.ratings}:{}),seed:(Number(this.args.seed)||1)+this.attempts,reroll:false,
           // Generated layouts run the requirements search too (Quick, within this attempt's allowance).
           ...(this.generator&&this.policy?{policy:{...this.args.policy,intensity:'quick',budgetMs:this.perAttemptMs}}:{})},true);

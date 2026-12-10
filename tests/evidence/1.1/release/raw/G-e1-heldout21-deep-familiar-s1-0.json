@@ -1,0 +1,228 @@
+{
+ "tool": "engine/tools/bench.mjs",
+ "node": "v24.22.3",
+ "engine": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+ "engineSha256": "4bd22d72a17a612487cc2b4a803646d52908c34f10918e316a54184fe42448ec",
+ "set": "heldout",
+ "config": "{\"profile\":\"familiar\",\"scoring\":\"advanced\",\"policy\":{\"pangram\":\"require\",\"duplication\":\"require\",\"intensity\":\"deep\"},\"budget\":{\"15\":180000,\"21\":300000},\"extra\":{\"solver\":2}}",
+ "configuration": {
+  "profile": "familiar",
+  "scoring": "advanced",
+  "policy": {
+   "pangram": "require",
+   "duplication": "require",
+   "intensity": "deep"
+  },
+  "budget": {
+   "15": 180000,
+   "21": 300000
+  },
+  "extra": {
+   "solver": 2
+  }
+ },
+ "seeds": [
+  1
+ ],
+ "shard": "0/4",
+ "clock": "cpu",
+ "host": "cloud session host (not a phone)",
+ "results": [
+  {
+   "id": "heldout-sunday-21-01",
+   "kind": "cold",
+   "size": 21,
+   "seed": 1,
+   "budgetMs": 300000,
+   "state": "no_completion_found",
+   "policyState": "not_found",
+   "reason": "budget_no_fill",
+   "timedOut": false,
+   "startMs": 305,
+   "firstFillMs": null,
+   "engineQualifiedMs": null,
+   "totalMs": 300227,
+   "cpuMs": 301283,
+   "peakRssMb": 719,
+   "steps": 14743,
+   "maxStepMs": 27,
+   "restarts": 0,
+   "visits": 1630360,
+   "engineQualifies": null,
+   "stats": {
+    "construct": [
+     1,
+     0,
+     298290
+    ],
+    "letter": [
+     0,
+     0,
+     0
+    ],
+    "polish": [
+     0,
+     0,
+     0
+    ],
+    "prove": [
+     1,
+     0,
+     1469
+    ],
+    "outcomes": {
+     "fresh": 9
+    }
+   },
+   "solution": null,
+   "firstSolution": null
+  },
+  {
+   "id": "heldout-sunday-21-05",
+   "kind": "cold",
+   "size": 21,
+   "seed": 1,
+   "budgetMs": 300000,
+   "state": "no_completion_found",
+   "policyState": "not_found",
+   "reason": "budget_no_fill",
+   "timedOut": false,
+   "startMs": 271,
+   "firstFillMs": null,
+   "engineQualifiedMs": null,
+   "totalMs": 300195,
+   "cpuMs": 301118,
+   "peakRssMb": 787,
+   "steps": 14798,
+   "maxStepMs": 30,
+   "restarts": 0,
+   "visits": 791182,
+   "engineQualifies": null,
+   "stats": {
+    "construct": [
+     1,
+     0,
+     265019
+    ],
+    "letter": [
+     0,
+     0,
+     0
+    ],
+    "polish": [
+     0,
+     0,
+     0
+    ],
+    "prove": [
+     1,
+     0,
+     34619
+    ],
+    "outcomes": {
+     "fresh": 9
+    }
+   },
+   "solution": null,
+   "firstSolution": null
+  },
+  {
+   "id": "heldout-sunday-21-09",
+   "kind": "cold",
+   "size": 21,
+   "seed": 1,
+   "budgetMs": 300000,
+   "state": "no_completion_found",
+   "policyState": "not_found",
+   "reason": "budget_no_fill",
+   "timedOut": false,
+   "startMs": 300,
+   "firstFillMs": null,
+   "engineQualifiedMs": null,
+   "totalMs": 300218,
+   "cpuMs": 301941,
+   "peakRssMb": 770,
+   "steps": 14791,
+   "maxStepMs": 36,
+   "restarts": 0,
+   "visits": 801436,
+   "engineQualifies": null,
+   "stats": {
+    "construct": [
+     1,
+     0,
+     225695
+    ],
+    "letter": [
+     0,
+     0,
+     0
+    ],
+    "polish": [
+     0,
+     0,
+     0
+    ],
+    "prove": [
+     0,
+     0,
+     73950
+    ],
+    "outcomes": {
+     "fresh": 9
+    }
+   },
+   "solution": null,
+   "firstSolution": null
+  },
+  {
+   "id": "heldout-sunday-mirror-21-01",
+   "kind": "cold",
+   "size": 21,
+   "seed": 1,
+   "budgetMs": 300000,
+   "state": "no_completion_found",
+   "policyState": "not_found",
+   "reason": "budget_no_fill",
+   "timedOut": false,
+   "startMs": 236,
+   "firstFillMs": null,
+   "engineQualifiedMs": null,
+   "totalMs": 300167,
+   "cpuMs": 302063,
+   "peakRssMb": 755,
+   "steps": 14837,
+   "maxStepMs": 28,
+   "restarts": 0,
+   "visits": 857876,
+   "engineQualifies": null,
+   "stats": {
+    "construct": [
+     1,
+     0,
+     225714
+    ],
+    "letter": [
+     0,
+     0,
+     0
+    ],
+    "polish": [
+     0,
+     0,
+     0
+    ],
+    "prove": [
+     0,
+     0,
+     73992
+    ],
+    "outcomes": {
+     "fresh": 9
+    }
+   },
+   "solution": null,
+   "firstSolution": null
+  }
+ ]
+}

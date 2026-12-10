@@ -1,22 +1,32 @@
 # Clues, historical references and theme AI
 
-## Clue workshop
+## Clue views
 
-The main-screen Clues button opens a separate workshop. The fill engine pauses while that screen is open, so a proposed answer cannot change underneath a clue being written. Across and Down selectors, an entry picker, Previous, Next and Next unfinished support frequent movement between entries. Grid returns to construction at the selected entry.
+The main-screen Clues button opens the clue view used last. Both views edit the same saved clues, and the fill engine pauses while either is open, so a proposed answer cannot change underneath a clue being written.
 
-Clue text and optional factual source notes save as they are edited. The progress line reports written, missing and review-needed clues. A clue belongs to a stable entry identity consisting of its direction and cell indices, and records the answer it was written for. Renumbering does not reassign clues by number. If the answer changes, the draft stays visible with a review notice until the constructor explicitly accepts it for the current complete answer. Editing that draft preserves the earlier answer signature. A suggested answer can be kept using the explicit Keep this answer action.
+- **One clue** (the clue workshop): Across and Down selectors, an entry picker, Previous, Next and Next unfinished support frequent movement between entries. ‹ Grid returns to construction at the selected entry.
+- **All clues**: every clue in one list of answer and clue rows, edited in place, with filters, search, Across and Down headings and the remembered filter. Its density button chooses Dense (the default), Normal or Roomy rows, and Text and spacing sets the text size, row padding and row height; Menu > Settings & help > Appearance holds the same choices. A 1.0 user who had chosen Compact opens on Dense; one who used the list without Compact opens on Normal until another density is chosen.
 
-When a layout change removes an entry, its clue and source stay in retained drafts. A retained draft can be copied into the current entry, with a replacement check when that entry already has a clue. Its old answer signature remains available for review.
+Clue text and optional factual source notes save as they are edited. The progress line reports written, missing and review-needed clues. A clue belongs to a stable entry identity consisting of its direction and cell indices, and records the answer it was written for. Renumbering does not reassign clues by number. If the answer changes, the draft stays visible with a review notice until the constructor explicitly accepts it for the current complete answer (Use this clue for the current answer). Editing that draft preserves the earlier answer signature. A suggested answer can be kept using the explicit Keep this answer action.
+
+When a layout change removes an entry, its clue and source stay in retained drafts (Drafts). A retained draft can be copied into the current entry, with a replacement check when that entry already has a clue. Its old answer signature remains available for review.
 
 ## Historical clue references
 
-Clue history / wording check makes a single-answer request to Crosshare’s public historical-clue endpoint. The NYT filter uses the source’s NYT flag. Results show clue wording, last-seen year and use count. Matching wording ignores case and punctuation; an overlapping-word hint identifies some similar wording. These comparisons are local and do not send the constructor’s draft clue to Crosshare.
+A lookup is one HTTPS GET request to Crosshare's public historical-clue endpoint, `https://crosshare.org/api/clues/` followed by the answer, with `Accept: application/json`, the User-Agent `CrosswordStudio/1.1 (single-answer clue reference)`, a 10 s connect and 15 s read timeout and no redirects. Crosshare also receives ordinary request details such as the device's IP address. Draft clues, the grid and other puzzle data are never sent. The NYT filter uses the source's NYT flag. Results show clue wording, last-seen year and use count. Matching wording ignores case and punctuation; an overlapping-word hint identifies some similar wording. These comparisons are local.
 
-The app does not guarantee originality. The archive can be incomplete, and identical ideas can be worded differently. A separate XWord Info button opens that service’s answer-history page. Access to any paid features is governed by that service.
+Lookups happen in two ways:
+
+- **On request.** Clue history in the clue workshop looks up the selected complete answer, as in 1.0.
+- **Automatically, after opt-in.** Settings > Clue references has two switches, both off by default: Automatic NYT clue references in the clue workshop (the same as Auto in the workshop), which looks up each complete answer opened there, and NYT reference line for the selected row in All clues, which looks up the answer of the selected row. Turning either on shows one notice of exactly what is sent, with Turn on and Cancel; Cancel leaves it off and nothing is sent. There is no notice under each answer. Settings > Clue reference source and privacy repeats the details on demand.
+
+The workshop shows the references inline under the draft: the five most used NYT clues first (NYT only starts checked), More for the rest of the returned history, the matching wording marked, and Source for the details. Automatic lookups wait 400 ms after the last move, at most two requests run at a time, a repeated answer is asked once, and a result for an answer that is no longer selected is not shown. When the device is offline, or the service answers 429 or 503 or asks for a pause (Retry-After), automatic lookups pause (15 s, then 60 s, then 5 minutes; at least 5 minutes after a 429, and as long as the service asks, up to an hour). Any other unusable answer for one word is not asked again automatically for 5 minutes, and three in a row pause all lookups. A response over 2,000,000 bytes is refused, and at most 5,000 rows of one answer are kept (the most used). Up to 150 looked-up answers (30,000 rows) stay in memory until the app closes; nothing is saved to storage, so there is no cache to clear. Turning a switch off abandons the requests under way.
+
+The app does not guarantee originality. The archive can be incomplete, and identical ideas can be worded differently. A separate XWord Info button opens that service's answer-history page. Access to any paid features is governed by that service.
 
 On December 7, 2026, the public ALABAMA lookup returned HTTP 200, 201 historical rows and 25 rows marked NYT. The latest year in that particular response was 2022. This verifies a working reference endpoint, not that every answer has the same date coverage. The app displays the latest year for the actual returned results.
 
-The app bundles no historical clue archive. It keeps at most 32 recent answer responses in memory, caps response sizes, and falls back to an unavailable message if the third-party endpoint fails. Network access happens after the constructor requests references. Offline clue writing remains available.
+The app bundles no historical clue archive. If the endpoint fails, the panel says the clue history is unavailable, with Retry. Offline clue writing remains available.
 
 Primary implementation sources:
 
@@ -46,7 +56,7 @@ Copy brief remains available for use with an external AI conversation. It is a s
 
 ## Verification and remaining live acceptance
 
-Host-side Java regression checks cover clue provenance, source preservation, retained drafts, reference parsing and wording comparisons, theme request privacy, strict response validation and HTTPS connection boundaries. These checks use synthetic clues and theme data. Backend tests exercise private authorization, consent, managed pause and fallback behavior, response validation, diagnostics and existing route regressions with mocked provider responses.
+Host-side Java regression checks cover clue provenance, source preservation, retained drafts, reference parsing and wording comparisons, theme request privacy, strict response validation and HTTPS connection boundaries. These checks use synthetic clues and theme data. In 1.1, ReferenceLookupTest (69,800 checks, no network) pins the request (method, address, headers, timeouts, no redirects, size bound), the gate on both switches, the debounce, the two-request limit, the cache bounds, the pause rules and the absence of any per-answer privacy sentence in the clue views; only the two lookup classes may name the service's host. A host render with a stand-in transport that recorded every address asked for exactly the base address plus the answer, once per answer, and nothing after Cancel on the opt-in notice. No live request was made from the 1.1 sessions; the request is the 1.0 lookup tested live above. Backend tests exercise private authorization, consent, managed pause and fallback behavior, response validation, diagnostics and existing route regressions with mocked provider responses.
 
 The historical-clue endpoint was tested live. The theme backend, central router, and Project Manager update are now deployed to their production aliases. Production builds passed their tests; the shared health route returned HTTP 200, and an unauthenticated theme request was correctly rejected with HTTP 401. All 20 deployed Project Manager source-file hashes matched the saved manifest. Exact deployments and verification limits are recorded in [Managed theme service verification](MANAGED-AI-DEPLOYMENT.md).
 

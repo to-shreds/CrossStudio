@@ -1,0 +1,750 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+ "summaries": [
+  {
+   "engine": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+   "engineSha256": "4bd22d72a17a612487cc2b4a803646d52908c34f10918e316a54184fe42448ec",
+   "set": "catalog",
+   "config": null,
+   "profile": "familiar",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 15000,
+   "solver": 2,
+   "seeds": [
+    2
+   ],
+   "size": 15,
+   "kind": "cold",
+   "runs": 162,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 118,
+   "invalidFills": 0,
+   "pangram": 80,
+   "noStrictRepeat": 118,
+   "joint": 80,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 0,
+   "impossibleConfirmed": [],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 80,
+   "firstFillMs": {
+    "median": 587,
+    "p95": 6480
+   },
+   "startMs": {
+    "median": 278
+   },
+   "totalMs": {
+    "median": 15163,
+    "p95": 15250
+   },
+   "cpuMs": {
+    "median": 15776
+   },
+   "peakRssMb": 733,
+   "maxStepMs": 86,
+   "averageQuality": 69,
+   "weakPerFill": 0.4,
+   "outsideCuratedPerFill": 0.4,
+   "invalid": [],
+   "unfilled": [
+    "themed-daily-15-049@2",
+    "themed-daily-15-057@2",
+    "themeless-15-003@2",
+    "themeless-15-011@2",
+    "themeless-15-019@2",
+    "themeless-15-027@2",
+    "themed-daily-15-002@2",
+    "themed-daily-15-042@2",
+    "themeless-15-004@2",
+    "themeless-15-012@2",
+    "themeless-15-020@2",
+    "themeless-15-028@2",
+    "themed-daily-15-011@2",
+    "themed-daily-15-043@2",
+    "themed-daily-15-059@2",
+    "themeless-15-005@2",
+    "themeless-15-013@2",
+    "themeless-15-021@2",
+    "themeless-15-029@2",
+    "theme-rails-15-2-down@2",
+    "themed-daily-15-044@2",
+    "themeless-15-006@2",
+    "themeless-15-014@2",
+    "themeless-15-022@2",
+    "themeless-15-030@2",
+    "theme-rails-15-11-down@2",
+    "themed-daily-15-061@2",
+    "themeless-15-007@2",
+    "themeless-15-015@2",
+    "themeless-15-023@2",
+    "theme-rails-15-4-down@2",
+    "themed-daily-15-046@2",
+    "themeless-15-008@2",
+    "themeless-15-016@2",
+    "themeless-15-024@2",
+    "theme-rails-15-3@2",
+    "theme-rails-15-11@2",
+    "themeless-15-001@2",
+    "themeless-15-017@2",
+    "themeless-15-025@2",
+    "theme-rails-15-4@2",
+    "themeless-15-010@2",
+    "themeless-15-018@2",
+    "themeless-15-026@2"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "themed-daily-15-001",
+     "seed": 2,
+     "missing": "QW",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-033",
+     "seed": 2,
+     "missing": "JKQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-041",
+     "seed": 2,
+     "missing": "XZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-034",
+     "seed": 2,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-050",
+     "seed": 2,
+     "missing": "JXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "open-daily-15-020",
+     "seed": 2,
+     "missing": "QZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "original-15-1",
+     "seed": 2,
+     "missing": "Z",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-1-down",
+     "seed": 2,
+     "missing": "X",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-9-down",
+     "seed": 2,
+     "missing": "Z",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-051",
+     "seed": 2,
+     "missing": "JX",
+     "strictRepeats": []
+    },
+    {
+     "id": "original-15-2",
+     "seed": 2,
+     "missing": "W",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-10-down",
+     "seed": 2,
+     "missing": "JQXYZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-004",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-012",
+     "seed": 2,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "original-15-3",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-9",
+     "seed": 2,
+     "missing": "JQZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-3-down",
+     "seed": 2,
+     "missing": "JQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-005",
+     "seed": 2,
+     "missing": "X",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-037",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-045",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-2",
+     "seed": 2,
+     "missing": "XZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-10",
+     "seed": 2,
+     "missing": "Z",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-022",
+     "seed": 2,
+     "missing": "J",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-054",
+     "seed": 2,
+     "missing": "J",
+     "strictRepeats": []
+    },
+    {
+     "id": "original-15-5",
+     "seed": 2,
+     "missing": "JQX",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-007",
+     "seed": 2,
+     "missing": "JQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-015",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-055",
+     "seed": 2,
+     "missing": "JQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-063",
+     "seed": 2,
+     "missing": "JQZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-009",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "original-15-6",
+     "seed": 2,
+     "missing": "XZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-016",
+     "seed": 2,
+     "missing": "QX",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-024",
+     "seed": 2,
+     "missing": "FJQX",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-032",
+     "seed": 2,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-048",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-056",
+     "seed": 2,
+     "missing": "QZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "open-daily-15-018",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-002",
+     "seed": 2,
+     "missing": "QZ",
+     "strictRepeats": []
+    }
+   ]
+  },
+  {
+   "engine": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+   "engineSha256": "4bd22d72a17a612487cc2b4a803646d52908c34f10918e316a54184fe42448ec",
+   "set": "catalog",
+   "config": null,
+   "profile": "familiar",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 40000,
+   "solver": 2,
+   "seeds": [
+    2
+   ],
+   "size": 21,
+   "kind": "cold",
+   "runs": 126,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 34,
+   "invalidFills": 0,
+   "pangram": 27,
+   "noStrictRepeat": 34,
+   "joint": 27,
+   "firstFillJoint": 3,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 36,
+   "impossibleConfirmed": [
+    {
+     "id": "sunday-21-013",
+     "seed": 2,
+     "how": "every lettering of the named area (47 squares) fails",
+     "ms": 7025
+    },
+    {
+     "id": "sunday-21-021",
+     "seed": 2,
+     "how": "every lettering of the named area (70 squares) fails",
+     "ms": 6846
+    },
+    {
+     "id": "sunday-21-037",
+     "seed": 2,
+     "how": "every lettering of the named area (60 squares) fails",
+     "ms": 7022
+    },
+    {
+     "id": "sunday-21-045",
+     "seed": 2,
+     "how": "every lettering of the named area (67 squares) fails",
+     "ms": 11152
+    },
+    {
+     "id": "sunday-21-053",
+     "seed": 2,
+     "how": "every lettering of the named area (51 squares) fails",
+     "ms": 7234
+    },
+    {
+     "id": "sunday-21-006",
+     "seed": 2,
+     "how": "every lettering of the named area (55 squares) fails",
+     "ms": 6780
+    },
+    {
+     "id": "sunday-21-014",
+     "seed": 2,
+     "how": "every lettering of the named area (55 squares) fails",
+     "ms": 11061
+    },
+    {
+     "id": "sunday-21-054",
+     "seed": 2,
+     "how": "every lettering of the named area (74 squares) fails",
+     "ms": 7023
+    },
+    {
+     "id": "sunday-21-023",
+     "seed": 2,
+     "how": "every lettering of the named area (54 squares) fails",
+     "ms": 6533
+    },
+    {
+     "id": "sunday-21-031",
+     "seed": 2,
+     "how": "every lettering of the named area (51 squares) fails",
+     "ms": 10673
+    },
+    {
+     "id": "sunday-21-063",
+     "seed": 2,
+     "how": "every lettering of the named area (64 squares) fails",
+     "ms": 11699
+    },
+    {
+     "id": "sunday-21-032",
+     "seed": 2,
+     "how": "every lettering of the named area (59 squares) fails",
+     "ms": 18738
+    },
+    {
+     "id": "sunday-21-040",
+     "seed": 2,
+     "how": "every lettering of the named area (76 squares) fails",
+     "ms": 6537
+    },
+    {
+     "id": "sunday-21-048",
+     "seed": 2,
+     "how": "every lettering of the named area (60 squares) fails",
+     "ms": 11712
+    },
+    {
+     "id": "sunday-21-056",
+     "seed": 2,
+     "how": "every lettering of the named area (63 squares) fails",
+     "ms": 17779
+    },
+    {
+     "id": "sunday-21-064",
+     "seed": 2,
+     "how": "every lettering of the named area (50 squares) fails",
+     "ms": 10513
+    },
+    {
+     "id": "sunday-21-017",
+     "seed": 2,
+     "how": "every lettering of the named area (54 squares) fails",
+     "ms": 7124
+    },
+    {
+     "id": "sunday-21-025",
+     "seed": 2,
+     "how": "every lettering of the named area (53 squares) fails",
+     "ms": 6431
+    },
+    {
+     "id": "sunday-21-057",
+     "seed": 2,
+     "how": "every lettering of the named area (51 squares) fails",
+     "ms": 19155
+    },
+    {
+     "id": "sunday-21-065",
+     "seed": 2,
+     "how": "every lettering of the named area (66 squares) fails",
+     "ms": 6592
+    },
+    {
+     "id": "sunday-21-010",
+     "seed": 2,
+     "how": "every lettering of the named area (50 squares) fails",
+     "ms": 17917
+    },
+    {
+     "id": "sunday-21-018",
+     "seed": 2,
+     "how": "every lettering of the named area (63 squares) fails",
+     "ms": 6871
+    },
+    {
+     "id": "sunday-21-050",
+     "seed": 2,
+     "how": "every lettering of the named area (46 squares) fails",
+     "ms": 6387
+    },
+    {
+     "id": "sunday-21-058",
+     "seed": 2,
+     "how": "every lettering of the named area (68 squares) fails",
+     "ms": 11950
+    },
+    {
+     "id": "sunday-21-003",
+     "seed": 2,
+     "how": "every lettering of the named area (84 squares) fails",
+     "ms": 17627
+    },
+    {
+     "id": "sunday-21-035",
+     "seed": 2,
+     "how": "every lettering of the named area (45 squares) fails",
+     "ms": 6589
+    },
+    {
+     "id": "sunday-21-043",
+     "seed": 2,
+     "how": "every lettering of the named area (63 squares) fails",
+     "ms": 7192
+    },
+    {
+     "id": "sunday-21-067",
+     "seed": 2,
+     "how": "every lettering of the named area (63 squares) fails",
+     "ms": 18082
+    },
+    {
+     "id": "sunday-21-004",
+     "seed": 2,
+     "how": "every lettering of the named area (55 squares) fails",
+     "ms": 31616
+    },
+    {
+     "id": "sunday-21-012",
+     "seed": 2,
+     "how": "every lettering of the named area (47 squares) fails",
+     "ms": 6477
+    },
+    {
+     "id": "sunday-21-028",
+     "seed": 2,
+     "how": "every lettering of the named area (54 squares) fails",
+     "ms": 11220
+    },
+    {
+     "id": "sunday-21-036",
+     "seed": 2,
+     "how": "every lettering of the named area (50 squares) fails",
+     "ms": 6799
+    },
+    {
+     "id": "sunday-21-052",
+     "seed": 2,
+     "how": "every lettering of the named area (64 squares) fails",
+     "ms": 11714
+    },
+    {
+     "id": "sunday-21-068",
+     "seed": 2,
+     "how": "every lettering of the named area (52 squares) fails",
+     "ms": 6598
+    }
+   ],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [
+    {
+     "id": "sunday-21-038",
+     "seed": 2,
+     "why": "out of time",
+     "ms": 17136
+    },
+    {
+     "id": "sunday-21-011",
+     "seed": 2,
+     "why": "out of time",
+     "ms": 28378
+    }
+   ],
+   "engineSaidQualified": 27,
+   "firstFillMs": {
+    "median": 2966,
+    "p95": 24678
+   },
+   "startMs": {
+    "median": 279
+   },
+   "totalMs": {
+    "median": 40157,
+    "p95": 40259
+   },
+   "cpuMs": {
+    "median": 40780
+   },
+   "peakRssMb": 738,
+   "maxStepMs": 55,
+   "averageQuality": 69.1,
+   "weakPerFill": 0.9,
+   "outsideCuratedPerFill": 0.5,
+   "invalid": [],
+   "unfilled": [
+    "cluster-21-6@2",
+    "original-21-1@2",
+    "theme-rails-21-5@2",
+    "theme-rails-21-13@2",
+    "theme-rails-21-7-down@2",
+    "sunday-21-005@2",
+    "sunday-21-013@2",
+    "sunday-21-021@2",
+    "sunday-21-029@2",
+    "sunday-21-037@2",
+    "sunday-21-045@2",
+    "sunday-21-053@2",
+    "sunday-21-069@2",
+    "sunday-144-21-015@2",
+    "theme-rails-21-6@2",
+    "theme-rails-21-8-down@2",
+    "sunday-21-006@2",
+    "sunday-21-014@2",
+    "sunday-21-022@2",
+    "sunday-21-030@2",
+    "sunday-21-038@2",
+    "sunday-21-046@2",
+    "sunday-21-054@2",
+    "sunday-21-062@2",
+    "sunday-21-070@2",
+    "original-21-5@2",
+    "theme-rails-21-7@2",
+    "sunday-21-007@2",
+    "sunday-21-015@2",
+    "sunday-21-023@2",
+    "sunday-21-031@2",
+    "sunday-21-039@2",
+    "sunday-21-047@2",
+    "sunday-21-055@2",
+    "sunday-21-063@2",
+    "sunday-144-21-001@2",
+    "cluster-21-1@2",
+    "theme-rails-21-8@2",
+    "sunday-21-008@2",
+    "sunday-21-016@2",
+    "sunday-21-024@2",
+    "sunday-21-032@2",
+    "sunday-21-040@2",
+    "sunday-21-048@2",
+    "sunday-21-056@2",
+    "sunday-21-064@2",
+    "sunday-144-21-002@2",
+    "cluster-21-2@2",
+    "sunday-21-001@2",
+    "sunday-21-009@2",
+    "sunday-21-017@2",
+    "sunday-21-025@2",
+    "sunday-21-033@2",
+    "sunday-21-041@2",
+    "sunday-21-049@2",
+    "sunday-21-057@2",
+    "sunday-21-065@2",
+    "cluster-21-3@2",
+    "theme-rails-21-12-down@2",
+    "sunday-21-002@2",
+    "sunday-21-010@2",
+    "sunday-21-018@2",
+    "sunday-21-026@2",
+    "sunday-21-034@2",
+    "sunday-21-042@2",
+    "sunday-21-050@2",
+    "sunday-21-058@2",
+    "sunday-21-066@2",
+    "cluster-21-4@2",
+    "theme-rails-21-5-down@2",
+    "theme-rails-21-13-down@2",
+    "sunday-21-003@2",
+    "sunday-21-011@2",
+    "sunday-21-019@2",
+    "sunday-21-027@2",
+    "sunday-21-035@2",
+    "sunday-21-043@2",
+    "sunday-21-067@2",
+    "cluster-21-5@2",
+    "theme-rails-21-12@2",
+    "theme-rails-21-6-down@2",
+    "sunday-21-004@2",
+    "sunday-21-012@2",
+    "sunday-21-020@2",
+    "sunday-21-028@2",
+    "sunday-21-036@2",
+    "sunday-21-044@2",
+    "sunday-21-052@2",
+    "sunday-21-060@2",
+    "sunday-21-068@2",
+    "sunday-144-21-014@2",
+    "sunday-144-21-030@2"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "sunday-144-21-007",
+     "seed": 2,
+     "missing": "JZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-21-14",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "sunday-144-21-024",
+     "seed": 2,
+     "missing": "Z",
+     "strictRepeats": []
+    },
+    {
+     "id": "original-21-6",
+     "seed": 2,
+     "missing": "Z",
+     "strictRepeats": []
+    },
+    {
+     "id": "sunday-144-21-010",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "sunday-21-051",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "sunday-21-059",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    }
+   ]
+  }
+ ]
+}

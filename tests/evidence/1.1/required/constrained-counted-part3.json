@@ -1,0 +1,264 @@
+{
+ "tool": "engine/tools/required-measure.mjs --constrained",
+ "node": "v24.22.3",
+ "before": "/tmp/req/base/engine/dist/crossword-engine.js",
+ "after": "/tmp/req/final2-engine.js",
+ "clock": "counted",
+ "cases": [
+  {
+   "id": "required-15-6",
+   "required": [
+    "HUGGED",
+    "EDITED",
+    "LIMITING",
+    "PICKED",
+    "PERFUME"
+   ],
+   "same": true,
+   "before": {
+    "state": "no_completion_found",
+    "policyState": "not_found",
+    "firstCounted": null,
+    "totalCounted": 2001,
+    "steps": 96,
+    "cpuMs": 111859,
+    "solution": null,
+    "diagnostics": []
+   },
+   "after": {
+    "state": "no_completion_found",
+    "policyState": "not_found",
+    "firstCounted": null,
+    "totalCounted": 2001,
+    "steps": 96,
+    "cpuMs": 110985,
+    "solution": null,
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "required-21-1",
+   "required": [
+    "ANALYZED",
+    "EDITHISTORY",
+    "GARDEN"
+   ],
+   "same": true,
+   "before": {
+    "state": "impossible",
+    "policyState": "not_found",
+    "firstCounted": null,
+    "totalCounted": 1515,
+    "steps": 73,
+    "cpuMs": 122303,
+    "solution": null,
+    "diagnostics": [
+     "exhaustive_contradiction"
+    ]
+   },
+   "after": {
+    "state": "impossible",
+    "policyState": "not_found",
+    "firstCounted": null,
+    "totalCounted": 1515,
+    "steps": 73,
+    "cpuMs": 115567,
+    "solution": null,
+    "diagnostics": [
+     "exhaustive_contradiction"
+    ]
+   }
+  },
+  {
+   "id": "required-21-2",
+   "required": [
+    "UNDERGONE",
+    "STUDIOSET",
+    "CRAZYIDEA",
+    "EVACUATE"
+   ],
+   "same": true,
+   "before": {
+    "state": "impossible",
+    "policyState": "not_found",
+    "firstCounted": null,
+    "totalCounted": 2,
+    "steps": 1,
+    "cpuMs": 1308,
+    "solution": null,
+    "diagnostics": [
+     "exhaustive_contradiction"
+    ]
+   },
+   "after": {
+    "state": "impossible",
+    "policyState": "not_found",
+    "firstCounted": null,
+    "totalCounted": 2,
+    "steps": 1,
+    "cpuMs": 1182,
+    "solution": null,
+    "diagnostics": [
+     "exhaustive_contradiction"
+    ]
+   }
+  },
+  {
+   "id": "required-21-3",
+   "required": [
+    "THRICE",
+    "DELIVERYMAN",
+    "OPENLANES",
+    "BOARDWALK",
+    "ANYDAY",
+    "HEAVYHAND"
+   ],
+   "same": true,
+   "before": {
+    "state": "impossible",
+    "policyState": "not_found",
+    "firstCounted": null,
+    "totalCounted": 1515,
+    "steps": 73,
+    "cpuMs": 144788,
+    "solution": null,
+    "diagnostics": [
+     "exhaustive_contradiction"
+    ]
+   },
+   "after": {
+    "state": "impossible",
+    "policyState": "not_found",
+    "firstCounted": null,
+    "totalCounted": 1515,
+    "steps": 73,
+    "cpuMs": 141396,
+    "solution": null,
+    "diagnostics": [
+     "exhaustive_contradiction"
+    ]
+   }
+  },
+  {
+   "id": "required-known-15-2",
+   "required": [
+    "LIVESOUT",
+    "PETITE",
+    "LISTENER",
+    "IPADKIDS"
+   ],
+   "same": true,
+   "before": {
+    "state": "complete",
+    "policyState": "not_found",
+    "firstCounted": 21,
+    "totalCounted": 2000,
+    "steps": 96,
+    "cpuMs": 11183,
+    "solution": "AVA.THIS.OLDS..SITSHIVA.PIRATELISTENER.AVALON...USD.ALLEGORYASIDE.THE.SONIARAM.SPA.NEON...CHAO.ACL.SUCKS.SIGNSPOINTTOYES.BETTE.ZOE.NOTE...HARD.ARS.TUECADET.NAH.HOOPSONESUGAR.FAA...PETITE.IPADKIDSSWEDEN.SORESPOT..REST.EXES.ANA",
+    "diagnostics": []
+   },
+   "after": {
+    "state": "complete",
+    "policyState": "not_found",
+    "firstCounted": 21,
+    "totalCounted": 2000,
+    "steps": 96,
+    "cpuMs": 10387,
+    "solution": "AVA.THIS.OLDS..SITSHIVA.PIRATELISTENER.AVALON...USD.ALLEGORYASIDE.THE.SONIARAM.SPA.NEON...CHAO.ACL.SUCKS.SIGNSPOINTTOYES.BETTE.ZOE.NOTE...HARD.ARS.TUECADET.NAH.HOOPSONESUGAR.FAA...PETITE.IPADKIDSSWEDEN.SORESPOT..REST.EXES.ANA",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "required-known-15-3",
+   "required": [
+    "NEONATAL",
+    "AIRWAYS",
+    "TELEGRAM",
+    "GREATER"
+   ],
+   "same": true,
+   "before": {
+    "state": "complete",
+    "policyState": "not_found",
+    "firstCounted": 83,
+    "totalCounted": 2000,
+    "steps": 96,
+    "cpuMs": 14094,
+    "solution": "JONG.FACT.EVENTOVER.ALOE.VALORBAREITALL.ANITASLOAN.STEP.EARN...TASK.GRASSESACHE.PATROLS...LAURIE.RATEATENANG.SCHUMER.ORCNEONATAL.ITALIA...EARLYON.IDEAMEDICAL.USSR...EMIT.LOFT.AWAITROCHE.WRAPPARTYCREEP.EATS.YELPHYDRA.DUET.SALE",
+    "diagnostics": []
+   },
+   "after": {
+    "state": "complete",
+    "policyState": "not_found",
+    "firstCounted": 83,
+    "totalCounted": 2000,
+    "steps": 96,
+    "cpuMs": 13214,
+    "solution": "JONG.FACT.EVENTOVER.ALOE.VALORBAREITALL.ANITASLOAN.STEP.EARN...TASK.GRASSESACHE.PATROLS...LAURIE.RATEATENANG.SCHUMER.ORCNEONATAL.ITALIA...EARLYON.IDEAMEDICAL.USSR...EMIT.LOFT.AWAITROCHE.WRAPPARTYCREEP.EATS.YELPHYDRA.DUET.SALE",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "required-known-15-4",
+   "required": [
+    "CITIZEN",
+    "ONESEED",
+    "OUTEARN",
+    "STEVENASH"
+   ],
+   "same": true,
+   "before": {
+    "state": "complete",
+    "policyState": "not_found",
+    "firstCounted": 21,
+    "totalCounted": 2000,
+    "steps": 96,
+    "cpuMs": 15513,
+    "solution": "ISP.JUS...ASSETSTEPONE.MINTTEAOUTEARN.ENDEARS...ONESEED.ERIKWARP.AINT..PRESAXEL.LTD.APE...GIVES.IRSAUDIT.EAU.LOVETAP.MAL.LEBANESE.SCARE...EYE.UVA.EGOSLAVA..GLEN.NETSALOT.BOTNETS...CITIZEN.AMOUNTSEVENONE.SITSFORSERGE...HAS.LEI",
+    "diagnostics": []
+   },
+   "after": {
+    "state": "complete",
+    "policyState": "not_found",
+    "firstCounted": 21,
+    "totalCounted": 2000,
+    "steps": 96,
+    "cpuMs": 13332,
+    "solution": "ISP.JUS...ASSETSTEPONE.MINTTEAOUTEARN.ENDEARS...ONESEED.ERIKWARP.AINT..PRESAXEL.LTD.APE...GIVES.IRSAUDIT.EAU.LOVETAP.MAL.LEBANESE.SCARE...EYE.UVA.EGOSLAVA..GLEN.NETSALOT.BOTNETS...CITIZEN.AMOUNTSEVENONE.SITSFORSERGE...HAS.LEI",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "required-known-21-2",
+   "required": [
+    "AIRASIA",
+    "SETDATE",
+    "ALASKA",
+    "METERS",
+    "VARIED"
+   ],
+   "same": true,
+   "before": {
+    "state": "no_completion_found",
+    "policyState": "not_found",
+    "firstCounted": null,
+    "totalCounted": 2001,
+    "steps": 96,
+    "cpuMs": 89261,
+    "solution": null,
+    "diagnostics": []
+   },
+   "after": {
+    "state": "no_completion_found",
+    "policyState": "not_found",
+    "firstCounted": null,
+    "totalCounted": 2001,
+    "steps": 96,
+    "cpuMs": 90304,
+    "solution": null,
+    "diagnostics": []
+   }
+  }
+ ]
+}

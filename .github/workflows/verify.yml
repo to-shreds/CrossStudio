@@ -86,7 +86,8 @@ jobs:
           sha256sum -c SHA256SUMS
   android:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    # 1.1: the device check seeds 1.0.0 through its screens before the upgrade and tours the 1.1 screens after it.
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -125,6 +126,12 @@ jobs:
               data = io.BytesIO(); image.save(data, 'JPEG', quality=70)
               print('SCREENSHOT-BEGIN ' + path.rsplit('/', 1)[-1]); print(base64.b64encode(data.getvalue()).decode()); print('SCREENSHOT-END')
           PY
+      - name: Print the device failure log
+        if: failure()
+        run: |
+          # Artifacts cannot be downloaded from every place that reads these runs; the job log can.
+          tail -n 400 build/device-checks/qa-failure-log.txt 2>/dev/null || true
+          tail -n 60 build/device-checks/qa-steps.txt 2>/dev/null || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

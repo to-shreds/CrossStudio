@@ -14,7 +14,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-/** Atomic projects preserve fixed tokens, draft clues, and separate provisional fill. */
+/**
+ * Atomic projects preserve entered tokens, answer locks, draft clues, and separate provisional fill.
+ * A project written by 1.1 carries the marker "lockModel": 1. A project without it was saved by 1.0
+ * or earlier, and its locks are migrated once when it is read (see Puzzle.migrateLocks); the marker
+ * written by the next save keeps the migration from running again.
+ */
 public final class ProjectStore {
     public static final int FILE_LIMIT = 2000000;
     private final Context context;
@@ -83,6 +88,17 @@ public final class ProjectStore {
         if (!p.dismissed.isEmpty()) data.put("dismissedAdvisories", new JSONArray(p.dismissed));
         if (p.vocabularyOptOut) data.put("vocabularyOptOut", true);
         if (!p.entryLocks.isEmpty()) { JSONObject locks = new JSONObject(); for (java.util.Map.Entry<String,Boolean> e : p.entryLocks.entrySet()) locks.put(e.getKey(), e.getValue().booleanValue()); data.put("entryLocks", locks); }
+        // 1.1: the lock model marker, the tokens each lock captured, deliberate theme placements and the Curated profile.
+        data.put("lockModel", LOCK_MODEL);
+        if (!p.lockTokens.isEmpty()) {
+            JSONObject held = new JSONObject();
+            for (java.util.Map.Entry<String,String[]> e : p.lockTokens.entrySet()) { JSONArray tokens = new JSONArray(); for (String token : e.getValue()) tokens.put(token == null ? JSONObject.NULL : token); held.put(e.getKey(), tokens); }
+            data.put("lockTokens", held);
+        }
+        if (!p.themePlacements.isEmpty()) { JSONObject placed = new JSONObject(); for (java.util.Map.Entry<String,String> e : p.themePlacements.entrySet()) placed.put(e.getKey(), e.getValue()); data.put("themePlacements", placed); }
+        if (p.curated) data.put("profile", Puzzle.CURATED);
+        // 1.1: the required words. Written only when the puzzle has a list.
+        RequiredWords.encode(p, data);
         data.put("targetDay",p.targetDay).put("difficulty",p.difficulty).put("fileSurname",p.fileSurname);
         data.put("author", p.author).put("email", p.email).put("phone", p.phone).put("address", p.address)
             .put("copyright", p.copyright).put("notes", p.notes).put("themeDescription", p.themeDescription).put("publicationProfile", p.publicationProfile)
@@ -110,6 +126,8 @@ public final class ProjectStore {
         p.selected = Math.max(0, Math.min(p.manual.length - 1, data.optInt("selected", 0)));
         p.across = data.optBoolean("across", true); p.symmetry = data.optBoolean("symmetry", true);
         p.minScore = data.optInt("minScore", 50) == 40 ? 40 : 50; p.familiarOnly = data.optBoolean("familiarOnly", p.minScore == 50);
+        // A project keeps exactly the vocabulary it was saved with; only an explicit Curated choice sets this.
+        p.curated = Puzzle.CURATED.equals(data.optString("profile"));
         p.modified = data.optLong("modified", System.currentTimeMillis());
         p.targetDay=data.optString("targetDay","Unspecified"); p.difficulty=data.optString("difficulty","Unspecified"); p.fileSurname=data.optString("fileSurname");
         p.author = data.optString("author"); p.email = data.optString("email"); p.phone = data.optString("phone"); p.address = data.optString("address");
@@ -137,6 +155,12 @@ public final class ProjectStore {
         JSONArray dismissed = data.optJSONArray("dismissedAdvisories");
         if (dismissed != null) for (int i = 0; i < dismissed.length() && p.dismissed.size() < 500; i++) { String key = dismissed.optString(i); if (key.matches("[a-z]+:[A-Z0-9:,/]{1,80}")) p.dismissed.add(key); }
         locks(data.optJSONObject("entryLocks"), p);
+        if (data.optInt("lockModel", 0) >= LOCK_MODEL) {
+            lockTokens(data.optJSONObject("lockTokens"), p); placements(data.optJSONObject("themePlacements"), p);
+            // A lock whose tokens no longer match the saved letters cannot hold; letters never change here.
+            p.reconcileLocks();
+        } else p.migrateLocks();
+        RequiredWords.decode(data, p);
         JSONArray cached = data.optJSONArray("cachedSolution"); if (cached != null && cached.length() == p.manual.length) {
             String[] witness = new String[cached.length()]; boolean valid = true;
             for (int i = 0; i < witness.length; i++) { witness[i] = cached.optString(i, ""); if (!witness[i].matches("[A-Z]{1,12}|[.#]")) valid = false; }
@@ -154,11 +178,35 @@ public final class ProjectStore {
         }
         return p;
     }
+    /** The saved lock model. Projects without this marker are migrated once on reading. */
+    public static final int LOCK_MODEL = 1;
+    private static final String ENTRY_KEY = "[AD]:(\\d+,){3,21}";
+
     /** Keeps only well-formed answer keys; a lock that no longer names an answer is harmless. */
     private static void locks(JSONObject locks, Puzzle p) {
         if (locks == null) return;
         java.util.Iterator<String> keys = locks.keys();
-        while (keys.hasNext()) { String key = keys.next(); Object value = locks.opt(key); if (key.matches("[AD]:(\\d+,){3,21}") && value instanceof Boolean) p.entryLocks.put(key, (Boolean) value); }
+        while (keys.hasNext()) { String key = keys.next(); Object value = locks.opt(key); if (key.matches(ENTRY_KEY) && value instanceof Boolean) p.entryLocks.put(key, (Boolean) value); }
+    }
+    /** Captured lock tokens: one token (or null) per square of the answer the key names. */
+    private static void lockTokens(JSONObject held, Puzzle p) {
+        if (held == null) return;
+        java.util.Iterator<String> keys = held.keys();
+        while (keys.hasNext()) {
+            String key = keys.next(); JSONArray list = held.optJSONArray(key);
+            if (!key.matches(ENTRY_KEY) || list == null || list.length() != key.split(",").length) continue;
+            String[] tokens = new String[list.length()]; boolean valid = true;
+            for (int i = 0; i < tokens.length; i++) {
+                if (list.isNull(i)) continue;
+                tokens[i] = list.optString(i, ""); if (!tokens[i].matches("[A-Z]{1,12}")) valid = false;
+            }
+            if (valid) p.lockTokens.put(key, tokens);
+        }
+    }
+    private static void placements(JSONObject placed, Puzzle p) {
+        if (placed == null) return;
+        java.util.Iterator<String> keys = placed.keys();
+        while (keys.hasNext()) { String key = keys.next(); String word = Puzzle.normalizeWord(placed.optString(key, "")); if (key.matches(ENTRY_KEY) && !word.isEmpty() && word.length() <= 252) p.themePlacements.put(key, word); }
     }
 
     private static void words(JSONArray list, java.util.Set<String> target) throws Exception {
@@ -223,9 +271,14 @@ public final class ProjectStore {
             p.themeDescription = embedded.themeDescription; p.publicationProfile = embedded.publicationProfile;
             p.revealerPosition = embedded.revealerPosition; p.themesAcrossOnly = embedded.themesAcrossOnly;
             p.themeSymmetry = embedded.themeSymmetry; p.aiAssisted = embedded.aiAssisted; p.themeless = embedded.themeless;
-            p.symmetry = embedded.symmetry; p.minScore = embedded.minScore; p.familiarOnly = embedded.familiarOnly;
+            p.symmetry = embedded.symmetry; p.inheritVocabulary(embedded);
             p.rejected.addAll(embedded.rejected); p.legacyBans.addAll(embedded.legacyBans); p.fillMode = embedded.fillMode; p.entryLocks.putAll(embedded.entryLocks);
+            // Locks and theme placements come along where the outer grid still holds their exact letters.
+            // A locked answer that was changed outside the app cannot keep its lock; no letter is changed back.
+            for (Map.Entry<String,String[]> lock : embedded.lockTokens.entrySet()) p.lockTokens.put(lock.getKey(), lock.getValue().clone());
+            p.themePlacements.putAll(embedded.themePlacements); p.reconcileLocks();
             for (Puzzle.ThemeWord word : embedded.themeWords) p.themeWords.add(new Puzzle.ThemeWord(word.answer, word.revealer));
+            RequiredWords.copy(embedded, p);
             visibleMetadata(data, p, embedded);
             for (Map.Entry<String,Puzzle.Clue> c : p.clues.entrySet()) {
                 Puzzle.Clue old = embedded.clues.get(c.getKey());

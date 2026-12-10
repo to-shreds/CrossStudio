@@ -1,0 +1,232 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+ "summaries": [
+  {
+   "engine": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+   "engineSha256": "4bd22d72a17a612487cc2b4a803646d52908c34f10918e316a54184fe42448ec",
+   "set": "heldout",
+   "config": null,
+   "profile": "familiar",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 15000,
+   "solver": 2,
+   "seeds": [
+    1
+   ],
+   "size": 15,
+   "kind": "cold",
+   "runs": 36,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 29,
+   "invalidFills": 0,
+   "pangram": 17,
+   "noStrictRepeat": 29,
+   "joint": 17,
+   "firstFillJoint": 1,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 0,
+   "impossibleConfirmed": [],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 17,
+   "firstFillMs": {
+    "median": 793,
+    "p95": 14039
+   },
+   "startMs": {
+    "median": 312
+   },
+   "totalMs": {
+    "median": 15194,
+    "p95": 15277
+   },
+   "cpuMs": {
+    "median": 15932
+   },
+   "peakRssMb": 704,
+   "maxStepMs": 30,
+   "averageQuality": 68.7,
+   "weakPerFill": 0.1,
+   "outsideCuratedPerFill": 0.2,
+   "invalid": [],
+   "unfilled": [
+    "heldout-themed-15-15",
+    "heldout-themeless-15-01",
+    "heldout-themeless-15-03",
+    "heldout-themeless-15-05",
+    "heldout-themed-15-08",
+    "heldout-themed-15-10",
+    "heldout-themeless-15-02"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "heldout-themed-15-01",
+     "seed": 1,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-themed-15-03",
+     "seed": 1,
+     "missing": "JQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-themed-15-07",
+     "seed": 1,
+     "missing": "QZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-themed-15-13",
+     "seed": 1,
+     "missing": "XZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-open-15-05",
+     "seed": 1,
+     "missing": "JQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-open-15-07",
+     "seed": 1,
+     "missing": "J",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-themed-15-04",
+     "seed": 1,
+     "missing": "Z",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-themed-15-06",
+     "seed": 1,
+     "missing": "J",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-themed-15-12",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-themed-15-14",
+     "seed": 1,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-themeless-15-04",
+     "seed": 1,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-mirror-15-04",
+     "seed": 1,
+     "missing": "JKMQVXZ",
+     "strictRepeats": []
+    }
+   ]
+  },
+  {
+   "engine": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+   "engineSha256": "4bd22d72a17a612487cc2b4a803646d52908c34f10918e316a54184fe42448ec",
+   "set": "heldout",
+   "config": null,
+   "profile": "familiar",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 40000,
+   "solver": 2,
+   "seeds": [
+    1
+   ],
+   "size": 21,
+   "kind": "cold",
+   "runs": 16,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 1,
+   "invalidFills": 0,
+   "pangram": 1,
+   "noStrictRepeat": 1,
+   "joint": 1,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 2,
+   "impossibleConfirmed": [
+    {
+     "id": "heldout-sunday-21-03",
+     "seed": 1,
+     "how": "every lettering of the named area (55 squares) fails",
+     "ms": 30473
+    },
+    {
+     "id": "heldout-sunday-21-10",
+     "seed": 1,
+     "how": "every lettering of the named area (68 squares) fails",
+     "ms": 6464
+    }
+   ],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 1,
+   "firstFillMs": {
+    "median": 11917,
+    "p95": 11917
+   },
+   "startMs": {
+    "median": 304
+   },
+   "totalMs": {
+    "median": 40207,
+    "p95": 40286
+   },
+   "cpuMs": {
+    "median": 41068
+   },
+   "peakRssMb": 653,
+   "maxStepMs": 40,
+   "averageQuality": 70.2,
+   "weakPerFill": 1,
+   "outsideCuratedPerFill": 0,
+   "invalid": [],
+   "unfilled": [
+    "heldout-sunday-21-01",
+    "heldout-sunday-21-03",
+    "heldout-sunday-21-05",
+    "heldout-sunday-21-07",
+    "heldout-sunday-21-09",
+    "heldout-sunday-21-11",
+    "heldout-sunday-mirror-21-01",
+    "heldout-sunday-mirror-21-03",
+    "heldout-sunday-21-02",
+    "heldout-sunday-21-04",
+    "heldout-sunday-21-06",
+    "heldout-sunday-21-08",
+    "heldout-sunday-21-10",
+    "heldout-sunday-21-12",
+    "heldout-sunday-mirror-21-02"
+   ],
+   "filledNotQualifying": []
+  }
+ ]
+}

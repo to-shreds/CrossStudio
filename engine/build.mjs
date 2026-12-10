@@ -85,11 +85,16 @@ for(const [name,source] of Object.entries(modules)){
 bundle+=fs.readFileSync(path.join(here,'../scripts/data/familiarity.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'../scripts/data/quality.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/witness.js'),'utf8');
+bundle+=fs.readFileSync(path.join(here,'src/fill2.js'),'utf8');
+// The reviewed repeat exceptions are data (data/repeat-rules.txt); policy.js parses this constant.
+bundle+='const REPEAT_RULES_TEXT='+JSON.stringify(fs.readFileSync(path.join(here,'../data/repeat-rules.txt'),'utf8'))+';\n';
 bundle+=fs.readFileSync(path.join(here,'src/policy.js'),'utf8');
+bundle+=fs.readFileSync(path.join(here,'src/fillrun.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/improve.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/generate.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/theme.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/repair.js'),'utf8');
+bundle+=fs.readFileSync(path.join(here,'src/required.js'),'utf8');
 bundle+=fs.readFileSync(path.join(here,'src/adapter.js'),'utf8');
 bundle+='\n})(typeof globalThis !== "undefined" ? globalThis : this);\n';
 fs.writeFileSync(path.join(out,baseline?'crosshare-baseline.js':'crossword-engine.js'),bundle);

@@ -1,0 +1,169 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "/home/user/solver-scratch/engines/base.js",
+ "summaries": [
+  {
+   "engine": "/home/user/solver-scratch/engines/c5.js",
+   "engineSha256": "bbd18fab2e79345218e1875f325a58d904545c0986b280401496d294eff45909",
+   "set": "catalog",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 15000,
+   "solver": 2,
+   "seeds": [
+    1,
+    2
+   ],
+   "size": 15,
+   "kind": "cold",
+   "runs": 108,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 102,
+   "invalidFills": 0,
+   "pangram": 86,
+   "noStrictRepeat": 102,
+   "joint": 86,
+   "firstFillJoint": 5,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 0,
+   "impossibleConfirmed": [],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 86,
+   "firstFillMs": {
+    "median": 3102,
+    "p95": 6031
+   },
+   "startMs": {
+    "median": 2876
+   },
+   "totalMs": {
+    "median": 5210,
+    "p95": 18110
+   },
+   "cpuMs": {
+    "median": 6062
+   },
+   "peakRssMb": 698,
+   "maxStepMs": 47,
+   "averageQuality": 64.1,
+   "weakPerFill": 4,
+   "outsideCuratedPerFill": 0,
+   "invalid": [],
+   "unfilled": [
+    "themeless-15-007@2",
+    "themeless-15-025",
+    "themeless-15-025@2",
+    "themeless-15-022",
+    "themeless-15-022@2",
+    "themeless-15-028"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "theme-rails-15-4-down",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-001",
+     "seed": 1,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-001",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-007",
+     "seed": 1,
+     "missing": "JQZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-013",
+     "seed": 1,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-013",
+     "seed": 2,
+     "missing": "QZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-019",
+     "seed": 1,
+     "missing": "Z",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-019",
+     "seed": 2,
+     "missing": "XZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-11-down",
+     "seed": 1,
+     "missing": "X",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-004",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-004",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-010",
+     "seed": 1,
+     "missing": "JKQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-010",
+     "seed": 2,
+     "missing": "JQX",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-016",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-016",
+     "seed": 2,
+     "missing": "QZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-028",
+     "seed": 2,
+     "missing": "FJKQVZ",
+     "strictRepeats": []
+    }
+   ]
+  }
+ ]
+}

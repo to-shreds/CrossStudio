@@ -1,0 +1,130 @@
+{
+ "tool": "engine/tools/bench.mjs",
+ "node": "v24.22.3",
+ "engine": "/home/user/work/release/engines/e0-1.0.0.js",
+ "engineSha256": "85991fc9166b3c50dfc2827d7284da816f34dfda807c71ff642463ab57fcba20",
+ "set": "heldout",
+ "config": "deep-familiar",
+ "configuration": {
+  "profile": "familiar",
+  "scoring": "advanced",
+  "policy": {
+   "pangram": "require",
+   "duplication": "require",
+   "intensity": "best"
+  },
+  "budget": {
+   "15": 180000,
+   "21": 300000
+  }
+ },
+ "seeds": [
+  1
+ ],
+ "shard": "1/4",
+ "clock": "cpu",
+ "host": "cloud session host (not a phone)",
+ "results": [
+  {
+   "id": "heldout-sunday-21-02",
+   "kind": "cold",
+   "size": 21,
+   "seed": 1,
+   "budgetMs": 300000,
+   "state": "searching",
+   "policyState": "searching",
+   "reason": null,
+   "timedOut": true,
+   "startMs": 1144,
+   "firstFillMs": null,
+   "engineQualifiedMs": null,
+   "totalMs": 375007,
+   "cpuMs": 376471,
+   "peakRssMb": 471,
+   "steps": 18397,
+   "maxStepMs": 57,
+   "restarts": 25,
+   "visits": 484820,
+   "engineQualifies": null,
+   "solution": null,
+   "firstSolution": null
+  },
+  {
+   "id": "heldout-sunday-21-06",
+   "kind": "cold",
+   "size": 21,
+   "seed": 1,
+   "budgetMs": 300000,
+   "state": "searching",
+   "policyState": "searching",
+   "reason": null,
+   "timedOut": true,
+   "startMs": 625,
+   "firstFillMs": null,
+   "engineQualifiedMs": null,
+   "totalMs": 375002,
+   "cpuMs": 376707,
+   "peakRssMb": 578,
+   "steps": 18347,
+   "maxStepMs": 37,
+   "restarts": 25,
+   "visits": 286514,
+   "engineQualifies": null,
+   "solution": null,
+   "firstSolution": null
+  },
+  {
+   "id": "heldout-sunday-21-10",
+   "kind": "cold",
+   "size": 21,
+   "seed": 1,
+   "budgetMs": 300000,
+   "state": "impossible",
+   "policyState": "not_found",
+   "reason": null,
+   "timedOut": false,
+   "startMs": 746,
+   "firstFillMs": null,
+   "engineQualifiedMs": null,
+   "totalMs": 1098,
+   "cpuMs": 1206,
+   "peakRssMb": 560,
+   "steps": 17,
+   "maxStepMs": 29,
+   "restarts": 0,
+   "visits": 94,
+   "engineQualifies": null,
+   "impossibleBecause": [
+    {
+     "type": "exhaustive_contradiction"
+    }
+   ],
+   "solution": null,
+   "firstSolution": null
+  },
+  {
+   "id": "heldout-sunday-mirror-21-02",
+   "kind": "cold",
+   "size": 21,
+   "seed": 1,
+   "budgetMs": 300000,
+   "state": "searching",
+   "policyState": "searching",
+   "reason": null,
+   "timedOut": true,
+   "startMs": 870,
+   "firstFillMs": null,
+   "engineQualifiedMs": null,
+   "totalMs": 375003,
+   "cpuMs": 376668,
+   "peakRssMb": 608,
+   "steps": 18427,
+   "maxStepMs": 43,
+   "restarts": 25,
+   "visits": 269237,
+   "engineQualifies": null,
+   "solution": null,
+   "firstSolution": null
+  }
+ ]
+}

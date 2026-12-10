@@ -1,0 +1,829 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+ "summaries": [
+  {
+   "engine": "/home/user/work/release/engines/e0-1.0.0.js",
+   "engineSha256": "85991fc9166b3c50dfc2827d7284da816f34dfda807c71ff642463ab57fcba20",
+   "set": "catalog",
+   "config": "default-clean",
+   "profile": "clean",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 15000,
+   "solver": 1,
+   "seeds": [
+    1
+   ],
+   "size": 15,
+   "kind": "cold",
+   "runs": 162,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 144,
+   "invalidFills": 0,
+   "pangram": 117,
+   "noStrictRepeat": 111,
+   "joint": 95,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 0,
+   "impossibleConfirmed": [],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 110,
+   "firstFillMs": {
+    "median": 2153,
+    "p95": 8207
+   },
+   "startMs": {
+    "median": 1652
+   },
+   "totalMs": {
+    "median": 5233,
+    "p95": 20012
+   },
+   "cpuMs": {
+    "median": 5584
+   },
+   "peakRssMb": 727,
+   "maxStepMs": 236,
+   "averageQuality": 58.7,
+   "weakPerFill": 10.5,
+   "outsideCuratedPerFill": 11.1,
+   "invalid": [],
+   "unfilled": [
+    "themeless-15-003",
+    "themeless-15-011",
+    "themeless-15-027",
+    "themed-daily-15-042",
+    "themeless-15-004",
+    "themeless-15-012",
+    "themeless-15-020",
+    "themeless-15-013",
+    "themeless-15-029",
+    "themeless-15-014",
+    "themeless-15-022",
+    "themeless-15-030",
+    "themeless-15-015",
+    "themeless-15-008",
+    "themeless-15-024",
+    "themeless-15-017",
+    "themeless-15-025",
+    "themeless-15-026"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "themed-daily-15-001",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "ESO: ESOS ESO"
+     ]
+    },
+    {
+     "id": "themed-daily-15-049",
+     "seed": 1,
+     "missing": "FJKQXYZ",
+     "strictRepeats": [
+      "SEE: SEESIN SEEN SEE"
+     ]
+    },
+    {
+     "id": "themed-daily-15-057",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "IRAN: IRANAIR IRAN"
+     ]
+    },
+    {
+     "id": "open-daily-15-035",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "MAN: HEMEN IDEAMEN"
+     ]
+    },
+    {
+     "id": "themed-daily-15-002",
+     "seed": 1,
+     "missing": "JQWXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-018",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "SKI: SKIED SKI"
+     ]
+    },
+    {
+     "id": "open-daily-15-012",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "RUN: EARNEDRUN RAN"
+     ]
+    },
+    {
+     "id": "themeless-15-028",
+     "seed": 1,
+     "missing": "JQXZ",
+     "strictRepeats": [
+      "LEAST: LASTBUTNOTLEAST ALEAST"
+     ]
+    },
+    {
+     "id": "original-15-1",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "AIR: AIRRACE AIRWARS"
+     ]
+    },
+    {
+     "id": "theme-rails-15-1-down",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "CAR: RACECAR CARTIRE ELEVATORCAR"
+     ]
+    },
+    {
+     "id": "themed-daily-15-011",
+     "seed": 1,
+     "missing": "FJKQVXZ",
+     "strictRepeats": [
+      "AAA: AAAS AAA"
+     ]
+    },
+    {
+     "id": "themed-daily-15-019",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "RUN: INRUN RUN"
+     ]
+    },
+    {
+     "id": "themed-daily-15-027",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "TIME: SPACETIME IMEANITTHISTIME"
+     ]
+    },
+    {
+     "id": "themed-daily-15-035",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-043",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "ICE: ICEICE ICE"
+     ]
+    },
+    {
+     "id": "themed-daily-15-059",
+     "seed": 1,
+     "missing": "JW",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-067",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "KEEP: KEEPOPEN KEPT"
+     ]
+    },
+    {
+     "id": "open-daily-15-029",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "MAN: MAN MENSROOM"
+     ]
+    },
+    {
+     "id": "themeless-15-005",
+     "seed": 1,
+     "missing": "FJQVXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-021",
+     "seed": 1,
+     "missing": "QZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-2-down",
+     "seed": 1,
+     "missing": "QY",
+     "strictRepeats": [
+      "ARC: ARCS ARCONIA"
+     ]
+    },
+    {
+     "id": "open-daily-15-006",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": [
+      "EAT: ATEDIRT EATAT",
+      "EVE: EVEJOBS EVE"
+     ]
+    },
+    {
+     "id": "themeless-15-006",
+     "seed": 1,
+     "missing": "QZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "original-15-3",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "CASE: PCCASES ONACASE"
+     ]
+    },
+    {
+     "id": "theme-rails-15-1",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "ARM: RANARMS ARMS",
+      "TAKE: TAKEN TAKE"
+     ]
+    },
+    {
+     "id": "theme-rails-15-9",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "EAT: ATEAWAY RATEATEN"
+     ]
+    },
+    {
+     "id": "theme-rails-15-3-down",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-11-down",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-061",
+     "seed": 1,
+     "missing": "X",
+     "strictRepeats": []
+    },
+    {
+     "id": "open-daily-15-007",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "MAN: MEN MAN"
+     ]
+    },
+    {
+     "id": "open-daily-15-031",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "MAKE: IMADEITUP MAKESENSE"
+     ]
+    },
+    {
+     "id": "themeless-15-007",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "REAL: AREALPAIN REAL"
+     ]
+    },
+    {
+     "id": "themeless-15-023",
+     "seed": 1,
+     "missing": "JQXZ",
+     "strictRepeats": [
+      "IMAGE: IMAGECONSULTANT IMAGES",
+      "NAME: NAME MIDDLENAME"
+     ]
+    },
+    {
+     "id": "theme-rails-15-2",
+     "seed": 1,
+     "missing": "JZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-10",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-4-down",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-054",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-016",
+     "seed": 1,
+     "missing": "FJQ",
+     "strictRepeats": [
+      "EAT: EATLIKEANANIMAL ATEALIVE",
+      "ICE: ICES ICECREAMSUNDAES"
+     ]
+    },
+    {
+     "id": "original-15-5",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "MAN: MAN YESMEN"
+     ]
+    },
+    {
+     "id": "theme-rails-15-11",
+     "seed": 1,
+     "missing": "GVZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-015",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "SEE: SEEN SEEING"
+     ]
+    },
+    {
+     "id": "themed-daily-15-031",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "AGE: AGING AGE"
+     ]
+    },
+    {
+     "id": "open-daily-15-009",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "USE: USED USES"
+     ]
+    },
+    {
+     "id": "themeless-15-001",
+     "seed": 1,
+     "missing": "QZ",
+     "strictRepeats": [
+      "EAR: TINEAR ONEEARED",
+      "EXIT: EXITS EXIT"
+     ]
+    },
+    {
+     "id": "theme-rails-15-4",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": [
+      "PET: PETLAMB PET",
+      "TAKE: ITOOKIT TAKEFOR"
+     ]
+    },
+    {
+     "id": "themed-daily-15-016",
+     "seed": 1,
+     "missing": "V",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-056",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": [
+      "NAME: NAMED DEADNAMES"
+     ]
+    },
+    {
+     "id": "themeless-15-010",
+     "seed": 1,
+     "missing": "JQWZ",
+     "strictRepeats": [
+      "SEE: SEESIN SEE"
+     ]
+    },
+    {
+     "id": "themeless-15-018",
+     "seed": 1,
+     "missing": "FJQXZ",
+     "strictRepeats": []
+    }
+   ]
+  },
+  {
+   "engine": "/home/user/work/release/engines/e0-1.0.0.js",
+   "engineSha256": "85991fc9166b3c50dfc2827d7284da816f34dfda807c71ff642463ab57fcba20",
+   "set": "catalog",
+   "config": "default-clean",
+   "profile": "clean",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 40000,
+   "solver": 1,
+   "seeds": [
+    1
+   ],
+   "size": 21,
+   "kind": "cold",
+   "runs": 126,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 62,
+   "invalidFills": 0,
+   "pangram": 61,
+   "noStrictRepeat": 31,
+   "joint": 31,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 0,
+   "impossibleConfirmed": [],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 54,
+   "firstFillMs": {
+    "median": 2698,
+    "p95": 15149
+   },
+   "startMs": {
+    "median": 1633
+   },
+   "totalMs": {
+    "median": 50001,
+    "p95": 50018
+   },
+   "cpuMs": {
+    "median": 50400
+   },
+   "peakRssMb": 877,
+   "maxStepMs": 198,
+   "averageQuality": 58.2,
+   "weakPerFill": 20.5,
+   "outsideCuratedPerFill": 20.9,
+   "invalid": [],
+   "unfilled": [
+    "cluster-21-6",
+    "theme-rails-21-13",
+    "theme-rails-21-7-down",
+    "sunday-21-005",
+    "sunday-21-013",
+    "sunday-21-029",
+    "sunday-21-037",
+    "sunday-21-045",
+    "sunday-21-061",
+    "sunday-21-069",
+    "original-21-2",
+    "theme-rails-21-8-down",
+    "sunday-21-006",
+    "sunday-21-014",
+    "sunday-21-030",
+    "sunday-21-038",
+    "sunday-21-046",
+    "sunday-21-054",
+    "sunday-21-062",
+    "original-21-5",
+    "theme-rails-21-7",
+    "sunday-21-007",
+    "sunday-21-023",
+    "sunday-21-031",
+    "sunday-21-039",
+    "sunday-21-047",
+    "cluster-21-1",
+    "sunday-21-008",
+    "sunday-21-024",
+    "sunday-21-032",
+    "sunday-21-040",
+    "sunday-21-048",
+    "sunday-21-056",
+    "sunday-21-064",
+    "sunday-144-21-002",
+    "cluster-21-2",
+    "sunday-21-001",
+    "sunday-21-017",
+    "sunday-21-025",
+    "sunday-21-033",
+    "sunday-21-041",
+    "sunday-21-057",
+    "sunday-21-065",
+    "cluster-21-3",
+    "sunday-21-018",
+    "sunday-21-034",
+    "sunday-21-042",
+    "sunday-21-050",
+    "sunday-21-058",
+    "cluster-21-4",
+    "sunday-21-003",
+    "sunday-21-011",
+    "sunday-21-019",
+    "sunday-21-043",
+    "sunday-21-067",
+    "cluster-21-5",
+    "sunday-21-004",
+    "sunday-21-020",
+    "sunday-21-028",
+    "sunday-21-044",
+    "sunday-21-052",
+    "sunday-21-060",
+    "sunday-21-068",
+    "sunday-144-21-014"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "original-21-1",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "EAT: EATSAT EATSLOCAL ATE"
+     ]
+    },
+    {
+     "id": "theme-rails-21-5",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "LOSE: LOSTINTRANSLATION LOSE"
+     ]
+    },
+    {
+     "id": "sunday-21-053",
+     "seed": 1,
+     "missing": "JQXZ",
+     "strictRepeats": [
+      "EMT: EMTS EMT"
+     ]
+    },
+    {
+     "id": "original-21-4",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "SEE: LETSSEE SEEN"
+     ]
+    },
+    {
+     "id": "theme-rails-21-6",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "DENT: DENT DENTS"
+     ]
+    },
+    {
+     "id": "theme-rails-21-14",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "TOE: TOETOUCHES PIGEONTOED",
+      "RED: ONRED REDCENT"
+     ]
+    },
+    {
+     "id": "sunday-21-070",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "EAT: ATE EATOUT"
+     ]
+    },
+    {
+     "id": "sunday-144-21-008",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "RIO: ARIOSOS RIO"
+     ]
+    },
+    {
+     "id": "sunday-manual-practice",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "SEE: LETSSEE SEEN"
+     ]
+    },
+    {
+     "id": "sunday-21-015",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "EAT: ATE EAT"
+     ]
+    },
+    {
+     "id": "sunday-21-055",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "ARLENE: ARLENES ARLENE"
+     ]
+    },
+    {
+     "id": "sunday-21-063",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "RUN: RUNAMILE RANDR"
+     ]
+    },
+    {
+     "id": "sunday-144-21-001",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "SEE: SEERED SEE"
+     ]
+    },
+    {
+     "id": "original-21-6",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "EAT: EATIT EATSAT",
+      "SAY: ASISAY SAY"
+     ]
+    },
+    {
+     "id": "sunday-144-21-010",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "TASTE: HASTASTE ATASTE",
+      "RISE: RISE RISEN"
+     ]
+    },
+    {
+     "id": "sunday-144-21-026",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "SEE: SEETO SEEN"
+     ]
+    },
+    {
+     "id": "sunday-21-009",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "SONG: OURSONG PARTSONGS"
+     ]
+    },
+    {
+     "id": "sunday-21-049",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "LETTER: LETTERED LETTERA"
+     ]
+    },
+    {
+     "id": "sunday-144-21-003",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "DEER: ADEER DEER"
+     ]
+    },
+    {
+     "id": "theme-rails-21-12-down",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "RED: ROSESARERED RED",
+      "ROSE: ROSESARERED ROSE",
+      "SEE: SEENAS SEES"
+     ]
+    },
+    {
+     "id": "sunday-21-002",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "SAY: SAIDAH SAYMORE"
+     ]
+    },
+    {
+     "id": "sunday-21-010",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "SEE: WELLSEEABOUTTHAT SEENAS"
+     ]
+    },
+    {
+     "id": "sunday-21-026",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "URGE: URGES URGINGS"
+     ]
+    },
+    {
+     "id": "theme-rails-21-5-down",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "ACE: ACEDOUT ACES"
+     ]
+    },
+    {
+     "id": "theme-rails-21-13-down",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "NEED: NEEDSTO NEED"
+     ]
+    },
+    {
+     "id": "sunday-21-027",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "DUE: IMDUE DUES"
+     ]
+    },
+    {
+     "id": "sunday-144-21-013",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "RUN: RANLATE RUNS",
+      "SEE: SEE SEEN"
+     ]
+    },
+    {
+     "id": "sunday-144-21-021",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "USE: USETO USE"
+     ]
+    },
+    {
+     "id": "theme-rails-21-6-down",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "CASE: TESTCASES RARECASE",
+      "EAT: EATSIT ATEOVER"
+     ]
+    },
+    {
+     "id": "sunday-21-012",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "NAME: NAME NONAMES"
+     ]
+    },
+    {
+     "id": "sunday-144-21-030",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "SNAP: SNAP ASNAP"
+     ]
+    }
+   ]
+  }
+ ]
+}

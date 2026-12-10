@@ -1,0 +1,155 @@
+{
+ "tool": "engine/tools/required-measure.mjs --constrained",
+ "node": "v24.22.3",
+ "before": "/tmp/req/base/engine/dist/crossword-engine.js",
+ "after": "engine/dist/crossword-engine.js",
+ "clock": "counted",
+ "cases": [
+  {
+   "id": "required-15-1",
+   "required": [
+    "SUBLET",
+    "HILTON"
+   ],
+   "same": true,
+   "before": {
+    "state": "complete",
+    "policyState": "qualified",
+    "firstCounted": 21,
+    "totalCounted": 1569,
+    "steps": 76,
+    "cpuMs": 7543,
+    "solution": "BAILSON..HELENAOBLIQUE.PINELOGWALNUTS.OLDTIME...GIFTSET.STANFEDORA.ETON.EDTOUR.ELSE.NOR...IRON.LED..WENT.LOVE..ABU..DIAZ.SEEK..ASP.OTTO...DES.NEAT.RUNAPT.YUCK.JEROMEFLAG.BUSLANE...TAXABLE.AMNESIAENEMIES.RAISINSRESENT..ASSERTS",
+    "diagnostics": []
+   },
+   "after": {
+    "state": "complete",
+    "policyState": "qualified",
+    "firstCounted": 21,
+    "totalCounted": 1569,
+    "steps": 76,
+    "cpuMs": 6856,
+    "solution": "BAILSON..HELENAOBLIQUE.PINELOGWALNUTS.OLDTIME...GIFTSET.STANFEDORA.ETON.EDTOUR.ELSE.NOR...IRON.LED..WENT.LOVE..ABU..DIAZ.SEEK..ASP.OTTO...DES.NEAT.RUNAPT.YUCK.JEROMEFLAG.BUSLANE...TAXABLE.AMNESIAENEMIES.RAISINSRESENT..ASSERTS",
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "required-15-2",
+   "required": [
+    "THATSONME",
+    "WILDLY",
+    "CUTESTORY"
+   ],
+   "same": true,
+   "before": {
+    "state": "no_completion_found",
+    "policyState": "not_found",
+    "firstCounted": null,
+    "totalCounted": 2001,
+    "steps": 96,
+    "cpuMs": 75562,
+    "solution": null,
+    "diagnostics": []
+   },
+   "after": {
+    "state": "no_completion_found",
+    "policyState": "not_found",
+    "firstCounted": null,
+    "totalCounted": 2001,
+    "steps": 96,
+    "cpuMs": 77876,
+    "solution": null,
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "required-15-3",
+   "required": [
+    "GRIDSMITH",
+    "MAINACT",
+    "KNEEING"
+   ],
+   "same": true,
+   "before": {
+    "state": "no_completion_found",
+    "policyState": "not_found",
+    "firstCounted": null,
+    "totalCounted": 2001,
+    "steps": 96,
+    "cpuMs": 56647,
+    "solution": null,
+    "diagnostics": []
+   },
+   "after": {
+    "state": "no_completion_found",
+    "policyState": "not_found",
+    "firstCounted": null,
+    "totalCounted": 2001,
+    "steps": 96,
+    "cpuMs": 52765,
+    "solution": null,
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "required-15-4",
+   "required": [
+    "JUSTMYLUCK",
+    "CHEESECLOTH",
+    "PERFORMANCE",
+    "PICTURESQUE"
+   ],
+   "same": true,
+   "before": {
+    "state": "no_completion_found",
+    "policyState": "not_found",
+    "firstCounted": null,
+    "totalCounted": 2001,
+    "steps": 96,
+    "cpuMs": 71009,
+    "solution": null,
+    "diagnostics": []
+   },
+   "after": {
+    "state": "no_completion_found",
+    "policyState": "not_found",
+    "firstCounted": null,
+    "totalCounted": 2001,
+    "steps": 96,
+    "cpuMs": 62348,
+    "solution": null,
+    "diagnostics": []
+   }
+  },
+  {
+   "id": "required-15-5",
+   "required": [
+    "LEARNS",
+    "POLISH",
+    "REPUTED",
+    "FURBALL"
+   ],
+   "same": true,
+   "before": {
+    "state": "complete",
+    "policyState": "qualified",
+    "firstCounted": 21,
+    "totalCounted": 2000,
+    "steps": 96,
+    "cpuMs": 12592,
+    "solution": "...FIBER.VESSEL.STUDENT.ADHERE.THREADS.LEARNS.REBATE.PIN.GELZETA.SALAD.DESIEARLE.REI.QUITESKILLS.ARGUE...TSP.ICANSEE.CMA...JAILS.TERRORSYKES.LIM.REUSEKEEN.SONAR.PITAIST.WAY.REFUSE.MYTHIC.PILATES.POLISH.DNATEST.SUEDES.TAXED...",
+    "diagnostics": []
+   },
+   "after": {
+    "state": "complete",
+    "policyState": "qualified",
+    "firstCounted": 21,
+    "totalCounted": 2000,
+    "steps": 96,
+    "cpuMs": 12154,
+    "solution": "...FIBER.VESSEL.STUDENT.ADHERE.THREADS.LEARNS.REBATE.PIN.GELZETA.SALAD.DESIEARLE.REI.QUITESKILLS.ARGUE...TSP.ICANSEE.CMA...JAILS.TERRORSYKES.LIM.REUSEKEEN.SONAR.PITAIST.WAY.REFUSE.MYTHIC.PILATES.POLISH.DNATEST.SUEDES.TAXED...",
+    "diagnostics": []
+   }
+  }
+ ]
+}

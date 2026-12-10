@@ -1,0 +1,360 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+ "summaries": [
+  {
+   "engine": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+   "engineSha256": "4bd22d72a17a612487cc2b4a803646d52908c34f10918e316a54184fe42448ec",
+   "set": "catalog",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 15000,
+   "solver": 2,
+   "seeds": [
+    2
+   ],
+   "size": 15,
+   "kind": "cold",
+   "runs": 162,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 148,
+   "invalidFills": 0,
+   "pangram": 135,
+   "noStrictRepeat": 148,
+   "joint": 135,
+   "firstFillJoint": 3,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 0,
+   "impossibleConfirmed": [],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 135,
+   "firstFillMs": {
+    "median": 635,
+    "p95": 3982
+   },
+   "startMs": {
+    "median": 534
+   },
+   "totalMs": {
+    "median": 2503,
+    "p95": 15456
+   },
+   "cpuMs": {
+    "median": 3249
+   },
+   "peakRssMb": 766,
+   "maxStepMs": 36,
+   "averageQuality": 65.1,
+   "weakPerFill": 3.7,
+   "outsideCuratedPerFill": 0,
+   "invalid": [],
+   "unfilled": [
+    "themeless-15-003@2",
+    "themeless-15-011@2",
+    "themeless-15-027@2",
+    "themeless-15-012@2",
+    "themeless-15-020@2",
+    "themeless-15-014@2",
+    "themeless-15-022@2",
+    "themeless-15-030@2",
+    "themeless-15-007@2",
+    "themeless-15-015@2",
+    "themeless-15-008@2",
+    "themeless-15-024@2",
+    "themeless-15-025@2",
+    "themeless-15-026@2"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "themed-daily-15-042",
+     "seed": 2,
+     "missing": "J",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-004",
+     "seed": 2,
+     "missing": "JXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-028",
+     "seed": 2,
+     "missing": "JQX",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-011",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-005",
+     "seed": 2,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-013",
+     "seed": 2,
+     "missing": "QZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-029",
+     "seed": 2,
+     "missing": "JQWXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-006",
+     "seed": 2,
+     "missing": "JQVXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-4-down",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-001",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-017",
+     "seed": 2,
+     "missing": "JQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-010",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-018",
+     "seed": 2,
+     "missing": "JQZ",
+     "strictRepeats": []
+    }
+   ]
+  },
+  {
+   "engine": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+   "engineSha256": "4bd22d72a17a612487cc2b4a803646d52908c34f10918e316a54184fe42448ec",
+   "set": "catalog",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 40000,
+   "solver": 2,
+   "seeds": [
+    2
+   ],
+   "size": 21,
+   "kind": "cold",
+   "runs": 126,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 82,
+   "invalidFills": 0,
+   "pangram": 74,
+   "noStrictRepeat": 82,
+   "joint": 74,
+   "firstFillJoint": 5,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 8,
+   "impossibleConfirmed": [
+    {
+     "id": "sunday-21-037",
+     "seed": 2,
+     "how": "every lettering of the named area (55 squares) fails",
+     "ms": 18014
+    },
+    {
+     "id": "sunday-21-054",
+     "seed": 2,
+     "how": "every lettering of the named area (83 squares) fails",
+     "ms": 19064
+    },
+    {
+     "id": "sunday-21-023",
+     "seed": 2,
+     "how": "every lettering of the named area (54 squares) fails",
+     "ms": 10876
+    },
+    {
+     "id": "sunday-21-017",
+     "seed": 2,
+     "how": "every lettering of the named area (41 squares) fails",
+     "ms": 19208
+    },
+    {
+     "id": "sunday-21-025",
+     "seed": 2,
+     "how": "every lettering of the named area (53 squares) fails",
+     "ms": 10836
+    },
+    {
+     "id": "sunday-21-018",
+     "seed": 2,
+     "how": "every lettering of the named area (68 squares) fails",
+     "ms": 17666
+    },
+    {
+     "id": "sunday-21-050",
+     "seed": 2,
+     "how": "every lettering of the named area (43 squares) fails",
+     "ms": 11463
+    }
+   ],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [
+    {
+     "id": "sunday-21-031",
+     "seed": 2,
+     "why": "out of time",
+     "ms": 29709
+    }
+   ],
+   "engineSaidQualified": 74,
+   "firstFillMs": {
+    "median": 1176,
+    "p95": 22906
+   },
+   "startMs": {
+    "median": 516
+   },
+   "totalMs": {
+    "median": 13703,
+    "p95": 40452
+   },
+   "cpuMs": {
+    "median": 15017
+   },
+   "peakRssMb": 777,
+   "maxStepMs": 71,
+   "averageQuality": 63.5,
+   "weakPerFill": 7.9,
+   "outsideCuratedPerFill": 0,
+   "invalid": [],
+   "unfilled": [
+    "cluster-21-6@2",
+    "sunday-21-013@2",
+    "sunday-21-021@2",
+    "sunday-21-037@2",
+    "sunday-21-045@2",
+    "sunday-21-006@2",
+    "sunday-21-014@2",
+    "sunday-21-030@2",
+    "sunday-21-046@2",
+    "sunday-21-054@2",
+    "sunday-21-007@2",
+    "sunday-21-023@2",
+    "sunday-21-031@2",
+    "cluster-21-1@2",
+    "sunday-21-008@2",
+    "sunday-21-040@2",
+    "sunday-21-048@2",
+    "sunday-21-064@2",
+    "sunday-144-21-002@2",
+    "cluster-21-2@2",
+    "sunday-21-001@2",
+    "sunday-21-017@2",
+    "sunday-21-025@2",
+    "sunday-21-033@2",
+    "sunday-21-041@2",
+    "sunday-21-057@2",
+    "sunday-21-065@2",
+    "cluster-21-3@2",
+    "sunday-21-018@2",
+    "sunday-21-042@2",
+    "sunday-21-050@2",
+    "sunday-21-058@2",
+    "cluster-21-4@2",
+    "sunday-21-003@2",
+    "sunday-21-011@2",
+    "sunday-21-019@2",
+    "sunday-21-067@2",
+    "cluster-21-5@2",
+    "sunday-21-004@2",
+    "sunday-21-012@2",
+    "sunday-21-020@2",
+    "sunday-21-044@2",
+    "sunday-21-052@2",
+    "sunday-21-060@2"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "theme-rails-21-7-down",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "sunday-21-053",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "sunday-21-069",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-21-7",
+     "seed": 2,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "sunday-21-039",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "sunday-21-047",
+     "seed": 2,
+     "missing": "J",
+     "strictRepeats": []
+    },
+    {
+     "id": "sunday-21-056",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "sunday-21-068",
+     "seed": 2,
+     "missing": "JQ",
+     "strictRepeats": []
+    }
+   ]
+  }
+ ]
+}

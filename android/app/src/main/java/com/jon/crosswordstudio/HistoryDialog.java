@@ -45,8 +45,8 @@ final class HistoryDialog {
                 .setNeutralButton("Settings",(d,w)->settings()).setNegativeButton("Close",null);
         LinearLayout body = column();
         TextView detail = new TextView(context);
-        detail.setText(last + "\n" + (host.interval()==0 ? "History is off. Autosave is on." :
-                "Changed puzzles are captured every " + host.interval() + " min.") + (items.isEmpty() ? "\nNo checkpoints yet." : ""));
+        detail.setText(last + " · " + (host.interval()==0 ? "history off" :
+                "checkpoints every " + host.interval() + " min") + (items.isEmpty() ? "\nNo checkpoints yet." : ""));
         body.addView(detail);
         ListView list = new ListView(context);
         list.setAdapter(new ArrayAdapter<>(context,android.R.layout.simple_list_item_1,rows));
@@ -87,7 +87,7 @@ final class HistoryDialog {
                     history.pin(host.puzzle().id,item,!item.pinned,host.limit()); show();
                 }));
         if(host.interval()>0) dialog.setPositiveButton("Restore…",(d,w)->new AlertDialog.Builder(context)
-                .setTitle("Restore this checkpoint?").setMessage("Your current puzzle will be saved as “Before restore”. The restored grid will be checked again.")
+                .setTitle("Restore this checkpoint?").setMessage("Your current puzzle will be saved as “Before restore”.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Restore",(a,b)->perform(()->host.restore(item))).show());
         dialog.show();
     }); }
@@ -102,7 +102,7 @@ final class HistoryDialog {
         Spinner interval=choices(body,"Automatic checkpoints",intervals.toArray(new String[0]),Math.max(0,intervals.indexOf(host.interval()+" min")));
         List<String> counts=new ArrayList<>();for(int n:PuzzleHistory.LIMITS) counts.add(String.valueOf(n));
         Spinner keep=choices(body,"Recent checkpoints per puzzle",counts.toArray(new String[0]),counts.indexOf(String.valueOf(host.limit())));
-        TextView note=new TextView(context);note.setText("Pinned checkpoints and the latest pre-restore copy are kept separately. Autosave always stays on.");body.addView(note);
+        TextView note=new TextView(context);note.setText("Pinned checkpoints and the latest “Before restore” copy are not counted.");body.addView(note);
         new AlertDialog.Builder(context).setTitle("History settings").setView(body).setNegativeButton("Cancel",null)
                 .setPositiveButton("Apply",(d,w)->perform(()->{int i=interval.getSelectedItemPosition();host.configure(i==0?0:PuzzleHistory.INTERVALS[i-1],PuzzleHistory.LIMITS[keep.getSelectedItemPosition()]);show();})).show();
     }

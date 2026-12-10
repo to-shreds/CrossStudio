@@ -1,0 +1,211 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "/home/user/solver-scratch/engines/base.js",
+ "summaries": [
+  {
+   "engine": "/home/user/solver-scratch/engines/base.js",
+   "engineSha256": "12f77f74318b12e49ff9154e8a80f4985eb13cdd931abaf2f98cc2a093ab8b69",
+   "set": "catalog",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 15000,
+   "solver": 2,
+   "seeds": [
+    1,
+    2
+   ],
+   "size": 15,
+   "kind": "cold",
+   "runs": 108,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 102,
+   "invalidFills": 0,
+   "pangram": 79,
+   "noStrictRepeat": 102,
+   "joint": 79,
+   "firstFillJoint": 5,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 0,
+   "impossibleConfirmed": [],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 79,
+   "firstFillMs": {
+    "median": 2452,
+    "p95": 6885
+   },
+   "startMs": {
+    "median": 2282
+   },
+   "totalMs": {
+    "median": 5453,
+    "p95": 17531
+   },
+   "cpuMs": {
+    "median": 6161
+   },
+   "peakRssMb": 708,
+   "maxStepMs": 73,
+   "averageQuality": 64.2,
+   "weakPerFill": 3.7,
+   "outsideCuratedPerFill": 0,
+   "invalid": [],
+   "unfilled": [
+    "themeless-15-013@2",
+    "themeless-15-025",
+    "themeless-15-004@2",
+    "themeless-15-022",
+    "themeless-15-022@2",
+    "themeless-15-028"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "original-15-5",
+     "seed": 2,
+     "missing": "Z",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-057",
+     "seed": 2,
+     "missing": "QX",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-063",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-063",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-001",
+     "seed": 1,
+     "missing": "QX",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-001",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-007",
+     "seed": 1,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-007",
+     "seed": 2,
+     "missing": "QZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-019",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-025",
+     "seed": 2,
+     "missing": "QX",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-2",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-11-down",
+     "seed": 1,
+     "missing": "Z",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-11-down",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-012",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-012",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-042",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-042",
+     "seed": 2,
+     "missing": "J",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-004",
+     "seed": 1,
+     "missing": "J",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-010",
+     "seed": 1,
+     "missing": "JQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-010",
+     "seed": 2,
+     "missing": "FQX",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-016",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-016",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-028",
+     "seed": 2,
+     "missing": "JQVXZ",
+     "strictRepeats": []
+    }
+   ]
+  }
+ ]
+}

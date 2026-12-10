@@ -24,14 +24,14 @@ class RepairPlanner {
     this.budgetMs=Math.max(100,Math.min(120000,Number(args.budgetMs)||20000));
     this.seed=Number(args.seed)||1;
     this.warm=Array.isArray(args.warmSolution)&&args.warmSolution.length===this.cells.length?args.warmSolution.map(String):null;
-    this.profile={minScore,banned:args.banned||[],familiarOnly:args.familiarOnly===true,
+    this.profile={minScore,banned:args.banned||[],familiarOnly:args.familiarOnly===true,...(args.profile==='curated'?{profile:'curated'}:{}),
       ...(args.advanced===true?{advanced:true}:{}),...(args.ratings?{ratings:args.ratings}:{})};
     this.advanced=args.advanced===true;
     // Disclosure only: each proposal says whether its fill meets the personal requirements.
     // The repair ranking (fewest changes first) does not change.
     this.policy=args.policy?normalizePolicy(args.policy):null;
     if(this.policy&&this.policy.duplication!=='off'&&!qualityModel)throw Error('Repeated-word checks need the word-quality inputs, which have not been loaded.');
-    ensureProfile(minScore,this.profile.banned,this.profile.familiarOnly,this.advanced,args.ratings||null);
+    ensureProfile(minScore,this.profile.banned,profileGate(this.profile),this.advanced,args.ratings||null);
     this.state='searching';this.serial=0;this.proposals=[];this.seen=new Set();this.attempts=0;this.singlesTried=0;this.pairsTried=0;this.retries=0;this.unsettled=[];
     this.provenImpossible=0;this.unresolved=0;this.rejected=0;this.fillableAsIs=null;this.active=null;this.reason=null;this.diagnostics=[];
     this.slots=slotsFor(width,height,this.cells);

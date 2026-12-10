@@ -84,7 +84,7 @@ public final class ThemeAssistant {
         EditText request = new EditText(context); request.setTextSize(16); request.setMinLines(2); request.setMaxLines(5); request.setHint("Theme idea, wordplay, or words you want to use…");
         request.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE); request.setFilters(new InputFilter[] { new InputFilter.LengthFilter(2500) });
         if (!openedPuzzle.themeDescription.isEmpty()) request.setText(openedPuzzle.themeDescription); content.addView(request);
-        TextView note = text(context, "AI suggests theme concepts, entries and a revealer. The app’s exact solver checks placement and complete fill. Your brief and theme words go through your managed AI route when you tap Ask AI.", 12, MUTED); content.addView(note);
+        TextView note = text(context, "Ask AI sends your brief and theme words through your managed AI gateway.", 12, MUTED); content.addView(note);
         TextView status = text(context, "", 13, TEAL); status.setPadding(0, dp(context, 7), 0, dp(context, 7)); content.addView(status);
         Button generate = button(context, "Ask AI", () -> { }); content.addView(generate);
         LinearLayout results = column(context); content.addView(results);
@@ -95,7 +95,7 @@ public final class ThemeAssistant {
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             String brief = makeBrief(host.getPuzzle(), request.getText().toString(), mode.getSelectedItemPosition() == 1, gridSize);
             ClipboardManager clipboard = (ClipboardManager)context.getSystemService(Context.CLIPBOARD_SERVICE);
-            if (clipboard != null) { clipboard.setPrimaryClip(ClipData.newPlainText("Crossword theme brief", brief)); Toast.makeText(context, "Theme brief copied.", Toast.LENGTH_SHORT).show(); }
+            if (clipboard != null) { clipboard.setPrimaryClip(ClipData.newPlainText("Crossword theme brief", brief)); if (android.os.Build.VERSION.SDK_INT < 33) Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show(); }
         });
         generate.setOnClickListener(v -> {
             String instruction = request.getText().toString().trim();
@@ -103,12 +103,12 @@ public final class ThemeAssistant {
             if (!host.getPuzzle().id.equals(puzzleId)) { status.setText("The active puzzle changed. Reopen the theme assistant for that puzzle."); return; }
             String token;
             try { token = readToken(context); } catch (Exception error) { status.setText("The saved connection could not be unlocked. Re-enter your existing gateway access token in Gateway connection."); return; }
-            if (token.isEmpty()) { status.setText("Connect your existing managed gateway first. The app does not use provider keys directly."); settings(context, () -> connection.setText(connectionLabel(context))); return; }
+            if (token.isEmpty()) { status.setText("Connect your managed gateway first."); settings(context, () -> connection.setText(connectionLabel(context))); return; }
             String endpoint = preferences(context).getString("endpoint", DEFAULT_ENDPOINT);
             JSONObject payload;
             try { payload = requestBody(host.getPuzzle(), instruction, mode.getSelectedItemPosition() == 1, gridSize); }
             catch (Exception error) { status.setText("Check the theme words and try again."); return; }
-            generate.setEnabled(false); settings.setEnabled(false); status.setText("Thinking through theme possibilities…"); results.removeAllViews();
+            generate.setEnabled(false); settings.setEnabled(false); status.setText("Asking AI…"); results.removeAllViews();
             Handler ui = new Handler(Looper.getMainLooper());
             Thread worker = new Thread(() -> {
                 try {
@@ -121,7 +121,7 @@ public final class ThemeAssistant {
                         renderIdeas(context, parsed, results, idea -> {
                             if (!host.getPuzzle().id.equals(puzzleId)) { Toast.makeText(context, "The active puzzle changed. Reopen the assistant.", Toast.LENGTH_LONG).show(); return; }
                             Runnable apply = () -> { host.onThemeChosen(idea); dialog.dismiss(); };
-                            if (!host.getPuzzle().themeWords.isEmpty()) new AlertDialog.Builder(context).setTitle("Use this theme set?").setMessage("This replaces the theme-word list. The grid changes only after you review and apply a solver-checked placement.").setPositiveButton("Use theme set", (d, w) -> apply.run()).setNegativeButton("Keep current", null).show();
+                            if (!host.getPuzzle().themeWords.isEmpty()) new AlertDialog.Builder(context).setTitle("Use this theme set?").setMessage("This replaces the theme-word list.").setPositiveButton("Use theme set", (d, w) -> apply.run()).setNegativeButton("Keep current", null).show();
                             else apply.run();
                         });
                     });
@@ -186,7 +186,7 @@ public final class ThemeAssistant {
                 answer.setPadding(0, dp(context, 8), 0, dp(context, 2)); answer.setTypeface(null, Typeface.BOLD); layout.addView(answer); layout.addView(text(context, idea.explanations.get(i), 13, MUTED));
             }
             for (String concern : idea.concerns) { TextView concernView = text(context, "Review: " + concern, 13, 0xff855b14); concernView.setPadding(0, dp(context, 6), 0, 0); layout.addView(concernView); }
-            TextView validation = text(context, "Proposed words. Placement, fillability, factual accuracy and originality still need review.", 12, MUTED); validation.setPadding(0, dp(context, 8), 0, 0); layout.addView(validation);
+            TextView validation = text(context, "Not checked: placement, fill, facts, originality.", 12, MUTED); validation.setPadding(0, dp(context, 8), 0, 0); layout.addView(validation);
             layout.addView(button(context, "Use this theme set", () -> select.choose(idea)));
         }
     }
@@ -226,10 +226,9 @@ public final class ThemeAssistant {
 
     public static void settings(Context context, Runnable changed) {
         SharedPreferences prefs = preferences(context); LinearLayout content = column(context); content.setPadding(dp(context, 18), dp(context, 7), dp(context, 18), dp(context, 6));
-        content.addView(text(context, "Use your existing managed AI gateway. Provider selection, fallbacks and budgets stay in Project Manager.", 14, INK));
         EditText endpoint = new EditText(context); endpoint.setText(prefs.getString("endpoint", DEFAULT_ENDPOINT)); endpoint.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI); endpoint.setSingleLine(true); endpoint.setTextSize(14); endpoint.setHint("Managed gateway URL"); content.addView(endpoint);
         EditText token = new EditText(context); token.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD); token.setSingleLine(true); token.setHint(hasToken(context) ? "Existing access token saved; leave blank to keep" : "Existing gateway access token"); token.setTextSize(14); token.setFilters(new InputFilter[] { new InputFilter.LengthFilter(250) }); content.addView(token);
-        TextView details = text(context, "This is the gateway access credential, not an OpenAI, OpenRouter or 1min provider key. It is encrypted on this device with Android Keystore and is excluded from puzzle exports.", 12, MUTED); content.addView(details);
+        TextView details = text(context, "A gateway access token, not a provider key. It is stored encrypted on this device and is never exported.", 12, MUTED); content.addView(details);
         TextView error = text(context, "", 13, 0xff855b14); content.addView(error);
         AlertDialog dialog = new AlertDialog.Builder(context).setTitle("Managed AI connection").setView(content).setPositiveButton("Save connection", null).setNegativeButton("Cancel", null).setNeutralButton("Forget", null).create(); dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -245,7 +244,7 @@ public final class ThemeAssistant {
     }
 
     private static boolean hasToken(Context context) { return preferences(context).contains("encrypted_token") && preferences(context).contains("token_iv"); }
-    static String connectionLabel(Context context) { if (!hasToken(context)) return "AI is not connected. Add your existing managed gateway connection."; return preferences(context).getBoolean("last_request_ok", false) ? "Connected on the last request through your managed gateway." : "Gateway configured. It will be verified on the next request."; }
+    static String connectionLabel(Context context) { if (!hasToken(context)) return "Not connected"; return preferences(context).getBoolean("last_request_ok", false) ? "Connected on the last request" : "Configured, not verified yet"; }
     private static SharedPreferences preferences(Context context) { return context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE); }
     private static SecretKey key() throws Exception {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore"); store.load(null); if (store.containsAlias(KEY_ALIAS)) return ((KeyStore.SecretKeyEntry)store.getEntry(KEY_ALIAS, null)).getSecretKey();

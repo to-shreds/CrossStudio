@@ -1,0 +1,29 @@
+// Stand-in for androidx.test:monitor (see tooling/ui_host/standins/README.txt). Not the real library.
+package androidx.test.internal.runner.lifecycle;
+
+import android.app.Application;
+import androidx.test.runner.lifecycle.ApplicationLifecycleCallback;
+import androidx.test.runner.lifecycle.ApplicationLifecycleMonitor;
+import androidx.test.runner.lifecycle.ApplicationStage;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+public final class ApplicationLifecycleMonitorImpl implements ApplicationLifecycleMonitor {
+    private final List<ApplicationLifecycleCallback> callbacks = new CopyOnWriteArrayList<>();
+
+    public ApplicationLifecycleMonitorImpl() { }
+
+    @Override public void addLifecycleCallback(ApplicationLifecycleCallback callback) {
+        if (callback == null) throw new NullPointerException();
+        if (!callbacks.contains(callback)) callbacks.add(callback);
+    }
+
+    @Override public void removeLifecycleCallback(ApplicationLifecycleCallback callback) {
+        if (callback == null) throw new NullPointerException();
+        callbacks.remove(callback);
+    }
+
+    public void signalLifecycleChange(Application app, ApplicationStage stage) {
+        for (ApplicationLifecycleCallback callback : callbacks) callback.onApplicationLifecycleChanged(app, stage);
+    }
+}

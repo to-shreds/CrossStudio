@@ -9,58 +9,71 @@ import java.util.List;
 import java.util.TreeSet;
 
 /**
- * Answer protection and repair proposals for the repair workshop. Pure Java, so the host tests
- * exercise the same rules the app uses. A proposal never changes a puzzle until it is applied,
- * and it is applied only to the exact grid and protection it was found for.
+ * Repair proposals for the repair workshop. Pure Java, so the host tests exercise the same rules
+ * the app uses. Since 1.1 repair protects exactly the locked squares of the puzzle (explicit locks
+ * and the default locks of placed theme answers); every other entered letter may change, whether it
+ * was typed, chosen or kept. A proposal never changes a puzzle until it is applied, and it is applied
+ * only to the exact grid and locks it was found for.
  */
 public final class RepairPlan {
     private RepairPlan() {}
 
-    /** App-wide repair choices. Typed and theme answers are protected unless a puzzle unlocks one. */
+    /** App-wide repair choices. Protection is no longer a setting: the old "protect typed answers" and
+     * "protect theme answers" preferences are ignored, and only locks protect. */
     public static final class Settings {
-        public boolean protectTyped = true, protectThemes = true, autoOffer = false;
+        public boolean autoOffer = false;
         public int budgetSeconds = 20, maxChanges = 2;
         public static int budget(int seconds) { return seconds == 10 || seconds == 40 ? seconds : 20; }
         public static int changes(int value) { return value == 1 ? 1 : 2; }
     }
 
     /**
-     * Why an answer is protected, or null when repair may change its typed letters. A lock the
-     * constructor set on this answer wins; otherwise complete typed answers and theme answers are
-     * protected by the app-wide settings. Puzzles from 0.4.0 carry no locks, so on upgrade every
-     * typed and theme answer they hold is protected exactly as these defaults say.
+     * Why an answer is protected, or null when repair may change its unlocked entered letters:
+     * "locked" for an explicit lock, "theme" for the default lock of a placed theme answer. Nothing
+     * else protects an answer: not typing it, not keeping it, not the planning list.
      */
-    public static String protection(Puzzle p, Puzzle.Entry e, Settings s) {
-        boolean any = false, complete = true;
-        for (int i : e.cells) { if (p.manual[i] == ' ') complete = false; else any = true; }
-        if (!any) return null;
-        Boolean explicit = p.entryLocks.get(e.key());
-        if (explicit != null) return explicit ? "locked" : null;
-        if (s.protectThemes && complete && theme(p, e)) return "theme";
-        if (s.protectTyped && complete) return "typed";
-        return null;
+    public static String protection(Puzzle p, Puzzle.Entry e) {
+        if (!p.locked(e)) return null;
+        return p.themePlacements.containsKey(e.key()) && !Boolean.TRUE.equals(p.entryLocks.get(e.key())) ? "theme" : "locked";
     }
 
-    static boolean theme(Puzzle p, Puzzle.Entry e) {
-        StringBuilder word = new StringBuilder();
-        for (int i : e.cells) word.append(p.fixedToken(i));
-        for (Puzzle.ThemeWord t : p.themeWords) if (Puzzle.normalizeWord(t.answer).equals(word.toString())) return true;
-        return false;
-    }
-
-    /** A typed square is protected while any answer through it is protected, so unlocking one
-     * answer never frees a square that its crossing answer still protects. */
-    public static TreeSet<Integer> protectedCells(Puzzle p, Settings s) {
-        TreeSet<Integer> out = new TreeSet<>();
-        for (Puzzle.Entry e : p.entries()) if (protection(p, e, s) != null) for (int i : e.cells) if (p.manual[i] != ' ') out.add(i);
+    /** A square is protected while any locked answer through it holds it, so unlocking one answer
+     * never frees a square that its crossing answer still locks. */
+    public static TreeSet<Integer> protectedCells(Puzzle p) {
+        TreeSet<Integer> out = new TreeSet<>(); String[] held = p.lockedTokens();
+        for (int i = 0; i < held.length; i++) if (held[i] != null) out.add(i);
         return out;
     }
 
-    /** Typed single letters that repair may change. A fixed rebus is a deliberate choice and stays. */
-    public static TreeSet<Integer> changeableCells(Puzzle p, Settings s) {
-        TreeSet<Integer> locked = protectedCells(p, s), out = new TreeSet<>();
-        for (int i = 0; i < p.manual.length; i++) if (!p.blocks[i] && p.manual[i] != ' ' && p.rebus[i] == null && !locked.contains(i)) out.add(i);
+    /** Entered single letters that repair may change: every one that no lock holds. An entered rebus
+     * is part of the grid's geometry and stays. */
+    public static TreeSet<Integer> changeableCells(Puzzle p) { return p.replaceableCells(); }
+
+    /** Answers the lock manager lists: every locked answer and every complete answer that can be locked. */
+    public static List<Puzzle.Entry> lockEntries(Puzzle p) {
+        List<Puzzle.Entry> out = new ArrayList<>();
+        for (Puzzle.Entry e : p.entries()) if (p.locked(e) || p.lockable(e)) out.add(e);
         return out;
+    }
+
+    /**
+     * Saves the lock manager's choices: list and words are the answers and words the dialog showed,
+     * before and after the ticks as it opened and as saved. A background fill can replace or clear
+     * suggested letters while the dialog is open, so an answer is locked only when it still shows
+     * the listed word; otherwise it is left as it is and returned, and nothing throws. Unlocking
+     * needs no such check (a locked answer cannot change). Returns the answers not locked.
+     */
+    public static List<Puzzle.Entry> saveLocks(Puzzle p, List<Puzzle.Entry> list, String[] words, boolean[] before, boolean[] after) {
+        List<Puzzle.Entry> skipped = new ArrayList<>();
+        for (int i = 0; i < list.size(); i++) {
+            if (before[i] == after[i]) continue;
+            Puzzle.Entry e = p.entry(list.get(i).key());
+            if (!after[i]) { p.unlock(e); continue; }
+            if (e != null && p.locked(e)) continue;
+            if (e == null || !p.lockable(e) || !p.displayedWord(e).equals(words[i])) { skipped.add(list.get(i)); continue; }
+            p.lock(e);
+        }
+        return skipped;
     }
 
     public static List<Puzzle.Entry> typedEntries(Puzzle p) {
@@ -69,12 +82,12 @@ public final class RepairPlan {
         return out;
     }
 
-    /** The engine request: the exact grid, the protected squares and the stated scope and budget. */
+    /** The engine request: the exact grid, the locked squares and the stated scope and budget. */
     public static JSONObject request(Puzzle p, Settings s, JSONObject options, boolean knownImpossible) throws Exception {
         JSONObject r = new JSONObject(options.toString());
         String[] cells = p.cells();
         JSONArray grid = new JSONArray(); for (String c : cells) grid.put(c);
-        JSONArray locked = new JSONArray(); for (int i : protectedCells(p, s)) locked.put(i);
+        JSONArray locked = new JSONArray(); for (int i : protectedCells(p)) locked.put(i);
         r.put("width", p.size).put("height", p.size).put("cells", grid).put("protectedCells", locked)
             .put("budgetMs", Settings.budget(s.budgetSeconds) * 1000).put("perAttemptMs", p.size > 15 ? 6000 : 2500)
             .put("maxChanges", Settings.changes(s.maxChanges)).put("maxProposals", 3).put("skipAsIs", knownImpossible);
@@ -125,9 +138,9 @@ public final class RepairPlan {
             }
         }
 
-        /** True when the puzzle or its protection changed after this proposal was found. */
-        public boolean stale(Puzzle p, Settings s) {
-            return !Arrays.equals(p.cells(), baseCells) || !protectedCells(p, s).equals(baseProtected);
+        /** True when the puzzle or its locks changed after this proposal was found. */
+        public boolean stale(Puzzle p) {
+            return !Arrays.equals(p.cells(), baseCells) || !protectedCells(p).equals(baseProtected);
         }
 
         /** Changes only the proposal's squares and offers its fill as the hint to validate again. */
