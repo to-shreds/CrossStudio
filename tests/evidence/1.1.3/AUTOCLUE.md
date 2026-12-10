@@ -21,4 +21,6 @@ The full-size controlled transport tests use the shipped default lookup behavior
 
 The narrow host-rendered Android activity also fetched 70 separate answers from an empty cache, showed 35 exact and 35 nearest, and passed Apply, Undo, Redo and restart. The offline file scenario passed independently. [Preview from the activity](autoclue-online.png)
 
+The Android emulator independently completed the entire no-file 70-entry workflow, including accessible progress, 70 distinct paced requests, Apply, Undo, Redo and restart. The following offline fixture exposed a system picker still showing Recent. Its navigation was corrected to open the physical Download folder. [Native check](https://github.com/to-shreds/CrossStudio/actions/runs/48594792628)
+
 Native activity and signed upgrade evidence is recorded in the private release receipts. The local Ginsberg file can also supply the whole puzzle offline. [Clue sources and controls](../../../docs/CLUES-AND-AI.md)

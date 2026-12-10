@@ -751,26 +751,28 @@ def wait_picker(seconds=20):
     return False
 
 
-def select_download(filename, open_picker=None, ready=None, local_file=False):
+def select_download(filename, open_picker=None, ready=None):
     # The picker can take a moment to come up; reading the screen before it does found the app and
     # no Downloads root (fourth device run). Wait for it, and ask once more if it never appeared.
     if open_picker is not None and not wait_picker():
         shot("picker-missing"); evidence["pickerRetried"] = True
         find(anchor()); open_picker()
         if not wait_picker(): raise AssertionError("The system file picker did not open; visible: " + visible(ui()))
-    if local_file:
-        # Unknown binary extensions can be absent from Recents and the indexed Downloads root.
-        # The app requests the real local Download directory. Older pickers may ignore that hint.
-        if not any(same(n.get("text"), filename) for n in ui()):
-            drawer = find("Show roots", desc=True); tap(drawer)
-            model = adb("shell", "getprop", "ro.product.model").decode().strip().casefold()
+    # Every document staged or exported by this check is in the physical Download directory.
+    # Recent may contain many similarly named exports or omit a newly pushed document.
+    if not any(same(n.get("text"), filename) for n in ui()):
+        tap(find("Show roots", desc=True))
+        model = adb("shell", "getprop", "ro.product.model").decode().strip().casefold()
+        for attempt in range(12):
             nodes = ui()
             volumes = [n for n in nodes if n.get("text", "").casefold() in (model, "internal storage", "internal shared storage")
                        or n.get("text", "").lower().startswith("sdk_")]
-            assert volumes, "No local storage root in DocumentsUI: " + visible(nodes)
-            tap(volumes[0]); click("Download", scroll=True)
-    else:
-        download_folder()
+            if volumes:
+                tap(volumes[0]); break
+            time.sleep(.25)
+        else:
+            raise AssertionError("No local storage root in DocumentsUI: " + visible(nodes))
+        click("Download", scroll=True)
     shot("picker")
     find(filename, scroll=True)
     driver = "com.jon.crosswordstudio.pdfsmoke/.DocumentPicker"
@@ -871,6 +873,7 @@ def cold_clue_file():
     fixtures = ROOT / "build/autoclue-fixtures"
     if not args.production:
         online_autoclue_fixture(fixtures)
+    step("Offline Autoclue with a selected historical clue file")
     for name in ("AutoclueCheck.crossword.json", "AutoclueCheck.cluedata"):
         name_on_device = "ReferenceSample.cluedata" if name.endswith(".cluedata") else name
         adb("push", str(fixtures/name), "/sdcard/Download/"+name_on_device)
@@ -886,7 +889,7 @@ def cold_clue_file():
     finally:
         if prior_wifi != "0": adb("shell","svc","wifi","enable")
         if prior_data != "0": adb("shell","svc","data","enable")
-    menu("Autoclue"); click("Clue file…"); assert wait_picker(); select_download("ReferenceSample.cluedata", ready="Preserve existing clues", local_file=True)
+    menu("Autoclue"); click("Clue file…"); assert wait_picker(); select_download("ReferenceSample.cluedata", ready="Preserve existing clues")
     find_containing("Uses your Ginsberg clue file"); allow_nearest(); click("Preview")
     find_containing("30 exact · 40 nearest"); shot("autoclue-cold-file"); click("Apply")
     # Export a different filename marker so that the input clue file is never removed.

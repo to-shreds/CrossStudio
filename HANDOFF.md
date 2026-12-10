@@ -2,6 +2,8 @@
 
 ## 1.1.3 file-free Autoclue
 
+The controlled native emulator passed all 70 file-free lookups, observed progress and pacing, applied all clues and verified Undo, Redo and restart. Its next independent offline-file check found Android Recent displaying only earlier exports. The test now navigates to the physical Download directory for every staged document missing from the current view. [Native run](https://github.com/to-shreds/CrossStudio/actions/runs/48594792628)
+
 A real UI lookup populated both missing clues in a 68-authored, 70-entry puzzle. The emulator also caught repeated identical progress announcements. The counter now changes only when the completed entry count changes. The controlled device test waits for an accessible zero-of-70 progress value before the first response, then checks the completed preview and the actual per-answer spacing.
 
 The signed release gate covers direct updates from the published 1.1.1 and 1.1.2 APKs. The independent direct 1.1.1 case saves a completed native project and a clue, installs 1.1.3 over it, and compares every exported authored field. The separate longer chain still preserves the two older projects, gray draft and history across all releases.
