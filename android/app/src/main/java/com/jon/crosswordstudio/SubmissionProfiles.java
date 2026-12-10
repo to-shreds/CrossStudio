@@ -70,6 +70,7 @@ public final class SubmissionProfiles {
         r.themeSquares=themeCells.size();r.missingClues=missing.size();
         if(!shortAnswers.isEmpty())r.errors.add("Answers need at least three squares: "+brief(shortAnswers)+".");
         if(!missing.isEmpty())r.errors.add(missing.size()+" missing clue"+(missing.size()==1?"":"s")+": "+brief(missing)+".");
+        if (!data.historicalClues.isEmpty()) r.errors.add("Replace historical clue wording before submission: " + String.join(", ",data.historicalClues) + ".");
         if(!reviews.isEmpty())r.errors.add("Review clues whose answers changed: "+brief(reviews)+".");
         if(!repeats.isEmpty())(publisher==Publisher.NYT?r.warnings:r.errors).add("Repeated answers: "+brief(repeats)+".");
         for(String key:data.themeKeys)if(!validKeys.contains(key))r.errors.add("A marked theme entry no longer exists: "+key+". Update the theme marks.");

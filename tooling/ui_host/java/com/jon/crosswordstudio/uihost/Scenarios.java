@@ -125,9 +125,7 @@ public final class Scenarios {
             String previous="Classic";
             for(String name:new String[]{"Compact","Construction","Word Review","Clue Editing","Bottom Controls","Top Controls","Expanded","Classic"}) {
                 ui.menu("Button layout").tap(previous+"  ▾");
-                android.widget.ListView choices=ui.first(android.widget.ListView.class);
-                if(!ui.has(name) && choices!=null) for(int i=0;i<choices.getCount();i++) if(name.equals(choices.getItemAtPosition(i).toString())) { choices.setSelection(i); ui.settle(); break; }
-                ui.tap(name);
+                chooseListItem(ui,name);
                 if (!shows(ui,name+" preview, "+p.size+" by "+p.size)) throw new UiHost.Failure("Missing render for "+name);
                 ui.snapshot("preview-"+name.replace(' ','-'));
                 ui.tap("Apply");
@@ -144,6 +142,39 @@ public final class Scenarios {
             String saved=ui.activity().getSharedPreferences("studio",0).getString("customButtons","");
             if(!saved.contains("Personal review")) throw new UiHost.Failure("Named custom layout was lost");
             ui.menu("Button layout").tap("Reset").tap("Apply");
+        });
+        add("autoclue", "Single permitted lookup, weekday filters, offline batch preview, Apply, Undo and individual reroll", ui -> {
+            ui.project("daily-15").pref("studio","autoclueDay",3).launch().waitForEngine(ENGINE_MS);
+            com.jon.crosswordstudio.Puzzle p=(com.jon.crosswordstudio.Puzzle)field(ui.activity(),"puzzle");
+            com.jon.crosswordstudio.Puzzle.Entry chosen=null;
+            for(com.jon.crosswordstudio.Puzzle.Entry e:p.entries()) if(p.clue(e)==null && p.displayedWord(e).matches("[A-Z]+")) { chosen=e; break; }
+            if(chosen==null) throw new UiHost.Failure("No complete unclued entry for fixture");
+            p.selected=chosen.cells[0]; p.across=chosen.across; String answer=p.displayedWord(chosen);
+            final java.util.List<String> sent=new java.util.ArrayList<>();
+            com.jon.crosswordstudio.ReferenceLookup mock=new com.jon.crosswordstudio.ReferenceLookup(()->0,(url,response)->{
+                sent.add(url);
+                try { response.rows(com.jon.crosswordstudio.ReferenceTools.parse("[{\"c\":\"Synthetic reference one\",\"n\":true,\"d\":36,\"f\":12,\"y\":2018},{\"c\":\"Synthetic reference two\",\"n\":true,\"d\":9,\"f\":3,\"y\":2002}]")); } catch(Exception problem){ throw new RuntimeException(problem); }
+                return ()->{};
+            },channel->false);
+            java.lang.reflect.Field shared=com.jon.crosswordstudio.ReferenceTools.class.getDeclaredField("shared"); shared.setAccessible(true); Object old=shared.get(null); shared.set(null,mock);
+            try {
+                ui.menu("Grid controls"); chooseListItem(ui,"References");
+                ui.tap("Any difficulty").tap("Wed").tap("Most used").tap("Hardest first");
+                if(!shows(ui,"Wed · 2018 · ×12")) throw new UiHost.Failure("No weekday on historical reference");
+                ui.snapshot("weekday-history"); ui.tap("Close");
+                ui.menu("All clues").tap("Autoclue").tap("Preview");
+                ui.waitFor("Autoclue preview",10000,()->ui.has("Autoclue preview"));
+                if(p.clue(chosen)!=null) throw new UiHost.Failure("Preview changed a clue");
+                ui.snapshot("autoclue-preview"); ui.tap("Apply");
+                if(p.clue(chosen)==null || p.clue(chosen).historyDay!=2) throw new UiHost.Failure("The selection was not applied");
+                String first=p.clue(chosen).text;
+                ui.tap("‹ Grid").tap("Undo");
+                if(p.clue(chosen)!=null) throw new UiHost.Failure("Autoclue Undo left its clue");
+                ui.tap("Redo").menu("Individual clues").tap("New clue").tap("Preview");
+                ui.waitFor("reroll preview",10000,()->ui.has("Autoclue preview")); ui.tap("Apply");
+                if(p.clue(chosen).text.equals(first)) throw new UiHost.Failure("New clue repeated its own wording");
+                if(!sent.equals(java.util.Arrays.asList(com.jon.crosswordstudio.ReferenceLookup.BASE+answer))) throw new UiHost.Failure("Unexpected transport requests "+sent.size());
+            } finally { shared.set(null,old); }
         });
         add("settings-routes", "Every accordion group, explicit equal override, reset, appearance and keyboard-hidden layout preview", ui -> {
             ui.project("daily-15").launch().waitForEngine(ENGINE_MS);
@@ -164,6 +195,7 @@ public final class Scenarios {
             ui.scrollTo("Appearance & button layouts, collapsed").tap("Appearance & button layouts, collapsed");
             ui.tap("Appearance").scrollTo("Button layout").tap("Button layout").tap("Cancel").tap("‹ Settings");
             if(!ui.has("Appearance & button layouts, expanded")) throw new UiHost.Failure("Settings lost its open section");
+            ui.snapshot("settings-return");
         });
         add("settings", "Settings, page by page, and one drop-down list open", ui -> {
             ui.project("daily-15").launch().settle();
@@ -482,6 +514,14 @@ public final class Scenarios {
     }
 
     // What the delete-key and repeats-live checks read of the app's state: the puzzle, its Undo history and the grid's marks.
+    private static void chooseListItem(UiHost ui,String name) {
+        android.widget.ListView choices=ui.first(android.widget.ListView.class);
+        if(!ui.has(name) && choices!=null) for(int i=0;i<choices.getCount();i++) {
+            if(name.equals(choices.getItemAtPosition(i).toString())) { choices.setSelection(i); ui.settle(); break; }
+        }
+        ui.tap(name);
+    }
+
     private static Object field(Object owner, String name) throws ReflectiveOperationException {
         java.lang.reflect.Field field = owner.getClass().getDeclaredField(name); field.setAccessible(true); return field.get(owner);
     }

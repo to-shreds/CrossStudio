@@ -38,6 +38,7 @@ public final class ClueEditorView extends LinearLayout {
         void onClueChanged();
         void onReturnToGrid();
         void onKeepAnswer(Puzzle.Entry entry);
+        void newClue(Puzzle.Entry entry);
         /** Switches to the All clues list; both views edit the same saved clues. */
         default void onAllClues() { }
     }
@@ -88,6 +89,8 @@ public final class ClueEditorView extends LinearLayout {
         LinearLayout stateRow = row(); stateRow.setMinimumHeight(dp(36));
         state = label("", 13, MUTED); stateRow.addView(state, new LayoutParams(0, -2, 1));
         keepButton = button("Keep this answer", () -> { if (current != null) { host.onKeepAnswer(current); current = host.getPuzzle().selectedEntry(); refresh(); } });
+        Button reroll=button("New clue",()->{ if(current!=null) host.newClue(current); });
+        stateRow.addView(reroll,new LayoutParams(-2,dp(36)));
         stateRow.addView(keepButton, new LayoutParams(-2, dp(36))); editor.addView(stateRow);
         review = label("", 13, AMBER); review.setPadding(0, dp(2), 0, 0); editor.addView(review);
         acceptButton = button("Use this clue for the current answer", () -> acceptCurrentAnswer()); editor.addView(acceptButton, new LayoutParams(-1, dp(40)));
@@ -230,7 +233,9 @@ public final class ClueEditorView extends LinearLayout {
         for (int cell : current.cells) if (p.fixedToken(cell).trim().isEmpty()) fixed = false;
         state.setText(current.label() + " · " + current.cells.length + " squares" + (complete ? fixed ? "" : " · suggested" : " · incomplete"));
         keepButton.setVisibility(p.canKeep(current) ? VISIBLE : GONE);
-        Puzzle.Clue c = p.clue(current); boolean changed = c != null && !c.text.trim().isEmpty() && p.clueNeedsReview(current);
+        Puzzle.Clue c = p.clue(current);
+        if (c!=null && c.historical()) state.append(" · Historical" + (c.historyDay>=0 && c.historyDay<6 ? " · "+Autoclue.DAYS[c.historyDay] : "") + " · "+c.historyYear);
+        boolean changed = c != null && !c.text.trim().isEmpty() && p.clueNeedsReview(current);
         review.setVisibility(changed ? VISIBLE : GONE); acceptButton.setVisibility(changed ? VISIBLE : GONE); acceptButton.setEnabled(complete);
         if (changed) review.setText("Review: written for " + c.answer.replace(' ', '·') + "." + (complete ? "" : " Finish the answer first."));
         boolean lookup = ReferenceLookup.valid(p.displayedWord(current));
@@ -274,7 +279,7 @@ public final class ClueEditorView extends LinearLayout {
                 final Puzzle.Clue draft = records.get(index);
                 AlertDialog.Builder one = new AlertDialog.Builder(context).setTitle(draft.answer.replace(' ', '·')).setMessage(draft.text).setNegativeButton("Close", null);
                 if (target != null) one.setPositiveButton("Copy into " + target.label(), (d, w) -> {
-                    final Runnable copy = () -> { puzzle.setClue(target, draft.text, draft.answer); puzzle.clue(target).source = draft.source; if (copied != null) copied.run(); };
+                    final Runnable copy = () -> { puzzle.setClue(target, draft.text, draft.answer); puzzle.clue(target).source = draft.source; puzzle.clue(target).copyHistory(draft); if (copied != null) copied.run(); };
                     Puzzle.Clue existing = puzzle.clue(target);
                     if (existing != null && !existing.text.trim().isEmpty()) new AlertDialog.Builder(context).setTitle("Replace the clue of " + target.label() + "?").setMessage(existing.text)
                         .setPositiveButton("Replace clue", (dd, ww) -> copy.run()).setNegativeButton("Keep current", null).show();

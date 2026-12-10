@@ -50,13 +50,13 @@ final class ReferenceText {
      * wording, and its count of uses.
      */
     static String meta(ReferenceTools.ClueRow row, boolean mark, int kind) {
-        return (kind == 2 ? "SAME · " : kind == 1 ? "SIMILAR · " : "") + (mark ? row.nyt ? "NYT · " : "Other · " : "") + row.year + " · ×" + row.uses;
+        return (kind == 2 ? "SAME · " : kind == 1 ? "SIMILAR · " : "") + (mark ? row.nyt ? "NYT · " : "Other · " : "") + (row.day()<0 ? "" : row.weekday()+" · ") + row.year + " · ×" + row.uses;
     }
 
     /** The same facts in words, for a screen reader. */
     static String spoken(ReferenceTools.ClueRow row, int kind) {
         return (kind == 2 ? "Same wording as your draft. " : kind == 1 ? "Similar wording to your draft. " : "")
-            + (row.nyt ? "Marked NYT" : "Other source") + ", last seen " + row.year + ", " + row.uses + (row.uses == 1 ? " use" : " uses");
+            + (row.nyt ? "Marked NYT" : "Other source") + (row.day()<0 ? "" : ", estimated "+row.weekday()+" difficulty") + ", last seen " + row.year + ", " + row.uses + (row.uses == 1 ? " use" : " uses");
     }
 
     /**
@@ -86,7 +86,7 @@ final class ReferenceText {
         String more = cut(r) ? "+" : "";
         if (top.isEmpty()) return label + " · no NYT results · " + r.rows.size() + more + " other";
         StringBuilder line = new StringBuilder(label).append(" · NYT ").append(r.nytCount()).append(more).append(": ");
-        for (int i = 0; i < top.size(); i++) line.append(i > 0 ? " · " : "").append(top.get(i).text).append(" (").append(top.get(i).year).append(" ×").append(top.get(i).uses).append(")");
+        for (int i = 0; i < top.size(); i++) line.append(i > 0 ? " · " : "").append(top.get(i).text).append(" (").append(top.get(i).day()<0 ? "" : top.get(i).weekday()+" ").append(top.get(i).year).append(" ×").append(top.get(i).uses).append(")");
         return line.toString();
     }
 }

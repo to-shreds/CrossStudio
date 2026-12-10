@@ -613,8 +613,10 @@ public final class MainActivity extends Activity {
     private void remember() { edits.remember(puzzle); }
 
     private void restoreHistory(boolean forward) {
+        boolean cluesOnly=edits.cluesOnly(forward);
         Puzzle previous = edits.restore(puzzle, forward);
         if (previous == null) return;
+        if (cluesOnly) { metadataChanged(); refreshSelection(); return; }
         // The snapshot's own fill comes back with its letters and locks; the next request checks it again.
         previous.legacyBans.clear(); puzzle = previous; refreshed();
     }
@@ -1360,6 +1362,7 @@ public final class MainActivity extends Activity {
             case "Test solve": showSolve(); break;
             case "All clues": showAllClues(); break;
             case "Individual clues": showClueWorkshop(); break;
+            case "Autoclue": autoclue(null); break;
             case "Export project": export(false); break;
             case "Export IPUZ": export(true); break;
             case "Import project / IPUZ / PUZ":
@@ -1542,6 +1545,19 @@ public final class MainActivity extends Activity {
         if ("all".equals(getSharedPreferences("studio", 0).getString("clueView", "one"))) showAllClues(); else showClueWorkshop();
     }
 
+    private void autoclue(Puzzle.Entry entry) {
+        final Puzzle captured=puzzle; final long rev=revision; final long changed=puzzle.modified;
+        final String page=screen;
+        new AutoclueDialog(this,new AutoclueDialog.Host() {
+            public Puzzle puzzle() { return MainActivity.this.puzzle; }
+            public boolean current() { return !destroyed && !background && captured==puzzle && rev==revision && changed==puzzle.modified && page.equals(screen); }
+            public void applied() {
+                metadataChanged();
+                if (screen.equals("clues")) showClues(); else refreshSelection();
+            }
+        },edits,entry).open();
+    }
+
     private void showAllClues() {
         leaveWorkspace(); screen = "clues"; themeView = null;
         android.content.SharedPreferences prefs = getSharedPreferences("studio", 0);
@@ -1550,6 +1566,7 @@ public final class MainActivity extends Activity {
         view[0] = new ClueListView(this, new ClueListView.Host() {
             public Puzzle getPuzzle() { return puzzle; }
             public void onClueChanged() { metadataChanged(); }
+            public void autoclue() { MainActivity.this.autoclue(null); }
             public void onReturnToGrid() { saveClueListState(view[0]); showGrid(); }
             public void openEntry(Puzzle.Entry entry) {
                 saveClueListState(view[0]);
@@ -1573,6 +1590,7 @@ public final class MainActivity extends Activity {
             public Puzzle getPuzzle() { return puzzle; }
             public void onClueChanged() { metadataChanged(); }
             public void onReturnToGrid() { showGrid(); }
+            public void newClue(Puzzle.Entry entry) { autoclue(entry); }
             public void onKeepAnswer(Puzzle.Entry entry) {
                 if (puzzle.keepAndAdvance(edits)) metadataChanged();
             }

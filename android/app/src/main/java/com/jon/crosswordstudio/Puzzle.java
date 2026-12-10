@@ -208,7 +208,7 @@ public final class Puzzle {
     public void setClue(Entry entry, String text, String answerSignature) {
         Clue previous = clues.get(entry.key());
         Clue next = new Clue(text == null ? "" : text, answerSignature == null ? "" : answerSignature);
-        if (previous != null) next.source = previous.source;
+        if (previous != null) { next.source = previous.source; next.copyHistory(previous); }
         clues.put(entry.key(), next);
     }
     public boolean clueNeedsReview(Entry entry) {
@@ -222,8 +222,14 @@ public final class Puzzle {
 
     public static final class Clue {
         public String text, answer, source = "";
+        public String historyText = "";
+        public int historyDay = -1, historyYear, historyUses;
+        void copyHistory(Clue c) { historyText=c.historyText; historyDay=c.historyDay; historyYear=c.historyYear; historyUses=c.historyUses; }
+        boolean historical() { return !historyText.isEmpty() && (ReferenceTools.sameWording(text,historyText) || ReferenceTools.similarity(text,historyText)>=0.75); }
+        static boolean same(Clue a, Clue b) { return a==b || a!=null && b!=null && a.text.equals(b.text) && a.answer.equals(b.answer) && a.source.equals(b.source)
+            && a.historyText.equals(b.historyText) && a.historyDay==b.historyDay && a.historyYear==b.historyYear && a.historyUses==b.historyUses; }
         public Clue(String text, String answer) { this.text = text; this.answer = answer; }
-        public Clue copy() { Clue c = new Clue(text, answer); c.source = source; return c; }
+        public Clue copy() { Clue c = new Clue(text, answer); c.source = source; c.copyHistory(this); return c; }
     }
     public static final class ThemeWord {
         public String answer;

@@ -19,7 +19,7 @@ Menu shows six headings. Tap one to open it; the one that was open closes.
 | Puzzles | Saved puzzles, New 15 × 15 puzzle, New 21 × 21 puzzle, Layout gallery, Rename / save, Puzzle history / checkpoints |
 | Construction | Rebus / circle this square, Symmetry, Delete word, Keep entire fill, Required words, Theme workshop / word placement |
 | Fill & repair | Fill missing, New fill, Deep search, Improve fill, Improve around this square, Alternative fills, Repair workshop, Word ratings, Locked answers |
-| Clues & review | All clues, Individual clues, Puzzle quality, Submission preview, Test solve, Submission suite / PDF / PUZ |
+| Clues & review | All clues, Individual clues, Autoclue, Puzzle quality, Submission preview, Test solve, Submission suite / PDF / PUZ |
 | Import & export | Export project, Export IPUZ, Import project / IPUZ / PUZ |
 | Settings & help | Settings, Appearance, Button layout, Grid controls, How to use, About / credits |
 
@@ -110,6 +110,8 @@ Clues opens the view you used last.
 Both edit the same saved clues, and clue text saves as you type. Filling pauses while a clue view is open. Keep this answer turns a suggested answer into your letters before you write its clue. If an answer changes later, its old clue stays with a review notice until you choose Use this clue for the current answer. Drafts keeps clues for answers a layout change removed.
 
 Clue history fetches historical clues for the complete answer. NYT only starts checked. The list shows the five most used NYT clues first; More lists the rest. Matching and similar wording is marked, with the source's last-seen year and use count. The archive may be incomplete, so no match does not prove a clue is new. XWord Info opens that site in your browser.
+
+Autoclue in Clues & review or All clues previews historical clues for complete answers, using references already opened on this device during the current session. Choose Mon through Sat, a strategy and optional nearest difficulty. Existing clues are kept by default. Apply adds a single Undo step. New clue in the individual workshop rerolls one historical clue. The weekday is an estimate across recorded uses. Full history can be filtered or sorted by it.
 
 Automatic NYT clue references are off until you switch them on in Settings > Clues & references (or with Auto in the clue workshop), where the app says once what is sent. The second switch there adds a reference line for the selected row in All clues. A lookup is an HTTPS request to crosshare.org that carries the answer and nothing else from the puzzle: no draft clues, no grid. See [Clues and AI](CLUES-AND-AI.md) for details.
 

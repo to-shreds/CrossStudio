@@ -105,7 +105,14 @@ public final class ProjectStore {
             .put("copyright", p.copyright).put("notes", p.notes).put("themeDescription", p.themeDescription).put("publicationProfile", p.publicationProfile)
             .put("revealerPosition", p.revealerPosition).put("themesAcrossOnly", p.themesAcrossOnly).put("themeSymmetry", p.themeSymmetry).put("aiAssisted", p.aiAssisted).put("themeless", p.themeless);
         JSONArray circles = new JSONArray(); for (int i = 0; i < p.circles.length; i++) if (p.circles[i]) circles.put(i); data.put("circles", circles);
-        JSONObject clues = new JSONObject(); for (Map.Entry<String,Puzzle.Clue> c : p.clues.entrySet()) clues.put(c.getKey(), new JSONObject().put("text", c.getValue().text).put("answer", c.getValue().answer).put("source", c.getValue().source)); data.put("clues", clues);
+        JSONObject clues = new JSONObject();
+        for (Map.Entry<String,Puzzle.Clue> item : p.clues.entrySet()) {
+            Puzzle.Clue c=item.getValue();
+            JSONObject value=new JSONObject().put("text",c.text).put("answer",c.answer).put("source",c.source);
+            if(!c.historyText.isEmpty()) value.put("historyText",c.historyText).put("historyDay",c.historyDay).put("historyYear",c.historyYear).put("historyUses",c.historyUses);
+            clues.put(item.getKey(),value);
+        }
+        data.put("clues",clues);
         JSONArray themes = new JSONArray(); for (Puzzle.ThemeWord w : p.themeWords) themes.put(new JSONObject().put("answer", w.answer).put("revealer", w.revealer)); data.put("themeWords", themes);
         if (p.importedIpuz != null) data.put("importedIpuz", new JSONObject(p.importedIpuz));
         if (p.draftSuggestions != null) data.put("draftSuggestions", new String(p.draftSuggestions));
@@ -138,7 +145,9 @@ public final class ProjectStore {
         p.themesAcrossOnly = data.optBoolean("themesAcrossOnly", true); p.themeSymmetry = data.optBoolean("themeSymmetry", true); p.aiAssisted = data.optBoolean("aiAssisted"); p.themeless = data.optBoolean("themeless");
         JSONArray circles = data.optJSONArray("circles"); if (circles != null) for (int i = 0; i < circles.length(); i++) { int at = circles.getInt(i); if (at >= 0 && at < p.circles.length && !p.blocks[at]) p.circles[at] = true; }
         JSONObject clueData = data.optJSONObject("clues"); if (clueData != null) {
-            java.util.Iterator<String> keys = clueData.keys(); while (keys.hasNext()) { String key = keys.next(); JSONObject c = clueData.optJSONObject(key); if (c != null) { Puzzle.Clue clue = new Puzzle.Clue(c.optString("text"), c.optString("answer")); clue.source = c.optString("source"); p.clues.put(key, clue); } }
+            java.util.Iterator<String> keys = clueData.keys(); while (keys.hasNext()) { String key = keys.next(); JSONObject c = clueData.optJSONObject(key); if (c != null) { Puzzle.Clue clue = new Puzzle.Clue(c.optString("text"), c.optString("answer")); clue.source = c.optString("source");
+                clue.historyText=c.optString("historyText"); clue.historyDay=c.optInt("historyDay",-1);
+                clue.historyYear=c.optInt("historyYear"); clue.historyUses=c.optInt("historyUses"); p.clues.put(key, clue); } }
         }
         JSONArray themes = data.optJSONArray("themeWords"); if (themes != null) for (int i = 0; i < themes.length(); i++) { JSONObject w = themes.getJSONObject(i); p.themeWords.add(new Puzzle.ThemeWord(w.optString("answer"), w.optBoolean("revealer"))); }
         JSONObject original = data.optJSONObject("importedIpuz"); if (original != null) { original = new JSONObject(original.toString()); original.remove("org.crosswordstudio.project"); p.importedIpuz = original.toString(); }

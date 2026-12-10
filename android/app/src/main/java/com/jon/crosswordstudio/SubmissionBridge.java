@@ -11,7 +11,7 @@ public final class SubmissionBridge {
         for (int i = 0; i < p.manual.length; i++) { d.cells[i] = p.blocks[i] ? "." : p.displayedToken(i).trim(); d.circles[i] = p.circles[i]; }
         for (Puzzle.Entry e : p.entries()) {
             String key = (e.across ? "A" : "D") + e.number; Puzzle.Clue clue = p.clue(e);
-            if (clue != null) { d.clues.put(key, clue.text); d.clueSources.put(key, clue.source); if (p.clueNeedsReview(e)) d.reviewClues.add(key); }
+            if (clue != null) { d.clues.put(key, clue.text); d.clueSources.put(key, clue.source); if (clue.historical()) d.historicalClues.add(key); if (p.clueNeedsReview(e)) d.reviewClues.add(key); }
             for (Puzzle.ThemeWord theme : p.themeWords) if (Puzzle.normalizeWord(theme.answer).equals(p.displayedWord(e))) {
                 d.themeKeys.add(key); if (theme.revealer) d.revealerKey = key;
             }
