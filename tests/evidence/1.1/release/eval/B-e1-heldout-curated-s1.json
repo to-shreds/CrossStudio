@@ -1,0 +1,173 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+ "summaries": [
+  {
+   "engine": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+   "engineSha256": "4bd22d72a17a612487cc2b4a803646d52908c34f10918e316a54184fe42448ec",
+   "set": "heldout",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 15000,
+   "solver": 2,
+   "seeds": [
+    1
+   ],
+   "size": 15,
+   "kind": "cold",
+   "runs": 36,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 35,
+   "invalidFills": 0,
+   "pangram": 31,
+   "noStrictRepeat": 35,
+   "joint": 31,
+   "firstFillJoint": 2,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 0,
+   "impossibleConfirmed": [],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 31,
+   "firstFillMs": {
+    "median": 605,
+    "p95": 4197
+   },
+   "startMs": {
+    "median": 491
+   },
+   "totalMs": {
+    "median": 2485,
+    "p95": 15399
+   },
+   "cpuMs": {
+    "median": 3212
+   },
+   "peakRssMb": 1145,
+   "maxStepMs": 30,
+   "averageQuality": 65.6,
+   "weakPerFill": 3.6,
+   "outsideCuratedPerFill": 0,
+   "invalid": [],
+   "unfilled": [
+    "heldout-themeless-15-03"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "heldout-themeless-15-01",
+     "seed": 1,
+     "missing": "JQWX",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-themed-15-08",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-themed-15-10",
+     "seed": 1,
+     "missing": "X",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-themeless-15-02",
+     "seed": 1,
+     "missing": "X",
+     "strictRepeats": []
+    }
+   ]
+  },
+  {
+   "engine": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+   "engineSha256": "4bd22d72a17a612487cc2b4a803646d52908c34f10918e316a54184fe42448ec",
+   "set": "heldout",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 40000,
+   "solver": 2,
+   "seeds": [
+    1
+   ],
+   "size": 21,
+   "kind": "cold",
+   "runs": 16,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 7,
+   "invalidFills": 0,
+   "pangram": 6,
+   "noStrictRepeat": 7,
+   "joint": 6,
+   "firstFillJoint": 2,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 1,
+   "impossibleConfirmed": [
+    {
+     "id": "heldout-sunday-21-10",
+     "seed": 1,
+     "how": "every lettering of the named area (58 squares) fails",
+     "ms": 6918
+    }
+   ],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 6,
+   "firstFillMs": {
+    "median": 1161,
+    "p95": 36748
+   },
+   "startMs": {
+    "median": 598
+   },
+   "totalMs": {
+    "median": 40386,
+    "p95": 40514
+   },
+   "cpuMs": {
+    "median": 41251
+   },
+   "peakRssMb": 989,
+   "maxStepMs": 60,
+   "averageQuality": 63.6,
+   "weakPerFill": 8.3,
+   "outsideCuratedPerFill": 0,
+   "invalid": [],
+   "unfilled": [
+    "heldout-sunday-21-03",
+    "heldout-sunday-21-05",
+    "heldout-sunday-21-07",
+    "heldout-sunday-21-09",
+    "heldout-sunday-mirror-21-01",
+    "heldout-sunday-mirror-21-03",
+    "heldout-sunday-21-02",
+    "heldout-sunday-21-06",
+    "heldout-sunday-21-10"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "heldout-sunday-21-11",
+     "seed": 1,
+     "missing": "J",
+     "strictRepeats": []
+    }
+   ]
+  }
+ ]
+}

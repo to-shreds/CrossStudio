@@ -1,0 +1,281 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+ "summaries": [
+  {
+   "engine": "/home/user/work/release/engines/e0-1.0.0.js",
+   "engineSha256": "85991fc9166b3c50dfc2827d7284da816f34dfda807c71ff642463ab57fcba20",
+   "set": "heldout",
+   "config": "default-familiar",
+   "profile": "familiar",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 15000,
+   "solver": 1,
+   "seeds": [
+    1
+   ],
+   "size": 15,
+   "kind": "cold",
+   "runs": 36,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 22,
+   "invalidFills": 0,
+   "pangram": 8,
+   "noStrictRepeat": 10,
+   "joint": 7,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 0,
+   "impossibleConfirmed": [],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 6,
+   "firstFillMs": {
+    "median": 2467,
+    "p95": 11094
+   },
+   "startMs": {
+    "median": 1052
+   },
+   "totalMs": {
+    "median": 16237,
+    "p95": 20016
+   },
+   "cpuMs": {
+    "median": 17061
+   },
+   "peakRssMb": 642,
+   "maxStepMs": 73,
+   "averageQuality": 67,
+   "weakPerFill": 0.4,
+   "outsideCuratedPerFill": 0.6,
+   "invalid": [],
+   "unfilled": [
+    "heldout-themed-15-01",
+    "heldout-themed-15-07",
+    "heldout-themed-15-11",
+    "heldout-themed-15-15",
+    "heldout-open-15-05",
+    "heldout-themeless-15-01",
+    "heldout-themeless-15-03",
+    "heldout-themeless-15-05",
+    "heldout-themed-15-06",
+    "heldout-themed-15-08",
+    "heldout-themed-15-10",
+    "heldout-themeless-15-02",
+    "heldout-themeless-15-04",
+    "heldout-mirror-15-04"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "heldout-themed-15-03",
+     "seed": 1,
+     "missing": "JQVWXZ",
+     "strictRepeats": [
+      "EAT: ATEINTO EATSIT",
+      "DEEP: THEDEEP DEEPHOLE",
+      "SET: SETS PENSETS"
+     ]
+    },
+    {
+     "id": "heldout-themed-15-05",
+     "seed": 1,
+     "missing": "JQVZ",
+     "strictRepeats": [
+      "END: ENDSIT ENDLINE"
+     ]
+    },
+    {
+     "id": "heldout-themed-15-09",
+     "seed": 1,
+     "missing": "",
+     "strictRepeats": [
+      "EYE: EYE EYED"
+     ]
+    },
+    {
+     "id": "heldout-themed-15-13",
+     "seed": 1,
+     "missing": "JQXZ",
+     "strictRepeats": [
+      "DASH: DASH DASHING"
+     ]
+    },
+    {
+     "id": "heldout-open-15-07",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": [
+      "CASE: TESTCASES BADCASE",
+      "TEST: TESTCASES TASTETEST",
+      "TEA: TEAS TEALEAF"
+     ]
+    },
+    {
+     "id": "heldout-themed-15-02",
+     "seed": 1,
+     "missing": "JQZ",
+     "strictRepeats": [
+      "SHARE: CARSHARE SHARED"
+     ]
+    },
+    {
+     "id": "heldout-themed-15-04",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-themed-15-12",
+     "seed": 1,
+     "missing": "FJQXZ",
+     "strictRepeats": [
+      "APPLE: APPLEPIE APPLECORE"
+     ]
+    },
+    {
+     "id": "heldout-themed-15-14",
+     "seed": 1,
+     "missing": "JQ",
+     "strictRepeats": [
+      "EASY: EASYTEN NICEANDEASY"
+     ]
+    },
+    {
+     "id": "heldout-themed-15-16",
+     "seed": 1,
+     "missing": "QX",
+     "strictRepeats": [
+      "ERA: ERAS ERA"
+     ]
+    },
+    {
+     "id": "heldout-open-15-04",
+     "seed": 1,
+     "missing": "JQZ",
+     "strictRepeats": [
+      "AIR: AIRALERT SEAAIR"
+     ]
+    },
+    {
+     "id": "heldout-open-15-06",
+     "seed": 1,
+     "missing": "QXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-themeless-15-06",
+     "seed": 1,
+     "missing": "QXZ",
+     "strictRepeats": [
+      "SHOP: SHOPFOR SHOPS",
+      "EAST: EASTSEA EAST"
+     ]
+    },
+    {
+     "id": "heldout-mirror-15-02",
+     "seed": 1,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-mirror-15-06",
+     "seed": 1,
+     "missing": "X",
+     "strictRepeats": [
+      "ONE: ONE ONES"
+     ]
+    }
+   ]
+  },
+  {
+   "engine": "/home/user/work/release/engines/e0-1.0.0.js",
+   "engineSha256": "85991fc9166b3c50dfc2827d7284da816f34dfda807c71ff642463ab57fcba20",
+   "set": "heldout",
+   "config": "default-familiar",
+   "profile": "familiar",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 40000,
+   "solver": 1,
+   "seeds": [
+    1
+   ],
+   "size": 21,
+   "kind": "cold",
+   "runs": 16,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 0,
+   "invalidFills": 0,
+   "pangram": 0,
+   "noStrictRepeat": 0,
+   "joint": 0,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 1,
+   "impossibleConfirmed": [
+    {
+     "id": "heldout-sunday-21-10",
+     "seed": 1,
+     "how": "every lettering of the grid fails",
+     "ms": 1223
+    }
+   ],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 0,
+   "firstFillMs": {
+    "median": null,
+    "p95": null
+   },
+   "startMs": {
+    "median": 1096
+   },
+   "totalMs": {
+    "median": 50015,
+    "p95": 50020
+   },
+   "cpuMs": {
+    "median": 50575
+   },
+   "peakRssMb": 617,
+   "maxStepMs": 99,
+   "averageQuality": null,
+   "weakPerFill": null,
+   "outsideCuratedPerFill": null,
+   "invalid": [],
+   "unfilled": [
+    "heldout-sunday-21-01",
+    "heldout-sunday-21-03",
+    "heldout-sunday-21-05",
+    "heldout-sunday-21-07",
+    "heldout-sunday-21-09",
+    "heldout-sunday-21-11",
+    "heldout-sunday-mirror-21-01",
+    "heldout-sunday-mirror-21-03",
+    "heldout-sunday-21-02",
+    "heldout-sunday-21-04",
+    "heldout-sunday-21-06",
+    "heldout-sunday-21-08",
+    "heldout-sunday-21-10",
+    "heldout-sunday-21-12",
+    "heldout-sunday-mirror-21-02",
+    "heldout-sunday-mirror-21-04"
+   ],
+   "filledNotQualifying": []
+  }
+ ]
+}

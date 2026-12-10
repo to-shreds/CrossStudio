@@ -1,0 +1,391 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+ "summaries": [
+  {
+   "engine": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+   "engineSha256": "4bd22d72a17a612487cc2b4a803646d52908c34f10918e316a54184fe42448ec",
+   "set": "catalog",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 15000,
+   "solver": 2,
+   "seeds": [
+    1
+   ],
+   "size": 15,
+   "kind": "cold",
+   "runs": 162,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 147,
+   "invalidFills": 0,
+   "pangram": 129,
+   "noStrictRepeat": 147,
+   "joint": 129,
+   "firstFillJoint": 9,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 0,
+   "impossibleConfirmed": [],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 129,
+   "firstFillMs": {
+    "median": 716,
+    "p95": 2776
+   },
+   "startMs": {
+    "median": 563
+   },
+   "totalMs": {
+    "median": 2666,
+    "p95": 15519
+   },
+   "cpuMs": {
+    "median": 3454
+   },
+   "peakRssMb": 789,
+   "maxStepMs": 53,
+   "averageQuality": 65,
+   "weakPerFill": 3.6,
+   "outsideCuratedPerFill": 0,
+   "invalid": [],
+   "unfilled": [
+    "themeless-15-003",
+    "themeless-15-011",
+    "themeless-15-027",
+    "themeless-15-012",
+    "themeless-15-020",
+    "themeless-15-028",
+    "themeless-15-013",
+    "themeless-15-029",
+    "themeless-15-014",
+    "themeless-15-022",
+    "themeless-15-030",
+    "themeless-15-015",
+    "themeless-15-008",
+    "themeless-15-024",
+    "themeless-15-026"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "themeless-15-019",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-042",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-004",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-059",
+     "seed": 1,
+     "missing": "X",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-005",
+     "seed": 1,
+     "missing": "JQX",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-006",
+     "seed": 1,
+     "missing": "JQXYZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-11-down",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-007",
+     "seed": 1,
+     "missing": "QX",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-023",
+     "seed": 1,
+     "missing": "Z",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-4-down",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-016",
+     "seed": 1,
+     "missing": "JQZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-11",
+     "seed": 1,
+     "missing": "QZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-001",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-017",
+     "seed": 1,
+     "missing": "QZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-025",
+     "seed": 1,
+     "missing": "QZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-4",
+     "seed": 1,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-010",
+     "seed": 1,
+     "missing": "JQZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-018",
+     "seed": 1,
+     "missing": "JQXZ",
+     "strictRepeats": []
+    }
+   ]
+  },
+  {
+   "engine": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+   "engineSha256": "4bd22d72a17a612487cc2b4a803646d52908c34f10918e316a54184fe42448ec",
+   "set": "catalog",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 40000,
+   "solver": 2,
+   "seeds": [
+    1
+   ],
+   "size": 21,
+   "kind": "cold",
+   "runs": 126,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 82,
+   "invalidFills": 0,
+   "pangram": 74,
+   "noStrictRepeat": 82,
+   "joint": 74,
+   "firstFillJoint": 5,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 8,
+   "impossibleConfirmed": [
+    {
+     "id": "sunday-21-037",
+     "seed": 1,
+     "how": "every lettering of the named area (55 squares) fails",
+     "ms": 18755
+    },
+    {
+     "id": "sunday-21-054",
+     "seed": 1,
+     "how": "every lettering of the named area (83 squares) fails",
+     "ms": 29361
+    },
+    {
+     "id": "sunday-21-023",
+     "seed": 1,
+     "how": "every lettering of the named area (54 squares) fails",
+     "ms": 11256
+    },
+    {
+     "id": "sunday-21-025",
+     "seed": 1,
+     "how": "every lettering of the named area (53 squares) fails",
+     "ms": 11139
+    },
+    {
+     "id": "sunday-21-018",
+     "seed": 1,
+     "how": "every lettering of the named area (68 squares) fails",
+     "ms": 18043
+    },
+    {
+     "id": "sunday-21-050",
+     "seed": 1,
+     "how": "every lettering of the named area (49 squares) fails",
+     "ms": 11057
+    }
+   ],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [
+    {
+     "id": "sunday-21-031",
+     "seed": 1,
+     "why": "out of time",
+     "ms": 30190
+    },
+    {
+     "id": "sunday-21-065",
+     "seed": 1,
+     "why": "out of time",
+     "ms": 30512
+    }
+   ],
+   "engineSaidQualified": 74,
+   "firstFillMs": {
+    "median": 1175,
+    "p95": 14708
+   },
+   "startMs": {
+    "median": 570
+   },
+   "totalMs": {
+    "median": 14811,
+    "p95": 40536
+   },
+   "cpuMs": {
+    "median": 16171
+   },
+   "peakRssMb": 816,
+   "maxStepMs": 57,
+   "averageQuality": 63.7,
+   "weakPerFill": 7.2,
+   "outsideCuratedPerFill": 0,
+   "invalid": [],
+   "unfilled": [
+    "cluster-21-6",
+    "sunday-21-013",
+    "sunday-21-037",
+    "sunday-21-045",
+    "sunday-21-053",
+    "sunday-21-006",
+    "sunday-21-014",
+    "sunday-21-030",
+    "sunday-21-046",
+    "sunday-21-054",
+    "sunday-21-007",
+    "sunday-21-023",
+    "sunday-21-031",
+    "cluster-21-1",
+    "sunday-21-008",
+    "sunday-21-024",
+    "sunday-21-040",
+    "sunday-21-048",
+    "sunday-21-064",
+    "sunday-144-21-002",
+    "cluster-21-2",
+    "sunday-21-001",
+    "sunday-21-017",
+    "sunday-21-025",
+    "sunday-21-033",
+    "sunday-21-041",
+    "sunday-21-057",
+    "sunday-21-065",
+    "cluster-21-3",
+    "sunday-21-018",
+    "sunday-21-042",
+    "sunday-21-050",
+    "sunday-21-058",
+    "cluster-21-4",
+    "sunday-21-003",
+    "sunday-21-011",
+    "sunday-21-067",
+    "cluster-21-5",
+    "sunday-21-004",
+    "sunday-21-012",
+    "sunday-21-020",
+    "sunday-21-044",
+    "sunday-21-052",
+    "sunday-21-060"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "theme-rails-21-7-down",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "sunday-21-069",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "sunday-21-047",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "sunday-21-056",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "sunday-21-010",
+     "seed": 1,
+     "missing": "J",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-21-6-down",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "sunday-21-036",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "sunday-21-068",
+     "seed": 1,
+     "missing": "Q",
+     "strictRepeats": []
+    }
+   ]
+  }
+ ]
+}
