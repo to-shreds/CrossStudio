@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## Solving and Autoclue development
+
+This branch integrates the active file-free Autoclue work with PR #20. GitHub reported both CircleCI jobs successful on aa5aaac. The production upgrade baseline is the published 1.1.1 APK. The 1.1.2 and 1.1.3 hotfixes were never published.
+
 ## 1.1.3 file-free Autoclue
 
 The full host and Android runs passed at revision 6186003. On the native emulator, the no-file preview fetched 70 answers individually and the separate offline reference file populated all 70 clues. Both passed Apply, Undo, Redo and restart. The follow-up now tests the exact published 1.1.2 revision in both upgrade paths. [Native and host results](https://github.com/to-shreds/CrossStudio/actions/runs/48599792959)
@@ -14,28 +18,19 @@ The signed release gate covers direct updates from the published 1.1.1 and 1.1.2
 
 The native follow-up to the gallery hotfix uses the private CrossWeb approach for a deliberate preview. It fetches one missing answer at a time, observes a shared 2.2-second interval and source backoff, skips authored and cached entries, and retains partial results. In a live empty-cache 70-entry demo the production code made 70 successful individual requests. Fifty exact and six nearest clues applied, survived storage and reversed as one edit. Fourteen answers had no qualifying clue. The 144-entry controlled Sunday also passed. Version code 10 retains the original identity and builds on the 1.1.2 gallery recovery. [Live and controlled evidence](tests/evidence/1.1.3/AUTOCLUE.md) · [Data source](docs/CLUES-AND-AI.md) · [Owner report](https://github.com/to-shreds/CrossStudio/issues/13)
 
-## Version 1.1.2 installation and release receipts
-
-Install the private APK over the existing 1.1.1 app and choose **Update**. It retains application ID `com.jon.crosswordstudio`, uses version code 9 and supports Android 10 or newer on ARM64 and x86_64. [Download the signed APK](https://github.com/to-shreds/CrossStudio/releases/download/v1.1.2/Crossword-Studio-1.1.2.apk) · [Private release](https://github.com/to-shreds/CrossStudio/releases/tag/v1.1.2)
-
-| Record | Contents |
-|---|---|
-| [Signed identity](https://github.com/to-shreds/CrossStudio/releases/download/v1.1.2/Verification.json) | Exact APK byte count, SHA-256, both ABIs and the original certificate fingerprint `00f0f8a7bf6de5ba574c63bfa6d728ded0c9e4dcb0fab5cb3a2869f79222ac90` |
-| [Checksums](https://github.com/to-shreds/CrossStudio/releases/download/v1.1.2/SHA256SUMS) and [independent archive](https://github.com/to-shreds/ProjectStatus/tree/main/projects/crossword-studio/artifacts/1.1.2) | Downloaded stable files and their comparison with the checked private candidate |
-| [Android and construction evidence](https://github.com/to-shreds/CrossStudio/releases/download/v1.1.2/Verification-evidence.tar.gz) | Signed install-over and clean-install records, separate QA upgrade, five benchmark trials, regression outputs and PDF validation |
-| [Release source](https://github.com/to-shreds/CrossStudio/commit/db2a1c760d996675968f5b9a704d334e9c24e7f7) and [private signing run](https://github.com/to-shreds/CrossStudio/actions/runs/48609573587) | Exact revision and workflow for the released bytes |
-
-The Android upgrade test follows the released 1.0.0, 1.1.0 and 1.1.1 packages. Its last hop installs 1.1.2 over the signed 1.1.1 APK with SHA-256 `451475b838efbc380c6be8e5a45b0918f8516c1f2c8e5cc7cf4230c11a5911d9`. It compares two saved projects, their locks, ratings, settings and pinned history. A third 1.1.1 project has one hole, gray letters and an authored clue. Fill missing restores the hole and Undo restores the original draft. The evidence archive contains the separate `signed-upgrade.json` and `android-smoke.json` receipts. The owner's physical phone is the remaining device check.
-
-The Curated NYT themeless daily gallery shows 36 layouts, including 23 with checked starts. The runtime revalidated 233 Curated starter layouts. Eight comparable searches produced eight valid grids on 1.1.2 and three on 1.1.1. Six hotfix fills met both the pangram and repeat goals. Under the same Quick settings and seed 31, the 13 NYT layouts without starters yielded one fill on 1.1.0, zero on 1.1.1 and one on 1.1.2. None met both goals. Use **Verified only** for a dependable start. Repair corrected a single bad square on two known-solvable grids. Improve Around This Square raised the daily grid's mean answer score from 72.6 to 73.9 and removed a repeat on Sunday. [Construction evidence](https://github.com/to-shreds/CrossStudio/blob/db2a1c760d996675968f5b9a704d334e9c24e7f7/tests/evidence/1.1.2/RECOVERY.md) · [Three-version raw comparison](https://github.com/to-shreds/ProjectStatus/blob/main/projects/crossword-studio/artifacts/Crossword-Studio-1.1.2-Additional-checks.json)
-
-Choose **Autoclue → Clue file…** once to use an uncompressed Ginsberg `cluedata` file for all eligible answers. The empty-cache fixtures returned 30 exact and 40 nearest for the daily puzzle and 77 exact and 67 nearest for Sunday. They contain generated records in the historical source format. The Android activity applied all 70 daily clues in one edit and exercised Undo, Redo and restart. One live public APPLE lookup returned 378 distinct usable wordings, 53 NYT-marked, and retained its Wednesday selection and provenance after reopening. Without a local file, **New clue** fetches one answer online. Whole-puzzle online retrieval remains open in issue 13. [Source choices](https://github.com/to-shreds/CrossStudio/blob/db2a1c760d996675968f5b9a704d334e9c24e7f7/docs/CLUES-AND-AI.md) · [Issue 13](https://github.com/to-shreds/CrossStudio/issues/13)
-
 ## 1.1.2 production install-over and document picker
 
 The original-signed candidate installed over the published 1.1.1 APK. It retained two legacy projects, a partial gray-letter draft, authored clues, locks, settings and pinned history. Its clean NYT themeless gallery showed 36 layouts and 23 checked starters. Keep Word, Fill missing and Undo passed. The final offline-clue test stopped when DocumentsUI Recent contained older project exports and omitted the staged JSON. The workflow withheld publication. [Signed run](https://github.com/to-shreds/CrossStudio/actions/runs/48589552261)
 
 The test now opens the physical storage volume from Recent, focuses the Download folder row and opens the exact staged file through Android's document picker. It checks both the online-independent JSON import and the binary clue file on the signed app. The full original-signer upgrade and all release checks must pass before publishing. This checkpoint changes the test driver and handoff only.
+
+### Private release hold on December 10, 2026
+
+The corrected 1.1.2 source `db2a1c760d996675968f5b9a704d334e9c24e7f7` passed both host and Android. The native test imported the offline file, populated all 70 entries, preserved the gray 1.1.1 draft, filled its single hole and reopened the 36-layout gallery with 23 verified starters. The earlier production candidate recorded 21 successful checks with the original certificate before the picker failure. Its retained diagnostics contain screenshots and receipts. The workflow did not retain a signed APK. [Corrected CI](https://github.com/to-shreds/CrossStudio/actions/runs/48602518901) · [Earlier signed diagnostics](https://github.com/to-shreds/CrossStudio/actions/runs/48589552261)
+
+GitHub refused to start the corrected private release's first job and both hosted jobs for 1.1.3 revision `20961e2f721a319ddd43382e0db2b7087ca3c59e`. The annotations cite an account payment or spending-limit restriction. Neither hotfix had a published tag. The signing workflow retains the original identity. The 1.1.3 source already passed host and full Android checks at `6186003881af952e52106116dc1f3b522bc12a86`. Its later change pins the corrected prior release for both upgrade tests and repeats the folder selection used on 1.1.2. A live, empty-cache 70-answer run returned 50 exact Wednesday clues and six nearest clues. Fourteen answers had no qualifying wording. [1.1.2 release gate](https://github.com/to-shreds/CrossStudio/actions/runs/48609573587) · [Passing Autoclue run](https://github.com/to-shreds/CrossStudio/actions/runs/48599792959) · [1.1.3 final check](https://github.com/to-shreds/CrossStudio/actions/runs/48609673343)
+
+After zero-cost runner access is available, rerun the failed jobs on those exact revisions. Verify and archive the 1.1.2 candidate and stable downloads before publishing its installation link. Then complete the 1.1.3 original-signer checks over both published 1.1.1 and 1.1.2, archive its downloads and close the retrieval issue. ProjectStatus contains the latest results and resumption links. [Autoclue PR](https://github.com/to-shreds/CrossStudio/pull/17) · [Retrieval issue](https://github.com/to-shreds/CrossStudio/issues/13) · [ProjectStatus](https://github.com/to-shreds/ProjectStatus/blob/main/projects/crossword-studio/STATUS.md)
 
 ## 1.1.2 recovery checkpoints
 
