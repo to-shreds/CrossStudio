@@ -34,7 +34,7 @@ public final class LayoutAudit {
         /** True when the audit has nothing current for the layout and the catalog's own starter stands in. */
         public final boolean fallback;
         Verdict(State state, String missing, int repeats, boolean fallback) { this.state = state; this.missing = missing; this.repeats = repeats; this.fallback = fallback; }
-        /** A checked fill exists, so the default gallery view lists the layout. */
+        /** A fill has been checked for the active profile. */
         public boolean fills() { return state == State.QUALIFIED || state == State.FILLED; }
 
         /**
@@ -75,7 +75,7 @@ public final class LayoutAudit {
 
     private List<String> profiles = Collections.emptyList();
     private Map<String, Entry> entries = Collections.emptyMap();
-    private boolean pilot, checkedStartersOnly;
+    private boolean pilot, checkedStartersOnly = true;
 
     private LayoutAudit() { }
     public static LayoutAudit empty() { return new LayoutAudit(); }
@@ -158,7 +158,7 @@ public final class LayoutAudit {
     public Verdict verdict(JSONObject t, String profile) {
         if (t == null) return UNCHECKED;
         Entry e = entry(t); int column = column(profile);
-        if (e == null || column < 0) return !checkedStartersOnly && catalogRows(t) != null && t.optBoolean("fillVerified") ? new Verdict(State.FILLED, "", 0, true) : UNCHECKED;
+        if (e == null || column < 0) return UNCHECKED;
         char s = e.states.charAt(column); Fill f = best(e, profiles.get(column), t);
         if (s == 'q' || s == 'f') {
             // A state without its fill is not trusted, and the letters are counted here, not read.

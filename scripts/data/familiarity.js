@@ -1,7 +1,7 @@
 // Crossword Studio familiarity policy, version 1. Original project code.
 // The token model has its own CC BY-SA 4.0 attribution and is kept separate
 // from the CC BY-NC-SA crossword dictionary. No frequency is a source score.
-function createFamiliarityGate(tokenText, exceptionText, reviewed) {
+function createFamiliarityGate(tokenText, exceptionText, reviewed, approved) {
   const whole = new Set(), components = new Set(), exceptions = new Set();
   for (const raw of String(tokenText || '').split(/\r?\n/)) {
     const line = raw.trim();
@@ -24,10 +24,10 @@ function createFamiliarityGate(tokenText, exceptionText, reviewed) {
   const shortWords = new Set('A I AN AS AT BY IN IS IT ME MY NO OF ON OR SO TO UP US WE'.split(' '));
   function classify(word) {
     if (!/^[A-Z]{3,21}$/.test(word)) return null;
-    if (exceptions.has(word)) return { kind: 'editorial', parts: [word] };
+    if (exceptions.has(word) || (approved && approved.has(word))) return { kind: 'editorial', parts: [word] };
     if (whole.has(word)) return { kind: 'whole', parts: [word] };
-    // Versioned editorial input requires a whole expression. The original gate and its
-    // frozen Standard traces remain reproducible when loaded with the historical inputs.
+    // The archived 1.1.1 policy required a reviewed whole expression. Normal Familiar also
+    // recognizes multiword entries made of familiar components, as it did in 1.1.0.
     if (reviewed) return reviewed.has(word) ? { kind: 'editorial', parts: [word] } : null;
     if (word.length < 6) return null;
     const maxSegments = word.length >= 16 ? 5 : 4;

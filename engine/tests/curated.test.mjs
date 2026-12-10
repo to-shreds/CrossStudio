@@ -26,6 +26,7 @@ const historical={...inputs,curatedRules:readHistoricalRules()};
 function readHistoricalRules(){
   return fs.readFileSync(new URL('../../tests/fixtures/vocabulary-1.1.0/curated-rules.txt',import.meta.url),'utf8');
 }
+const strict={...inputs,curatedRules:fs.readFileSync(new URL('../../tests/fixtures/vocabulary-1.1.1/curated-rules.txt',import.meta.url),'utf8')};
 const shared=engine(historical);
 const admits=(words,extra)=>{const r=shared({op:'eligibility',words,banned,...extra});assert.equal(r.ok,true,r.error);return Object.fromEntries(r.words.map(w=>[w.word,w.eligible]));};
 const curated={profile:'curated'};
@@ -133,7 +134,7 @@ function answers(solution,width,height) {
   return out;
 }
 
-for(const [version,dataSet,expectedSize] of [['1.1.0',historical,97180],['1.1.1',inputs,27148]])
+for(const [version,dataSet,expectedSize] of [['1.1.0',historical,97180],['1.1.1',strict,27148],['1.1.2',inputs,97181]])
 test(version+' every search path fills with Curated words only: both solvers, candidates, repair, improve and theme placement',()=>{
   const call=engine(dataSet,true);
   const L=catalog.find(t=>t.id==='open-15-4'),cells=cellsOf(L);
@@ -178,7 +179,7 @@ test(version+' every search path fills with Curated words only: both solvers, ca
   'QUICK'.split('').forEach((ch,k)=>{stuck[3+k]=ch;});'JAZZMEN'.split('').forEach((ch,k)=>{stuck[15+1+k]=ch;});
   // Under the reviewed list, use a known completion. QZ followed by a blank has no
   // eligible completion. All squares outside these two corrupt letters and the hole stay held.
-  const local=version==='1.1.1', repairCells=local?kept.slice():stuck;
+  const local=version!=='1.1.0', repairCells=local?kept.slice():stuck;
   let protectedCells=[];
   if(local){
     repairCells[blank]='Q'; repairCells[blank+1]='Z'; repairCells[blank+2]=' ';
@@ -207,8 +208,8 @@ test(version+' every search path fills with Curated words only: both solvers, ca
   assert.deepEqual(call({op:'eligibility',words:themed,banned,profile:'curated',advanced:true}).words.filter(w=>!w.eligible),[]);
 });
 
-test('1.1.1 admissions use whole expressions, common words and reviewed references',()=>{
-  const call=engine();
+test('archived 1.1.1 strict admissions use whole expressions, common words and reviewed references',()=>{
+  const call=engine(strict);
   const negative=['ITOOSINGAMERICA','TYROL','INA','LILI','YASIR','YAZIR','CORA'];
   for(const mode of [{minScore:40},{},{familiarOnly:true},{profile:'curated'}])for(const advanced of [false,true]){
     const result=call({op:'eligibility',words:negative,banned,advanced,ratings:{preferred:negative},...mode});
@@ -223,10 +224,10 @@ test('1.1.1 admissions use whole expressions, common words and reviewed referenc
 });
 
 test('retained edits of the old IPUZ and a checked current starter distinguish impossible from solvable', () => {
-  const call = engine(inputs, true);
+  const call = engine(strict, true);
   const readFixture = path => JSON.parse(fs.readFileSync(new URL('../../fixtures/' + path, import.meta.url), 'utf8'));
   const oldSolution = readFixture('benchmarks/daily15-reviewed.json').solution;
-  const starters = readFixture('layout-audit.json').layouts['open-15-2'].fills;
+  const starters = JSON.parse(fs.readFileSync(new URL('../../tests/fixtures/vocabulary-1.1.1/retained-corner.json',import.meta.url),'utf8'));
   const currentSolution = starters.find(fill => fill.valid.includes('familiar') && fill.rows)
     .rows.join('').replaceAll('#', '.').split('');
 
@@ -246,4 +247,23 @@ test('retained edits of the old IPUZ and a checked current starter distinguish i
   const completed = fillMissing(currentSolution, 91);
   assert.equal(completed.validation.valid, true);
   assert.deepEqual(completed.solution.slice(3), currentSolution.slice(3));
+});
+
+
+test('normal 1.1.2 restores coverage with all hard bans and soft editorial ranking',()=>{
+  const call=engine();
+  const negative=['ITOOSINGAMERICA','TYROL','CORA','INA','LILI','YASIR','YAZIR'];
+  for(const [options,counts] of [[{familiarOnly:true},[64852,65063]],[curated,[96967,97181]],[{},[120258,120472]],[{minScore:40},[183591,183805]]]){
+    for(const advanced of [false,true]){
+      const result=call({op:'eligibility',...options,banned,advanced,ratings:{preferred:negative},words:[...negative,'PEDALTOTHEMETAL','LONGWEEKEND','ALARMSYSTEM']});
+      assert.equal(result.eligibleEntries,counts[Number(advanced)]);
+      for(const w of result.words)assert.equal(w.eligible,!negative.includes(w.word),w.word);
+    }
+  }
+  const words=['STEPLOG','SNAPLESS','HASTERT','JUKEBOX','PEDALTOTHEMETAL'];
+  const info=engine=>engine({op:'wordQuality',profile:'curated',advanced:true,words,banned}).words;
+  for(const w of call({op:'eligibility',profile:'curated',advanced:true,words,banned}).words)assert.equal(w.eligible,true,w.word);
+  const previous=info(shared), current=info(call);
+  current.forEach((w,i)=>{assert.equal(w.quality,Math.max(0,previous[i].quality-(i<3?15:0)),w.word);});
+  for(const w of call({op:'eligibility',profile:'curated',words:['IMARET','EOLITHS','EPALAB','HASOUT'],banned}).words)assert.equal(w.eligible,false,w.word);
 });

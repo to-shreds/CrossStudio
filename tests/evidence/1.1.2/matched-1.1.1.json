@@ -1,0 +1,260 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "engine/dist/crossword-engine.js",
+ "summaries": [
+  {
+   "engine": "engine/dist/crossword-engine.js",
+   "engineSha256": "f79e0f060e50fa51439872276c12bf985cb8726fac763df5c136b7360c1fb481",
+   "set": "1.1.1 matched editorial sample",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 15000,
+   "solver": 2,
+   "seeds": [
+    11
+   ],
+   "size": 15,
+   "kind": "cold",
+   "runs": 4,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 1,
+   "invalidFills": 0,
+   "pangram": 1,
+   "noStrictRepeat": 1,
+   "joint": 1,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 0,
+   "impossibleConfirmed": [],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 1,
+   "firstFillMs": {
+    "median": 994,
+    "p95": 994
+   },
+   "startMs": {
+    "median": 379
+   },
+   "totalMs": {
+    "median": 15334,
+    "p95": 15341
+   },
+   "cpuMs": {
+    "median": 15864
+   },
+   "peakRssMb": 419,
+   "maxStepMs": 44,
+   "averageQuality": 74.6,
+   "weakPerFill": 0,
+   "outsideCuratedPerFill": 0,
+   "invalid": [],
+   "unfilled": [
+    "themeless-15-001@11",
+    "heldout-themed-15-01@11",
+    "heldout-themeless-15-01@11"
+   ],
+   "filledNotQualifying": []
+  },
+  {
+   "engine": "engine/dist/crossword-engine.js",
+   "engineSha256": "f79e0f060e50fa51439872276c12bf985cb8726fac763df5c136b7360c1fb481",
+   "set": "1.1.1 matched editorial sample",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 15000,
+   "solver": 2,
+   "seeds": [
+    11
+   ],
+   "size": 15,
+   "kind": "locked",
+   "runs": 1,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 0,
+   "invalidFills": 0,
+   "pangram": 0,
+   "noStrictRepeat": 0,
+   "joint": 0,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 1,
+   "impossibleConfirmed": [
+    {
+     "id": "locked-known-15-1",
+     "seed": 11,
+     "how": "every lettering of the named area (57 squares) fails",
+     "ms": 3881
+    }
+   ],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 0,
+   "firstFillMs": {
+    "median": null,
+    "p95": null
+   },
+   "startMs": {
+    "median": 318
+   },
+   "totalMs": {
+    "median": 3881,
+    "p95": 3881
+   },
+   "cpuMs": {
+    "median": 4174
+   },
+   "peakRssMb": 386,
+   "maxStepMs": 23,
+   "averageQuality": null,
+   "weakPerFill": null,
+   "outsideCuratedPerFill": null,
+   "invalid": [],
+   "unfilled": [
+    "locked-known-15-1@11"
+   ],
+   "filledNotQualifying": []
+  },
+  {
+   "engine": "engine/dist/crossword-engine.js",
+   "engineSha256": "f79e0f060e50fa51439872276c12bf985cb8726fac763df5c136b7360c1fb481",
+   "set": "1.1.1 matched editorial sample",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 40000,
+   "solver": 2,
+   "seeds": [
+    11
+   ],
+   "size": 21,
+   "kind": "cold",
+   "runs": 2,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 1,
+   "invalidFills": 0,
+   "pangram": 1,
+   "noStrictRepeat": 1,
+   "joint": 1,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 1,
+   "impossibleConfirmed": [
+    {
+     "id": "heldout-sunday-21-01",
+     "seed": 11,
+     "how": "every lettering of the named area (36 squares) fails",
+     "ms": 7121
+    }
+   ],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 1,
+   "firstFillMs": {
+    "median": 7349,
+    "p95": 7349
+   },
+   "startMs": {
+    "median": 331
+   },
+   "totalMs": {
+    "median": 30439,
+    "p95": 30439
+   },
+   "cpuMs": {
+    "median": 31719
+   },
+   "peakRssMb": 382,
+   "maxStepMs": 37,
+   "averageQuality": 70.6,
+   "weakPerFill": 3,
+   "outsideCuratedPerFill": 0,
+   "invalid": [],
+   "unfilled": [
+    "heldout-sunday-21-01@11"
+   ],
+   "filledNotQualifying": []
+  },
+  {
+   "engine": "engine/dist/crossword-engine.js",
+   "engineSha256": "f79e0f060e50fa51439872276c12bf985cb8726fac763df5c136b7360c1fb481",
+   "set": "1.1.1 matched editorial sample",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 40000,
+   "solver": 2,
+   "seeds": [
+    11
+   ],
+   "size": 21,
+   "kind": "locked",
+   "runs": 1,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 1,
+   "invalidFills": 0,
+   "pangram": 1,
+   "noStrictRepeat": 1,
+   "joint": 1,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 0,
+   "impossibleConfirmed": [],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 1,
+   "firstFillMs": {
+    "median": 2019,
+    "p95": 2019
+   },
+   "startMs": {
+    "median": 312
+   },
+   "totalMs": {
+    "median": 11342,
+    "p95": 11342
+   },
+   "cpuMs": {
+    "median": 12407
+   },
+   "peakRssMb": 418,
+   "maxStepMs": 25,
+   "averageQuality": 70.8,
+   "weakPerFill": 6,
+   "outsideCuratedPerFill": 0,
+   "invalid": [],
+   "unfilled": [],
+   "filledNotQualifying": []
+  }
+ ]
+}

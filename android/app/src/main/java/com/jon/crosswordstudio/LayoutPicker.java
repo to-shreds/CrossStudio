@@ -27,15 +27,14 @@ import org.json.JSONObject;
 
 /**
  * Layout gallery: publisher-aware filters, sorting, favorites and recycled preview cards. Each card
- * carries a mark for what the host audit found under the active vocabulary profile. The list opens
- * on the layouts verified to fill; "Show all" brings back every layout of the catalog.
+ * carries a mark for what the host audit found under the active vocabulary profile. The default list includes every structural match and puts verified fills first.
  */
 public final class LayoutPicker extends LinearLayout {
     public interface Host { void chosen(JSONObject template, LayoutFilter filter); void blank(int size); void back(); }
     private final JSONArray catalog; private final Host host; private final SharedPreferences prefs;
     private final LayoutAudit audit; private final String profile;
     private final LayoutFilter filter; private final TextView count; private final ListView list; private final ScrollView panel;
-    private final Button filtersButton, size15, size21, showAll; private final Adapter adapter = new Adapter();
+    private final Button filtersButton, size15, size21, showAll, emptyReset; private final Adapter adapter = new Adapter();
     private List<JSONObject> shown = new ArrayList<>();
     private EditText minWords, maxWords, maxBlocks, minLongest, minThemeSlot, maxThrees;
     private Spinner publisher, kind, day, sort; private CheckBox starterOnly, favoritesOnly, exceptions;
@@ -55,7 +54,8 @@ public final class LayoutPicker extends LinearLayout {
         sizes.addView(size15, new LayoutParams(0, dp(44), 1)); sizes.addView(size21, new LayoutParams(0, dp(44), 1));
         filtersButton = button("Filters and sort", this::toggleFilters); sizes.addView(filtersButton, new LayoutParams(0, dp(44), 1)); addView(sizes);
         LinearLayout counts = row(); count = text("", 13); counts.addView(count, new LayoutParams(0, -2, 1));
-        showAll = button("Show all", () -> { filter.showAll = !filter.showAll; changed(); }); counts.addView(showAll, new LayoutParams(dp(112), dp(44))); addView(counts);
+        showAll = button("Verified only", () -> starterOnly.setChecked(!filter.starterOnly)); counts.addView(showAll, new LayoutParams(dp(112), dp(44))); addView(counts);
+        emptyReset = button("Reset filters", this::resetFilters); addView(emptyReset, new LayoutParams(-1, dp(44)));
         panel = new ScrollView(context); panel.addView(buildPanel()); panel.setVisibility(GONE); addView(panel, new LayoutParams(-1, 0, 1));
         list = new ListView(context); list.setAdapter(adapter); list.setDividerHeight(dp(1)); addView(list, new LayoutParams(-1, 0, 1));
         render();
@@ -117,10 +117,15 @@ public final class LayoutPicker extends LinearLayout {
     private void render() {
         LayoutFilter.Listing listing = filter.list(catalog, audit, profile); shown = listing.shown;
         size15.setEnabled(filter.size != 15); size21.setEnabled(filter.size != 21);
-        showAll.setText(filter.showAll ? "Verified only" : "Show all");
-        showAll.setContentDescription(filter.showAll ? "Show only layouts verified to fill" : "Show all layouts, " + listing.hidden + " hidden");
+        showAll.setText(filter.starterOnly ? "Show all" : "Verified only");
+        showAll.setContentDescription(filter.starterOnly ? "Show all matching layouts, " + listing.hidden + " hidden" : "Show only layouts with a checked starter");
         StringBuilder s = new StringBuilder(filter.countLine(listing, profile));
-        if (shown.isEmpty() && listing.hidden == 0) s.append("\nNo layout matches. Reset or widen the filters, or start a blank grid.");
+        emptyReset.setVisibility(shown.isEmpty() ? VISIBLE : GONE);
+        if (shown.isEmpty()) {
+            if (listing.hidden > 0) s.append("\nNo checked starter. Show all to see the matching layouts.");
+            else if (filter.favoritesOnly) s.append("\nNo favorite matches these filters.");
+            else s.append("\nNo layout matches these filters.");
+        }
         count.setText(s); adapter.notifyDataSetChanged();
     }
 

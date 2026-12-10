@@ -106,7 +106,9 @@ function qualityOf(word) {
   let q=qualityCache.get(word);
   if(q===undefined){
     const score=allWords.get(word);
-    q=qualityModel(word,score!==undefined?score:corrections.get(word)||0);qualityCache.set(word,q);startWork.qualityComputed++;
+    q=qualityModel(word,score!==undefined?score:corrections.get(word)||0);
+    if(curatedRules && curatedRules.downrank.has(word))q=Math.max(0,q-15);
+    qualityCache.set(word,q);startWork.qualityComputed++;
   }
   return q;
 }
@@ -161,7 +163,7 @@ function curatedAccepts(word,depth=0) {
     const base=formBase(word);
     return !!base && curatedAccepts(base,depth+1);
   }
-  if(familiarWords.has(word)||familiarCorrections.has(word))return true;
+  if(curatedRules.approved.has(word)||familiarWords.has(word)||familiarCorrections.has(word))return true;
   // Three- and four-letter answers enter only through the reviewed list and Familiar.
   if(word.length<5)return false;
   const zipf=w=>qualityModel.tokenZipf(w)||0;
@@ -208,13 +210,13 @@ function curatedSet() {
 }
 
 function parseCuratedRules(text) {
-  const rules={remove:new Set(),restore:new Set(),exclude:new Set(),reviewed:null};
+  const rules={remove:new Set(),restore:new Set(),exclude:new Set(),approved:new Set(),downrank:new Set(),reviewed:null};
   let section=null;
   for(const raw of String(text).split(/\r?\n/)){
     const line=raw.trim();
     if(!line||line.startsWith('#'))continue;
     if(line==='[reviewed]'){section='reviewed';rules.reviewed=new Set();continue;}
-    if(line==='[exclude]'||line==='[remove]'||line==='[restore]'){section=line.slice(1,-1);continue;}
+    if(['[exclude]','[remove]','[restore]','[approved]','[downrank]'].includes(line)){section=line.slice(1,-1);continue;}
     if(!section||!/^[A-Z]{3,21}$/.test(line))throw Error('Invalid Curated vocabulary rules.');
     rules[section].add(line);
   }
@@ -558,7 +560,7 @@ function loadDictionary(args) {
   }
   if(!allWords.size)throw Error('The dictionary contains no valid scored entries.');
   if(typeof args.familiarText!=='string'&&typeof args.familiarTokens==='string'){
-    const accepts=createFamiliarityGate(args.familiarTokens,args.familiarExceptions||'',curatedRules && curatedRules.reviewed);
+    const accepts=createFamiliarityGate(args.familiarTokens,args.familiarExceptions||'',curatedRules && curatedRules.reviewed,curatedRules && curatedRules.approved);
     for(const word of allWords.keys())if(accepts(word))familiarWords.add(word);
     familiarityModelCounts=accepts.modelCounts;
   }
@@ -581,7 +583,7 @@ function loadQuality(args) {
   }
   // The Familiar profile admits a corrected entry only if it passes the same familiarity gate.
   // The gate is rebuilt here and released afterward, so Standard never holds it.
-  const familiar=typeof args.familiarTokens==='string'?createFamiliarityGate(args.familiarTokens,args.familiarExceptions||'',curatedRules && curatedRules.reviewed):word=>familiarWords.has(word);
+  const familiar=typeof args.familiarTokens==='string'?createFamiliarityGate(args.familiarTokens,args.familiarExceptions||'',curatedRules && curatedRules.reviewed,curatedRules && curatedRules.approved):word=>familiarWords.has(word);
   familiarCorrections=new Set(Array.from(next.keys()).filter(word=>familiar(word)));
   if(typeof args.curatedRules==='string')curatedRules=parseCuratedRules(args.curatedRules);
   curatedWords=null;
