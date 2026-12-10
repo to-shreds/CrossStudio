@@ -8,6 +8,8 @@ Version 1.2.0 (code 11) applies successful Autoclue batches immediately by defau
 
 The host suite passed 151 engine tests, 4,466 Autoclue checks and all 46 frozen construction traces. The production package inspection passed for the unsigned dual-ABI APK. The automated private release checks the historical certificate, the published upgrade baselines and both candidate and stable downloads. CircleCI requires account access to verify the Free balance and restricted signing context before the next signed run. The exact production release available for installation remains 1.1.1. [Release workflow](docs/CIRCLECI.md) · [Current verification and release record](https://github.com/to-shreds/ProjectStatus/blob/main/projects/crossword-studio/STATUS.md)
 
+On the Android 11 emulator, the solving screen imported all four enabled catalogs using real publisher responses. The managed network's CA was scoped to those domains in a disposable QA build. Native PDF checks validated ten outputs and five benchmark trials each independently checked 120 produced solutions. The 21×21 cold rebus case used its full time allowance. The original signed release and current upgrade-gate evidence remain in ProjectStatus.
+
 ## Earlier 1.1.3 file-free Autoclue work
 
 The full host and Android runs passed at revision 6186003. On the native emulator, the no-file preview fetched 70 answers individually and the separate offline reference file populated all 70 clues. Both passed Apply, Undo, Redo and restart. The follow-up tested the pinned 1.1.2 development revision in the migration path. [Native and host results](https://github.com/to-shreds/CrossStudio/actions/runs/48599792959)

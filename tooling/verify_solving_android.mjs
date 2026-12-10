@@ -5,7 +5,11 @@ import { setTimeout as delay } from 'node:timers/promises';
 const adb = (...args) => execFileSync(process.env.CROSSWORD_ADB || '.build-tools/platform-tools/platform-tools/adb',
   ['-s','emulator-5554',...args],{encoding:'utf8',timeout:30000}).trim();
 const pkg = 'com.jon.crosswordstudio.qa';
-const pid = adb('shell','pidof',pkg).split(' ')[0];
+let pid='';
+for(let attempt=0;attempt<45 && !pid;attempt++) {
+  try { pid=adb('shell','pidof',pkg).split(' ')[0]; } catch {}
+  if(!pid) await delay(1000);
+}
 if (!/^\d+$/.test(pid)) throw Error('Start the QA solving screen on the disposable emulator.');
 const port = adb('forward','tcp:0','localabstract:webview_devtools_remote_'+pid);
 const origin = 'https://appassets.androidplatform.net/solving/index.html';
@@ -36,39 +40,50 @@ try {
     if(result.error || result.result?.exceptionDetails) throw Error(JSON.stringify(result.error || result.result.exceptionDetails));
     return result.result.result.value;
   }
-  const receipts=await evaluate(`(async()=>{
-    const element=id=>document.getElementById(id);
-    const wait=async check=>{
-      for(let n=0;n<150;n++){
-        const value=check();
-        if(value) return value;
-        const message=element('message').textContent;
-        if(/Unavailable:|source returned|could not|unsupported|do not fit/i.test(message)) throw Error(message);
-        await new Promise(r=>setTimeout(r,200));
-      }
-      throw Error('Timed out on '+document.title+' '+element('message').textContent);
-    };
-    const {listSaved}=await import('./library.js');
-    const {sources}=await import('./sources.js');
-    const result=[];
-    for(const source of sources){
-      element('archive').click();
-      element('source').value=source.id;
-      element('source').dispatchEvent(new Event('change'));
-      const row=await wait(()=>source.id==='greene' ? [...element('items').children].find(e=>e.textContent.includes('Purim 5763')) :
-        element('items').querySelector('article'));
-      row.querySelector('button').click();
-      await wait(()=>!element('solver').hidden && element('board').children.length);
-      const saved=(await listSaved()).find(s=>s.puzzle.title===element('title').textContent);
-      if(!saved || !saved.puzzle.entries.length) throw Error('Missing imported puzzle');
-      result.push({source:source.id,title:saved.puzzle.title,width:saved.puzzle.width,height:saved.puzzle.height,entries:saved.puzzle.entries.length});
-      element('back').click();
+  const ids=await evaluate("import(location.origin+'/solving/sources.js').then(m=>m.sources.map(s=>s.id))");
+  const receipts=[], failures=[];
+  for (const id of ids) {
+    try {
+      const receipt=await evaluate(`(async()=>{
+        const element=id=>document.getElementById(id);
+        const wait=async check=>{
+          for(let n=0;n<240;n++){
+            const value=check();
+            if(value) return value;
+            const message=element('message').textContent;
+            if(/Unavailable:|source returned|could not|unsupported|do not fit/i.test(message)) throw Error(message);
+            await new Promise(r=>setTimeout(r,200));
+          }
+          throw Error('Timed out on '+document.title+' '+element('message').textContent);
+        };
+        const {listSaved}=await import(location.origin+'/solving/library.js');
+        const id=${JSON.stringify(id)};
+        element('archive').click();
+        element('source').value=id;
+        element('source').dispatchEvent(new Event('change'));
+        const row=await wait(()=>{
+          const rows=[...element('items').children].filter(r=>r.querySelector('button')?.textContent==='Solve');
+          return (id==='greene' && rows.find(r=>r.textContent.includes('Purim 5763'))) || rows[0];
+        });
+        row.querySelector('button').click();
+        await wait(()=>!element('solver').hidden && element('board').children.length);
+        const saved=(await listSaved()).find(s=>s.source===id && s.puzzle.title===element('title').textContent);
+        if(!saved || !saved.puzzle.entries.length) throw Error('Missing imported puzzle');
+        element('back').click();
+        return {source:id,title:saved.puzzle.title,width:saved.puzzle.width,height:saved.puzzle.height,entries:saved.puzzle.entries.length};
+      })()`);
+      receipts.push(receipt);
+      console.log(JSON.stringify(receipt));
+    } catch(error) {
+      const detail=String(error);
+      failures.push({source:id,error:detail});
+      console.error(id,detail);
     }
-    return result;
-  })()`);
+  }
   mkdirSync('build/device-checks',{recursive:true});
-  writeFileSync('build/device-checks/solving.json',JSON.stringify({passed:true,liveImports:receipts},null,2)+'\n');
-  console.log(JSON.stringify(receipts));
+  writeFileSync('build/device-checks/solving.json',JSON.stringify({passed:!failures.length,liveImports:receipts,failures},null,2)+'\n');
+  if (failures.length) throw Error(failures.length+' solving archives failed on Android.');
+
 } finally {
   socket?.close();
   adb('forward','--remove','tcp:'+port);
