@@ -1,0 +1,22 @@
+# Autoclue from an empty cache
+
+On December 10, 2026 the production Java request builder, HTTP reader, shared lookup queue, draft selection and project store ran against the public single-answer endpoint for the built-in `original-15-1` daily. The test began with zero cached answers, zero written clues and no local clue file. It chose Wednesday, Most used and nearest difficulty. The example contains 70 distinct complete answers. Only one answer was sent per request. No clue wording is reproduced here.
+
+| Live result | Observed |
+|---|---:|
+| Successful individual HTTP responses | 70 of 70 |
+| Wednesday selections | 50 |
+| Nearest weekday selections | 6 |
+| No qualifying historical clue | 14 |
+| Total elapsed | 169.0 s |
+| Minimum observed spacing | 2,334 ms |
+| Distinct usable rows across answers | 17,054 |
+| Rows marked NYT across answers | 2,075 |
+
+All 56 clues applied in a single edit. The test checked the text, recorded year, use count, NYT flag and recomputed weekday for each choice after a project save and reopen. Undo restored zero clues and Redo restored 56. These were actual service responses processed on a host JVM. The timing and availability reflect this puzzle and this run.
+
+The full-size controlled transport tests use the shipped default lookup behavior with generated responses. From empty caches the 70-entry daily yields 35 exact and 35 nearest, and the 144-entry Sunday yields 72 of each. Coverage includes preservation of authored clues, shared cache hits and eviction, repeated answers, limits, failure classification, cancellation and stale responses, including pacing across an immediate restart. A 429 leaves partially retrieved clues usable and distinguishes the failed lookup from the answers still unqueried.
+
+The narrow host-rendered Android activity also fetched 70 separate answers from an empty cache, showed 35 exact and 35 nearest, and passed Apply, Undo, Redo and restart. The offline file scenario passed independently. [Preview from the activity](autoclue-online.png)
+
+Native activity and signed upgrade evidence is recorded in the private release receipts. The local Ginsberg file can also supply the whole puzzle offline. [Clue sources and controls](../../../docs/CLUES-AND-AI.md)

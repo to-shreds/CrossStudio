@@ -267,7 +267,7 @@ def main():
             fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             raise Stop('another ui_shots run is using %s; wait for it to end' % work)
-        if not args.list and (not args.scenarios or any(s.split('@')[0] == 'autoclue-file' for s in args.scenarios)):
+        if not args.list and (not args.scenarios or any(s.split('@')[0] in ('autoclue-file', 'autoclue-online') for s in args.scenarios)):
             run([sys.executable, HOME / 'tests/fixtures/autoclue-1.1.2/generate.py'])
         classpath, sdk = build(root, work, jars)
         listing = run(java_command(classpath, sdk, out, [], args.render, 256) + ['--list'])

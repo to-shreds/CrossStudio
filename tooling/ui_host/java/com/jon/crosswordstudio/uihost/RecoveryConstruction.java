@@ -41,13 +41,43 @@ final class RecoveryConstruction {
         ui.findContaining("No favorite matches"); ui.tap("Reset filters"); ui.findContaining("162 layouts · 15 × 15 · 0 hidden");
     }
 
+    static void onlineClues(UiHost ui) throws Exception {
+        File file=new File(System.getProperty("uihost.projects"),"../../../build/autoclue-fixtures/AutoclueCheck.crossword.json");
+        ui.projectJson(new String(Files.readAllBytes(file.toPath()),StandardCharsets.UTF_8)).pref("studio","autoclueDay",3).launch().waitForEngine(WAIT);
+        java.lang.reflect.Field shared=ReferenceTools.class.getDeclaredField("shared");
+        shared.setAccessible(true); Object old=shared.get(null);
+        java.util.Set<String> sent=new java.util.LinkedHashSet<>();
+        long[] last={-1};
+        ReferenceLookup.Transport source=(url,receiver)->{
+            String answer=ReferenceLookup.answerOf(url); long now=android.os.SystemClock.elapsedRealtime();
+            require(url.equals(ReferenceLookup.url(answer)) && sent.add(answer),"duplicate or malformed answer");
+            require(last[0]<0 || now-last[0]>=2200,"requests too close"); last[0]=now;
+            int n=sent.size(); receiver.rows(java.util.Collections.singletonList(
+                new ReferenceTools.ClueRow("Synthetic online wording "+n,true,2020,3,n%2==0?12:9)));
+            return ()->{};
+        };
+        try {
+            shared.set(null,new ReferenceLookup(android.os.SystemClock::elapsedRealtime,source,c->false));
+            Puzzle p=active(ui); require(p.clues.isEmpty() && p.entries().size()==70,"cold 70-entry project");
+            ui.menu("Autoclue"); ui.findContaining("Preview sends missing answers");
+            require(sent.isEmpty(),"requests before preview"); ui.tap("Allow nearest difficulty").tap("Preview");
+            ui.findContaining("Checking clue history");
+            org.robolectric.shadows.ShadowLooper.shadowMainLooper().idleFor(java.time.Duration.ofSeconds(180));
+            ui.waitForText("Autoclue preview",10000); ui.findContaining("35 exact · 35 nearest");
+            require(sent.size()==70 && p.clues.isEmpty(),"all 70 answers fetched before apply");
+            ui.snapshot("online-clue-preview"); ui.tap("Apply"); require(p.clues.size()==70,"70 applied");
+            ui.tap("Undo"); require(p.clues.isEmpty(),"one undo restored all entries");
+            ui.tap("Redo").relaunch(); require(active(ui).clues.size()==70,"all 70 survived redo and restart");
+        } finally { shared.set(null,old); }
+    }
+
     static void clueFile(UiHost ui) throws Exception {
         File fixtures=new File(System.getProperty("uihost.projects"),"../../../build/autoclue-fixtures");
         String project=new String(Files.readAllBytes(new File(fixtures,"AutoclueCheck.crossword.json").toPath()),StandardCharsets.UTF_8);
         ui.projectJson(project).pref("studio","autoclueDay",3).launch().waitForEngine(WAIT);
         Puzzle p=active(ui); require(p.complete() && p.entries().size()==70 && p.clues.isEmpty(),"cold 70-entry puzzle");
         java.lang.reflect.Field shared=ReferenceTools.class.getDeclaredField("shared"); shared.setAccessible(true); Object old=shared.get(null);
-        shared.set(null,new ReferenceLookup(()->0,(url,r)->{ throw new UiHost.Failure("Unexpected network request"); },c->false));
+        shared.set(null,new ReferenceLookup(()->0,(url,r)->{ throw new UiHost.Failure("Unexpected network request"); },c->false,150,30000,false));
         try {
             ui.menu("Autoclue").tap("Preview").waitForText("Autoclue preview",10000); ui.findContaining("70 not looked up"); ui.tap("Close");
             ui.menu("Autoclue").tap("Clue file…");

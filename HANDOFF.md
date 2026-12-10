@@ -1,5 +1,9 @@
 # Crossword Studio handoff
 
+## 1.1.3 file-free Autoclue
+
+The native follow-up to the gallery hotfix uses the private CrossWeb approach for a deliberate preview. It fetches one missing answer at a time, observes a shared 2.2-second interval and source backoff, skips authored and cached entries, and retains partial results. In a live empty-cache 70-entry demo the production code made 70 successful individual requests. Fifty exact and six nearest clues applied, survived storage and reversed as one edit. Fourteen answers had no qualifying clue. The 144-entry controlled Sunday also passed. Version code 10 retains the original identity and builds on the 1.1.2 gallery recovery. [Live and controlled evidence](tests/evidence/1.1.3/AUTOCLUE.md) · [Data source](docs/CLUES-AND-AI.md) · [Owner report](https://github.com/to-shreds/CrossStudio/issues/13)
+
 ## Version 1.1.2 installation and release receipts
 
 Install the private APK over the existing 1.1.1 app and choose **Update**. It retains application ID `com.jon.crosswordstudio`, uses version code 9 and supports Android 10 or newer on ARM64 and x86_64. [Download the signed APK](https://github.com/to-shreds/CrossStudio/releases/download/v1.1.2/Crossword-Studio-1.1.2.apk) · [Private release](https://github.com/to-shreds/CrossStudio/releases/tag/v1.1.2)

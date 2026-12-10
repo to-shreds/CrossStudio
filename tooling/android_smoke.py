@@ -1,5 +1,5 @@
 """Upgrade check on a disposable test emulator: the 1.0.0 app is given real data through its own
-screens, 1.1.0 and 1.1.1 are installed in place, then the 1.1.2 update is tested.
+screens, 1.1.0, 1.1.1 and 1.1.2 are installed in place, then the 1.1.3 update is tested.
 
 QA builds use com.jon.crosswordstudio.qa and allow saved files to be read with run-as. The production
 check installs the published original-signed 1.0.0, 1.1.0 and 1.1.1 APKs followed by the signed candidate.
@@ -24,10 +24,11 @@ OUT.mkdir(parents=True, exist_ok=True)
 ADB = os.environ.get("CROSSWORD_ADB", str(ROOT / ".build-tools/platform-tools/platform-tools/adb"))
 parser = argparse.ArgumentParser()
 parser.add_argument("previous", type=Path, help="The 1.0.0 APK (a test build from v1.0.0 source, or the published APK with --production)")
-parser.add_argument("current", type=Path, help="The 1.1.2 APK to install over the existing app")
+parser.add_argument("current", type=Path, help="The 1.1.3 APK to install over the existing app")
 parser.add_argument("--production", action="store_true")
 parser.add_argument("--intermediate", type=Path, required=True)
 parser.add_argument("--patch-base", type=Path, required=True)
+parser.add_argument("--gallery-base", type=Path, required=True)
 args = parser.parse_args()
 pkg = "com.jon.crosswordstudio" + ("" if args.production else ".qa")
 evidence = {"package": pkg, "checks": [], "apkSha256": hashlib.sha256(args.current.read_bytes()).hexdigest()}
@@ -784,19 +785,75 @@ def select_download(filename, open_picker=None, ready=None, local_file=False):
     raise AssertionError("The system did not open its focused document: " + filename)
 
 
+def allow_nearest():
+    check = find("Allow nearest difficulty")
+    if check.get("checked") != "true":
+        tap(check)
+
+
+def online_autoclue_fixture(fixtures):
+    step("No-file Autoclue on a cold 70-entry native project")
+    source = json.loads((fixtures/"AutoclueCheck.crossword.json").read_text())
+    source.update(id="online-reference-test", title="OnlineAutoclueCheck")
+    staged = fixtures/"OnlineAutoclueCheck.crossword.json"
+    staged.write_text(json.dumps(source))
+    adb("push",str(staged),"/sdcard/Download/"+staged.name)
+    adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file:///sdcard/Download/"+staged.name)
+    menu("Import project / IPUZ / PUZ"); assert wait_picker(); select_download(staged.name)
+    adb("shell","run-as",pkg,"rm","-f","files/qa-online-ready","files/qa-online-done")
+    driver = "com.jon.crosswordstudio.pdfsmoke/.CluePreview"
+    process = subprocess.Popen([ADB,"-s","emulator-5554","shell","am","instrument","-w","-r",driver],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    try:
+        for attempt in range(120):
+            if process.poll() is not None:
+                raise AssertionError("Controlled clue transport ended before startup: "+process.stdout.read().decode()[-600:])
+            ready = subprocess.run([ADB,"-s","emulator-5554","shell","run-as",pkg,"test","-f","files/qa-online-ready"],capture_output=True)
+            if ready.returncode == 0:
+                break
+            time.sleep(.25)
+        else:
+            raise AssertionError("Controlled native clue transport did not start")
+        menu("Autoclue"); find_containing("Preview sends missing answers"); allow_nearest(); click("Preview")
+        find_containing("Checking clue history"); find_containing("35 exact · 35 nearest",tries=180)
+        shot("autoclue-cold-online"); click("Apply")
+        result = export_project("OnlineAutoclueCheck")
+        assert len(result["clues"]) == 70 and all(c.get("historyText") and c.get("historyYear")==2020 for c in result["clues"].values())
+        click("Undo"); assert not export_project("OnlineAutoclueCheck")["clues"]
+        click("Redo"); assert export_project("OnlineAutoclueCheck")["clues"] == result["clues"]
+    finally:
+        adb("shell","run-as",pkg,"touch","files/qa-online-done")
+        output = process.communicate(timeout=30)[0].decode()
+    assert "INSTRUMENTATION_CODE: -1" in output and "requests=70" in output, output[-1500:]
+    spacing = int(re.search(r"minimumSpacingMs=(\d+)",output).group(1))
+    assert spacing>=2200, spacing
+    launch(); assert export_project("OnlineAutoclueCheck")["clues"] == result["clues"]
+    evidence["autoclueEmptyCacheOnline"] = {"source":"controlled single-answer transport","entries":70,"requests":70,"minimumSpacingMs":spacing,"exact":35,"nearest":35,"undoRedoRestart":True}
+    passed("File-free native Autoclue fetched 70 distinct answers from an empty cache at the configured pace. All clues survived Apply, Undo, Redo and restart.")
+
+
 def cold_clue_file():
     step("Autoclue from an empty cache using a local reference file")
     subprocess.run([sys.executable, str(ROOT/"tests/fixtures/autoclue-1.1.2/generate.py")], check=True)
     fixtures = ROOT / "build/autoclue-fixtures"
+    if not args.production:
+        online_autoclue_fixture(fixtures)
     for name in ("AutoclueCheck.crossword.json", "AutoclueCheck.cluedata"):
         name_on_device = "ReferenceSample.cluedata" if name.endswith(".cluedata") else name
         adb("push", str(fixtures/name), "/sdcard/Download/"+name_on_device)
         adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Download/"+name_on_device)
     menu("Import project / IPUZ / PUZ"); assert wait_picker(); select_download("AutoclueCheck.crossword.json")
     key("KEYCODE_HOME"); adb("shell", "am", "force-stop", pkg); launch()
-    menu("Autoclue"); click("Preview"); find_containing("70 not looked up"); click("Close")
+    prior_wifi = adb("shell","settings","get","global","wifi_on").decode().strip()
+    prior_data = adb("shell","settings","get","global","mobile_data").decode().strip()
+    adb("shell","svc","wifi","disable"); adb("shell","svc","data","disable")
+    try:
+        menu("Autoclue"); find_containing("Preview sends missing answers"); click("Preview")
+        find_containing("69 not looked up",tries=45); find_containing("1 source unavailable"); click("Close")
+    finally:
+        if prior_wifi != "0": adb("shell","svc","wifi","enable")
+        if prior_data != "0": adb("shell","svc","data","enable")
     menu("Autoclue"); click("Clue file…"); assert wait_picker(); select_download("ReferenceSample.cluedata", ready="Preserve existing clues", local_file=True)
-    find_containing("Uses your Ginsberg clue file"); click("Allow nearest difficulty"); click("Preview")
+    find_containing("Uses your Ginsberg clue file"); allow_nearest(); click("Preview")
     find_containing("30 exact · 40 nearest"); shot("autoclue-cold-file"); click("Apply")
     # Export a different filename marker so that the input clue file is never removed.
     result = export_project("AutoclueCheck")
@@ -1017,12 +1074,11 @@ def main():
         assert prior["SecondMarker"].get("requiredText","").strip() == "ZEBRA"
         key("KEYCODE_HOME")
     step("Install the 1.1.1 patch over the two saved projects")
-    evidence["installOverApkSha256"] = hashlib.sha256(args.patch_base.read_bytes()).hexdigest()
+    evidence["onePointOneOneApkSha256"] = hashlib.sha256(args.patch_base.read_bytes()).hexdigest()
     if args.production and args.patch_base.name == "Crossword-Studio-1.1.1.apk":
-        assert evidence["installOverApkSha256"] == "451475b838efbc380c6be8e5a45b0918f8516c1f2c8e5cc7cf4230c11a5911d9"
+        assert evidence["onePointOneOneApkSha256"] == "451475b838efbc380c6be8e5a45b0918f8516c1f2c8e5cc7cf4230c11a5911d9"
     install(args.patch_base); launch()
-    evidence["beforeUpgradeVersion"] = installed_version()
-    assert evidence["beforeUpgradeVersion"] == "1.1.1"
+    assert installed_version() == "1.1.1"
     # Compare the same full and partial records on both migration hops. Take the immediate
     # baseline from 1.1.1 itself, including settings and clue provenance.
     for marker, previous in list(prior.items()):
@@ -1044,12 +1100,23 @@ def main():
     assert retained.count(" ") == 1 and any(letter.isalpha() for letter in gray), "expected one hole in a retained gray draft"
     assert any("Saved clue" in str(clue) for clue in draft["clues"].values())
     key("KEYCODE_HOME")
-    step("Install 1.1.2 over the existing app: " + args.current.name)
+    step("Install the 1.1.2 gallery hotfix over three saved projects")
+    evidence["installOverApkSha256"] = hashlib.sha256(args.gallery_base.read_bytes()).hexdigest()
+    install(args.gallery_base); launch()
+    evidence["beforeUpgradeVersion"] = installed_version()
+    assert evidence["beforeUpgradeVersion"] == "1.1.2"
+    for marker, previous in prior.items():
+        open_saved(marker); current_record=export_project(marker)
+        compare_authored(marker, previous, current_record)
+        prior[marker]=current_record
+    open_saved("SecondMarker"); open_history(); find("★ PatchCheckpoint",prefix=True); click("Close")
+    key("KEYCODE_HOME")
+    step("Install the 1.1.3 Autoclue update over the existing app: " + args.current.name)
     install(args.current)
     APP["version"] = "1.1"
     launch()
     if args.intermediate:
-        assert installed_version() == "1.1.2"
+        assert installed_version() == "1.1.3"
         for marker, previous in prior.items():
             open_saved(marker); now = export_project(marker)
             compare_authored(marker, previous, now)
@@ -1061,11 +1128,11 @@ def main():
         assert export_project("HotfixDraft")["draftSuggestions"] == gray
         passed("The third project kept its 1.1.1 gray partial draft and authored clue; Fill missing restored its only hole and Undo returned the draft")
         open_saved("SecondMarker"); open_history(); find("★ PatchCheckpoint",prefix=True); click("Close")
-        passed("Both exported projects kept every authoring field over 1.1.0 and 1.1.1, including entered cells, draft clues with signatures and source notes, locks, circles, rebus and the 1.1 required list. The pinned 1.1 checkpoint reopened.")
+        passed("Both exported projects kept every authoring field over 1.1.0, 1.1.1 and 1.1.2, including entered cells, draft clues with signatures and source notes, locks, circles, rebus and the 1.1 required list. The pinned 1.1 checkpoint reopened.")
     check_upgrade(seeded)
     if not args.production:
         step("1.1: navigation timing")
-        launch(); measure_navigation("1.1.2"); key("KEYCODE_HOME")
+        launch(); measure_navigation("1.1.3"); key("KEYCODE_HOME")
         install(ROOT/".build-tools/pdf-smoke.apk")
         qa_checks(seeded)
         launch()
@@ -1075,7 +1142,7 @@ def main():
     tour()
     if args.production:
         install(ROOT/".build-tools/pdf-smoke.apk"); cold_clue_file()
-        passed("Historical production signer and package accepted the install-over upgrade from the installed 1.1.1 with both projects, their locks, settings and ratings")
+        passed("Historical production signer and package accepted the install-over upgrade from the installed 1.1.2 with both projects, their locks, settings and ratings")
 
 
 try:

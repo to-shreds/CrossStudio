@@ -29,7 +29,7 @@ final class Autoclue {
         final Random random;
         final Puzzle snapshot;
         int index, exact, nearby, unavailable, preserved, incomplete, notFetched, sourceFailures;
-        boolean cancelled, applied, rerollHistorical;
+        boolean cancelled, applied, rerollHistorical, lookupPaused;
         Draft(Puzzle p, String only, int target, Mode mode, boolean fallback, boolean replace, Random random) {
             if(target<0 || target>=DAYS.length) throw new IllegalArgumentException("Select Mon through Sat");
             this.target=target; this.mode=mode; this.fallback=fallback; this.replace=replace; this.random=random; this.single=only!=null;

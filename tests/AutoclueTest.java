@@ -126,7 +126,8 @@ public final class AutoclueTest {
         final List<String> answers=new ArrayList<>(); final List<Long> times=new ArrayList<>();
         final ReferenceLookup lookup;
         ControlledSource(boolean permitsPuzzle) {
-            lookup=new ReferenceLookup(()->now,this,channel->false,3,12,permitsPuzzle);
+            lookup=permitsPuzzle ? new ReferenceLookup(()->now,this,channel->false,3,12)
+                    : new ReferenceLookup(()->now,this,channel->false,3,12,false);
         }
         public ReferenceLookup.Cancelable fetch(String url,ReferenceLookup.Receiver receiver) {
             check(open++==0,"one request at a time"); maxOpen=Math.max(open,maxOpen);
@@ -151,12 +152,12 @@ public final class AutoclueTest {
         Puzzle p=complete(root,id);check(p.entries().size()==entries && p.clues.isEmpty(),"empty historical and authored clues");
         ControlledSource net=new ControlledSource(true);check(net.lookup.cachedAnswers()==0,"cold source");
         Autoclue.Draft d=plan(p,null,3,Autoclue.Mode.MOST,true,false);
-        AutoclueRetrieval run=new AutoclueRetrieval(d,net.lookup,()->net.now);
+        AutoclueRetrieval run=new AutoclueRetrieval(d,net.lookup);
         check(run.advance()>=0 && net.pending!=null && d.picks.isEmpty(),"retrieval in progress before first response");
         net.finish(run);
         Set<String> unique=new LinkedHashSet<>();for(Puzzle.Entry e:p.entries())unique.add(p.displayedWord(e));
         check(net.answers.equals(new ArrayList<>(unique)) && net.maxOpen==1,"exactly the distinct complete answers were sent");
-        for(int n=1;n<net.times.size();n++)check(net.times.get(n)-net.times.get(n-1)>=AutoclueRetrieval.REQUEST_INTERVAL_MS,"paced requests");
+        for(int n=1;n<net.times.size();n++)check(net.times.get(n)-net.times.get(n-1)>=2200L,"paced requests");
         check(d.exact>0 && d.nearby>0 && d.picks.size()==entries && p.clues.isEmpty(),"populated empty-cache preview "+d.counts());
         EditHistory edits=new EditHistory();check(d.apply(p,edits)&&edits.undoSteps()==1,"single batch");
         Puzzle reopened=ProjectStore.decode(ProjectStore.encode(p));
@@ -168,33 +169,41 @@ public final class AutoclueTest {
         Puzzle p=complete(root,"original-15-1"); Puzzle.Entry first=p.entries().get(0), second=p.entries().get(1);
         ControlledSource restricted=new ControlledSource(false);
         Autoclue.Draft offline=plan(p,null,2,Autoclue.Mode.MOST,true,false);
-        restricted.finish(new AutoclueRetrieval(offline,restricted.lookup,()->restricted.now));
+        restricted.finish(new AutoclueRetrieval(offline,restricted.lookup));
         check(offline.notFetched==70 && offline.sourceFailures==0 && offline.counts().contains("70 not looked up") && restricted.answers.isEmpty(),"cold service without puzzle permission clearly labelled");
         Autoclue.Draft one=plan(p,first.key(),2,Autoclue.Mode.MOST,true,false);
-        restricted.finish(new AutoclueRetrieval(one,restricted.lookup,()->restricted.now));
+        restricted.finish(new AutoclueRetrieval(one,restricted.lookup));
         check(one.exact==1 && restricted.answers.size()==1,"single answer fetch without opening history");
         ControlledSource net=new ControlledSource(true);
         net.lookup.request("history",p.displayedWord(first),false,null);net.reply();
         p.setClue(second,"My saved clue",p.displayedWord(second));
         Autoclue.Draft d=plan(p,null,2,Autoclue.Mode.MOST,true,false);
-        AutoclueRetrieval run=new AutoclueRetrieval(d,net.lookup,()->net.now);
+        AutoclueRetrieval run=new AutoclueRetrieval(d,net.lookup);
         run.advance();check(d.preserved==1 && d.exact==1 && net.answers.size()==2,"kept and cached answers skipped before transport");
         net.open--;net.pending.failed(429,1200000);net.pending=null;net.finish(run);
-        check(d.sourceFailures==68 && d.counts().contains("68 source unavailable") && net.answers.size()==2 && net.lookup.pausedFor()>=1199000,"honest rate limit without flooding");
+        check(d.sourceFailures==1 && d.lookupPaused && d.counts().contains("67 not looked up") && d.counts().contains("1 source unavailable") && net.answers.size()==2 && net.lookup.pausedFor()>=1199000,"honest rate limit without flooding");
+        Autoclue.Draft paused=plan(p,null,2,Autoclue.Mode.MOST,true,false);
+        net.finish(new AutoclueRetrieval(paused,net.lookup));
+        check(paused.lookupPaused && paused.sourceFailures==0 && paused.notFetched==68 && net.answers.size()==2,"a service pause distinguishes unattempted answers");
         ControlledSource noNet=new ControlledSource(true);
-        d=plan(p,null,2,Autoclue.Mode.MOST,true,false);run=new AutoclueRetrieval(d,noNet.lookup,()->noNet.now);run.advance();
+        d=plan(p,null,2,Autoclue.Mode.MOST,true,false);run=new AutoclueRetrieval(d,noNet.lookup);run.advance();
         noNet.open--;noNet.pending.failed(0,0);noNet.pending=null;noNet.finish(run);
-        check(d.sourceFailures==69 && noNet.answers.size()==1 && p.clues.size()==1,"offline failure is bounded and leaves authored work alone");
+        check(d.sourceFailures==1 && d.lookupPaused && d.counts().contains("68 not looked up") && noNet.answers.size()==1 && p.clues.size()==1,"offline failure is bounded and leaves authored work alone");
         ControlledSource cancel=new ControlledSource(true);
-        d=plan(p,null,2,Autoclue.Mode.MOST,true,false);run=new AutoclueRetrieval(d,cancel.lookup,()->cancel.now);run.advance();
+        d=plan(p,null,2,Autoclue.Mode.MOST,true,false);run=new AutoclueRetrieval(d,cancel.lookup);run.advance();
         ReferenceLookup.Receiver late=cancel.pending;run.cancel();late.rows(Collections.singletonList(row("Too late",1,2,true)));
         check(run.advance()<0 && cancel.cancelled==1 && d.picks.isEmpty() && !d.apply(p,new EditHistory()),"cancel prevents future requests and late application");
+        Autoclue.Draft resumed=plan(p,null,2,Autoclue.Mode.MOST,true,false);
+        AutoclueRetrieval afterCancel=new AutoclueRetrieval(resumed,cancel.lookup);
+        check(afterCancel.advance()>0 && cancel.answers.size()==1,"a restarted preview shares its predecessor's pacing");
+        cancel.finish(afterCancel);
+        check(cancel.times.get(1)-cancel.times.get(0)>=2200 && resumed.picks.size()==69,"restarted preview finishes at the shared pace");
         // A repeated answer still gets only one lookup after the tiny shared cache evicts it.
         Puzzle duplicates=grid(15);ControlledSource repeated=new ControlledSource(true);d=plan(duplicates,null,2,Autoclue.Mode.MOST,true,false);
-        repeated.finish(new AutoclueRetrieval(d,repeated.lookup,()->repeated.now));
+        repeated.finish(new AutoclueRetrieval(d,repeated.lookup));
         check(repeated.answers.size()==3 && duplicates.entries().size()==6,"repeated answers deduplicated");
         ControlledSource none=new ControlledSource(true);d=plan(p,first.key(),2,Autoclue.Mode.MOST,false,false);
-        run=new AutoclueRetrieval(d,none.lookup,()->none.now);run.advance();none.open--;none.pending.rows(Collections.emptyList());none.pending=null;none.finish(run);
+        run=new AutoclueRetrieval(d,none.lookup);run.advance();none.open--;none.pending.rows(Collections.emptyList());none.pending=null;none.finish(run);
         check(d.counts().contains("1 no match") && d.notFetched==0 && d.sourceFailures==0,"successful empty history differs from a cache miss or a failure");
     }
     static void localFile(String root,String id,int count) throws Exception {

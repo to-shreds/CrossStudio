@@ -12,7 +12,6 @@ import java.util.Set;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.*;
-import android.os.SystemClock;
 import java.util.Random;
 
 final class AutoclueDialog {
@@ -34,7 +33,7 @@ final class AutoclueDialog {
     void open() {
         LinearLayout box=column();
         TextView note=new TextView(context); note.setText(!localFile.isEmpty() ? "Uses your Ginsberg clue file on this device." : only!=null ? "Looks up this answer on Crosshare. Your grid and draft clues stay on this device."
-            : lookup.permitsPuzzleRequests ? "Looks up missing answers individually on Crosshare. Your grid and draft clues stay on this device."
+            : lookup.permitsPuzzleRequests ? "Preview sends missing answers to Crosshare one at a time. Your grid and clue drafts stay on this device."
             : "Choose a Ginsberg clue file for whole-puzzle lookup. Otherwise, only cached clues are available."); box.addView(note);
         int fromPuzzle=Autoclue.target(puzzle.targetDay);
         boolean sunday=puzzle.targetDay.toLowerCase(java.util.Locale.ROOT).startsWith("sun");
@@ -70,7 +69,7 @@ final class AutoclueDialog {
     }
     private void progress() {
         TextView count=new TextView(context); count.setPadding(dp(20),dp(12),dp(20),dp(12));
-        AutoclueRetrieval retrieval=new AutoclueRetrieval(draft,lookup,SystemClock::elapsedRealtime);
+        AutoclueRetrieval retrieval=new AutoclueRetrieval(draft,lookup);
         AlertDialog progress=new AlertDialog.Builder(context).setTitle("Selecting clues").setView(count).setNegativeButton("Cancel",(d,w)->retrieval.cancel()).create();
         progress.setOnCancelListener(d->retrieval.cancel()); progress.show();
         handler.post(new Runnable() { public void run() {
@@ -120,7 +119,7 @@ final class AutoclueDialog {
         StringBuilder lines=new StringBuilder(draft.counts());
         if(draft.notFetched>draft.sourceFailures && localFile.isEmpty() && !lookup.permitsPuzzleRequests && only==null)
             lines.append("\n\nChoose Clue file for whole-puzzle lookup, or use New clue for one answer.");
-        if(draft.sourceFailures>0) lines.append(localFile.isEmpty()?"\n\nThe source could not complete the lookup. Try again later.":"\n\nCould not read the Ginsberg file. Choose an uncompressed cluedata file on this device.");
+        if(draft.lookupPaused || draft.sourceFailures>0) lines.append(localFile.isEmpty()?"\n\nOnline lookup paused. You can use the clues already found and try again later.":"\n\nCould not read the Ginsberg file. Choose an uncompressed cluedata file on this device.");
         for(Autoclue.Pick pick:draft.picks) {
             lines.append("\n\n").append(pick.label).append(" · ").append(pick.answer).append(" · ").append(pick.row.weekday());
             if(pick.row.day()!=draft.target) lines.append(" (nearest)");

@@ -5,24 +5,20 @@ import java.util.Set;
 
 /** Drives a single user-requested preview. Only the shared single-answer transport sees answers. */
 final class AutoclueRetrieval {
-    static final long REQUEST_INTERVAL_MS = 1200;
     private static int sequence;
     private final String channel = "autoclue-" + (++sequence);
     private final Autoclue.Draft draft;
     private final ReferenceLookup lookup;
     private final boolean fetchMissing;
     private final Set<String> failed = new HashSet<>();
-    private final ReferenceLookup.Clock clock;
     private String waiting;
     private ReferenceLookup.Result received;
-    private long nextRequest;
     boolean sourceStopped;
 
-    AutoclueRetrieval(Autoclue.Draft draft, ReferenceLookup lookup, ReferenceLookup.Clock clock) {
+    AutoclueRetrieval(Autoclue.Draft draft, ReferenceLookup lookup) {
         this.draft = draft;
         this.lookup = lookup;
         this.fetchMissing = draft.single || lookup.permitsPuzzleRequests;
-        this.clock = clock;
     }
 
     void cancel() {
@@ -46,9 +42,8 @@ final class AutoclueRetrieval {
                 if (waiting != null) return 100;
                 if (lookup.pacedPausedFor() > 0) sourceStopped = true;
                 else {
-                    long now = clock.now();
-                    if (nextRequest > now) return Math.min(250, nextRequest - now);
-                    nextRequest = now + REQUEST_INTERVAL_MS;
+                    long delay = lookup.previewDelay(answer);
+                    if (delay > 0) return Math.min(250, delay);
                     waiting = answer;
                     result = lookup.requestPaced(channel, answer, response -> {
                         if (response.answer.equals(waiting) && !draft.cancelled) received = response;
@@ -56,12 +51,13 @@ final class AutoclueRetrieval {
                     if (result.state == ReferenceLookup.State.LOADING) return 100;
                 }
             }
-            if (sourceStopped && result == null || result != null && result.state == ReferenceLookup.State.UNAVAILABLE) {
+            if (result != null && result.state == ReferenceLookup.State.UNAVAILABLE) {
                 failed.add(answer);
                 draft.sourceFailures++;
                 // A failed connection or a service refusal ends this run. Cached answers still work.
                 sourceStopped = true;
             }
+            if (sourceStopped) draft.lookupPaused = true;
             final ReferenceLookup.Result resolved = result;
             draft.step(a -> resolved == null || resolved.state != ReferenceLookup.State.READY ? null : resolved.rows);
             waiting = null;

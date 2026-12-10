@@ -35,6 +35,7 @@ public final class Scenarios {
     private static boolean shows(UiHost ui, String part) { for (String label : ui.labels()) if (label.contains(part)) return true; return false; }
 
     static {
+        add("autoclue-online", "No-file 70-entry preview, pacing, apply, Undo, redo and restart", RecoveryConstruction::onlineClues);
         add("autoclue-file", "Cold 70-entry offline clue-file preview, batch Apply, Undo, redo, restart and individual reroll", RecoveryConstruction::clueFile);
         add("recovery-gallery", "Open the NYT themeless gallery and recover from empty saved filters", RecoveryConstruction::gallery);
         add("recovery-starters", "Open every checked layout with the active profile", RecoveryConstruction::starters);

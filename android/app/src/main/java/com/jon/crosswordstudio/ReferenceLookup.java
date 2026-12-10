@@ -39,6 +39,7 @@ public final class ReferenceLookup {
     public static final String BASE = "https://crosshare.org/api/clues/";
     public static final int MAX_IN_FLIGHT = 2, CACHE_ANSWERS = 150, CACHE_ROWS = 30000, TOP = 5;
     public static final long DEBOUNCE_MS = 400, RETRY_AFTER_MAX_MS = 3600000L, TOO_MANY_MS = 300000L, ANSWER_RETRY_MS = 300000L;
+    static final long PREVIEW_INTERVAL_MS = 2200L;
     public static final int ANSWER_FAILURES = 3;
     private static final long[] PAUSE_MS = { 15000L, 60000L, 300000L };
     private static final int FAILED_ANSWERS = 200;
@@ -103,13 +104,13 @@ public final class ReferenceLookup {
     };
     private Waker waker;
     private int cachedRows, inFlight, failures, pauses;
-    private long pausedUntil, askedUntil, sourceRetryUntil;
+    private long pausedUntil, askedUntil, sourceRetryUntil, nextPreviewRequest;
     private boolean pumping, pumpAgain;
 
     public ReferenceLookup(Clock clock, Transport transport, Gate gate) { this(clock, transport, gate, CACHE_ANSWERS, CACHE_ROWS); }
 
     public ReferenceLookup(Clock clock, Transport transport, Gate gate, int cacheAnswers, int cacheRows) {
-        this(clock, transport, gate, cacheAnswers, cacheRows, false);
+        this(clock, transport, gate, cacheAnswers, cacheRows, true);
     }
 
     public ReferenceLookup(Clock clock, Transport transport, Gate gate, int cacheAnswers, int cacheRows, boolean permitsPuzzleRequests) {
@@ -187,11 +188,23 @@ public final class ReferenceLookup {
         return hit != null ? new Result(State.READY, answer, hit) : new Result(State.UNAVAILABLE, answer, null);
     }
 
+    long previewDelay(String answer) {
+        if (cache.containsKey(answer) || jobs.containsKey(answer)) return 0;
+        return Math.max(0, nextPreviewRequest - clock.now());
+    }
+
     /** User-requested drafting still observes the shared service pause and per-answer backoff. */
     Result requestPaced(String channel, String answer, Listener listener) {
         if (cached(answer) == null && (pacedPausedFor() > 0 || failedLately(answer, clock.now())))
             return new Result(State.UNAVAILABLE, answer, null);
-        return request(channel, answer, false, listener);
+        if (cache.containsKey(answer)) return request(channel, answer, false, listener);
+        Result result = request(channel, answer, false, response -> {
+            nextPreviewRequest = clock.now() + PREVIEW_INTERVAL_MS;
+            if (listener != null) listener.update(response);
+        });
+        // A cancelled or immediately completed request also spaces the next preview.
+        nextPreviewRequest = Math.max(nextPreviewRequest, clock.now() + PREVIEW_INTERVAL_MS);
+        return result;
     }
 
     /** The answer from the cache, or null. Never causes a request. */
