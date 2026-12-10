@@ -42,7 +42,7 @@ final class Autoclue {
         }
         void cancel() { cancelled=true; }
         boolean matches(Puzzle p) {
-            if(cancelled || applied || !id.equals(p.id) || !Arrays.equals(cells,p.shownCells()) || !Arrays.equals(snapshot.lockedTokens(),p.lockedTokens()) || !snapshot.entryLocks.equals(p.entryLocks) || saved.size()!=p.clues.size()) return false;
+            if(cancelled || applied || !id.equals(p.id) || !Arrays.equals(cells,p.shownCells()) || !Arrays.equals(snapshot.manual,p.manual) || !Arrays.equals(snapshot.lockedTokens(),p.lockedTokens()) || !snapshot.entryLocks.equals(p.entryLocks) || saved.size()!=p.clues.size()) return false;
             for(Map.Entry<String,Puzzle.Clue> e:saved.entrySet()) if(!Puzzle.Clue.same(e.getValue(),p.clues.get(e.getKey()))) return false;
             return true;
         }

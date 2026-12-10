@@ -76,6 +76,16 @@ public final class AutoclueTest {
         Puzzle exportable=reopened.copy();
         exportable.setClue(authored,exportable.clue(authored).text,exportable.displayedWord(authored));
         check(ProjectStore.importFile(ProjectStore.ipuz(exportable)).clues.get(pick.key).historical(),"embedded IPUZ retains historical source");
+        JSONObject external=ProjectStore.ipuz(exportable);
+        external.getJSONArray("solution").getJSONArray(0).put(0,"Z");
+        check(ProjectStore.importFile(external).clues.get(pick.key).historical(),"external grid edit retains historical provenance");
+        java.io.File store=java.nio.file.Files.createTempDirectory("crossstudio-history-").toFile();
+        PuzzleHistory history=new PuzzleHistory(store,System::currentTimeMillis);
+        history.checkpoint(reopened,"Clued draft",true,false,5);
+        PuzzleHistory.Item checkpoint=history.list(reopened.id).get(0);
+        Puzzle changed=reopened.copy(); changed.clues.clear();
+        Puzzle restored=history.prepareRestore(changed,checkpoint,5);
+        check(restored.clues.get(pick.key).historical() && restored.clueNeedsReview(authored),"restore from pinned history");
         check(SubmissionProfiles.preflight(SubmissionBridge.fromPuzzle(reopened),SubmissionProfiles.Publisher.NYT).errors.toString().contains("historical clue"),"submission preflight");
         Puzzle.Entry edited=null; for(Puzzle.Entry e:entries) if(e.key().equals(pick.key)) edited=e;
         p.setClue(edited,"Independently written wording",p.displayedWord(edited));

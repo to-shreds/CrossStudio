@@ -273,7 +273,11 @@ public final class ProjectStore {
                 Puzzle outer = parseIpuz(original);
                 for (Map.Entry<String,Puzzle.Clue> c : outer.clues.entrySet()) {
                     Puzzle.Clue old = embedded.clues.get(c.getKey());
-                    if (old == null || !old.text.equals(c.getValue().text)) embedded.clues.put(c.getKey(), c.getValue().copy());
+                    if (old == null || !old.text.equals(c.getValue().text)) {
+                        Puzzle.Clue edited=c.getValue().copy();
+                        if (old!=null) { edited.copyHistory(old); edited.source=old.source; }
+                        embedded.clues.put(c.getKey(),edited);
+                    }
                 }
                 System.arraycopy(outer.circles, 0, embedded.circles, 0, outer.circles.length);
                 return embedded;
@@ -299,6 +303,7 @@ public final class ProjectStore {
             visibleMetadata(data, p, embedded);
             for (Map.Entry<String,Puzzle.Clue> c : p.clues.entrySet()) {
                 Puzzle.Clue old = embedded.clues.get(c.getKey());
+                if (old != null) c.getValue().copyHistory(old);
                 if (old != null && old.text.equals(c.getValue().text)) {
                     c.getValue().answer = old.answer; c.getValue().source = old.source;
                 }

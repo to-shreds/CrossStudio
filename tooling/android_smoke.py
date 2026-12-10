@@ -1,5 +1,5 @@
 """Upgrade check on a disposable test emulator: the 1.0.0 app is given real data through its own
-screens, 1.1.0 is installed over it, and the data and the 1.1 screens are checked.
+screens, 1.1.0 is installed and seeded, then 1.1.1 is installed and the data and screens are checked.
 
 Two modes. QA (default): both builds are debuggable test builds of com.jon.crosswordstudio.qa, so the
 saved files can also be read with run-as. --production: the published original-signed 1.0.0 APK and
@@ -636,7 +636,20 @@ def tour():
     step("1.1 tour: Keep word, then Delete word")
     # Keep word needs a shown fill and an answer with letters not yet entered (MainActivity.refreshSelection).
     wait_fill(150, after=lambda nodes: any(same(n.get("text"), "Keep word") and n.get("enabled") == "true" for n in nodes))
-    click("Keep word"); time.sleep(.8); click("Delete word"); time.sleep(.8)
+    def selected_entry():
+        return next(n["text"] for n in ui() if re.match(r"^\d+ (Across|Down) · \d+ squares", n.get("text","")))
+    selected_before = selected_entry()
+    click("Keep word"); time.sleep(.8)
+    assert selected_entry() != selected_before, "Keep word did not advance"
+    key("KEYCODE_DEL"); time.sleep(.8)
+    find_containing("Partial fill")
+    click("Fill missing"); wait_fill(150)
+    click("Undo"); find_containing("Partial fill")
+    click("Redo"); wait_fill(150)
+    passed("The toolbar accepted and advanced, erased one suggested square, filled the hole, and restored the partial and complete states via Undo and Redo")
+    if any(same(n.get("text"),"Show keys") for n in ui()): click("Show keys")
+    click("‹ Entry"); assert selected_entry() == selected_before
+    click("Delete word"); time.sleep(.8)
     menu("Word ratings"); find_containing("1 deleted this session"); key("KEYCODE_BACK"); find("Menu")
     passed("Delete word cleared the kept answer and declined it for this session only")
     step("1.1 tour: Required words accepts a word")
@@ -655,6 +668,10 @@ def tour():
     tap(edit_field()); adb("shell","input","keyevent","KEYCODE_MOVE_END",*(["KEYCODE_DEL"]*12)); time.sleep(1)
     click("‹ Grid"); find("Menu")
     passed("Required words opened and counted JUKEBOX as a ready word: " + counts[0])
+    menu("Button layout"); click("Customize"); find("Layout name"); click("Cancel"); click("Cancel")
+    menu("Autoclue"); find("Preserve existing clues"); find("Allow nearest difficulty"); click("Cancel")
+    passed("The native activity opened layout customization and the offline Autoclue controls")
+
 
 
 # ---------------------------------------------------------------------------------------------
@@ -890,16 +907,47 @@ def main():
     if not args.production:
         step("1.0: navigation timing")
         launch(); measure_navigation("1.0.0"); key("KEYCODE_HOME")
-    for version in [args.intermediate, args.current]:
-        if version is None: continue
-        step("install over: " + version.name)
-        install(version)
+    if args.intermediate:
+        step("Install 1.1.0 over the seeded projects and create 1.1-specific data")
+        evidence["installOverApkSha256"] = hashlib.sha256(args.intermediate.read_bytes()).hexdigest()
+        if args.production and args.intermediate.name == "Crossword-Studio-1.1.0.apk":
+            assert evidence["installOverApkSha256"] == "c75a4a8316a9f2721941b995fde48186d369070b66014aee7cbab218bdd544ee"
+        install(args.intermediate)
+        APP["version"] = "1.1"
+        launch()
+        evidence["beforeUpgradeVersion"] = adb("shell","dumpsys","package",pkg).decode().split("versionName=")[1].splitlines()[0].strip()
+        assert evidence["beforeUpgradeVersion"] == "1.1.0", evidence["beforeUpgradeVersion"]
+        open_saved("SecondMarker")
+        menu("Required words")
+        tap(edit_field()); adb("shell","input","text","ZEBRA")
+        find_containing("1 of 40"); click("‹ Grid"); find("Menu")
+        open_history(); click("New checkpoint"); adb("shell","input","text","PatchCheckpoint")
+        click("Pin this checkpoint"); click("Save"); find("★ PatchCheckpoint",prefix=True); click("Close")
+        prior = {}
+        for marker in ("UpgradeMarker","SecondMarker"):
+            open_saved(marker); prior[marker] = export_project(marker)
+        assert prior["SecondMarker"].get("requiredText","").strip() == "ZEBRA"
+        key("KEYCODE_HOME")
+    step("Install 1.1.1 over the existing app: " + args.current.name)
+    install(args.current)
     APP["version"] = "1.1"
     launch()
+    if args.intermediate:
+        version = adb("shell","dumpsys","package",pkg).decode().split("versionName=")[1].splitlines()[0].strip()
+        assert version == "1.1.1", version
+        for marker, previous in prior.items():
+            open_saved(marker); now = export_project(marker)
+            # Engine warm witnesses and save timestamps may change on opening; compare every stored authoring and policy field.
+            omit = {"modified","cachedSolution"}
+            keys = (set(previous)|set(now))-omit
+            changed = [k for k in keys if now.get(k) != previous.get(k)]
+            assert not changed, (marker,"fields changed across immediate 1.1.0 upgrade",changed)
+        open_history(); find("★ PatchCheckpoint",prefix=True); click("Close")
+        passed("Both exported projects kept every authoring field over 1.1.0, including entered cells, draft clues with signatures and source notes, locks, circles, rebus and the 1.1 required list. The pinned 1.1 checkpoint reopened.")
     check_upgrade(seeded)
     if not args.production:
         step("1.1: navigation timing")
-        launch(); measure_navigation("1.1.0"); key("KEYCODE_HOME")
+        launch(); measure_navigation("1.1.1"); key("KEYCODE_HOME")
         install(ROOT/".build-tools/pdf-smoke.apk")
         qa_checks(seeded)
         launch()
@@ -908,7 +956,7 @@ def main():
     clean_install()
     tour()
     if args.production:
-        passed("Historical production signer and package accepted the install-over upgrade from the published 1.0.0 with both projects, their locks, settings and ratings")
+        passed("Historical production signer and package accepted the install-over upgrade from the installed 1.1.0 with both projects, their locks, settings and ratings")
 
 
 try:

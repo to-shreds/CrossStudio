@@ -54,7 +54,7 @@ A direct contradiction or an exhausted search proves that no completion exists w
 
 Menu > Construction > Required words. Enter the answers the puzzle must contain, one per line (up to 40; brackets for a rebus square), then choose Anywhere, Symmetric or Spread out. More adds the scope (This grid, New 15 × 15, New 21 × 21), direction, Exact symmetry, No crossings, List order and Lock on Apply; tap a word to limit it to Across, Down or one answer. Each result is a checked complete fill that contains every word. Nothing changes until you apply one, and Undo reverses it. A result for a new layout opens as a new puzzle.
 
-While a word is on the list, every later fill keeps it, except with Legacy / fast. Improve fill keeps the required words already in the grid, and Repair those you entered; neither adds a missing one. A required word is not locked unless you chose Lock on Apply. Removing a word from the list removes only that requirement. The list is saved with the puzzle.
+Fill missing respects the required list with every preset. Other fills retain the existing Legacy / fast behavior. Improve fill keeps the required words already in the grid, and Repair those you entered; neither adds a missing one. A required word is not locked unless you chose Lock on Apply. Removing a word from the list removes only that requirement. The list is saved with the puzzle.
 
 ## Repeats
 

@@ -20,6 +20,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--running", action="store_true", help="Use the task's already booted disposable emulator")
 parser.add_argument("--signed", type=Path, help="Test this release APK with the historical production signer")
 parser.add_argument("--previous", type=Path, help="Exact published original-key APK to install first in the signed upgrade test")
+parser.add_argument("--previous-1-1", type=Path, help="Published signed v1.1.0 APK for the immediate install-over test")
 args = parser.parse_args()
 
 
@@ -30,15 +31,15 @@ def run(*argv):
 PREVIOUS_RELEASE = "c979d6e41ad8bcce90463374fcb361b77c16d8f5"  # v1.0.0 release commit (tag v1.0.0, published APK SHA-256 6c6966dc...ba86)
 
 
-def old_build(folder, signed):
+def old_build(folder, signed, release=PREVIOUS_RELEASE, version="1.0.0"):
     archive = folder / "source.tar"
     with archive.open("wb") as stream:
-        subprocess.run(["git","archive",PREVIOUS_RELEASE],cwd=ROOT,check=True,stdout=stream)
+        subprocess.run(["git","archive",release],cwd=ROOT,check=True,stdout=stream)
     with tarfile.open(archive) as source:
         source.extractall(folder,filter="data")
     run("node",folder/"engine/build.mjs")
     run(sys.executable,folder/"tooling/prepare_assets.py")
-    target=OUT/("previous-1.0.0-signed.apk" if signed else "previous-1.0.0-qa.apk")
+    target=OUT/("previous-"+version+("-signed.apk" if signed else "-qa.apk"))
     run(sys.executable,"tooling/build_apk.py","--app",folder/"android/app/src/main","--output",target,
         "--abis","x86_64",*([] if signed else ["--emulator-test"]))
     return target
@@ -49,6 +50,10 @@ previous=args.previous if args.signed and args.previous else None
 if previous is None:
     with tempfile.TemporaryDirectory() as staging:
         previous=old_build(Path(staging),bool(args.signed))
+intermediate = args.previous_1_1
+if intermediate is None:
+    with tempfile.TemporaryDirectory() as staging:
+        intermediate = old_build(Path(staging), bool(args.signed), "d95a6e5c96088b2fe28dd83f5f590e9e3ecac330", "1.1.0")
 if not args.signed:
     current=OUT/"current-qa.apk"
     run("bash","build.sh","--emulator-test","--abis","x86_64","--output",current)
@@ -79,11 +84,11 @@ with (OUT/"emulator.log").open("wb") as log:
                 time.sleep(2)
             else: raise TimeoutError("Android boot timed out")
         if args.signed:
-            run(sys.executable,"tooling/android_smoke.py",previous,current,"--production")
+            run(sys.executable,"tooling/android_smoke.py",previous,current,"--intermediate",intermediate,"--production")
         else:
             run(sys.executable,"tests/submission/emulator_smoke.py")
             run(sys.executable,"tests/submission/verify_pdfs.py")
-            run(sys.executable,"tooling/android_smoke.py",previous,current)
+            run(sys.executable,"tooling/android_smoke.py",previous,current,"--intermediate",intermediate)
     finally:
         if process is not None:
             process.terminate()
