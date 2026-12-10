@@ -1550,11 +1550,13 @@ public final class MainActivity extends Activity {
     private String clueFilePuzzle, clueFileEntry;
     private boolean reopenClueFile;
     private void autoclue(Puzzle.Entry entry) {
-        final Puzzle captured=puzzle; final long rev=revision; final long changed=puzzle.modified;
+        final Puzzle captured=puzzle;
         final String page=screen;
         new AutoclueDialog(this,new AutoclueDialog.Host() {
             public Puzzle puzzle() { return MainActivity.this.puzzle; }
-            public boolean current() { return !destroyed && !background && captured==puzzle && rev==revision && changed==puzzle.modified && page.equals(screen); }
+            // A background fill check can advance the engine while the displayed answers stay the same.
+            // The draft checks the actual answers, locks and clue records before the batch is applied.
+            public boolean current() { return !destroyed && !background && captured==puzzle && page.equals(screen); }
             public void chooseClueFile() {
                 clueFilePuzzle=captured.id; clueFileEntry=entry==null?null:entry.key();
                 Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");

@@ -60,6 +60,11 @@ final class RecoveryConstruction {
             shared.set(null,new ReferenceLookup(android.os.SystemClock::elapsedRealtime,source,c->false));
             Puzzle p=active(ui); require(p.clues.isEmpty() && p.entries().size()==70,"cold 70-entry project");
             ui.menu("Autoclue"); ui.findContaining("Autoclue sends eligible answers");
+            // A background recheck can finish while a constructor is choosing difficulty.
+            String[] before=p.shownCells();
+            Method checkFill=ui.activity().getClass().getDeclaredMethod("requestFill");
+            checkFill.setAccessible(true); checkFill.invoke(ui.activity());
+            require(java.util.Arrays.equals(before,p.shownCells()) && p.clues.isEmpty(),"background check changed this fixture");
             require(sent.isEmpty(),"requests before preview"); ui.tap("Allow nearest difficulty").tap("Find clues");
             ui.findContaining("Checking clue history");
             org.robolectric.shadows.ShadowLooper.shadowMainLooper().idleFor(java.time.Duration.ofSeconds(180));
