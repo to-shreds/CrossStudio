@@ -63,7 +63,7 @@ if patch_base is None:
 gallery_base = args.previous_1_1_2
 if gallery_base is None:
     with tempfile.TemporaryDirectory() as staging:
-        gallery_base = old_build(Path(staging), bool(args.signed), "10cd63096583be7255314a2084c90a22d37fb058", "1.1.2")
+        gallery_base = old_build(Path(staging), bool(args.signed), "db2a1c760d996675968f5b9a704d334e9c24e7f7", "1.1.2")
 if not args.signed:
     current=OUT/"current-qa.apk"
     run("bash","build.sh","--emulator-test","--abis","x86_64","--output",current)

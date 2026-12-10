@@ -768,7 +768,8 @@ def select_download(filename, open_picker=None, ready=None):
         if not wait_picker(): raise AssertionError("The system file picker did not open; visible: " + visible(ui()))
     # Every document staged or exported by this check is in the physical Download directory.
     # Recent may contain many similarly named exports or omit a newly pushed document.
-    if not any(same(n.get("text"), filename) for n in ui()):
+    nodes = ui()
+    if any(same(n.get("text"), "Recent") for n in nodes) or not any(same(n.get("text"), filename) for n in nodes):
         tap(find("Show roots", desc=True))
         model = adb("shell", "getprop", "ro.product.model").decode().strip().casefold()
         for attempt in range(12):

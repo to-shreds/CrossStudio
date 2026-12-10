@@ -297,7 +297,7 @@ jobs:
           echo "c75a4a8316a9f2721941b995fde48186d369070b66014aee7cbab218bdd544ee  $RUNNER_TEMP/previous/Crossword-Studio-1.1.0.apk" | sha256sum -c -
           gh release download v1.1.1 -R "$GITHUB_REPOSITORY" -p 'Crossword-Studio-1.1.1.apk' -D "$RUNNER_TEMP/previous"
           echo "451475b838efbc380c6be8e5a45b0918f8516c1f2c8e5cc7cf4230c11a5911d9  $RUNNER_TEMP/previous/Crossword-Studio-1.1.1.apk" | sha256sum -c -
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v1.1.2" --jq .object.sha)" = 10cd63096583be7255314a2084c90a22d37fb058
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v1.1.2" --jq .object.sha)" = db2a1c760d996675968f5b9a704d334e9c24e7f7
           gh release download v1.1.2 -R "$GITHUB_REPOSITORY" -p 'Crossword-Studio-1.1.2.apk' -p Verification.json -p SHA256SUMS -D "$RUNNER_TEMP/previous"
           prev_digest=$(jq -er 'select(.version=="1.1.2" and .versionCode==9 and .certificateSha256=="00f0f8a7bf6de5ba574c63bfa6d728ded0c9e4dcb0fab5cb3a2869f79222ac90") | .sha256' "$RUNNER_TEMP/previous/Verification.json")
           echo "$prev_digest  $RUNNER_TEMP/previous/Crossword-Studio-1.1.2.apk" | sha256sum -c -
