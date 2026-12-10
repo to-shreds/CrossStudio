@@ -224,10 +224,20 @@ public final class AutoclueTest {
         catch(java.io.InterruptedIOException expected) { check(true,"file cancellation"); }
         finally {Thread.interrupted();}
     }
+    static void unsignedFileFields(String root) throws Exception {
+        java.nio.file.Path file=java.nio.file.Paths.get(root,"build/autoclue-fixtures/UnsignedFields.cluedata");
+        Map<String,List<ReferenceTools.ClueRow>> rows=GinsbergClueFile.read(
+                ()->java.nio.file.Files.newInputStream(file),Collections.singleton("APPLE"),null);
+        List<ReferenceTools.ClueRow> clues=rows.get("APPLE");
+        check(clues!=null && clues.size()==3,"all unsigned source rows survive");
+        check(clues.stream().anyMatch(row->row.uses==65535 && row.day()==0),"upper frequency boundary stays Monday");
+        check(clues.stream().anyMatch(row->row.uses==10000 && row.day()==5),"high aggregate difficulty stays Saturday");
+        check(clues.stream().anyMatch(row->row.uses==360000000 && row.day()==5),"combined difficulty can exceed a signed integer");
+    }
     public static void main(String[] args) throws Exception {
         difficulty(); selection(); workflow(15); workflow(21);
         emptyCache(args[0],"original-15-1",70); emptyCache(args[0],"original-21-4",144); retrievalFailures(args[0]);
-        localFile(args[0],"original-15-1",70);localFile(args[0],"original-21-4",144);
+        localFile(args[0],"original-15-1",70);localFile(args[0],"original-21-4",144);unsignedFileFields(args[0]);
         System.out.println("PASS AutoclueTest: "+checks+" checks of weekday math, safety, diversity, privacy, provenance and reversible selection.");
     }
 }
