@@ -23,4 +23,6 @@ The narrow host-rendered Android activity also fetched 70 separate answers from 
 
 The Android emulator independently completed the entire no-file 70-entry workflow, including accessible progress, 70 distinct paced requests, Apply, Undo, Redo and restart. The following offline fixture exposed a system picker still showing Recent. Its navigation was corrected to open the physical Download folder. [Native check](https://github.com/to-shreds/CrossStudio/actions/runs/48594792628)
 
+On the next emulator the Download folder remained selected at the volume root after a coordinate tap. The test now focuses the real folder row and activates it with the keyboard. A replay covers the root remaining visible after its first key event and the exact file already visible in its directory. [Device failure](https://github.com/to-shreds/CrossStudio/actions/runs/48597762373)
+
 Native activity and signed upgrade evidence is recorded in the private release receipts. The local Ginsberg file can also supply the whole puzzle offline. [Clue sources and controls](../../../docs/CLUES-AND-AI.md)

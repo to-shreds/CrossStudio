@@ -751,6 +751,14 @@ def wait_picker(seconds=20):
     return False
 
 
+def focus_picker_row(name):
+    find(name, scroll=True)
+    driver = "com.jon.crosswordstudio.pdfsmoke/.DocumentPicker"
+    result = adb("shell", "am", "instrument", "-w", "-r", "-e", "filename", name, driver).decode()
+    if "INSTRUMENTATION_CODE: -1" not in result or "focused=" + name not in result:
+        raise AssertionError("Native document focus failed: " + result)
+
+
 def select_download(filename, open_picker=None, ready=None):
     # The picker can take a moment to come up; reading the screen before it does found the app and
     # no Downloads root (fourth device run). Wait for it, and ask once more if it never appeared.
@@ -772,13 +780,18 @@ def select_download(filename, open_picker=None, ready=None):
             time.sleep(.25)
         else:
             raise AssertionError("No local storage root in DocumentsUI: " + visible(nodes))
-        click("Download", scroll=True)
+        # A coordinate tap can select a directory while leaving the volume root on screen.
+        # Activate the folder's actual DocumentsUI row, as we do for individual documents.
+        for activation in ("KEYCODE_ENTER", "KEYCODE_DPAD_CENTER"):
+            focus_picker_row("Download")
+            key(activation)
+            nodes = ui()
+            # The volume root still has a folder row named Download. Inside, that name is a heading.
+            if not any(n.get("resource-id", "").endswith(":id/item_root") and
+                       any(same(child.get("text"), "Download") for child in n.iter("node")) for n in nodes):
+                break
     shot("picker")
-    find(filename, scroll=True)
-    driver = "com.jon.crosswordstudio.pdfsmoke/.DocumentPicker"
-    result = adb("shell","am","instrument","-w","-r","-e","filename",filename,driver).decode()
-    if "INSTRUMENTATION_CODE: -1" not in result or "focused=" + filename not in result:
-        raise AssertionError("Native document focus failed: " + result)
+    focus_picker_row(filename)
     for enter in ("KEYCODE_ENTER","KEYCODE_DPAD_CENTER"):
         key(enter)
         time.sleep(1)
