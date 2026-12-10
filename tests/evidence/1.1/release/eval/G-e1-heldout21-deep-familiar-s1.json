@@ -1,0 +1,118 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+ "summaries": [
+  {
+   "engine": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+   "engineSha256": "4bd22d72a17a612487cc2b4a803646d52908c34f10918e316a54184fe42448ec",
+   "set": "heldout",
+   "config": null,
+   "profile": "familiar",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "deep"
+   },
+   "budgetMs": 300000,
+   "solver": 2,
+   "seeds": [
+    1
+   ],
+   "size": 21,
+   "kind": "cold",
+   "runs": 16,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 1,
+   "invalidFills": 0,
+   "pangram": 1,
+   "noStrictRepeat": 1,
+   "joint": 1,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 6,
+   "impossibleConfirmed": [
+    {
+     "id": "heldout-sunday-21-02",
+     "seed": 1,
+     "how": "every lettering of the named area (48 squares) fails",
+     "ms": 29732
+    },
+    {
+     "id": "heldout-sunday-21-06",
+     "seed": 1,
+     "how": "every lettering of the named area (71 squares) fails",
+     "ms": 10933
+    },
+    {
+     "id": "heldout-sunday-21-10",
+     "seed": 1,
+     "how": "every lettering of the named area (86 squares) fails",
+     "ms": 6377
+    },
+    {
+     "id": "heldout-sunday-21-03",
+     "seed": 1,
+     "how": "every lettering of the named area (51 squares) fails",
+     "ms": 44706
+    }
+   ],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [
+    {
+     "id": "heldout-sunday-21-07",
+     "seed": 1,
+     "why": "out of time",
+     "ms": 122100
+    },
+    {
+     "id": "heldout-sunday-21-08",
+     "seed": 1,
+     "why": "out of time",
+     "ms": 47790
+    }
+   ],
+   "engineSaidQualified": 1,
+   "firstFillMs": {
+    "median": 10185,
+    "p95": 10185
+   },
+   "startMs": {
+    "median": 271
+   },
+   "totalMs": {
+    "median": 300192,
+    "p95": 300259
+   },
+   "cpuMs": {
+    "median": 301422
+   },
+   "peakRssMb": 853,
+   "maxStepMs": 43,
+   "averageQuality": 72.9,
+   "weakPerFill": 1,
+   "outsideCuratedPerFill": 1,
+   "invalid": [],
+   "unfilled": [
+    "heldout-sunday-21-01",
+    "heldout-sunday-21-05",
+    "heldout-sunday-21-09",
+    "heldout-sunday-mirror-21-01",
+    "heldout-sunday-21-02",
+    "heldout-sunday-21-06",
+    "heldout-sunday-21-10",
+    "heldout-sunday-mirror-21-02",
+    "heldout-sunday-21-03",
+    "heldout-sunday-21-07",
+    "heldout-sunday-21-11",
+    "heldout-sunday-mirror-21-03",
+    "heldout-sunday-21-04",
+    "heldout-sunday-21-08",
+    "heldout-sunday-21-12"
+   ],
+   "filledNotQualifying": []
+  }
+ ]
+}
