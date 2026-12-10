@@ -1,5 +1,11 @@
 # Crossword Studio handoff
 
+## 1.1.2 production install-over and document picker
+
+The original-signed candidate installed over the published 1.1.1 APK. It retained two legacy projects, a partial gray-letter draft, authored clues, locks, settings and pinned history. Its clean NYT themeless gallery showed 36 layouts and 23 checked starters. Keep Word, Fill missing and Undo passed. The final offline-clue test stopped when DocumentsUI Recent contained older project exports and omitted the staged JSON. The workflow withheld publication. [Signed run](https://github.com/to-shreds/CrossStudio/actions/runs/48589552261)
+
+The test now opens the physical storage volume from Recent, focuses the Download folder row and opens the exact staged file through Android's document picker. It checks both the online-independent JSON import and the binary clue file on the signed app. The full original-signer upgrade and all release checks must pass before publishing. This checkpoint changes the test driver and handoff only.
+
 ## 1.1.2 recovery checkpoints
 
 A final source-format comparison found that the local clue reader treated 16-bit frequency and difficulty as signed values. The new fixture failed on the previous reader at 65,535 uses. The corrected reader preserves the original unsigned fields and accumulates difficulty in 64 bits. Tests also cover a combined difficulty above 2,147,483,647. The unpublished signing run on the earlier source was stopped before candidate publication. The corrected source goes through the ordinary host, Android, and original-signer gates.
