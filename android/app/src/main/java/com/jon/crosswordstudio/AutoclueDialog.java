@@ -72,13 +72,19 @@ final class AutoclueDialog {
         AutoclueRetrieval retrieval=new AutoclueRetrieval(draft,lookup);
         AlertDialog progress=new AlertDialog.Builder(context).setTitle("Selecting clues").setView(count).setNegativeButton("Cancel",(d,w)->retrieval.cancel()).create();
         progress.setOnCancelListener(d->retrieval.cancel()); progress.show();
-        handler.post(new Runnable() { public void run() {
-            if(draft.cancelled || !progress.isShowing() || !host.current()) { retrieval.cancel(); progress.dismiss(); return; }
-            long wait=retrieval.advance();
-            count.setText("Checking clue history · "+draft.index+" / "+draft.entries.size());
-            if(wait>=0) handler.postDelayed(this,wait);
-            else { progress.dismiss(); if(draft.matches(host.puzzle())) review(); else stale(); }
-        }});
+        handler.post(new Runnable() {
+            int displayed = -1;
+            public void run() {
+                if(draft.cancelled || !progress.isShowing() || !host.current()) { retrieval.cancel(); progress.dismiss(); return; }
+                long wait=retrieval.advance();
+                if (displayed != draft.index) {
+                    displayed = draft.index;
+                    count.setText("Checking clue history · "+displayed+" / "+draft.entries.size());
+                }
+                if(wait>=0) handler.postDelayed(this,wait);
+                else { progress.dismiss(); if(draft.matches(host.puzzle())) review(); else stale(); }
+            }
+        });
     }
     private void readFile() {
         Set<String> missing=draft.neededAnswers();

@@ -5,6 +5,8 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import java.io.File;
 import java.lang.reflect.Constructor;
@@ -47,7 +49,18 @@ public final class CluePreview extends Instrumentation {
                 last[0]=now;
                 int request=answers.size();
                 Object row=clue.newInstance("Controlled online wording "+request,true,2020,3,request%2==0?12.0:9.0);
-                rows.invoke(values[1],Collections.singletonList(row));
+                if (request==1) {
+                    // Wait for the outside driver to observe the actual progress view before responding.
+                    File observed=new File(dir,"qa-online-continue");
+                    Handler main=new Handler(Looper.getMainLooper());
+                    main.post(new Runnable() {
+                        public void run() {
+                            if (!observed.isFile()) { main.postDelayed(this,150); return; }
+                            try { rows.invoke(values[1],Collections.singletonList(row)); }
+                            catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
+                        }
+                    });
+                } else rows.invoke(values[1],Collections.singletonList(row));
                 return null;
             });
             Object queue=lookup.getConstructor(clock,transport,gate).newInstance(

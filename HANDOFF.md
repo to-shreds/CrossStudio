@@ -2,6 +2,10 @@
 
 ## 1.1.3 file-free Autoclue
 
+A real UI lookup populated both missing clues in a 68-authored, 70-entry puzzle. The emulator also caught repeated identical progress announcements. The counter now changes only when the completed entry count changes. The controlled device test waits for an accessible zero-of-70 progress value before the first response, then checks the completed preview and the actual per-answer spacing.
+
+The signed release gate covers direct updates from the published 1.1.1 and 1.1.2 APKs. The independent direct 1.1.1 case saves a completed native project and a clue, installs 1.1.3 over it, and compares every exported authored field. The separate longer chain still preserves the two older projects, gray draft and history across all releases.
+
 The native follow-up to the gallery hotfix uses the private CrossWeb approach for a deliberate preview. It fetches one missing answer at a time, observes a shared 2.2-second interval and source backoff, skips authored and cached entries, and retains partial results. In a live empty-cache 70-entry demo the production code made 70 successful individual requests. Fifty exact and six nearest clues applied, survived storage and reversed as one edit. Fourteen answers had no qualifying clue. The 144-entry controlled Sunday also passed. Version code 10 retains the original identity and builds on the 1.1.2 gallery recovery. [Live and controlled evidence](tests/evidence/1.1.3/AUTOCLUE.md) · [Data source](docs/CLUES-AND-AI.md) · [Owner report](https://github.com/to-shreds/CrossStudio/issues/13)
 
 ## Version 1.1.2 installation and release receipts

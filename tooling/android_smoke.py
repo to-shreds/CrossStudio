@@ -800,7 +800,7 @@ def online_autoclue_fixture(fixtures):
     adb("push",str(staged),"/sdcard/Download/"+staged.name)
     adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file:///sdcard/Download/"+staged.name)
     menu("Import project / IPUZ / PUZ"); assert wait_picker(); select_download(staged.name)
-    adb("shell","run-as",pkg,"rm","-f","files/qa-online-ready","files/qa-online-done")
+    adb("shell","run-as",pkg,"rm","-f","files/qa-online-ready","files/qa-online-done","files/qa-online-continue")
     driver = "com.jon.crosswordstudio.pdfsmoke/.CluePreview"
     process = subprocess.Popen([ADB,"-s","emulator-5554","shell","am","instrument","-w","-r",driver],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     try:
@@ -814,7 +814,9 @@ def online_autoclue_fixture(fixtures):
         else:
             raise AssertionError("Controlled native clue transport did not start")
         menu("Autoclue"); find_containing("Preview sends missing answers"); allow_nearest(); click("Preview")
-        find_containing("Checking clue history"); find_containing("35 exact · 35 nearest",tries=180)
+        find_containing("Checking clue history · 0 / 70")
+        adb("shell","run-as",pkg,"touch","files/qa-online-continue")
+        find_containing("35 exact · 35 nearest",tries=180)
         shot("autoclue-cold-online"); click("Apply")
         result = export_project("OnlineAutoclueCheck")
         assert len(result["clues"]) == 70 and all(c.get("historyText") and c.get("historyYear")==2020 for c in result["clues"].values())
@@ -829,6 +831,38 @@ def online_autoclue_fixture(fixtures):
     launch(); assert export_project("OnlineAutoclueCheck")["clues"] == result["clues"]
     evidence["autoclueEmptyCacheOnline"] = {"source":"controlled single-answer transport","entries":70,"requests":70,"minimumSpacingMs":spacing,"exact":35,"nearest":35,"undoRedoRestart":True}
     passed("File-free native Autoclue fetched 70 distinct answers from an empty cache at the configured pace. All clues survived Apply, Undo, Redo and restart.")
+
+
+def direct_one_one_one_update():
+    """A fresh signed test project for owners who skip 1.1.2. No removal between these two installs."""
+    step("Direct install of the signed 1.1.3 over the published 1.1.1")
+    install(args.patch_base); install(ROOT/".build-tools/pdf-smoke.apk"); launch()
+    assert installed_version()=="1.1.1"
+    subprocess.run([sys.executable, str(ROOT/"tests/fixtures/autoclue-1.1.2/generate.py")], check=True)
+    fixtures=ROOT/"build/autoclue-fixtures"
+    source=json.loads((fixtures/"AutoclueCheck.crossword.json").read_text())
+    source.update(id="direct-hop-test",title="DirectHop")
+    document=fixtures/"DirectHop.crossword.json"
+    document.write_text(json.dumps(source))
+    adb("push",str(document),"/sdcard/Download/"+document.name)
+    adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file:///sdcard/Download/"+document.name)
+    menu("Import project / IPUZ / PUZ"); assert wait_picker(); select_download(document.name)
+    click("Clues")
+    if not any(n.get("content-desc","") == "Search answers and clues" for n in ui()): click("All clues")
+    tap(find("Clue for 1 Across",desc=True)); adb("shell","input","text","Direct%supdate%sclue"); time.sleep(.8)
+    click("‹ Grid"); find("Menu")
+    before=export_project("DirectHop")
+    assert any("Direct update clue" in str(c) for c in before["clues"].values())
+    key("KEYCODE_HOME")
+    install(args.current); launch()
+    assert installed_version()=="1.1.3"
+    open_saved("DirectHop"); after=export_project("DirectHop"); compare_authored("DirectHop",before,after)
+    menu("Autoclue"); find_containing("Preview sends missing answers"); click("Cancel")
+    evidence["directFromOneOneOne"]={"previousApkSha256":hashlib.sha256(args.patch_base.read_bytes()).hexdigest(),
+        "currentApkSha256":evidence["apkSha256"],"authoredFieldsCompared":True,"savedClue":True}
+    passed("Direct signed 1.1.1 to 1.1.3 update preserved the completed puzzle and its authored clue")
+    # Only this independent test project exists. Release this disposable installation before the 1.0 history fixture is seeded.
+    key("KEYCODE_HOME"); adb("uninstall",pkg)
 
 
 def cold_clue_file():
@@ -1041,6 +1075,8 @@ def main():
     adb("shell","input","keyevent","KEYCODE_WAKEUP");adb("shell","wm","dismiss-keyguard")
     for name in ("window_animation_scale","transition_animation_scale","animator_duration_scale"):
         adb("shell","settings","put","global",name,"0")
+    if args.production:
+        APP["version"]="1.1"; direct_one_one_one_update(); APP["version"]="1.0"
     if not args.production:
         # Fail fast on the real picker before seeding the disposable QA upgrade chain.
         # The signed gate runs the same test after verifying the actual published install-over.

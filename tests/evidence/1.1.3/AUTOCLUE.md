@@ -15,6 +15,8 @@ On December 10, 2026 the production Java request builder, HTTP reader, shared lo
 
 All 56 clues applied in a single edit. The test checked the text, recorded year, use count, NYT flag and recomputed weekday for each choice after a project save and reopen. Undo restored zero clues and Redo restored 56. These were actual service responses processed on a host JVM. The timing and availability reflect this puzzle and this run.
 
+A separate narrow Android activity run on the host kept the production HTTPS transport. Its built-in 70-entry puzzle had 68 authored clues and two missing (SHRINES and ESTONIA). The cold cache grew to two answers and both received exact Wednesday wordings. The activity preserved all 68 authored texts through Apply, Undo, Redo and restart. The options screen sent no request before Preview.
+
 The full-size controlled transport tests use the shipped default lookup behavior with generated responses. From empty caches the 70-entry daily yields 35 exact and 35 nearest, and the 144-entry Sunday yields 72 of each. Coverage includes preservation of authored clues, shared cache hits and eviction, repeated answers, limits, failure classification, cancellation and stale responses, including pacing across an immediate restart. A 429 leaves partially retrieved clues usable and distinguishes the failed lookup from the answers still unqueried.
 
 The narrow host-rendered Android activity also fetched 70 separate answers from an empty cache, showed 35 exact and 35 nearest, and passed Apply, Undo, Redo and restart. The offline file scenario passed independently. [Preview from the activity](autoclue-online.png)
