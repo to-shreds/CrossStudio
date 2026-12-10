@@ -24,7 +24,7 @@ final class GinsbergClueFile {
     private static final class Input extends DataInputStream {
         Input(InputStream stream) { super(new BufferedInputStream(stream,65536)); }
         int integer() throws IOException { return Integer.reverseBytes(readInt()); }
-        int small() throws IOException { return Short.reverseBytes(readShort()); }
+        int unsignedShort() throws IOException { return Short.toUnsignedInt(Short.reverseBytes(readShort())); }
         String string() throws IOException {
             byte[] bytes=new byte[readUnsignedByte()]; readFully(bytes);
             return new String(bytes,StandardCharsets.ISO_8859_1);
@@ -41,7 +41,8 @@ final class GinsbergClueFile {
         }
     }
     private static final class Stat {
-        int uses, difficulty, year;
+        int uses, year;
+        long difficulty;
         boolean nyt;
     }
     private static int bounded(int n,int max) throws IOException {
@@ -94,7 +95,7 @@ final class GinsbergClueFile {
                 int low=in.read(); if(low<0) break;
                 bounded(index,MAX_RECORDS);
                 int word=low | in.readUnsignedByte()<<8 | in.readUnsignedByte()<<16 | in.readUnsignedByte()<<24;
-                int uses=in.small(), difficulty=in.small(), year=in.small();
+                int uses=in.unsignedShort(), difficulty=in.unsignedShort(), year=in.unsignedShort();
                 int theme=in.readUnsignedByte(), publisher=in.readUnsignedByte(), clue=in.integer();
                 bounded(word,wordCount-1); bounded(clue,clueCount-1);
                 if((index & 65535)==0 && progress!=null) progress.scanned(index);
@@ -103,7 +104,7 @@ final class GinsbergClueFile {
                 Map<Integer,Stat> group=matches.computeIfAbsent(answer,k->new HashMap<>());
                 Stat stat=group.get(clue);
                 if(stat==null) { bounded(++matchCount,MAX_MATCHES); stat=new Stat(); group.put(clue,stat); }
-                stat.uses=Math.addExact(stat.uses,uses); stat.difficulty=Math.addExact(stat.difficulty,difficulty);
+                stat.uses=Math.addExact(stat.uses,uses); stat.difficulty+=difficulty;
                 stat.year=Math.max(stat.year,year); stat.nyt|=publisher==8; needed.add(clue);
             }
         }

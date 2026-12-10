@@ -2,6 +2,8 @@
 
 ## 1.1.2 recovery checkpoints
 
+A final source-format comparison found that the local clue reader treated 16-bit frequency and difficulty as signed values. The new fixture failed on the previous reader at 65,535 uses. The corrected reader preserves the original unsigned fields and accumulates difficulty in 64 bits. Tests also cover a combined difficulty above 2,147,483,647. The unpublished signing run on the earlier source was stopped before candidate publication. The corrected source goes through the ordinary host, Android, and original-signer gates.
+
 Private run 48565983951 passed host, the original authoring comparisons, gray-draft recovery, gallery counts and editing tour, then stopped before publication because DocumentsUI Recent did not display the local .cluedata file. The picker now requests the physical Downloads directory, with the previous document as the later starting location. The native QA gate tests that local binary on a fresh disposable candidate before seeding the upgrade chain. All original migration and signed gates are retained. The activity and all 24 Java model suites passed locally.
 
 Exercised the Android document-result lifecycle on a narrow device. The hotfix reopens Autoclue after the resumed solver obtains its new revision, then reads the chosen file. All 70 clue signatures survived the batch, Undo, Redo and restart. The signed-upgrade gate builds the same DocumentsUI test helper as QA. Separate production-engine tests found valid one-letter Repairs on both grid sizes, improved the daily quality score from 72.6 to 73.9, and removed a strict repeat on the Sunday.

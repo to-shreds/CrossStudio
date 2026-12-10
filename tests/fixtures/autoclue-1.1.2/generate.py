@@ -45,5 +45,14 @@ with io.BytesIO() as out:
         # The first wording includes a separate non-NYT appearance. The second wording permits reroll.
         day = 2 if i % 2 == 0 else 3
         for uses, pub, year, clue, theme in [(2,8,2019,0,0),(1,4,2021,0,0),(2,8,2018,1,0),(90,8,2023,2,1)]:
-            out.write(struct.pack('<ihhhBBi', i, uses, (day+1)*uses, year, theme, pub, 3*i+clue))
+            out.write(struct.pack('<iHHHBBi', i, uses, (day+1)*uses, year, theme, pub, 3*i+clue))
     write('AutoclueCheck.cluedata', out.getvalue())
+
+with io.BytesIO() as out:
+    out.write(struct.pack('<i', 1) + string('APPLE') + struct.pack('<i', 3))
+    for clue in ('First wording', 'Second wording', 'Aggregate wording'):
+        out.write(string(clue) + struct.pack('<i', 0))
+    for uses, difficulty, clue in [(65535, 65535, 0), (10000, 60000, 1)]:
+        out.write(struct.pack('<iHHHBBi', 0, uses, difficulty, 2021, 0, 8, clue))
+    out.write(struct.pack('<iHHHBBi', 0, 10000, 60000, 2021, 0, 8, 2) * 36000)
+    write('UnsignedFields.cluedata', out.getvalue())
