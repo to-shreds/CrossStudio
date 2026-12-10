@@ -92,6 +92,7 @@ public final class ReferenceLookup {
     private final Transport transport;
     private final Gate gate;
     private final int cacheAnswers, cacheRows;
+    final boolean permitsPuzzleRequests;
     private final Map<String, Want> wants = new LinkedHashMap<>();
     private final Map<String, Job> jobs = new LinkedHashMap<>();
     private final LinkedHashMap<String, List<ReferenceTools.ClueRow>> cache = new LinkedHashMap<>(64, .75f, true);
@@ -102,12 +103,17 @@ public final class ReferenceLookup {
     };
     private Waker waker;
     private int cachedRows, inFlight, failures, pauses;
-    private long pausedUntil, askedUntil;
+    private long pausedUntil, askedUntil, sourceRetryUntil;
     private boolean pumping, pumpAgain;
 
     public ReferenceLookup(Clock clock, Transport transport, Gate gate) { this(clock, transport, gate, CACHE_ANSWERS, CACHE_ROWS); }
 
     public ReferenceLookup(Clock clock, Transport transport, Gate gate, int cacheAnswers, int cacheRows) {
+        this(clock, transport, gate, cacheAnswers, cacheRows, false);
+    }
+
+    public ReferenceLookup(Clock clock, Transport transport, Gate gate, int cacheAnswers, int cacheRows, boolean permitsPuzzleRequests) {
+        this.permitsPuzzleRequests = permitsPuzzleRequests;
         if (clock == null || transport == null || gate == null) throw new IllegalArgumentException("Clock, transport and gate are required");
         this.clock = clock; this.transport = transport; this.gate = gate;
         this.cacheAnswers = Math.max(1, cacheAnswers); this.cacheRows = Math.max(1, cacheRows);
@@ -181,6 +187,13 @@ public final class ReferenceLookup {
         return hit != null ? new Result(State.READY, answer, hit) : new Result(State.UNAVAILABLE, answer, null);
     }
 
+    /** User-requested drafting still observes the shared service pause and per-answer backoff. */
+    Result requestPaced(String channel, String answer, Listener listener) {
+        if (cached(answer) == null && (pacedPausedFor() > 0 || failedLately(answer, clock.now())))
+            return new Result(State.UNAVAILABLE, answer, null);
+        return request(channel, answer, false, listener);
+    }
+
     /** The answer from the cache, or null. Never causes a request. */
     public Result cached(String answer) {
         List<ReferenceTools.ClueRow> hit = answer == null ? null : cache.get(answer);
@@ -202,6 +215,8 @@ public final class ReferenceLookup {
     public int inFlight() { return inFlight; }
     /** Milliseconds for which automatic lookups stay paused after failures; 0 when they are not. */
     public long pausedFor() { return Math.max(0, Math.max(pausedUntil, askedUntil) - clock.now()); }
+
+    long pacedPausedFor() { return Math.max(pausedFor(), sourceRetryUntil - clock.now()); }
 
     /**
      * Sends what is due, wanted and allowed, within the limit. Returns the time in milliseconds
@@ -259,6 +274,7 @@ public final class ReferenceLookup {
             failures = 0; pauses = 0; pausedUntil = 0; failed.remove(job.answer); store(job.answer, rows);
         } else {
             failures++;
+            if (retryAfterMs > 0) sourceRetryUntil = Math.max(sourceRetryUntil, now + Math.min(retryAfterMs, Long.MAX_VALUE - now));
             long asked = Math.min(Math.max(0, retryAfterMs), RETRY_AFTER_MAX_MS);
             if (status == 429) asked = Math.max(asked, TOO_MANY_MS);
             if (asked > 0) askedUntil = Math.max(askedUntil, now + asked);

@@ -75,15 +75,15 @@
   "inputs1_1": {
     "assets/curated-rules.txt": {
       "source": "data/curated-rules.txt",
-      "sha256": "c2a992b81525505566e6991ab1fc7725090ee59b7db23fd2a9000045e7f4d1bc"
+      "sha256": "ccd9fa2e077b3be46a63f4297256b621f4f0ee3a304ad24bfe1e379f646cdc8b"
     },
     "assets/licenses/CURATED_NOTICE.md": {
       "source": "data/CURATED_NOTICE.md",
-      "sha256": "2a102680dfb3be3b79934db4c41612c78556febf8d1721341c3c49d23a21419f"
+      "sha256": "5587147a4b4068a165ba56165fd377a8fb9261d64c46632a060586dd048992c4"
     },
     "assets/layout-audit.json": {
       "source": "fixtures/layout-audit.json",
-      "sha256": "e93063866ca0810aa8384749fea15682dfb1c4179ef904aadda080539a5d3ff6"
+      "sha256": "db45ea4db39561cf5b8a0a87c67c30bd9356d83448cf5d005591bb7453adab76"
     }
   },
   "repeatRules1_1": {

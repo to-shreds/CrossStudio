@@ -104,7 +104,7 @@ public final class LayoutAuditTest {
         LayoutAudit b = LayoutAudit.parse(file(new JSONObject().put("dead", entry(OPEN, "iii"))).toString());
         same(state(b, dead, "clean"), LayoutAudit.State.IMPOSSIBLE, "impossible under clean"); same(state(b, dead, "broader"), LayoutAudit.State.UNCHECKED, "impossible under Clean is not a proof for Broader");
         // A profile the file does not know falls back to the catalog's own starter.
-        same(state(a, five, "experimental"), LayoutAudit.State.FILLED, "unknown profile, catalog starter"); check(a.verdict(five, "experimental").fallback, "marked as the fallback");
+        same(state(a, five, "experimental"), LayoutAudit.State.UNCHECKED, "a catalog hint was never checked for an unknown profile");
         same(state(a, even, "experimental"), LayoutAudit.State.UNCHECKED, "unknown profile, no starter"); same(text(a.starter(five, "experimental")), String.join("", N), "unknown profile starter");
         // A layout that opens with demonstration letters is offered only a starter that agrees with them.
         same(state(a, demo, "clean"), LayoutAudit.State.QUALIFIED, "the state is about the blocks");
@@ -127,15 +127,15 @@ public final class LayoutAuditTest {
                 good.replace("crossstudio-layout-audit", "something-else"), listed, "{\"format\":\"crossstudio-layout-audit\",\"version\":1,\"profiles\":7,\"layouts\":{}}"}) {
             LayoutAudit a = LayoutAudit.parse(bad);
             same(a.size(), 0, "nothing is read from: " + bad);
-            same(state(a, five, "curated"), LayoutAudit.State.FILLED, "catalog starter stands in"); check(a.verdict(five, "curated").fallback, "as the fallback");
+            same(state(a, five, "curated"), LayoutAudit.State.UNCHECKED, "catalog alone gives no current profile verdict");
             same(state(a, bare, "curated"), LayoutAudit.State.UNCHECKED, "no evidence, no claim");
-            same(text(a.starter(five, "curated")), String.join("", N), "catalog rows still offered"); same(a.starter(bare, "curated"), null, "nothing to offer");
+            same(a.starter(five, "curated"), null, "no unchecked starter offered for an unreadable audit"); same(a.starter(bare, "curated"), null, "nothing to offer");
         }
         same(LayoutAudit.empty().size(), 0, "empty audit");
         // An entry made for other blocks is stale: the layout falls back to the catalog and no state is claimed from it.
         JSONObject moved = withStarter(layout("five", 70, CORNERS), C);
         LayoutAudit a = LayoutAudit.parse(good);
-        same(state(a, moved, "curated"), LayoutAudit.State.FILLED, "stale entry ignored"); check(a.verdict(moved, "curated").fallback, "stale entry: catalog fallback");
+        same(state(a, moved, "curated"), LayoutAudit.State.UNCHECKED, "stale geometry cannot certify a fill");
         same(text(a.starter(moved, "curated")), ".BCDEFGHIJKLMNOPQRGHIJKLMNOPQ.", "stale entry: the layout's own rows, blocks as dots");
         same(state(a, layout("five", 70, CORNERS), "curated"), LayoutAudit.State.UNCHECKED, "stale entry and no catalog starter");
         // Entries the reader cannot trust are left out one by one; the others stay.
@@ -215,31 +215,30 @@ public final class LayoutAuditTest {
             .put("a", entry(OPEN, "qqq", fill("familiar,curated,clean", P).put("qualifies", true)))
             .put("f", entry(OPEN, "fff", fill("familiar,curated,clean", N)))
             .put("n", entry(OPEN, "---")).put("u", entry(OPEN, "uuu")).put("i", entry(OPEN, "iiq", fill("clean", P).put("qualifies", true)))).toString());
-        check(LayoutFilter.listedByDefault(LayoutAudit.State.QUALIFIED) && LayoutFilter.listedByDefault(LayoutAudit.State.FILLED) && !LayoutFilter.listedByDefault(LayoutAudit.State.UNCHECKED)
-            && !LayoutFilter.listedByDefault(LayoutAudit.State.UNFILLED) && !LayoutFilter.listedByDefault(LayoutAudit.State.IMPOSSIBLE), "only a checked fill is listed by default");
         check(LayoutFilter.tier(LayoutAudit.State.QUALIFIED) < LayoutFilter.tier(LayoutAudit.State.FILLED) && LayoutFilter.tier(LayoutAudit.State.FILLED) < LayoutFilter.tier(LayoutAudit.State.UNCHECKED)
             && LayoutFilter.tier(LayoutAudit.State.UNCHECKED) == LayoutFilter.tier(LayoutAudit.State.UNFILLED) && LayoutFilter.tier(LayoutAudit.State.UNFILLED) < LayoutFilter.tier(LayoutAudit.State.IMPOSSIBLE), "order of the states");
         LayoutFilter f = new LayoutFilter(); f.size = 15;
-        check(!f.showAll, "the default is the verified view");
-        // Default: verified to fill, those meeting both requirements first; the rest are counted, not listed.
+        LayoutFilter.Listing defaultList = f.list(catalog, a, "curated");
+        same(ids(defaultList.shown), "a,q,f,n,u,i", "all structural matches appear by default, verified first");
+        f.starterOnly = true;
         LayoutFilter.Listing d = f.list(catalog, a, "curated");
-        same(ids(d.shown), "a,q,f", "default list"); same(d.hidden, 3, "hidden count");
+        same(ids(d.shown), "a,q,f", "checked only"); same(d.hidden, 3, "hidden count");
         // The count line says how many are shown and how many are held back. It still begins as in 1.0
         // ("N layouts · 15 × 15"), which the device smoke script reads.
         same(f.countLine(d, "curated"), "3 layouts · 15 × 15 · 3 hidden · Curated list · sorted by recommended", "count line, default view");
         // Show all: everything comes back, impossible layouts last; nothing is ever removed.
-        f.showAll = true; LayoutFilter.Listing all = f.list(catalog, a, "curated");
+        f.starterOnly = false; LayoutFilter.Listing all = f.list(catalog, a, "curated");
         same(ids(all.shown), "a,q,f,n,u,i", "show all, recommended order"); same(all.hidden, 0, "nothing hidden");
         same(f.countLine(all, "curated"), "6 layouts · 15 × 15 · 0 hidden · Curated list · sorted by recommended", "count line, show all");
         same(all.shown.size(), f.apply(catalog).size(), "show all lists what the filters alone match");
         // The list follows the active profile.
-        f.showAll = false; same(ids(f.list(catalog, a, "clean").shown), "a,i,q,f", "under Clean the fifth layout has a qualifying fill");
+        f.starterOnly = true; same(ids(f.list(catalog, a, "clean").shown), "a,i,q,f", "under Clean the fifth layout has a qualifying fill");
         same(f.list(catalog, a, "clean").hidden, 2, "hidden under Clean");
         // The other sorts keep their own order within what is shown.
-        f.sort = 1; same(ids(f.list(catalog, a, "curated").shown), "f,q,a", "fewest words"); f.showAll = true; same(ids(f.list(catalog, a, "curated").shown), "i,n,f,u,q,a", "fewest words, all");
+        f.sort = 1; same(ids(f.list(catalog, a, "curated").shown), "f,q,a", "fewest words"); f.starterOnly = false; same(ids(f.list(catalog, a, "curated").shown), "i,n,f,u,q,a", "fewest words, all");
         f.sort = 2; same(ids(f.list(catalog, a, "curated").shown), "a,q,u,f,n,i", "most words, all");
         f.sort = 8; f.favorites.add("u"); f.favorites.add("f"); same(ids(f.list(catalog, a, "curated").shown), "f,u,a,q,n,i", "favorites first, then recommended");
-        f.favoritesOnly = true; f.showAll = false; d = f.list(catalog, a, "curated"); same(ids(d.shown), "f", "favorites only, verified"); same(d.hidden, 1, "one favorite is hidden");
+        f.favoritesOnly = true; f.starterOnly = true; d = f.list(catalog, a, "curated"); same(ids(d.shown), "f", "favorites only, verified"); same(d.hidden, 1, "one favorite is hidden");
         f.favoritesOnly = false; f.favorites.clear(); f.sort = 0;
         // Other filters still decide first: a layout they exclude is neither shown nor counted as hidden.
         f.maxWords = 73; d = f.list(catalog, a, "curated"); same(ids(d.shown), "f", "word filter"); same(d.hidden, 2, "hidden within the filter"); f.maxWords = 0;
@@ -247,17 +246,13 @@ public final class LayoutAuditTest {
         same(f.countLine(d, "curated"), "1 layout · 15 × 15 · 2 hidden · Curated list · New York Times · themeless · sorted by recommended", "count line with a publisher and a type");
         f.publisher = 0; f.kind = 0; f.size = 21; d = f.list(catalog, a, "curated"); same(d.shown.size() + d.hidden, 0, "another size");
         same(f.countLine(d, "familiar"), "0 layouts · 21 × 21 · 0 hidden · Familiar list · sorted by recommended", "count line of an empty list"); f.size = 15;
-        // The starter filter keeps layouts with a checked fill for the profile, also under Show all.
-        f.showAll = true; f.starterOnly = true; d = f.list(catalog, a, "curated"); same(ids(d.shown), "a,q,f", "starter only"); same(d.hidden, 0, "filtered out, not hidden"); f.starterOnly = false;
-        // The choice is saved with the filters, and an old saved filter opens on the default. Reset clears
-        // the filters only: like the size, Show all is a choice of view and stays as the user set it.
-        check(LayoutFilter.fromJson(new JSONObject(f.toJson().toString()), 15).showAll, "show all persists");
-        JSONObject old = f.toJson(); old.remove("showAll"); check(!LayoutFilter.fromJson(old, 15).showAll, "a 1.0 saved filter opens on the verified view");
-        f.maxWords = 73; f.reset(); check(f.showAll && f.maxWords == 0 && f.size == 15, "reset clears the filters and keeps the view");
-        same(ids(f.list(catalog, a, "curated").shown), "a,q,f,n,u,i", "after reset, everything is still shown"); f.showAll = false;
-        // Without any audit the catalog's own starters are what is verified.
+        f.starterOnly = true; d = f.list(catalog, a, "curated"); same(ids(d.shown), "a,q,f", "starter only"); same(d.hidden, 3, "unverified matches are counted");
+        check(LayoutFilter.fromJson(f.toJson(), 15).starterOnly, "verified only persists");
+        f.reset(); check(!f.starterOnly && f.size == 15, "reset returns to all layouts");
+        same(ids(f.list(catalog, a, "curated").shown), "a,q,f,n,u,i", "reset includes unknown and impossible with their own marks");
         JSONArray plain = new JSONArray(Arrays.asList(withStarter(layout("s", 70, OPEN), N), layout("t", 70, OPEN)));
-        d = f.list(plain, LayoutAudit.empty(), "curated"); same(ids(d.shown), "s", "fallback list"); same(d.hidden, 1, "fallback hidden");
+        d = f.list(plain, LayoutAudit.empty(), "curated"); same(d.shown.size(), 2, "no audit still shows all structural matches");
+        f.starterOnly = true; d = f.list(plain, LayoutAudit.empty(), "curated"); same(d.hidden, 2, "a catalog hint is not a checked starter"); same(d.shown.size(), 0, "honest empty checked view");
     }
 
     /** The packaged audit against the packaged catalog: whatever run produced it, it must be consistent with the layouts. */
@@ -299,14 +294,28 @@ public final class LayoutAuditTest {
                 else same(n[k], told.getInt(letters[k]), "the reader's count of " + states[k] + " under " + profile + " is the tool's");
             }
         }
+        for (boolean persisted : new boolean[]{false, true}) for (LayoutAudit sample : new LayoutAudit[]{a, LayoutAudit.empty()}) {
+            JSONObject saved = new JSONObject().put("size",15).put("publisher",1).put("kind",2).put("showAll",false).put("starterOnly",persisted);
+            LayoutFilter filters = LayoutFilter.fromJson(saved,21);
+            LayoutFilter.Listing matches = filters.list(catalog,sample,"curated");
+            int checked = sample == a ? 23 : 0;
+            same(matches.shown.size(),persisted ? checked : 36,"reported NYT themeless listing");
+            same(matches.hidden,persisted ? 36-checked : 0,"all structural matches accounted for");
+            filters.starterOnly = false;
+            same(filters.list(catalog,sample,"curated").shown.size(),36,"reveal unverified without altering NYT limit");
+            filters.favoritesOnly = true; filters.maxWords = 68; filters.favorites.add("themeless-15-001");
+            LayoutFilter restored = LayoutFilter.fromJson(filters.toJson(),21);
+            same(ids(restored.list(catalog,sample,"curated").shown),"themeless-15-001","favorite, type and numeric filter survive");
+            restored.maxWords = 5; same(restored.list(catalog,sample,"curated").shown.size(),0,"impossible numeric filter is preserved");
+        }
         // The gallery opens on a list that is not empty, and Show all returns every layout of the size.
         for (int size : sizes) for (String profile : profiles) {
-            LayoutFilter f = new LayoutFilter(); f.size = size; LayoutFilter.Listing d = f.list(catalog, a, profile);
+            LayoutFilter f = new LayoutFilter(); f.size = size; f.starterOnly = true; LayoutFilter.Listing d = f.list(catalog, a, profile);
             check(!d.shown.isEmpty(), "default list for " + size + " " + profile);
             for (JSONObject t : d.shown) check(a.verdict(t, profile).fills(), "the default list holds only verified layouts");
             for (int i = 1; i < d.shown.size(); i++) check(LayoutFilter.tier(a.verdict(d.shown.get(i - 1), profile).state) <= LayoutFilter.tier(a.verdict(d.shown.get(i), profile).state), "both requirements first");
-            int total = f.apply(catalog).size(); same(d.shown.size() + d.hidden, total, "shown plus hidden is everything that matches");
-            f.showAll = true; LayoutFilter.Listing all = f.list(catalog, a, profile); same(all.shown.size(), total, "show all"); same(all.hidden, 0, "none hidden");
+            f.starterOnly = false; int total = f.apply(catalog).size(); same(d.shown.size() + d.hidden, total, "shown plus hidden is everything that matches");
+            f.starterOnly = false; LayoutFilter.Listing all = f.list(catalog, a, profile); same(all.shown.size(), total, "show all"); same(all.hidden, 0, "none hidden");
             for (int i = 1; i < all.shown.size(); i++) check(LayoutFilter.tier(a.verdict(all.shown.get(i - 1), profile).state) <= LayoutFilter.tier(a.verdict(all.shown.get(i), profile).state), "verified layouts lead the full list and impossible ones end it");
         }
     }

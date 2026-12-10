@@ -28,7 +28,7 @@ final class Autoclue {
         final Mode mode; final int target; final boolean fallback, replace, single;
         final Random random;
         final Puzzle snapshot;
-        int index, exact, nearby, unavailable, preserved, incomplete;
+        int index, exact, nearby, unavailable, preserved, incomplete, notFetched, sourceFailures;
         boolean cancelled, applied, rerollHistorical;
         Draft(Puzzle p, String only, int target, Mode mode, boolean fallback, boolean replace, Random random) {
             if(target<0 || target>=DAYS.length) throw new IllegalArgumentException("Select Mon through Sat");
@@ -46,27 +46,49 @@ final class Autoclue {
             for(Map.Entry<String,Puzzle.Clue> e:saved.entrySet()) if(!Puzzle.Clue.same(e.getValue(),p.clues.get(e.getKey()))) return false;
             return true;
         }
+        private boolean keeps(Puzzle.Entry entry) {
+            Puzzle.Clue prior=snapshot.clue(entry);
+            return prior!=null && !prior.text.trim().isEmpty() && !replace && !((single||rerollHistorical)&&prior.historical());
+        }
+        String nextAnswer() {
+            if(cancelled || index>=entries.size()) return null;
+            Puzzle.Entry entry=entries.get(index);
+            String answer=snapshot.displayedWord(entry);
+            return ReferenceLookup.valid(answer) && !keeps(entry) ? answer : null;
+        }
+        Set<String> neededAnswers() {
+            Set<String> answers=new LinkedHashSet<>();
+            for(Puzzle.Entry entry:entries) {
+                String answer=snapshot.displayedWord(entry);
+                if(ReferenceLookup.valid(answer) && !keeps(entry)) answers.add(answer);
+            }
+            return answers;
+        }
         boolean step(Cache cache) {
             if(cancelled || index>=entries.size()) return false;
             Puzzle.Entry entry=entries.get(index++); String answer=snapshot.displayedWord(entry);
-            Puzzle.Clue prior=snapshot.clue(entry);
-            if(!answer.matches("[A-Z]+")) incomplete++;
-            else if(prior!=null && !prior.text.trim().isEmpty() && !replace && !((single||rerollHistorical)&&prior.historical())) preserved++;
+            if(!ReferenceLookup.valid(answer)) incomplete++;
+            else if(keeps(entry)) preserved++;
             else {
-                if(!seen.containsKey(answer)) {
-                    List<ReferenceTools.ClueRow> rows=cache.rows(answer);
-                    seen.put(answer,rows==null?Collections.emptyList():rows);
-                }
-                ReferenceTools.ClueRow row=choose(seen.get(answer),answer,target,mode,fallback,used,random);
-                if(row==null) unavailable++;
-                else {
+                if(!seen.containsKey(answer)) seen.put(answer,cache.rows(answer));
+                List<ReferenceTools.ClueRow> rows=seen.get(answer);
+                ReferenceTools.ClueRow row=rows==null ? null : choose(rows,answer,target,mode,fallback,used,random);
+                if(row==null) {
+                    unavailable++;
+                    if(rows==null) notFetched++;
+                } else {
                     rememberWording(used,ReferenceTools.normalizedWording(row.text)); picks.add(new Pick(entry,answer,row));
                     if(row.day()==target) exact++; else nearby++;
                 }
             }
             return index<entries.size();
         }
-        String counts() { return exact+" exact · "+nearby+" nearest · "+unavailable+" unavailable · "+preserved+" kept · "+incomplete+" incomplete"; }
+        String counts() {
+            String count=exact+" exact · "+nearby+" nearest · "+(unavailable-notFetched)+" no match · "+preserved+" kept · "+incomplete+" incomplete";
+            if(notFetched>sourceFailures) count+=" · "+(notFetched-sourceFailures)+" not looked up";
+            if(sourceFailures>0) count+=" · "+sourceFailures+" source unavailable";
+            return count;
+        }
         boolean apply(Puzzle p,EditHistory edits) {
             if(index!=entries.size() || picks.isEmpty() || !matches(p)) return false;
             Map<String,Puzzle.Clue> before=new LinkedHashMap<>(), after=new LinkedHashMap<>();

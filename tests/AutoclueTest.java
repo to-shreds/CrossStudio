@@ -106,8 +106,128 @@ public final class AutoclueTest {
         check(partial.incomplete==2 && partial.unavailable==4&&partial.picks.isEmpty(),"partial grid with empty cache");
         Autoclue.Draft cancelled=plan(p,null,1,Autoclue.Mode.RANDOM,true,true); cancelled.cancel(); check(!cancelled.step(a->{throw new AssertionError("cancelled cache access");}) && !cancelled.apply(p,new EditHistory()),"cancel");
     }
+    static Puzzle complete(String root,String id) throws Exception {
+        byte[] raw=java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(root,"fixtures","layout-catalog.json"));
+        JSONArray layouts=new JSONObject(new String(raw,java.nio.charset.StandardCharsets.UTF_8)).getJSONArray("templates");
+        for(int n=0;n<layouts.length();n++) {
+            JSONObject item=layouts.getJSONObject(n);
+            if(!id.equals(item.getString("id"))) continue;
+            Puzzle p=new Puzzle(item.getInt("size")); JSONArray rows=item.getJSONArray("referenceSolutionRows");
+            for(int y=0;y<p.size;y++) for(int x=0;x<p.size;x++) {
+                int cell=y*p.size+x; char letter=rows.getString(y).charAt(x);
+                p.blocks[cell]=letter=='#'; if(!p.blocks[cell]) p.setManualToken(cell,String.valueOf(letter));
+            }
+            p.selectFirstOpen(); check(p.complete(),"checked complete fixture"); return p;
+        }
+        throw new AssertionError(id);
+    }
+    static final class ControlledSource implements ReferenceLookup.Transport {
+        long now; int open, maxOpen, cancelled; ReferenceLookup.Receiver pending;
+        final List<String> answers=new ArrayList<>(); final List<Long> times=new ArrayList<>();
+        final ReferenceLookup lookup;
+        ControlledSource(boolean permitsPuzzle) {
+            lookup=new ReferenceLookup(()->now,this,channel->false,3,12,permitsPuzzle);
+        }
+        public ReferenceLookup.Cancelable fetch(String url,ReferenceLookup.Receiver receiver) {
+            check(open++==0,"one request at a time"); maxOpen=Math.max(open,maxOpen);
+            String answer=ReferenceLookup.answerOf(url); check(ReferenceLookup.url(answer).equals(url),"only one answer in request");
+            answers.add(answer); times.add(now); pending=receiver;
+            return ()->{ cancelled++; open--; pending=null; };
+        }
+        void reply() {
+            ReferenceLookup.Receiver r=pending; pending=null; open--;
+            int n=answers.size();
+            r.rows(Arrays.asList(row("Synthetic reference number "+n,5,n%2==0?3:2,true),row("Alternate wording number "+n,2,2,true)));
+        }
+        void finish(AutoclueRetrieval run) {
+            int ticks=0;long wait;
+            while((wait=run.advance())>=0) {
+                check(++ticks<5000,"retrieval terminates");
+                now+=Math.max(1,wait); if(pending!=null) reply();
+            }
+        }
+    }
+    static void emptyCache(String root,String id,int entries) throws Exception {
+        Puzzle p=complete(root,id);check(p.entries().size()==entries && p.clues.isEmpty(),"empty historical and authored clues");
+        ControlledSource net=new ControlledSource(true);check(net.lookup.cachedAnswers()==0,"cold source");
+        Autoclue.Draft d=plan(p,null,3,Autoclue.Mode.MOST,true,false);
+        AutoclueRetrieval run=new AutoclueRetrieval(d,net.lookup,()->net.now);
+        check(run.advance()>=0 && net.pending!=null && d.picks.isEmpty(),"retrieval in progress before first response");
+        net.finish(run);
+        Set<String> unique=new LinkedHashSet<>();for(Puzzle.Entry e:p.entries())unique.add(p.displayedWord(e));
+        check(net.answers.equals(new ArrayList<>(unique)) && net.maxOpen==1,"exactly the distinct complete answers were sent");
+        for(int n=1;n<net.times.size();n++)check(net.times.get(n)-net.times.get(n-1)>=AutoclueRetrieval.REQUEST_INTERVAL_MS,"paced requests");
+        check(d.exact>0 && d.nearby>0 && d.picks.size()==entries && p.clues.isEmpty(),"populated empty-cache preview "+d.counts());
+        EditHistory edits=new EditHistory();check(d.apply(p,edits)&&edits.undoSteps()==1,"single batch");
+        Puzzle reopened=ProjectStore.decode(ProjectStore.encode(p));
+        for(Autoclue.Pick pick:d.picks)check(reopened.clues.get(pick.key).historical()&&reopened.clues.get(pick.key).historyDay==pick.row.day(),"restored provenance");
+        edits.restore(p,false);check(p.clues.isEmpty(),"batch undo");edits.restore(p,true);check(p.clues.size()==entries,"batch redo");
+        System.out.println("Controlled empty-cache "+id+": "+d.counts()+", "+net.answers.size()+" distinct requests");
+    }
+    static void retrievalFailures(String root) throws Exception {
+        Puzzle p=complete(root,"original-15-1"); Puzzle.Entry first=p.entries().get(0), second=p.entries().get(1);
+        ControlledSource restricted=new ControlledSource(false);
+        Autoclue.Draft offline=plan(p,null,2,Autoclue.Mode.MOST,true,false);
+        restricted.finish(new AutoclueRetrieval(offline,restricted.lookup,()->restricted.now));
+        check(offline.notFetched==70 && offline.sourceFailures==0 && offline.counts().contains("70 not looked up") && restricted.answers.isEmpty(),"cold service without puzzle permission clearly labelled");
+        Autoclue.Draft one=plan(p,first.key(),2,Autoclue.Mode.MOST,true,false);
+        restricted.finish(new AutoclueRetrieval(one,restricted.lookup,()->restricted.now));
+        check(one.exact==1 && restricted.answers.size()==1,"single answer fetch without opening history");
+        ControlledSource net=new ControlledSource(true);
+        net.lookup.request("history",p.displayedWord(first),false,null);net.reply();
+        p.setClue(second,"My saved clue",p.displayedWord(second));
+        Autoclue.Draft d=plan(p,null,2,Autoclue.Mode.MOST,true,false);
+        AutoclueRetrieval run=new AutoclueRetrieval(d,net.lookup,()->net.now);
+        run.advance();check(d.preserved==1 && d.exact==1 && net.answers.size()==2,"kept and cached answers skipped before transport");
+        net.open--;net.pending.failed(429,1200000);net.pending=null;net.finish(run);
+        check(d.sourceFailures==68 && d.counts().contains("68 source unavailable") && net.answers.size()==2 && net.lookup.pausedFor()>=1199000,"honest rate limit without flooding");
+        ControlledSource noNet=new ControlledSource(true);
+        d=plan(p,null,2,Autoclue.Mode.MOST,true,false);run=new AutoclueRetrieval(d,noNet.lookup,()->noNet.now);run.advance();
+        noNet.open--;noNet.pending.failed(0,0);noNet.pending=null;noNet.finish(run);
+        check(d.sourceFailures==69 && noNet.answers.size()==1 && p.clues.size()==1,"offline failure is bounded and leaves authored work alone");
+        ControlledSource cancel=new ControlledSource(true);
+        d=plan(p,null,2,Autoclue.Mode.MOST,true,false);run=new AutoclueRetrieval(d,cancel.lookup,()->cancel.now);run.advance();
+        ReferenceLookup.Receiver late=cancel.pending;run.cancel();late.rows(Collections.singletonList(row("Too late",1,2,true)));
+        check(run.advance()<0 && cancel.cancelled==1 && d.picks.isEmpty() && !d.apply(p,new EditHistory()),"cancel prevents future requests and late application");
+        // A repeated answer still gets only one lookup after the tiny shared cache evicts it.
+        Puzzle duplicates=grid(15);ControlledSource repeated=new ControlledSource(true);d=plan(duplicates,null,2,Autoclue.Mode.MOST,true,false);
+        repeated.finish(new AutoclueRetrieval(d,repeated.lookup,()->repeated.now));
+        check(repeated.answers.size()==3 && duplicates.entries().size()==6,"repeated answers deduplicated");
+        ControlledSource none=new ControlledSource(true);d=plan(p,first.key(),2,Autoclue.Mode.MOST,false,false);
+        run=new AutoclueRetrieval(d,none.lookup,()->none.now);run.advance();none.open--;none.pending.rows(Collections.emptyList());none.pending=null;none.finish(run);
+        check(d.counts().contains("1 no match") && d.notFetched==0 && d.sourceFailures==0,"successful empty history differs from a cache miss or a failure");
+    }
+    static void localFile(String root,String id,int count) throws Exception {
+        Puzzle p=complete(root,id);Autoclue.Draft d=plan(p,null,2,Autoclue.Mode.MOST,true,false);
+        java.nio.file.Path file=java.nio.file.Paths.get(root,"build/autoclue-fixtures/AutoclueCheck.cluedata");
+        int[] opens={0};GinsbergClueFile.Opener source=()->{opens[0]++;return java.nio.file.Files.newInputStream(file);};
+        Map<String,List<ReferenceTools.ClueRow>> rows=GinsbergClueFile.read(source,d.neededAnswers(),null);
+        finish(d,rows::get);check(opens[0]==2 && d.exact>0 && d.nearby>0 && d.picks.size()==count,"cold local file "+id+" "+d.counts());
+        for(Autoclue.Pick pick:d.picks) check(pick.row.uses==3 && pick.row.year==2021 && pick.row.nyt && pick.row.text.startsWith("Controlled"),"real aggregation, provenance and theme exclusion");
+        EditHistory history=new EditHistory();check(d.apply(p,history),"local batch applies");
+        Puzzle reopened=ProjectStore.decode(ProjectStore.encode(p));
+        check(reopened.clues.size()==count && reopened.clues.values().stream().allMatch(Puzzle.Clue::historical),"offline batch persists");
+        Autoclue.Draft allKept=plan(reopened,null,2,Autoclue.Mode.MOST,true,false);
+        GinsbergClueFile.read(source,allKept.neededAnswers(),null);check(opens[0]==2,"all clues kept: no file access");
+        Autoclue.Draft single=plan(reopened,d.picks.get(0).key,2,Autoclue.Mode.MOST,true,false);
+        Map<String,List<ReferenceTools.ClueRow>> one=GinsbergClueFile.read(source,single.neededAnswers(),null);finish(single,one::get);
+        check(one.size()==1 && single.picks.size()==1 && single.picks.get(0).row.text.startsWith("Alternate"),"cold single local reroll");
+        history.restore(p,false);check(p.clues.isEmpty(),"offline batch undo");history.restore(p,true);check(p.clues.size()==count,"offline batch redo");
+        System.out.println("Offline clue-file "+id+": "+d.counts());
+        byte[] good=java.nio.file.Files.readAllBytes(file);
+        for(int n:new int[]{1,6,good.length-1}) {
+            try { GinsbergClueFile.read(()->new java.io.ByteArrayInputStream(good,0,n),d.neededAnswers(),null);throw new AssertionError("truncated file accepted"); }
+            catch(java.io.IOException expected) { check(true,"truncated data rejected before Apply"); }
+        }
+        Thread.currentThread().interrupt();
+        try { GinsbergClueFile.read(source,d.neededAnswers(),null);throw new AssertionError("cancelled read continued"); }
+        catch(java.io.InterruptedIOException expected) { check(true,"file cancellation"); }
+        finally {Thread.interrupted();}
+    }
     public static void main(String[] args) throws Exception {
         difficulty(); selection(); workflow(15); workflow(21);
+        emptyCache(args[0],"original-15-1",70); emptyCache(args[0],"original-21-4",144); retrievalFailures(args[0]);
+        localFile(args[0],"original-15-1",70);localFile(args[0],"original-21-4",144);
         System.out.println("PASS AutoclueTest: "+checks+" checks of weekday math, safety, diversity, privacy, provenance and reversible selection.");
     }
 }

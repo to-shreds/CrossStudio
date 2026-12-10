@@ -1971,7 +1971,7 @@ YAZIR
 
 # Whole expressions and references reviewed as clueable without reconstructing a phrase from pieces.
 # The Familiar editorial exceptions already cover the original long-phrase supplement.
-[reviewed]
+[approved]
 PEDALTOTHEMETAL
 LONGWEEKEND
 ALARMSYSTEM
@@ -2066,3 +2066,15 @@ SKIDROW
 DEBITCARD
 POTPIE
 TIMESSQUARE
+
+# Awkward constructions and uncommon references found in the matched grid review.
+# Keep legal crossings available while lowering their Advanced ranking.
+[downrank]
+STEPLOG
+ESPTEST
+HASTERT
+SNAPLESS
+HIATT
+TYGER
+IDEST
+LAOTSE

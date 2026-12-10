@@ -85,18 +85,17 @@ Long-press a word in Words to rate it, or to leave it out of the open puzzle onl
 
 ## Choose a layout
 
-Menu > Puzzles > Layout gallery, or New 15 × 15 puzzle / New 21 × 21 puzzle. The gallery has 288 layouts and opens on the ones verified to fill. The mark on a card is the result of a fill test with the puzzle's word list:
+Menu > Puzzles > Layout gallery, or New 15 × 15 puzzle / New 21 × 21 puzzle. The gallery has 288 layouts. It shows every layout matching your filters, with checked starters first in Recommended order. The mark on a card is the result of a fill test with the puzzle's word list:
 
 | Mark | Meaning |
 | --- | --- |
 | ✓ All 26 letters · no repeats | A checked fill met both requirements |
 | ✓ Fills | A checked fill exists; the mark adds what it misses |
-| ✓ Starter fill | The catalog's own fill, not tested with this word list |
 | × No fill exists | Proved impossible with this word list |
 | ? No fill found | The test ran out of time |
 | ? Not tested | No test with this word list |
 
-A test result is not a guarantee. Show all lists every layout; Verified only goes back. Filters and sort narrows the list by size, publisher, themed or themeless, target day, word and block counts, room for long answers and favorites. Layouts that would need an editor's exception stay hidden unless you include them.
+A test result is not a guarantee. Verified only shows layouts with a current checked starter. Show all restores every structural match, including when an older saved starter filter is active. Filters and sort narrows the list by size, publisher, themed or themeless, target day, word and block counts, room for long answers and favorites. Layouts that would need an editor's exception stay hidden unless you include them.
 
 Use this layout creates a new project and saves the current one. Blank grid starts with no blocks.
 
@@ -111,7 +110,7 @@ Both edit the same saved clues, and clue text saves as you type. Filling pauses 
 
 Clue history fetches historical clues for the complete answer. NYT only starts checked. The list shows the five most used NYT clues first; More lists the rest. Matching and similar wording is marked, with the source's last-seen year and use count. The archive may be incomplete, so no match does not prove a clue is new. XWord Info opens that site in your browser.
 
-Autoclue in Clues & review or All clues previews historical clues for complete answers, using references already opened on this device during the current session. Choose Mon through Sat, a strategy and optional nearest difficulty. Existing clues are kept by default. Apply adds a single Undo step. New clue in the individual workshop rerolls one historical clue. The weekday is an estimate across recorded uses. Full history can be filtered or sorted by it.
+Autoclue in Clues & review or All clues previews historical clues for complete answers, using your local Ginsberg reference file. Choose **Clue file…** once to select an uncompressed `cluedata` file you are authorized to use. Without one the whole-puzzle preview uses cached references. Choose Mon through Sat, a strategy and optional nearest difficulty. Existing clues are kept by default. Apply adds a single Undo step. **New clue** in the individual workshop can look up one answer with an empty cache and reroll its historical clue. The weekday is an estimate across recorded uses. Full history can be filtered or sorted by it.
 
 Automatic NYT clue references are off until you switch them on in Settings > Clues & references (or with Auto in the clue workshop), where the app says once what is sent. The second switch there adds a reference line for the selected row in All clues. A lookup is an HTTPS request to crosshare.org that carries the answer and nothing else from the puzzle: no draft clues, no grid. See [Clues and AI](CLUES-AND-AI.md) for details.
 

@@ -509,7 +509,9 @@ public final class ReferenceLookupTest {
 
         same(120000L, ReferenceTools.retryAfterMs("120"), "Retry-After in seconds");
         same(30000L, ReferenceTools.retryAfterMs(" 30 "), "Retry-After with spaces");
-        for (String header : new String[] { null, "", "soon", "-5", "1.5", "Wed, 21 Oct 2026 07:28:00 GMT", "99999999" }) same(0L, ReferenceTools.retryAfterMs(header), "Retry-After that is not a plain number of seconds: " + header);
+        same(60000L, ReferenceTools.retryAfterMs("Wed, 21 Oct 2026 07:28:00 GMT",java.time.Instant.parse("2026-10-21T07:27:00Z").toEpochMilli()),"HTTP-date Retry-After");
+        same(99999999000L, ReferenceTools.retryAfterMs("99999999"),"A long Retry-After is preserved for paced retrieval");
+        for (String header : new String[] { null, "", "soon", "-5", "1.5" }) same(0L, ReferenceTools.retryAfterMs(header), "Retry-After that is not a plain number of seconds: " + header);
     }
 
     /** A response that is unusable for one answer does not stop the others. */

@@ -170,10 +170,16 @@ public final class ReferenceTools {
         return Collections.unmodifiableList(result);
     }
 
-    /** The wait a Retry-After header asks for, in milliseconds; 0 when it is absent or not a number of seconds. */
-    static long retryAfterMs(String header) {
-        if (header == null || !header.trim().matches("\\d{1,7}")) return 0;
-        return Long.parseLong(header.trim()) * 1000L;
+    /** Retry-After accepts either delta seconds or an HTTP date. */
+    static long retryAfterMs(String header) { return retryAfterMs(header,System.currentTimeMillis()); }
+    static long retryAfterMs(String header,long now) {
+        if(header==null) return 0;
+        String value=header.trim();
+        try {
+            if(value.matches("[0-9]+")) return Math.multiplyExact(Long.parseLong(value),1000L);
+            long when=java.time.ZonedDateTime.parse(value,java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli();
+            return Math.max(0,when-now);
+        } catch(java.time.DateTimeException | NumberFormatException | ArithmeticException ignored) { return 0; }
     }
 
     /** Opens the connection for one request. The app's opener is the platform's; a host test supplies a stand-in. */

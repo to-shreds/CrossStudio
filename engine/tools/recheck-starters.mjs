@@ -4,21 +4,33 @@ import fs from 'node:fs';
 import {createAuditor, buildCompact, compactText, fingerprint, sha256, verifyCompact} from './gallery-audit.mjs';
 
 const [previous,output,...benchmarks]=process.argv.slice(2);
-if(!previous||!output)throw Error('Usage: node engine/tools/recheck-starters.mjs previous-audit.json output.json [checked-benchmark.json ...]');
+if(!previous||!output)throw Error('Usage: node engine/tools/recheck-starters.mjs previous-audit.json output.json [other-audit.json or checked-benchmark.json ...]');
 const read=p=>fs.readFileSync(p,'utf8');
 const source=read('engine/dist/crossword-engine.js'),catalogText=read('fixtures/layout-catalog.json');
 const catalog=JSON.parse(catalogText).templates,old=JSON.parse(read(previous));
 const auditor=createAuditor({engineSource:source,data:name=>read('data/'+name)});
-const byId=new Map();
-for(const path of benchmarks)for(const r of JSON.parse(read(path)).results){
-  if(r.kind==='cold' && r.solution){
-    if(!byId.has(r.id))byId.set(r.id,[]);
-    byId.get(r.id).push(r.solution.map(row=>row.join('')));
+const byId=new Map(), archives=[old];
+for(const path of benchmarks){
+  const evidence=JSON.parse(read(path));
+  if(evidence.layouts){archives.push(evidence);continue;}
+  for(const r of evidence.results){
+    if((r.kind==='cold' || r.kind==='locked') && r.solution){
+      if(!byId.has(r.id))byId.set(r.id,[]);
+      byId.get(r.id).push(r.solution.map(row=>row.join('')));
+    }
   }
 }
 const layouts=catalog.map(t=>{
-  const geometry=fingerprint(t.rows),entry=old.layouts[t.id],rows=byId.get(t.id)||[];
-  if(entry?.g===geometry)for(const f of entry.fills||[])if(f.rows)rows.push(f.rows);
+  const geometry=fingerprint(t.rows),rows=byId.get(t.id)||[],seen=new Set(rows.map(r=>r.join('/')));
+  for(const archive of archives){
+    const entry=archive.layouts[t.id];
+    if(entry?.g!==geometry)continue;
+    for(const f of entry.fills||[]){
+      // buildCompact separately judges catalog reference rows from the current catalog.
+      if(!f.rows || seen.has(f.rows.join('/')))continue;
+      seen.add(f.rows.join('/'));rows.push(f.rows);
+    }
+  }
   const matching=rows.filter(r=>!t.manualRows||t.manualRows.every((line,y)=>Array.from(line).every((ch,x)=>!/[A-Z]/.test(ch)||r[y][x]===ch)));
   const searches=matching.map((r,i)=>({seed:i+1,fill:auditor.judgeRows(r,t)}));
   return {id:t.id,geometry,profiles:{rechecked:{searches}}};

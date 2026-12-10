@@ -1,6 +1,6 @@
-# Crossword Studio 1.1.1
+# Crossword Studio 1.1.2
 
-The private Releases page lists signed Android updates. Install over the current app and choose **Update** to retain your puzzles and settings. [Signed releases](https://github.com/to-shreds/CrossStudio/releases/latest) · [1.1.1 release notes](docs/RELEASE-1.1.1.md) · [Previous signed 1.1.0](https://github.com/to-shreds/CrossStudio/releases/tag/v1.1.0)
+The private Releases page lists signed Android updates. Install over the current app and choose **Update** to retain your puzzles and settings. [Signed releases](https://github.com/to-shreds/CrossStudio/releases/latest) · [1.1.2 release notes](docs/RELEASE-1.1.2.md) · [Recovery measurements](tests/evidence/1.1.2/RECOVERY.md)
 
 A native Android construction app for American newspaper 15 × 15 and 21 × 21 crosswords. **Fill missing** completes the blank squares around the letters on screen. Erasing a suggested square leaves the surviving gray letters in a partial draft. **New fill** can replace unlocked entries. The padlock protects an answer across searches. Every new completion is independently checked, and a search can finish without finding a suitable fill.
 
@@ -11,7 +11,7 @@ The quick guide covers everyday construction. The release notes describe the cha
 ## Construction and authoring
 
 - **Locks**: the padlock beside Delete word locks or unlocks the selected complete answer, suggested or entered; locked squares show a small padlock, and every search keeps them. Theme answers placed by the theme workshop start locked. Unlocked letters, typed or kept, may change in New fill, Deep search, Improve, Alternative fills and Repair; the background fill offers a change to your entered letters instead of making it. Menu > Fill & repair > Locked answers lists every complete answer with its lock.
-- **288 layouts** (162 at 15 × 15, 126 at 21 × 21) with previews, counts and filters by size, publisher, themed or themeless, target day, word and block counts, long-answer room and favorites. Each card shows the result of a fill test with the puzzle's word list; the gallery opens on layouts known to fill, and Show all lists the rest. Publisher limits come from the same rules as the submission desk. Selecting a layout creates a new saved project.
+- **288 layouts** (162 at 15 × 15, 126 at 21 × 21) with previews, counts and filters by size, publisher, themed or themeless, target day, word and block counts, long-answer room and favorites. Each card shows the result of a fill test with the puzzle's word list; the gallery opens on all structural matches with checked starters first. Verified only narrows it to checked layouts. Publisher limits come from the same rules as the submission desk. Selecting a layout creates a new saved project.
 - **Required words**: a list of up to 40 answers the puzzle must contain, searched Anywhere, Symmetric or Spread out in the current grid or in new layouts, with checked complete fills to compare before Apply. Every later fill keeps the list.
 - **Repeated words**: counted as families (SET with SETS, LEGO SET with ART SET; not SET with ASSET), marked on the grid with a solid bar for a clear repeat and a dashed bar for a possible one, listed by number and direction from the status row, and allowed only on purpose.
 - **Status row** above the grid: fill state, Pangram, Repeats and Repair, each tappable for detail.

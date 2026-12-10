@@ -3,26 +3,39 @@ package com.jon.crosswordstudio;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.net.Uri;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.*;
-import java.util.List;
+import android.os.SystemClock;
 import java.util.Random;
 
 final class AutoclueDialog {
-    interface Host { Puzzle puzzle(); boolean current(); void applied(); }
+    interface Host { Puzzle puzzle(); boolean current(); void applied(); void chooseClueFile(); void forgetClueFile(); }
     private final Context context; private final Host host; private final EditHistory edits; private final Puzzle puzzle;
     private final String only;
     private final SharedPreferences prefs;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private Autoclue.Draft draft;
+    static final String FILE_PREF="autoclueLocalCluedata";
+    private final ReferenceLookup lookup;
+    private final String localFile;
     AutoclueDialog(Context context, Host host, EditHistory edits, Puzzle.Entry entry) {
         this.context=context; this.host=host; this.edits=edits; puzzle=host.puzzle(); only=entry==null?null:entry.key();
+        lookup=ReferenceTools.lookup(context);
         prefs=context.getSharedPreferences("studio",0);
+        localFile=prefs.getString(FILE_PREF,"");
     }
     void open() {
         LinearLayout box=column();
-        TextView note=new TextView(context); note.setText("Uses historical references already opened on this device. No answers are sent."); box.addView(note);
+        TextView note=new TextView(context); note.setText(!localFile.isEmpty() ? "Uses your Ginsberg clue file on this device." : only!=null ? "Looks up this answer on Crosshare. Your grid and draft clues stay on this device."
+            : lookup.permitsPuzzleRequests ? "Looks up missing answers individually on Crosshare. Your grid and draft clues stay on this device."
+            : "Choose a Ginsberg clue file for whole-puzzle lookup. Otherwise, only cached clues are available."); box.addView(note);
         int fromPuzzle=Autoclue.target(puzzle.targetDay);
         boolean sunday=puzzle.targetDay.toLowerCase(java.util.Locale.ROOT).startsWith("sun");
         String[] days={"Select difficulty","Mon","Tue","Wed","Thur","Fri","Sat"};
@@ -32,7 +45,13 @@ final class AutoclueDialog {
         boolean hasHistorical=false; for(Puzzle.Clue c:puzzle.clues.values()) if(c.historical()) { hasHistorical=true; break; }
         final CheckBox reroll=only==null && hasHistorical ? check(box,"Reroll historical clues",false) : null;
         CheckBox fallback=check(box,"Allow nearest difficulty",prefs.getBoolean("autoclueNearest",false));
-        AlertDialog options=new AlertDialog.Builder(context).setTitle(only==null?"Autoclue":"New clue").setView(scroll(box)).setNegativeButton("Cancel",null).setPositiveButton("Preview",null).show();
+        AlertDialog options=new AlertDialog.Builder(context).setTitle(only==null?"Autoclue":"New clue").setView(scroll(box)).setNegativeButton("Cancel",null)
+            .setNeutralButton(localFile.isEmpty()?"Clue file…":"Clue source…",(d,w)->{
+                if(localFile.isEmpty()) host.chooseClueFile();
+                else new AlertDialog.Builder(context).setTitle("Clue source").setItems(new String[]{"Choose another Ginsberg file…","Disconnect clue file"},(dlg,index)->{
+                    if(index==0) host.chooseClueFile(); else host.forgetClueFile();
+                }).setNegativeButton("Cancel",null).show();
+            }).setPositiveButton("Preview",null).show();
         options.getButton(-1).setOnClickListener(v->{
             int target=day.getSelectedItemPosition()-1;
             if(target<0) { day.performClick(); return; }
@@ -42,7 +61,7 @@ final class AutoclueDialog {
                 prefs.edit().putInt("autoclueDay",target+1).putInt("autoclueMode",mode.getSelectedItemPosition()).putBoolean("autoclueNearest",fallback.isChecked()).apply();
                 draft=new Autoclue.Draft(puzzle,only,target,Autoclue.Mode.values()[mode.getSelectedItemPosition()],fallback.isChecked(),replace,new Random());
                 draft.rerollHistorical=reroll!=null && reroll.isChecked();
-                options.dismiss(); progress();
+                options.dismiss(); if(localFile.isEmpty()) progress(); else readFile();
             };
             if(replace) new AlertDialog.Builder(context).setTitle("Replace existing clues?").setMessage("The preview can include authored and review-needed clues. Apply replaces the wording shown.")
                 .setNegativeButton("Keep editing",null).setPositiveButton("Preview replacements",(a,b)->start.run()).show();
@@ -51,18 +70,57 @@ final class AutoclueDialog {
     }
     private void progress() {
         TextView count=new TextView(context); count.setPadding(dp(20),dp(12),dp(20),dp(12));
-        AlertDialog progress=new AlertDialog.Builder(context).setTitle("Selecting clues").setView(count).setNegativeButton("Cancel",(d,w)->draft.cancel()).create();
-        progress.setOnCancelListener(d->draft.cancel()); progress.show();
-        final ReferenceLookup lookup=ReferenceTools.lookup(context);
-        Autoclue.Cache cache=answer->{ ReferenceLookup.Result r=lookup.cached(answer); return r!=null && r.state==ReferenceLookup.State.READY ? r.rows : null; };
+        AutoclueRetrieval retrieval=new AutoclueRetrieval(draft,lookup,SystemClock::elapsedRealtime);
+        AlertDialog progress=new AlertDialog.Builder(context).setTitle("Selecting clues").setView(count).setNegativeButton("Cancel",(d,w)->retrieval.cancel()).create();
+        progress.setOnCancelListener(d->retrieval.cancel()); progress.show();
         handler.post(new Runnable() { public void run() {
-            if(draft.cancelled || !progress.isShowing() || !host.current()) { draft.cancel(); progress.dismiss(); return; }
-            boolean more=draft.step(cache); count.setText(draft.index+" / "+draft.entries.size());
-            if(more) handler.post(this); else { progress.dismiss(); if(draft.matches(host.puzzle())) review(); else stale(); }
+            if(draft.cancelled || !progress.isShowing() || !host.current()) { retrieval.cancel(); progress.dismiss(); return; }
+            long wait=retrieval.advance();
+            count.setText("Checking clue history · "+draft.index+" / "+draft.entries.size());
+            if(wait>=0) handler.postDelayed(this,wait);
+            else { progress.dismiss(); if(draft.matches(host.puzzle())) review(); else stale(); }
         }});
+    }
+    private void readFile() {
+        Set<String> missing=draft.neededAnswers();
+        Map<String,List<ReferenceTools.ClueRow>> cached=new HashMap<>();
+        for(String answer:missing) {
+            ReferenceLookup.Result hit=lookup.cached(answer);
+            if(hit!=null) cached.put(answer,hit.rows);
+        }
+        missing.removeAll(cached.keySet());
+        TextView count=new TextView(context); count.setPadding(dp(20),dp(12),dp(20),dp(12));
+        count.setText("Looking up "+missing.size()+" answers on this device");
+        AlertDialog progress=new AlertDialog.Builder(context).setTitle("Reading clue file").setView(count).setNegativeButton("Cancel",null).create();
+        Thread worker=new Thread(()->{
+            Map<String,List<ReferenceTools.ClueRow>> fetched=null;
+            try {
+                fetched=GinsbergClueFile.read(()->context.getContentResolver().openInputStream(Uri.parse(localFile)),missing,
+                    scanned->handler.post(()->{ if(progress.isShowing()) count.setText("Checked "+scanned+" records"); }));
+            } catch(java.io.IOException | RuntimeException ex) { /* Refused, missing or unsupported source. Keep cached rows. */ }
+            final Map<String,List<ReferenceTools.ClueRow>> fileRows=fetched;
+            handler.post(()->{
+                if(!progress.isShowing() || !host.current() || draft.cancelled) { draft.cancel(); progress.dismiss(); return; }
+                do {
+                    String answer=draft.nextAnswer();
+                    if(answer!=null && fileRows==null && !cached.containsKey(answer)) draft.sourceFailures++;
+                } while(draft.step(a->cached.containsKey(a) ? cached.get(a) : fileRows==null ? null : fileRows.getOrDefault(a,Collections.emptyList())));
+                progress.dismiss(); if(draft.matches(host.puzzle())) review(); else stale();
+            });
+        },"Autoclue file");
+        Runnable cancel=()->{ draft.cancel(); worker.interrupt(); };
+        progress.setOnCancelListener(d->cancel.run()); progress.show();
+        progress.getButton(-2).setOnClickListener(v->{ cancel.run(); progress.dismiss(); }); worker.start();
+        handler.postDelayed(new Runnable(){ public void run() {
+            if(!progress.isShowing()) return;
+            if(!host.current()) { cancel.run(); progress.dismiss(); } else handler.postDelayed(this,250);
+        }},250);
     }
     private void review() {
         StringBuilder lines=new StringBuilder(draft.counts());
+        if(draft.notFetched>draft.sourceFailures && localFile.isEmpty() && !lookup.permitsPuzzleRequests && only==null)
+            lines.append("\n\nChoose Clue file for whole-puzzle lookup, or use New clue for one answer.");
+        if(draft.sourceFailures>0) lines.append(localFile.isEmpty()?"\n\nThe source could not complete the lookup. Try again later.":"\n\nCould not read the Ginsberg file. Choose an uncompressed cluedata file on this device.");
         for(Autoclue.Pick pick:draft.picks) {
             lines.append("\n\n").append(pick.label).append(" · ").append(pick.answer).append(" · ").append(pick.row.weekday());
             if(pick.row.day()!=draft.target) lines.append(" (nearest)");

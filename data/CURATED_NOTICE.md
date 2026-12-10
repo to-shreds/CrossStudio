@@ -75,3 +75,7 @@ With the Advanced score corrections applied, Curated holds 97,180 answers. Curat
 Frequency and phrase evidence estimate exposure. They do not prove that an answer is fair, current or pleasant, and the usage data mostly reflects material through about 2021. Curated admits more marginal answers than Familiar: in development samples a Curated fill held about four answers the quality review flags as weak, against fewer than one for Familiar and about seven for Clean. It fills many more layouts than Familiar and fewer than Clean. The finished crossword still needs editorial review, and one tap on an answer's rating or exclusion overrides the profile.
 
 Keep this notice, the rule file and the notices named above together when redistributing them. This notice does not alter the terms of the dictionary, the frequency model or the phrase evidence.
+
+## 1.1.2 recovery
+
+Familiar and Curated again recognize the expressions and inflections admitted by the 1.1.0 rules. The approved whole expressions supplement that coverage. The seven automatic exclusions from 1.1.1 still take precedence in every profile. Eight marginal entries observed in the matched editorial review receive a 15-point Advanced quality deduction, the same size as the existing partial-phrase deduction. Their eligibility and original source scores are unchanged. The strict 1.1.1 input is retained with its regression tests.

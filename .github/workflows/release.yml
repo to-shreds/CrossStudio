@@ -283,7 +283,7 @@ jobs:
         env:
           CROSSSTUDIO_SIGNING_ZIP_B64: ${{ secrets.CROSSSTUDIO_SIGNING_ZIP_B64 }}
         run: python3 tooling/restore_release_identity.py
-      - name: Verify the exact signed APK, its install over the published 1.1.0 and a clean install
+      - name: Verify the exact signed APK, its install over the published 1.1.1 and a clean install
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -295,8 +295,10 @@ jobs:
           echo "6c6966dc14bf059597bc9f6485d87a686177a26609a5a922191b9bd5cb57ba86  $RUNNER_TEMP/previous/Crossword-Studio-1.0.0.apk" | sha256sum -c -
           gh release download v1.1.0 -R "$GITHUB_REPOSITORY" -p 'Crossword-Studio-1.1.0.apk' -D "$RUNNER_TEMP/previous"
           echo "c75a4a8316a9f2721941b995fde48186d369070b66014aee7cbab218bdd544ee  $RUNNER_TEMP/previous/Crossword-Studio-1.1.0.apk" | sha256sum -c -
-          python3 tooling/check_android.py --signed "$apk" --previous "$RUNNER_TEMP/previous/Crossword-Studio-1.0.0.apk" --previous-1-1 "$RUNNER_TEMP/previous/Crossword-Studio-1.1.0.apk"
-          jq -e '.passed == true and .beforeUpgradeVersion == "1.1.0" and .installOverApkSha256 == "c75a4a8316a9f2721941b995fde48186d369070b66014aee7cbab218bdd544ee"' build/device-checks/signed-upgrade.json > /dev/null
+          gh release download v1.1.1 -R "$GITHUB_REPOSITORY" -p 'Crossword-Studio-1.1.1.apk' -D "$RUNNER_TEMP/previous"
+          echo "451475b838efbc380c6be8e5a45b0918f8516c1f2c8e5cc7cf4230c11a5911d9  $RUNNER_TEMP/previous/Crossword-Studio-1.1.1.apk" | sha256sum -c -
+          python3 tooling/check_android.py --signed "$apk" --previous "$RUNNER_TEMP/previous/Crossword-Studio-1.0.0.apk" --previous-1-1 "$RUNNER_TEMP/previous/Crossword-Studio-1.1.0.apk" --previous-1-1-1 "$RUNNER_TEMP/previous/Crossword-Studio-1.1.1.apk"
+          jq -e '.passed == true and .beforeUpgradeVersion == "1.1.1" and .installOverApkSha256 == "451475b838efbc380c6be8e5a45b0918f8516c1f2c8e5cc7cf4230c11a5911d9" and .intermediateApkSha256 == "c75a4a8316a9f2721941b995fde48186d369070b66014aee7cbab218bdd544ee"' build/device-checks/signed-upgrade.json > /dev/null
           python3 tooling/package_source.py
       - name: Remove private signing files
         if: always()

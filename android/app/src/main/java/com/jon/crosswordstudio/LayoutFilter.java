@@ -16,8 +16,7 @@ import org.json.JSONObject;
  * Gallery filters and sorting over the layout catalog. Pure model code (no views), so the host
  * tests can compare its publisher outcomes with the submission desk. Word limits come from
  * PublisherRules; nothing here claims that a layout will be accepted. What is known about filling
- * a layout comes from LayoutAudit: list() shows the layouts verified to fill under the active
- * vocabulary profile unless showAll is set, and never drops a layout from the catalog.
+ * a layout comes from LayoutAudit: the gallery shows structurally matching layouts, with an explicit current-starter filter.
  */
 public final class LayoutFilter {
     public static final String[] PUBLISHERS = {"Any publisher", "New York Times", "Wall Street Journal", "Los Angeles Times"};
@@ -29,8 +28,6 @@ public final class LayoutFilter {
     public int size = 15, publisher, kind, day, sort;
     public int minWords, maxWords, maxBlocks, minLongest, minThemeSlot, maxThreePercent;
     public boolean starterOnly, favoritesOnly, includeExceptions;
-    /** Off (the default): list() holds back layouts not verified to fill under the active profile. */
-    public boolean showAll;
     public final Set<String> favorites = new LinkedHashSet<>();
     public final List<String> recent = new ArrayList<>();
 
@@ -39,7 +36,7 @@ public final class LayoutFilter {
             : publisher == 3 ? SubmissionProfiles.Publisher.LAT : SubmissionProfiles.Publisher.GENERAL;
     }
 
-    /** Clears every filter but keeps the size, favorites, recent list and the Show all choice (which is not a filter). */
+    /** Clears every filter but keeps the size, favorites, recent list. */
     public void reset() {
         publisher = kind = day = sort = 0; minWords = maxWords = maxBlocks = minLongest = minThemeSlot = maxThreePercent = 0;
         starterOnly = favoritesOnly = includeExceptions = false;
@@ -74,7 +71,7 @@ public final class LayoutFilter {
 
     public boolean matches(JSONObject t) { return fits(t) && (!starterOnly || starter(t)); }
 
-    /** Every filter except the two about fills (starterOnly and showAll). */
+    /** All structural and personal filters, before checking for a starter. */
     private boolean fits(JSONObject t) {
         if (size(t) != size) return false;
         if (kind == 1 && kindOf(t).equals("themeless") || kind == 2 && kindOf(t).equals("themed")) return false;
@@ -103,27 +100,19 @@ public final class LayoutFilter {
         Listing(List<JSONObject> shown, int hidden) { this.shown = shown; this.hidden = hidden; }
     }
 
-    /** The default view lists a layout only when a checked fill exists for the active profile. */
-    public static boolean listedByDefault(LayoutAudit.State state) { return state == LayoutAudit.State.QUALIFIED || state == LayoutAudit.State.FILLED; }
-
     /** Recommended order: both requirements met, then a checked fill, then not verified, then proved impossible. */
     public static int tier(LayoutAudit.State state) {
         return state == LayoutAudit.State.QUALIFIED ? 0 : state == LayoutAudit.State.FILLED ? 1 : state == LayoutAudit.State.IMPOSSIBLE ? 3 : 2;
     }
 
-    /**
-     * The gallery listing under the active vocabulary profile. Without showAll only layouts verified
-     * to fill are shown and the rest are counted as hidden; with it every matching layout is shown.
-     * The starter-only filter keeps layouts with a checked fill for the profile.
-     */
+    /** Count every structural match, including matches hidden by the explicit starter filter. */
     public Listing list(JSONArray catalog, LayoutAudit audit, String profile) {
         List<JSONObject> out = new ArrayList<>(); int hidden = 0;
         final Map<JSONObject, Integer> tiers = new IdentityHashMap<>();
         for (int i = 0; i < catalog.length(); i++) {
             JSONObject t = catalog.optJSONObject(i); if (t == null || !fits(t)) continue;
             LayoutAudit.State state = audit.verdict(t, profile).state;
-            if (starterOnly && !listedByDefault(state)) continue;
-            if (!showAll && !listedByDefault(state)) { hidden++; continue; }
+            if (starterOnly && state != LayoutAudit.State.QUALIFIED && state != LayoutAudit.State.FILLED) { hidden++; continue; }
             tiers.put(t, tier(state)); out.add(t);
         }
         Collections.sort(out, comparator(tiers));
@@ -214,7 +203,7 @@ public final class LayoutFilter {
             o.put("size", size).put("publisher", publisher).put("kind", kind).put("day", day).put("sort", sort)
              .put("minWords", minWords).put("maxWords", maxWords).put("maxBlocks", maxBlocks).put("minLongest", minLongest)
              .put("minThemeSlot", minThemeSlot).put("maxThreePercent", maxThreePercent).put("starterOnly", starterOnly)
-             .put("favoritesOnly", favoritesOnly).put("includeExceptions", includeExceptions).put("showAll", showAll)
+             .put("favoritesOnly", favoritesOnly).put("includeExceptions", includeExceptions).put("showAll", !starterOnly)
              .put("favorites", new JSONArray(favorites)).put("recent", new JSONArray(recent));
         } catch (Exception impossible) { throw new IllegalStateException(impossible); }
         return o;
@@ -229,7 +218,8 @@ public final class LayoutFilter {
         f.minWords = Math.max(0, o.optInt("minWords")); f.maxWords = Math.max(0, o.optInt("maxWords")); f.maxBlocks = Math.max(0, o.optInt("maxBlocks"));
         f.minLongest = Math.max(0, o.optInt("minLongest")); f.minThemeSlot = Math.max(0, o.optInt("minThemeSlot")); f.maxThreePercent = Math.max(0, o.optInt("maxThreePercent"));
         f.starterOnly = o.optBoolean("starterOnly"); f.favoritesOnly = o.optBoolean("favoritesOnly"); f.includeExceptions = o.optBoolean("includeExceptions");
-        f.showAll = o.optBoolean("showAll");
+        // Old showAll=false was written even for the implicit default. Only starterOnly
+        // records an explicit starter constraint. Other saved filters remain in force.
         JSONArray fav = o.optJSONArray("favorites"); if (fav != null) for (int i = 0; i < fav.length(); i++) f.favorites.add(fav.optString(i));
         JSONArray rec = o.optJSONArray("recent"); if (rec != null) for (int i = 0; i < rec.length() && i < 20; i++) f.recent.add(rec.optString(i));
         return f;
