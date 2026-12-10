@@ -464,7 +464,7 @@ test('profiles: a fill search in progress and each planner give the same replies
     const replies=[s];
     for(let n=0;s.searching&&n<5000;n++){
       if(disturb)foreign(call);
-      s=call({op:stepOp,revision:start.revision,budgetMs:20});
+      s=call({op:stepOp,revision:start.revision,budgetMs:current?1:20});
       replies.push(s);
     }
     assert.equal(s.searching,false);
@@ -983,7 +983,8 @@ test('shipped list: a Curated request refuses an answer only Clean has, before a
   assert.equal(call({op:'candidates',revision:3,cell:0,direction:0,limit:5}).total,inClean.size);
 });
 
-test('shipped list: a Familiar fill search and a Curated theme search give the same replies with questions under other lists between their steps',()=>{
+for(const current of [false,true])
+test((current?'1.1.1':'1.1.0')+' shipped list: a Familiar fill search and a Curated theme search give the same replies with questions under other lists between their steps',()=>{
   const banned=exclusions();
   const familiar={banned,familiarOnly:true,advanced:true},curated={banned,profile:'curated',advanced:true},clean={banned};
   // Questions under two lists that are not the search's own. None of them reads the clock, so
@@ -999,12 +1000,16 @@ test('shipped list: a Familiar fill search and a Curated theme search give the s
   };
   const layout=JSON.parse(fs.readFileSync(new URL('../../fixtures/layout-catalog.json',import.meta.url),'utf8')).templates.find(t=>t.id==='open-15-4');
   const cells15=layout.rows.flatMap(r=>r.split('').map(c=>c==='#'?'.':' '));
+  const audit=JSON.parse(fs.readFileSync(new URL('../../fixtures/layout-audit.json',import.meta.url),'utf8'));
+  const checked=audit.layouts[layout.id].fills.find(f=>f.valid.includes('curated')).rows.join('').replaceAll('#','.').split('');
+  const themeWord=current?answersOf(checked,15)[0]:'JUKEBOX';
+  const rules=current?data('curated-rules.txt'):fs.readFileSync(new URL('../../tests/fixtures/vocabulary-1.1.0/curated-rules.txt',import.meta.url),'utf8');
   const requests=[
     [{op:'start',solver:2,revision:1,width:5,height:5,cells:plus(),seed:1,policy:{pangram:'off',duplication:'require',intensity:'quick',budgetMs:3000},...familiar},'step',[clean,curated]],
-    [{op:'themeStart',revision:2,themeWords:['JUKEBOX'],layouts:[{id:layout.id,name:layout.name,width:15,height:15,cells:cells15}],maxResults:1,maxAttempts:3,seed:1,...curated},'themeStep',[clean,familiar]],
+    [{op:'themeStart',revision:2,themeWords:[themeWord],layouts:[{id:layout.id,name:layout.name,width:15,height:15,cells:cells15,...(current?{warmSolution:checked}:{})}],maxResults:current?2:1,maxAttempts:3,seed:1,...curated},'themeStep',[clean,familiar]],
   ];
   const drive=disturb=>{
-    const call=engine(data('wordlist.txt'),{...shipped(),...familiar});
+    const call=engine(data('wordlist.txt'),{...shipped(),curatedRules:rules,...familiar});
     const out=[];
     for(const [start,stepOp,foreign] of requests){
       let s=call(start);
@@ -1012,7 +1017,7 @@ test('shipped list: a Familiar fill search and a Curated theme search give the s
       const replies=[s];
       for(let n=0;s.searching&&n<20000;n++){
         if(disturb)questions(call,...foreign);
-        s=call({op:stepOp,revision:start.revision,budgetMs:20});
+        s=call({op:stepOp,revision:start.revision,budgetMs:current?1:20});
         replies.push(s);
       }
       assert.equal(s.searching,false);
@@ -1036,12 +1041,12 @@ test('shipped list: a Familiar fill search and a Curated theme search give the s
   const themed=quiet[1][quiet[1].length-1];
   assert.equal(themed.state,'complete');assert.ok(themed.results.length>=1);
   const all=answersOf(themed.results[0].solution,15);
-  assert.ok(all.includes('JUKEBOX'));
-  assert.deepEqual(plain({op:'eligibility',words:all.filter(w=>w!=='JUKEBOX'),...curated}).words.filter(w=>!w.eligible),[]);
+  assert.ok(all.includes(themeWord));
+  assert.deepEqual(plain({op:'eligibility',words:all.filter(w=>w!==themeWord),...curated}).words.filter(w=>!w.eligible),[]);
 });
 
 test('shipped list: one more ban, one rating or a ban taken back patches a kept profile, and the result is the profile a whole build gives',()=>{
-  const banned=exclusions();
+  const banned=exclusions().concat('LANTERN');
   const base={banned,profile:'curated',advanced:true};
   const call=engine(data('wordlist.txt'),{...shipped(),...base});
   const counted=['built','derived','hits','lengthsBuilt','lengthsShared','lexiconsBuilt','lexiconsDerived'];
@@ -1062,7 +1067,7 @@ test('shipped list: one more ban, one rating or a ban taken back patches a kept 
   assert.deepEqual(cost(base),{hits:1,lexiconsBuilt:1},'the first 1.1 request builds the lexicon');
   assert.deepEqual(audit(base),same,'the index built at load is the one the Crosshare builder gives');
   // Words the list has, to ban and to rate.
-  const has=call({op:'eligibility',words:['OBOE','AREA','ERASE','TOASTER','ELEPHANT'],...base}).words;
+  const has=call({op:'eligibility',words:['OBOE','AREA','ERASE','AIRPORT','ELEPHANT'],...base}).words;
   assert.deepEqual(has.map(w=>w.eligible),[true,true,true,true,true]);
   // One more banned word: only its length is built again.
   const oneBan={...base,banned:banned.concat('OBOE')};
@@ -1070,7 +1075,7 @@ test('shipped list: one more ban, one rating or a ban taken back patches a kept 
   assert.deepEqual(audit(oneBan),same);
   assert.equal(call({op:'eligibility',words:['OBOE'],...oneBan}).words[0].eligible,false);
   // One rating, on top of that ban.
-  const rated={...oneBan,ratings:{preferred:['TOASTER'],discouraged:['ERASE']}};
+  const rated={...oneBan,ratings:{preferred:['AIRPORT'],discouraged:['ERASE']}};
   assert.deepEqual(cost(rated),{derived:1,lengthsBuilt:2,lengthsShared:lengths-2,lexiconsDerived:1});
   assert.deepEqual(audit(rated),same);
   // Default exclusions taken back: each word returns exactly when a whole build admits it. The

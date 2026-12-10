@@ -1,0 +1,387 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "engine/dist/crossword-engine.js",
+ "summaries": [
+  {
+   "engine": "engine/dist/crossword-engine.js",
+   "engineSha256": "f79e0f060e50fa51439872276c12bf985cb8726fac763df5c136b7360c1fb481",
+   "set": "1.1.1 matched editorial sample",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 15000,
+   "solver": 2,
+   "seeds": [
+    11
+   ],
+   "size": 15,
+   "kind": "cold",
+   "runs": 4,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 1,
+   "invalidFills": 0,
+   "pangram": 1,
+   "noStrictRepeat": 1,
+   "joint": 1,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 0,
+   "impossibleConfirmed": [],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 1,
+   "firstFillMs": {
+    "median": 799,
+    "p95": 799
+   },
+   "startMs": {
+    "median": 377
+   },
+   "totalMs": {
+    "median": 15328,
+    "p95": 15337
+   },
+   "cpuMs": {
+    "median": 15828
+   },
+   "peakRssMb": 418,
+   "maxStepMs": 29,
+   "averageQuality": 72.7,
+   "weakPerFill": 0,
+   "outsideCuratedPerFill": 0,
+   "invalid": [],
+   "unfilled": [
+    "themeless-15-001@11",
+    "heldout-themed-15-01@11",
+    "heldout-themeless-15-01@11"
+   ],
+   "filledNotQualifying": [],
+   "fills": [
+    {
+     "id": "open-15-2",
+     "seed": 11,
+     "qualifies": true,
+     "missing": "",
+     "strictRepeats": [],
+     "averageQuality": 72.7,
+     "weak": [],
+     "outsideCurated": [],
+     "firstFillMs": 799,
+     "totalMs": 2946,
+     "rows": [
+      "ROBBIE#AREAS###",
+      "AFRICA#DALLAS##",
+      "PLANET#SILENCES",
+      "PAN#SAT#SIX#HAW",
+      "ETCH#THREE#POSE",
+      "REHAB#IOS#QUOTE",
+      "###DRUGS#TABLET",
+      "TSO#ATHEART#SRS",
+      "VENICE#BRYAN###",
+      "SCENE#JAM#RIDES",
+      "TUSK#MAYER#HURT",
+      "ART#ZAG#DOC#BAR",
+      "REEMERGE#ORELSE",
+      "##PARCEL#MOVIES",
+      "###WOODS#SPENDS"
+     ]
+    }
+   ]
+  },
+  {
+   "engine": "engine/dist/crossword-engine.js",
+   "engineSha256": "f79e0f060e50fa51439872276c12bf985cb8726fac763df5c136b7360c1fb481",
+   "set": "1.1.1 matched editorial sample",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 15000,
+   "solver": 2,
+   "seeds": [
+    11
+   ],
+   "size": 15,
+   "kind": "locked",
+   "runs": 1,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 0,
+   "invalidFills": 0,
+   "pangram": 0,
+   "noStrictRepeat": 0,
+   "joint": 0,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 1,
+   "impossibleConfirmed": [
+    {
+     "id": "locked-known-15-1",
+     "seed": 11,
+     "how": "every lettering of the named area (57 squares) fails",
+     "ms": 3887
+    }
+   ],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 0,
+   "firstFillMs": {
+    "median": null,
+    "p95": null
+   },
+   "startMs": {
+    "median": 330
+   },
+   "totalMs": {
+    "median": 3887,
+    "p95": 3887
+   },
+   "cpuMs": {
+    "median": 4216
+   },
+   "peakRssMb": 399,
+   "maxStepMs": 28,
+   "averageQuality": null,
+   "weakPerFill": null,
+   "outsideCuratedPerFill": null,
+   "invalid": [],
+   "unfilled": [
+    "locked-known-15-1@11"
+   ],
+   "filledNotQualifying": [],
+   "fills": []
+  },
+  {
+   "engine": "engine/dist/crossword-engine.js",
+   "engineSha256": "f79e0f060e50fa51439872276c12bf985cb8726fac763df5c136b7360c1fb481",
+   "set": "1.1.1 matched editorial sample",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 40000,
+   "solver": 2,
+   "seeds": [
+    11
+   ],
+   "size": 21,
+   "kind": "cold",
+   "runs": 2,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 1,
+   "invalidFills": 0,
+   "pangram": 0,
+   "noStrictRepeat": 1,
+   "joint": 0,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 1,
+   "impossibleConfirmed": [
+    {
+     "id": "heldout-sunday-21-01",
+     "seed": 11,
+     "how": "every lettering of the named area (36 squares) fails",
+     "ms": 7293
+    }
+   ],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 0,
+   "firstFillMs": {
+    "median": 6719,
+    "p95": 6719
+   },
+   "startMs": {
+    "median": 363
+   },
+   "totalMs": {
+    "median": 40301,
+    "p95": 40301
+   },
+   "cpuMs": {
+    "median": 41493
+   },
+   "peakRssMb": 394,
+   "maxStepMs": 39,
+   "averageQuality": 70.9,
+   "weakPerFill": 5,
+   "outsideCuratedPerFill": 0,
+   "invalid": [],
+   "unfilled": [
+    "heldout-sunday-21-01@11"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "original-21-4",
+     "seed": 11,
+     "missing": "Q",
+     "strictRepeats": []
+    }
+   ],
+   "fills": [
+    {
+     "id": "original-21-4",
+     "seed": 11,
+     "qualifies": false,
+     "missing": "Q",
+     "strictRepeats": [],
+     "averageQuality": 70.9,
+     "weak": [
+      "ROIL",
+      "ANORA",
+      "SMEE",
+      "ONAROLL",
+      "MST"
+     ],
+     "outsideCurated": [],
+     "firstFillMs": 6719,
+     "totalMs": 40301,
+     "rows": [
+      "ROBERTO##MINDS##HOLD#",
+      "ONETOONE#ADORES#ANORA",
+      "ATTAINED#POTENT#LEWIS",
+      "DIT#LEIGH#LEADOFF#EVS",
+      "SMEE#SLEEPS#MICA#TREE",
+      "#ERAS#LIRA#SINKS#ASST",
+      "###SOS#NOTHING#COB###",
+      "BOLTON##STING#DIPLOMA",
+      "IVE#TICS#ERG#LISTENED",
+      "CABO#PIERRE#PARTISANS",
+      "##ANA#GRANDDUKE#CAR##",
+      "MINECRAFT#HITECH#WOLF",
+      "SCOOTERS#LAS#STOP#LEE",
+      "TUNNELS#MINER##ORELSE",
+      "###ODE#BANDAID#KEY###",
+      "JOIN#AWAKE#SOUL#ZEST#",
+      "ONCE#SITE#METRES#STAR",
+      "NEE#BENTLEY#SHALE#ALI",
+      "AWARE#GLOVES#ANIMATED",
+      "SAXON#SEVERE#MEDICINE",
+      "#YEET##SENSE##DETECTS"
+     ]
+    }
+   ]
+  },
+  {
+   "engine": "engine/dist/crossword-engine.js",
+   "engineSha256": "f79e0f060e50fa51439872276c12bf985cb8726fac763df5c136b7360c1fb481",
+   "set": "1.1.1 matched editorial sample",
+   "config": null,
+   "profile": "curated",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 40000,
+   "solver": 2,
+   "seeds": [
+    11
+   ],
+   "size": 21,
+   "kind": "locked",
+   "runs": 1,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 1,
+   "invalidFills": 0,
+   "pangram": 1,
+   "noStrictRepeat": 1,
+   "joint": 1,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 0,
+   "impossibleConfirmed": [],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 1,
+   "firstFillMs": {
+    "median": 2199,
+    "p95": 2199
+   },
+   "startMs": {
+    "median": 362
+   },
+   "totalMs": {
+    "median": 30072,
+    "p95": 30072
+   },
+   "cpuMs": {
+    "median": 31462
+   },
+   "peakRssMb": 435,
+   "maxStepMs": 44,
+   "averageQuality": 73.1,
+   "weakPerFill": 7,
+   "outsideCuratedPerFill": 0,
+   "invalid": [],
+   "unfilled": [],
+   "filledNotQualifying": [],
+   "fills": [
+    {
+     "id": "locked-known-21-1",
+     "seed": 11,
+     "qualifies": true,
+     "missing": "",
+     "strictRepeats": [],
+     "averageQuality": 73.1,
+     "weak": [
+      "HQS",
+      "ETAS",
+      "AGOG",
+      "POUF",
+      "EGOT",
+      "TEEM",
+      "DDS"
+     ],
+     "outsideCurated": [],
+     "firstFillMs": 2199,
+     "totalMs": 30072,
+     "rows": [
+      "HOSTING##ALUM#JAMES##",
+      "QUEENBEE#ROSE#PROMISE",
+      "STANDARD#COURSECREDIT",
+      "#SADE#MICA#AGOG#ARENA",
+      "##NEE##TODDLER#BLADES",
+      "THIRDS##FEEL#TCELL###",
+      "HAMS#POUF#EYE#LAYDOWN",
+      "EVA##RISEUP#LIES#SURE",
+      "MELD#ELDER#PIRATE#TAX",
+      "###ALES##GUITAR#ADOPT",
+      "#TIRE##PRESSES##REFS#",
+      "ZONES#PLANET##GALS###",
+      "ITD#STRAIT#ORDER#KIND",
+      "PAID#WIND#ELAINE##RAY",
+      "SLEEPIN#SEX#IDEA#HOME",
+      "###FACTS#MISS##SPINES",
+      "ALPINE#ANOTHER##UGH##",
+      "FAINT#EGOT#ISIS#SHOT#",
+      "ANNIHILATION#GATHERED",
+      "REUTERS#ROLE#STRESSED",
+      "##PERSE#ENDS##SYSTEMS"
+     ]
+    }
+   ]
+  }
+ ]
+}
