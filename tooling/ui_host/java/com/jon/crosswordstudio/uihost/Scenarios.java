@@ -35,6 +35,10 @@ public final class Scenarios {
     private static boolean shows(UiHost ui, String part) { for (String label : ui.labels()) if (label.contains(part)) return true; return false; }
 
     static {
+        add("recovery-gallery", "Open the NYT themeless gallery and recover from empty saved filters", RecoveryConstruction::gallery);
+        add("recovery-starters", "Open every checked layout with the active profile", RecoveryConstruction::starters);
+        for(String id:new String[]{"themeless-15-001","open-15-2","original-21-4"})
+            add("construction-"+id, "Cold fill, New Fill, restart and Fill Missing on "+id, ui -> RecoveryConstruction.construct(ui,id));
         add("fill-missing", "Keep and advance, erase a suggested square, fill the hole and undo through the actual controls", ui -> {
             ui.launch().waitForFill(FILL_MS).waitForEngine(ENGINE_MS);
             java.lang.reflect.Field model = ui.activity().getClass().getDeclaredField("puzzle"); model.setAccessible(true);
@@ -522,7 +526,7 @@ public final class Scenarios {
         ui.tap(name);
     }
 
-    private static Object field(Object owner, String name) throws ReflectiveOperationException {
+    static Object field(Object owner, String name) throws ReflectiveOperationException {
         java.lang.reflect.Field field = owner.getClass().getDeclaredField(name); field.setAccessible(true); return field.get(owner);
     }
     private static Object call(Object owner, String name) throws ReflectiveOperationException {

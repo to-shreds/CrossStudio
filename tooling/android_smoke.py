@@ -1,8 +1,8 @@
 """Upgrade check on a disposable test emulator: the 1.0.0 app is given real data through its own
-screens, 1.1.0 is installed and seeded, then 1.1.1 is installed and the data and screens are checked.
+screens, 1.1.0 and 1.1.1 are installed in place, then the 1.1.2 update is tested.
 
 QA builds use com.jon.crosswordstudio.qa and allow saved files to be read with run-as. The production
-check installs the published original-signed 1.0.0 and 1.1.0 APKs followed by the signed candidate.
+check installs the published original-signed 1.0.0, 1.1.0 and 1.1.1 APKs followed by the signed candidate.
 It compares projects through the app's own export. Every step is named in build/device-checks/qa-steps.txt and in the report; a failure
 leaves last-screen.xml, last-failure.png and qa-failure-log.txt (failed step, error, logcat).
 """
@@ -23,9 +23,10 @@ OUT.mkdir(parents=True, exist_ok=True)
 ADB = os.environ.get("CROSSWORD_ADB", str(ROOT / ".build-tools/platform-tools/platform-tools/adb"))
 parser = argparse.ArgumentParser()
 parser.add_argument("previous", type=Path, help="The 1.0.0 APK (a test build from v1.0.0 source, or the published APK with --production)")
-parser.add_argument("current", type=Path, help="The 1.1.1 APK to install over the existing app")
+parser.add_argument("current", type=Path, help="The 1.1.2 APK to install over the existing app")
 parser.add_argument("--production", action="store_true")
-parser.add_argument("--intermediate", type=Path)
+parser.add_argument("--intermediate", type=Path, required=True)
+parser.add_argument("--patch-base", type=Path, required=True)
 args = parser.parse_args()
 pkg = "com.jon.crosswordstudio" + ("" if args.production else ".qa")
 evidence = {"package": pkg, "checks": [], "apkSha256": hashlib.sha256(args.current.read_bytes()).hexdigest()}
@@ -634,6 +635,8 @@ def tour():
     sundays = [item for item in catalog if item["size"] == 21]
     profile = audit["profiles"].index(default_profile().lower())
     verified = sum(audit["layouts"][item["id"]]["s"][profile] in ("q", "f") for item in sundays)
+    find_containing(f"{len(sundays)} layouts · 21 × 21 · 0 hidden")
+    click("Verified only")
     filtered = find_containing("· 21 × 21").get("text", "")
     count = re.match(r"^(\d+) layouts? · 21 × 21", filtered)
     assert count and int(count.group(1)) == verified, (filtered, verified)
@@ -641,7 +644,14 @@ def tour():
     click("Show all")
     find_containing(f"{len(sundays)} layouts · 21 × 21")
     click("Verified only"); find_containing(filtered)
+    click("Show all"); click("15 × 15"); click("Filters and sort")
+    choose("Target publication", "New York Times"); choose("Puzzle type", "Themeless")
+    click("Hide filters"); find_containing("36 layouts · 15 × 15 · 0 hidden · Curated list · New York Times · themeless")
+    click("Verified only"); find_containing("23 layouts · 15 × 15 · 13 hidden")
+    click("Show all"); find_containing("36 layouts · 15 × 15 · 0 hidden")
+    shot("recovered-nyt-gallery")
     click("‹ Grid"); find("Menu")
+    passed("Curated NYT themeless shows all 36 structural matches, 23 with checked starters, with the same 72-entry limit")
     menu("Theme workshop / word placement"); find("AI theme workshop", scroll=True); key("KEYCODE_BACK"); find("Menu")
     menu("Submission suite / PDF / PUZ"); find("Submission desk"); find("Target day", scroll=True); key("KEYCODE_BACK"); find("Menu")
     passed("Layout gallery, theme workshop and submission desk open offline")
@@ -881,8 +891,9 @@ def qa_checks(seeded):
     passed("A separate standard IPUZ traveled through Android import and export with every solution cell intact")
     step("1.1.1 QA: rapid offline edits on a currently verified Familiar starter")
     audit = json.loads((ROOT/"fixtures/layout-audit.json").read_text())
-    starter = next(f for f in audit["layouts"]["open-15-2"]["fills"] if "familiar" in f["valid"] and "rows" in f)
-    rows = starter["rows"]
+    starter = next(f for f in audit["layouts"]["open-15-2"]["fills"] if "familiar" in f["valid"])
+    template = next(t for t in json.loads((ROOT/"fixtures/layout-catalog.json").read_text())["templates"] if t["id"] == "open-15-2")
+    rows = template["referenceSolutionRows"] if starter.get("catalog") else starter["rows"]
     assert [[c == "#" for c in row] for row in rows] == [[c == "#" for c in row] for row in grid]
     expected_solution = ["." if c == "#" else c for row in rows for c in row]
     editable = dict(sample, title="CheckedEditingExample", solution=[list(row) for row in rows])
@@ -918,6 +929,16 @@ def qa_checks(seeded):
     adb("shell","svc","wifi","enable");adb("shell","svc","data","enable")
 
 
+def installed_version():
+    return adb("shell", "dumpsys", "package", pkg).decode().split("versionName=")[1].splitlines()[0].strip()
+
+
+def compare_authored(marker, before, after):
+    keys = (set(before) | set(after)) - {"modified", "cachedSolution"}
+    changed = [key for key in keys if before.get(key) != after.get(key)]
+    assert not changed, (marker, "authored fields changed on upgrade", changed)
+
+
 def main():
     evidence["api"]=adb("shell","getprop","ro.build.version.sdk").decode().strip()
     evidence["previousApkSha256"]=hashlib.sha256(args.previous.read_bytes()).hexdigest()
@@ -933,14 +954,13 @@ def main():
         launch(); measure_navigation("1.0.0"); key("KEYCODE_HOME")
     if args.intermediate:
         step("Install 1.1.0 over the seeded projects and create 1.1-specific data")
-        evidence["installOverApkSha256"] = hashlib.sha256(args.intermediate.read_bytes()).hexdigest()
+        evidence["intermediateApkSha256"] = hashlib.sha256(args.intermediate.read_bytes()).hexdigest()
         if args.production and args.intermediate.name == "Crossword-Studio-1.1.0.apk":
-            assert evidence["installOverApkSha256"] == "c75a4a8316a9f2721941b995fde48186d369070b66014aee7cbab218bdd544ee"
+            assert evidence["intermediateApkSha256"] == "c75a4a8316a9f2721941b995fde48186d369070b66014aee7cbab218bdd544ee"
         install(args.intermediate)
         APP["version"] = "1.1"
         launch()
-        evidence["beforeUpgradeVersion"] = adb("shell","dumpsys","package",pkg).decode().split("versionName=")[1].splitlines()[0].strip()
-        assert evidence["beforeUpgradeVersion"] == "1.1.0", evidence["beforeUpgradeVersion"]
+        assert installed_version() == "1.1.0"
         open_saved("SecondMarker")
         menu("Required words")
         tap(edit_field()); adb("shell","input","text","ZEBRA")
@@ -952,26 +972,56 @@ def main():
             open_saved(marker); prior[marker] = export_project(marker)
         assert prior["SecondMarker"].get("requiredText","").strip() == "ZEBRA"
         key("KEYCODE_HOME")
-    step("Install 1.1.1 over the existing app: " + args.current.name)
+    step("Install the 1.1.1 patch over the two saved projects")
+    evidence["installOverApkSha256"] = hashlib.sha256(args.patch_base.read_bytes()).hexdigest()
+    if args.production and args.patch_base.name == "Crossword-Studio-1.1.1.apk":
+        assert evidence["installOverApkSha256"] == "451475b838efbc380c6be8e5a45b0918f8516c1f2c8e5cc7cf4230c11a5911d9"
+    install(args.patch_base); launch()
+    evidence["beforeUpgradeVersion"] = installed_version()
+    assert evidence["beforeUpgradeVersion"] == "1.1.1"
+    # Compare the same full and partial records on both migration hops. Take the immediate
+    # baseline from 1.1.1 itself, including settings and clue provenance.
+    for marker, previous in list(prior.items()):
+        open_saved(marker); now = export_project(marker)
+        compare_authored(marker, previous, now)
+        prior[marker] = now
+    open_history(); find("★ PatchCheckpoint",prefix=True); click("Close")
+    open_saved("UpgradeMarker")
+    menu("Layout gallery"); click("Use this layout",scroll=True); find("Menu"); wait_fill(150)
+    menu("Rename / save"); replace_text(edit_field(),"HotfixDraft"); click("Save"); find("Menu")
+    click("Clues")
+    if not any(n.get("content-desc","") == "Search answers and clues" for n in ui()): click("All clues")
+    tap(find("Clue for 1 Across",desc=True)); adb("shell","input","text","Saved%sclue"); time.sleep(.8)
+    click("‹ Grid"); find("Menu"); wait_fill(150); click("Keep word"); time.sleep(.8)
+    key("KEYCODE_DEL"); find("Partial draft.",prefix=True,desc=True)
+    prior["HotfixDraft"] = export_project("HotfixDraft")
+    draft = prior["HotfixDraft"]; gray = draft["draftSuggestions"]
+    retained = [cell if cell != " " else letter for cell, letter in zip(draft["cells"],gray)]
+    assert retained.count(" ") == 1 and any(letter.isalpha() for letter in gray), "expected one hole in a retained gray draft"
+    assert any("Saved clue" in str(clue) for clue in draft["clues"].values())
+    key("KEYCODE_HOME")
+    step("Install 1.1.2 over the existing app: " + args.current.name)
     install(args.current)
     APP["version"] = "1.1"
     launch()
     if args.intermediate:
-        version = adb("shell","dumpsys","package",pkg).decode().split("versionName=")[1].splitlines()[0].strip()
-        assert version == "1.1.1", version
+        assert installed_version() == "1.1.2"
         for marker, previous in prior.items():
             open_saved(marker); now = export_project(marker)
-            # Engine warm witnesses and save timestamps may change on opening; compare every stored authoring and policy field.
-            omit = {"modified","cachedSolution"}
-            keys = (set(previous)|set(now))-omit
-            changed = [k for k in keys if now.get(k) != previous.get(k)]
-            assert not changed, (marker,"fields changed across immediate 1.1.0 upgrade",changed)
-        open_history(); find("★ PatchCheckpoint",prefix=True); click("Close")
-        passed("Both exported projects kept every authoring field over 1.1.0, including entered cells, draft clues with signatures and source notes, locks, circles, rebus and the 1.1 required list. The pinned 1.1 checkpoint reopened.")
+            compare_authored(marker, previous, now)
+        open_saved("HotfixDraft"); find("Partial draft.",prefix=True,desc=True)
+        click("Fill missing"); wait_fill(150); completed = export_project("HotfixDraft")
+        assert all(cell==" " or cell==after for cell,after in zip(retained,completed["cachedSolution"]))
+        assert completed["clues"] == draft["clues"] and completed["cells"] == draft["cells"]
+        click("Undo"); find("Partial draft.",prefix=True,desc=True)
+        assert export_project("HotfixDraft")["draftSuggestions"] == gray
+        passed("The third project kept its 1.1.1 gray partial draft and authored clue; Fill missing restored its only hole and Undo returned the draft")
+        open_saved("SecondMarker"); open_history(); find("★ PatchCheckpoint",prefix=True); click("Close")
+        passed("Both exported projects kept every authoring field over 1.1.0 and 1.1.1, including entered cells, draft clues with signatures and source notes, locks, circles, rebus and the 1.1 required list. The pinned 1.1 checkpoint reopened.")
     check_upgrade(seeded)
     if not args.production:
         step("1.1: navigation timing")
-        launch(); measure_navigation("1.1.1"); key("KEYCODE_HOME")
+        launch(); measure_navigation("1.1.2"); key("KEYCODE_HOME")
         install(ROOT/".build-tools/pdf-smoke.apk")
         qa_checks(seeded)
         launch()
@@ -980,7 +1030,7 @@ def main():
     clean_install()
     tour()
     if args.production:
-        passed("Historical production signer and package accepted the install-over upgrade from the installed 1.1.0 with both projects, their locks, settings and ratings")
+        passed("Historical production signer and package accepted the install-over upgrade from the installed 1.1.1 with both projects, their locks, settings and ratings")
 
 
 try:

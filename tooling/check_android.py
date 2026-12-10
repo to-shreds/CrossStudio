@@ -20,7 +20,8 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--running", action="store_true", help="Use the task's already booted disposable emulator")
 parser.add_argument("--signed", type=Path, help="Test this release APK with the historical production signer")
 parser.add_argument("--previous", type=Path, help="Exact published original-key APK to install first in the signed upgrade test")
-parser.add_argument("--previous-1-1", type=Path, help="Published signed v1.1.0 APK for the immediate install-over test")
+parser.add_argument("--previous-1-1", type=Path, help="Published signed v1.1.0 APK for the migration chain")
+parser.add_argument("--previous-1-1-1", type=Path, help="Published signed v1.1.1 APK for the immediate install-over test")
 args = parser.parse_args()
 
 
@@ -54,6 +55,10 @@ intermediate = args.previous_1_1
 if intermediate is None:
     with tempfile.TemporaryDirectory() as staging:
         intermediate = old_build(Path(staging), bool(args.signed), "d95a6e5c96088b2fe28dd83f5f590e9e3ecac330", "1.1.0")
+patch_base = args.previous_1_1_1
+if patch_base is None:
+    with tempfile.TemporaryDirectory() as staging:
+        patch_base = old_build(Path(staging), bool(args.signed), "f7adb353f72fa30f65306e3c9dce418b54ff04ab", "1.1.1")
 if not args.signed:
     current=OUT/"current-qa.apk"
     run("bash","build.sh","--emulator-test","--abis","x86_64","--output",current)
@@ -84,11 +89,11 @@ with (OUT/"emulator.log").open("wb") as log:
                 time.sleep(2)
             else: raise TimeoutError("Android boot timed out")
         if args.signed:
-            run(sys.executable,"tooling/android_smoke.py",previous,current,"--intermediate",intermediate,"--production")
+            run(sys.executable,"tooling/android_smoke.py",previous,current,"--intermediate",intermediate,"--patch-base",patch_base,"--production")
         else:
             run(sys.executable,"tests/submission/emulator_smoke.py")
             run(sys.executable,"tests/submission/verify_pdfs.py")
-            run(sys.executable,"tooling/android_smoke.py",previous,current,"--intermediate",intermediate)
+            run(sys.executable,"tooling/android_smoke.py",previous,current,"--intermediate",intermediate,"--patch-base",patch_base)
     finally:
         if process is not None:
             process.terminate()

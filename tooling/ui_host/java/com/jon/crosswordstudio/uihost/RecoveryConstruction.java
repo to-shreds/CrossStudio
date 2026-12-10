@@ -1,0 +1,84 @@
+package com.jon.crosswordstudio.uihost;
+
+import com.jon.crosswordstudio.*;
+import java.io.File;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.Arrays;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Exercise the actual gallery opening path and constructor controls with the production assets. */
+final class RecoveryConstruction {
+    private static final long WAIT = 120000;
+    private static final String NYT = "36 layouts · 15 × 15 · 0 hidden · Curated list · New York Times · themeless";
+
+    private static void require(boolean test, String detail) { if (!test) throw new UiHost.Failure(detail); }
+    private static Puzzle active(UiHost ui) throws Exception { return (Puzzle)Scenarios.field(ui.activity(), "puzzle"); }
+    private static void record(String name, JSONArray data) throws Exception {
+        Files.write(new File(System.getProperty("uihost.out"), name + ".json").toPath(), data.toString().getBytes(StandardCharsets.UTF_8));
+    }
+    private static Method fromTemplate(UiHost ui) throws Exception {
+        Method method = ui.activity().getClass().getDeclaredMethod("fromTemplate", JSONObject.class);
+        method.setAccessible(true); return method;
+    }
+
+    static void gallery(UiHost ui) throws Exception {
+        JSONObject saved = new JSONObject().put("size",15).put("publisher",1).put("kind",2).put("showAll",false).put("starterOnly",true);
+        ui.pref("studio","galleryFilter",saved.toString()).launch().waitForFill(WAIT);
+        ui.menu("Layout gallery"); ui.findContaining("23 layouts · 15 × 15 · 13 hidden");
+        ui.tap("Show all"); ui.findContaining(NYT); ui.snapshot("nyt-themeless");
+        ui.tap("‹ Grid").relaunch().menu("Layout gallery"); ui.findContaining(NYT);
+        ui.tap(ui.findContaining("Use layout ")); ui.waitForFill(WAIT);
+        Puzzle opened = active(ui); require(opened.size == 15 && opened.themeless && opened.profile().equals("curated"), "Wrong puzzle opened");
+        require(opened.entries().size() <= 72, "NYT themeless limit changed");
+        // Simulate an interrupted/missing audit. The same activity must offer a way out of the saved filter.
+        java.lang.reflect.Field field = ui.activity().getClass().getDeclaredField("layoutAudit"); field.setAccessible(true); field.set(ui.activity(), LayoutAudit.empty());
+        ui.pref("studio","galleryFilter",saved.toString()).menu("Layout gallery");
+        ui.findContaining("0 layouts · 15 × 15 · 36 hidden"); ui.find("Reset filters"); ui.tap("Show all"); ui.findContaining(NYT);
+        ui.tap("‹ Grid"); saved.put("maxWords",5).put("favoritesOnly",true); ui.pref("studio","galleryFilter",saved.toString()).menu("Layout gallery");
+        ui.findContaining("No favorite matches"); ui.tap("Reset filters"); ui.findContaining("162 layouts · 15 × 15 · 0 hidden");
+    }
+
+    static void starters(UiHost ui) throws Exception {
+        ui.launch().waitForFill(WAIT).waitForEngine(WAIT);
+        Puzzle current = active(ui); String original = current.profile();
+        JSONArray catalog = (JSONArray)Scenarios.field(ui.activity(), "layouts");
+        LayoutAudit audit = (LayoutAudit)Scenarios.field(ui.activity(), "layoutAudit");
+        Method open = fromTemplate(ui); JSONArray requests = new JSONArray();
+        for (String profile : new String[]{"familiar","curated","clean","broader"}) {
+            current.setProfile(profile);
+            for (int i=0; i<catalog.length(); i++) {
+                JSONObject item=catalog.getJSONObject(i); Puzzle p=(Puzzle)open.invoke(ui.activity(),item);
+                require((p.warmSolution!=null)==audit.verdict(item,profile).fills(),profile+" "+item.getString("id"));
+                if(p.warmSolution==null) continue;
+                p.inheritVocabulary(current);
+                requests.put(new JSONObject().put("id",item.getString("id")).put("profile",profile)
+                    .put("cells",new JSONArray(p.cells())).put("starter",new JSONArray(p.hints())));
+            }
+        }
+        current.setProfile(original); record("opened-starters",requests); ui.menu("Layout gallery"); ui.snapshot("checked-openings");
+    }
+
+    static void construct(UiHost ui, String id) throws Exception {
+        ui.launch().waitForFill(WAIT).waitForEngine(WAIT);
+        JSONArray catalog = (JSONArray)Scenarios.field(ui.activity(), "layouts"); JSONObject layout = null;
+        for (int i=0;i<catalog.length();i++) if(id.equals(catalog.getJSONObject(i).getString("id"))) layout=catalog.getJSONObject(i);
+        require(layout!=null,id); Puzzle fresh=(Puzzle)fromTemplate(ui).invoke(ui.activity(),layout);
+        // Enter the ordinary new-puzzle path with no cached solution or typed square.
+        fresh.warmSolution=null; fresh.setProfile("curated");
+        Method open=ui.activity().getClass().getDeclaredMethod("openNewPuzzle",Puzzle.class); open.setAccessible(true); open.invoke(ui.activity(),fresh);
+        ui.waitForFill(WAIT).waitForEngine(WAIT); Puzzle p=active(ui);
+        require(p.id.equals(fresh.id)&&p.complete()&&p.manualCount()==0&&p.profile().equals("curated"),id+" cold");
+        JSONArray stages=new JSONArray(); String[] cold=p.shownCells(); stages.put(new JSONArray(cold));
+        ui.tap("New fill").waitForEngine(WAIT); require(p.complete()&&!Arrays.equals(cold,p.shownCells()),id+" New fill"); stages.put(new JSONArray(p.shownCells()));
+        ui.tap("Keep word").waitForEngine(WAIT); int hole=p.selected; ui.tap("⌫");
+        String[] retained=p.shownCells(); require(" ".equals(retained[hole]),id+" deletion");
+        ui.relaunch(); p=active(ui); require(Arrays.equals(retained,p.shownCells()),id+" reopened partial puzzle");
+        ui.tap("Fill missing").waitForEngine(WAIT); require(p.complete(),id+" Fill missing"); String[] completed=p.shownCells();
+        for(int i=0;i<retained.length;i++) if(i!=hole) require(retained[i].equals(completed[i]),id+" changed retained square "+i);
+        stages.put(new JSONArray(completed)); ui.snapshot(id+"-refilled"); ui.tap("Undo").waitForEngine(WAIT);
+        require(Arrays.equals(retained,active(ui).shownCells()),id+" Undo"); record(id+"-construction",stages);
+    }
+}

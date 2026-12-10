@@ -85,18 +85,17 @@ Long-press a word in Words to rate it, or to leave it out of the open puzzle onl
 
 ## Choose a layout
 
-Menu > Puzzles > Layout gallery, or New 15 × 15 puzzle / New 21 × 21 puzzle. The gallery has 288 layouts and opens on the ones verified to fill. The mark on a card is the result of a fill test with the puzzle's word list:
+Menu > Puzzles > Layout gallery, or New 15 × 15 puzzle / New 21 × 21 puzzle. The gallery has 288 layouts. It shows every layout matching your filters, with checked starters first in Recommended order. The mark on a card is the result of a fill test with the puzzle's word list:
 
 | Mark | Meaning |
 | --- | --- |
 | ✓ All 26 letters · no repeats | A checked fill met both requirements |
 | ✓ Fills | A checked fill exists; the mark adds what it misses |
-| ✓ Starter fill | The catalog's own fill, not tested with this word list |
 | × No fill exists | Proved impossible with this word list |
 | ? No fill found | The test ran out of time |
 | ? Not tested | No test with this word list |
 
-A test result is not a guarantee. Show all lists every layout; Verified only goes back. Filters and sort narrows the list by size, publisher, themed or themeless, target day, word and block counts, room for long answers and favorites. Layouts that would need an editor's exception stay hidden unless you include them.
+A test result is not a guarantee. Verified only shows layouts with a current checked starter. Show all restores every structural match, including when an older saved starter filter is active. Filters and sort narrows the list by size, publisher, themed or themeless, target day, word and block counts, room for long answers and favorites. Layouts that would need an editor's exception stay hidden unless you include them.
 
 Use this layout creates a new project and saves the current one. Blank grid starts with no blocks.
 
