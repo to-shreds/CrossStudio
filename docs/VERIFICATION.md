@@ -29,7 +29,18 @@ Three reviews read the work against the plan and tried to break it.
 
 The method was committed before any run, in [tests/evidence/1.1/release/PLAN.md](../tests/evidence/1.1/release/PLAN.md): the published 1.0.0 engine (E0) against the 1.1.0 release engine (E1) on the whole gallery (162 daily and 126 Sunday layouts, cold empty grids), the 52 held-out layouts never used for tuning and the 54 constrained cases, with the 1.0 default (Familiar, Quick, 15 s and 40 s), Curated and Clean at the same allowance, the 1.1 default (Curated, Balanced, 30 s), requirements off, constrained starts and optional Deep. It runs in the cloud session with `engine/tools/bench.mjs --clock cpu`, so both engines get the same amount of computing however busy the host is, and every result is judged by `engine/tools/bench-evaluate.mjs` of the release commit rather than by either engine's own report. The targets from the plan are judged on the whole gallery at the 1.0 allowance: daily fill at least 95%, daily fill with all 26 letters and no clear repeat at least 85%, Sunday fill at least 90%, and the Sunday joint target of at least 80% set in that file. Raw results and the judged summaries go to [tests/evidence/1.1/release/](../tests/evidence/1.1/release/).
 
-<!-- RESULTS: benchmark tables -->
+Results (whole gallery, both seeds; "both" is a checked fill with all 26 letters and no strict repeat; full tables, layout-by-layout comparisons, Deep, constrained starts and fills read in [RESULTS.md](../tests/evidence/1.1/release/RESULTS.md)):
+
+| Run | Engine | Daily filled | Daily both | Sunday filled | Sunday both |
+|---|---|---|---|---|---|
+| A, Familiar, Quick, 15 s / 40 s (the 1.0.0 default) | 1.0.0 | 56.8% | 12.3% | 9.1% | 2.0% |
+| A, same settings | 1.1.0 | 73.1% | 47.2% | 28.2% | 21.8% |
+| B, Curated, same allowance | 1.1.0 | 91.0% | 81.5% | 65.1% | 58.7% |
+| C, Clean, same allowance (seed 1) | 1.1.0 | 96.3% | 86.4% | 81.7% | 78.6% |
+| D, Curated, Balanced, 30 s (the 1.1.0 default, seed 1) | 1.1.0 | 92.6% | 80.9% | 65.9% | 60.3% |
+| Target (runs A and B) | | 95% | 85% | 90% | 80% |
+
+No target is met on run A or run B, so the fill problem is not called solved. On the 52 held-out layouts run B reaches 97.2% filled and 86.1% both on daily grids. The 1.1.0 engine filled every layout that 1.0.0 filled, its own count of qualifying fills equals the evaluator's in every run, no checked fill was invalid and no "impossible" report was refuted. Why the targets are missed, run by run, is in RESULTS.md: open themeless daily layouts with no fill in 15 s, fills lacking Q, J, X or Z, Sunday layouts proved to have no fill in the list (9 with Curated, 37 with Familiar) and Sunday layouts with no fill found in 40 s.
 
 ### Gallery audit
 
@@ -50,9 +61,9 @@ No recorded fill failed the independent check and no engine proof was refuted. N
 
 ### Android device test
 
-`tooling/android_smoke.py` installs 1.0.0 (a test build from the v1.0.0 source in the checks, the published APK for the release candidate) and seeds it through 1.0's own screens: a renamed project with a kept fill, a protected and an explicitly unprotected answer, a theme answer, a clue that becomes a stale draft after a circled rebus square, Always Standard here, the Clean list and Pangram Prefer, a pinned checkpoint, a Preferred rating, and a second project with a word left out and a locked partly typed answer. It then installs 1.1.0 over it and compares each project's export with the 1.0 export (every authoring field and clue, and locks exactly as the migration rule says), checks ratings, settings and the checkpoint, Undo and a restart, then a clean install with the 1.1 defaults (Curated, Advanced, both requirements Require) and a tour of the 1.1 screens. The production run uses the original-signed candidate over the published 1.0.0 APK (SHA-256 `6c6966dc14bf059597bc9f6485d87a686177a26609a5a922191b9bd5cb57ba86`). The script was checked on the host against the sources and host renders; it had not yet run on an emulator when this section was written.
+`tooling/android_smoke.py` installs 1.0.0 (a test build from the v1.0.0 source in the checks, the published APK for the release candidate) and seeds it through 1.0's own screens: a renamed project with a kept fill, a protected and an explicitly unprotected answer, a theme answer, a clue that becomes a stale draft after a circled rebus square, Always Standard here, the Clean list and Pangram Prefer, a pinned checkpoint, a Preferred rating, and a second project with a word left out and a locked partly typed answer. It then installs 1.1.0 over it and compares each project's export with the 1.0 export (every authoring field and clue, and locks exactly as the migration rule says), checks ratings, settings and the checkpoint, Undo and a restart, then a clean install with the 1.1 defaults (Curated, Advanced, both requirements Require) and a tour of the 1.1 screens. The production run uses the original-signed candidate over the published 1.0.0 APK (SHA-256 `6c6966dc14bf059597bc9f6485d87a686177a26609a5a922191b9bd5cb57ba86`). The script first ran on an emulator in the checks workflow on December 9, 2026 (run 48416550348 on commit 7192400, Android 11 (API 30) x86_64 emulator): 1.0.0 built from the v1.0.0 source was seeded and 1.1.0 installed over it, and every step passed (both projects unchanged after the install-over, locks as the migration rule says, settings and the pinned checkpoint, Undo and a restart, export and import through a real content URI, clean-install defaults, the tour of the 1.1 screens), as did the 10 native PDF exports. Its screenshots were inspected and showed no layout problem.
 
-<!-- RESULTS: device test -->
+The release workflow repeats the test with the original-signed 1.1.0 APK installed over the published 1.0.0 APK and publishes nothing unless it passes; that run is recorded in HANDOFF.md.
 
 ### Limits
 

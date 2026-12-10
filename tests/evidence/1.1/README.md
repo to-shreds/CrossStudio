@@ -19,7 +19,13 @@ The daily counts equal the historical 1.0 record (97 and 26 of 162). The Sunday 
 
 The runs use `engine/tools/bench.mjs` of commit b4a0a44 with `--clock cpu` in the Claude cloud session, split into shards that run as separate processes. Each shard writes one raw result file here. Every raw file is then judged by `engine/tools/bench-evaluate.mjs` of the release commit with the E1 bundle as the reference dictionary, which rereads every recorded grid itself and applies the 1.1 repeat classifier to both engines' fills; the judged summaries are kept beside the raw files. An engine's own claim that a fill qualifies is never counted, and an "impossible" report counts as proven only when the evaluator's separate search confirms it.
 
-<!-- RESULTS: release file list -->
+Files in `release/`:
+
+- `RESULTS.md`: the results, with the targets, the like-for-like comparison, every run, layout-by-layout comparisons, fills read and notes on the runs.
+- `raw/<run>-<engine>-...-s<seed>-<shard>.json`: the 108 raw result files of `bench.mjs`, one per shard, exactly as written (the gallery audit's four shards are in `../gallery-audit/`).
+- `eval/<group>.json`: the evaluator's judgement of each group of shards (one run, one engine, one set, one seed), with the lists of unfilled runs, fills that miss a requirement and "impossible" reports with their check.
+- `tools/`: the scripts that ran and judged the benchmark in the cloud session: `jobs.txt` (every command, in queue order), `runner.py` (the detached queue), `queue-e1.sh`, `tables.py` and `judge-loop.sh` (judging), `results.py` (the tables in RESULTS.md, checked against the evaluator's own totals), `assemble.py` with `RESULTS-head.md` and `RESULTS-body.md` (the text RESULTS.md is assembled from), `compare.py` and `readfill.py`. The `.sh` files are not part of the source archive, whose allowlist for `tests/` has no shell scripts. Their paths are those of the session (`/home/user/work/release`, with the runner's checkout of b4a0a44 in `tree/`).
+- The partial files of the four shards interrupted by the container restart were set aside and are not part of the results.
 
 ## interim/ : development samples of the 1.1 solver (not the release benchmark)
 

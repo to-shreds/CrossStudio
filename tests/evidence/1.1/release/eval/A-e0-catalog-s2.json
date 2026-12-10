@@ -1,0 +1,1024 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+ "summaries": [
+  {
+   "engine": "/home/user/work/release/engines/e0-1.0.0.js",
+   "engineSha256": "85991fc9166b3c50dfc2827d7284da816f34dfda807c71ff642463ab57fcba20",
+   "set": "catalog",
+   "config": "default-familiar",
+   "profile": "familiar",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 15000,
+   "solver": 1,
+   "seeds": [
+    2
+   ],
+   "size": 15,
+   "kind": "cold",
+   "runs": 162,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 89,
+   "invalidFills": 0,
+   "pangram": 30,
+   "noStrictRepeat": 40,
+   "joint": 20,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 0,
+   "impossibleConfirmed": [],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 25,
+   "firstFillMs": {
+    "median": 1982,
+    "p95": 16423
+   },
+   "startMs": {
+    "median": 788
+   },
+   "totalMs": {
+    "median": 16078,
+    "p95": 20018
+   },
+   "cpuMs": {
+    "median": 16743
+   },
+   "peakRssMb": 654,
+   "maxStepMs": 91,
+   "averageQuality": 67.6,
+   "weakPerFill": 0.4,
+   "outsideCuratedPerFill": 0.4,
+   "invalid": [],
+   "unfilled": [
+    "themed-daily-15-001@2",
+    "themed-daily-15-033@2",
+    "themed-daily-15-049@2",
+    "themed-daily-15-057@2",
+    "themeless-15-003@2",
+    "themeless-15-011@2",
+    "themeless-15-019@2",
+    "themeless-15-027@2",
+    "themed-daily-15-002@2",
+    "themed-daily-15-018@2",
+    "themed-daily-15-034@2",
+    "themed-daily-15-042@2",
+    "themed-daily-15-050@2",
+    "themeless-15-004@2",
+    "themeless-15-012@2",
+    "themeless-15-020@2",
+    "themeless-15-028@2",
+    "original-15-1@2",
+    "theme-rails-15-1-down@2",
+    "theme-rails-15-9-down@2",
+    "themed-daily-15-011@2",
+    "themed-daily-15-043@2",
+    "themed-daily-15-059@2",
+    "open-daily-15-037@2",
+    "themeless-15-005@2",
+    "themeless-15-013@2",
+    "themeless-15-021@2",
+    "themeless-15-029@2",
+    "theme-rails-15-2-down@2",
+    "theme-rails-15-10-down@2",
+    "themed-daily-15-004@2",
+    "themed-daily-15-012@2",
+    "themed-daily-15-044@2",
+    "open-daily-15-038@2",
+    "themeless-15-006@2",
+    "themeless-15-014@2",
+    "themeless-15-022@2",
+    "themeless-15-030@2",
+    "theme-rails-15-11-down@2",
+    "themed-daily-15-013@2",
+    "themed-daily-15-061@2",
+    "themeless-15-007@2",
+    "themeless-15-015@2",
+    "themeless-15-023@2",
+    "theme-rails-15-2@2",
+    "theme-rails-15-10@2",
+    "theme-rails-15-4-down@2",
+    "themed-daily-15-014@2",
+    "themed-daily-15-022@2",
+    "themed-daily-15-030@2",
+    "themed-daily-15-038@2",
+    "themed-daily-15-046@2",
+    "themeless-15-008@2",
+    "themeless-15-016@2",
+    "themeless-15-024@2",
+    "original-15-5@2",
+    "theme-rails-15-3@2",
+    "theme-rails-15-11@2",
+    "themed-daily-15-007@2",
+    "themed-daily-15-015@2",
+    "themed-daily-15-055@2",
+    "themed-daily-15-063@2",
+    "open-daily-15-001@2",
+    "themeless-15-001@2",
+    "themeless-15-017@2",
+    "themeless-15-025@2",
+    "theme-rails-15-4@2",
+    "themed-daily-15-048@2",
+    "themed-daily-15-056@2",
+    "themeless-15-002@2",
+    "themeless-15-010@2",
+    "themeless-15-018@2",
+    "themeless-15-026@2"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "themed-daily-15-009",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-025",
+     "seed": 2,
+     "missing": "JQZ",
+     "strictRepeats": [
+      "EASE: EASE EASED"
+     ]
+    },
+    {
+     "id": "themed-daily-15-041",
+     "seed": 2,
+     "missing": "JQXZ",
+     "strictRepeats": [
+      "SEE: CANISEE SEE"
+     ]
+    },
+    {
+     "id": "open-daily-15-003",
+     "seed": 2,
+     "missing": "FJQ",
+     "strictRepeats": [
+      "EAR: EAR EARBONE"
+     ]
+    },
+    {
+     "id": "open-daily-15-011",
+     "seed": 2,
+     "missing": "FJQX",
+     "strictRepeats": [
+      "AREA: AREA LANDAREA"
+     ]
+    },
+    {
+     "id": "open-daily-15-019",
+     "seed": 2,
+     "missing": "JQZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "open-daily-15-027",
+     "seed": 2,
+     "missing": "",
+     "strictRepeats": [
+      "AGE: AGELIMITS AGEDOUT"
+     ]
+    },
+    {
+     "id": "open-daily-15-035",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-010",
+     "seed": 2,
+     "missing": "JQZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-026",
+     "seed": 2,
+     "missing": "JQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-058",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": [
+      "SET: SET TEASET"
+     ]
+    },
+    {
+     "id": "themed-daily-15-066",
+     "seed": 2,
+     "missing": "QX",
+     "strictRepeats": [
+      "SEA: SEALANE SEA",
+      "EAR: EARS EAR",
+      "RUN: RUNS RUN"
+     ]
+    },
+    {
+     "id": "open-daily-15-004",
+     "seed": 2,
+     "missing": "",
+     "strictRepeats": [
+      "EYE: EYED EYES"
+     ]
+    },
+    {
+     "id": "open-daily-15-020",
+     "seed": 2,
+     "missing": "JQ",
+     "strictRepeats": [
+      "STONE: OILSTONE STONES",
+      "SIDE: SIDE WESTSIDE"
+     ]
+    },
+    {
+     "id": "open-daily-15-028",
+     "seed": 2,
+     "missing": "Z",
+     "strictRepeats": [
+      "TEST: TESTS TEST"
+     ]
+    },
+    {
+     "id": "open-daily-15-036",
+     "seed": 2,
+     "missing": "JQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-003",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-019",
+     "seed": 2,
+     "missing": "",
+     "strictRepeats": [
+      "ICE: ICED ICEFISH"
+     ]
+    },
+    {
+     "id": "themed-daily-15-027",
+     "seed": 2,
+     "missing": "JQ",
+     "strictRepeats": [
+      "NOTE: NOTECARDS NOTED"
+     ]
+    },
+    {
+     "id": "themed-daily-15-035",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-051",
+     "seed": 2,
+     "missing": "FJKQVXZ",
+     "strictRepeats": [
+      "TEND: TENDS TEND",
+      "IRON: IRONGATE NINEIRON"
+     ]
+    },
+    {
+     "id": "open-daily-15-005",
+     "seed": 2,
+     "missing": "X",
+     "strictRepeats": []
+    },
+    {
+     "id": "original-15-2",
+     "seed": 2,
+     "missing": "",
+     "strictRepeats": [
+      "RUN: RANDEEP SKIRUNS"
+     ]
+    },
+    {
+     "id": "themed-daily-15-020",
+     "seed": 2,
+     "missing": "JQ",
+     "strictRepeats": [
+      "OPEN: OPENBAR OPENOUT"
+     ]
+    },
+    {
+     "id": "themed-daily-15-028",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": [
+      "BEER: BEER NEARBEER"
+     ]
+    },
+    {
+     "id": "themed-daily-15-036",
+     "seed": 2,
+     "missing": "JQXZ",
+     "strictRepeats": [
+      "RENT: PAIDRENT RENT"
+     ]
+    },
+    {
+     "id": "themed-daily-15-052",
+     "seed": 2,
+     "missing": "JQZ",
+     "strictRepeats": [
+      "EAT: EATDIRT ATELATE"
+     ]
+    },
+    {
+     "id": "themed-daily-15-060",
+     "seed": 2,
+     "missing": "JQYZ",
+     "strictRepeats": [
+      "TEA: SALADATEA TEAS",
+      "EASE: EASE EASED"
+     ]
+    },
+    {
+     "id": "themed-daily-15-068",
+     "seed": 2,
+     "missing": "QXZ",
+     "strictRepeats": [
+      "ART: ARTLOVERS SWEETARTS"
+     ]
+    },
+    {
+     "id": "open-daily-15-006",
+     "seed": 2,
+     "missing": "QX",
+     "strictRepeats": [
+      "EYE: EYELINE EYE",
+      "TREE: SOMETREES TREE"
+     ]
+    },
+    {
+     "id": "open-daily-15-030",
+     "seed": 2,
+     "missing": "QX",
+     "strictRepeats": [
+      "MAN: MANS TINMEN",
+      "TIN: TINMEN TIN",
+      "AIM: TAKEAIM AIMS"
+     ]
+    },
+    {
+     "id": "original-15-3",
+     "seed": 2,
+     "missing": "FJQVXZ",
+     "strictRepeats": [
+      "ICE: ICERAIN ICEWRAP",
+      "POLE: POLES SKIPOLE"
+     ]
+    },
+    {
+     "id": "theme-rails-15-1",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "theme-rails-15-9",
+     "seed": 2,
+     "missing": "JQXZ",
+     "strictRepeats": [
+      "IRON: IRONS IRONMAN",
+      "ACT: ACT ACTS"
+     ]
+    },
+    {
+     "id": "theme-rails-15-3-down",
+     "seed": 2,
+     "missing": "JKQXZ",
+     "strictRepeats": [
+      "DAY: DAY DAYLABOR"
+     ]
+    },
+    {
+     "id": "themed-daily-15-005",
+     "seed": 2,
+     "missing": "JQZ",
+     "strictRepeats": [
+      "AGE: AGES AGED"
+     ]
+    },
+    {
+     "id": "themed-daily-15-021",
+     "seed": 2,
+     "missing": "JQVXZ",
+     "strictRepeats": [
+      "ORE: IRONORE ORE"
+     ]
+    },
+    {
+     "id": "themed-daily-15-029",
+     "seed": 2,
+     "missing": "JQZ",
+     "strictRepeats": [
+      "AGE: AGES AGED"
+     ]
+    },
+    {
+     "id": "themed-daily-15-037",
+     "seed": 2,
+     "missing": "FJQZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-045",
+     "seed": 2,
+     "missing": "QXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-053",
+     "seed": 2,
+     "missing": "QWZ",
+     "strictRepeats": [
+      "SIDE: SIDETEXT SIDE"
+     ]
+    },
+    {
+     "id": "open-daily-15-023",
+     "seed": 2,
+     "missing": "QX",
+     "strictRepeats": []
+    },
+    {
+     "id": "open-daily-15-031",
+     "seed": 2,
+     "missing": "",
+     "strictRepeats": [
+      "ERA: SOVIETERA ERAS"
+     ]
+    },
+    {
+     "id": "open-daily-15-039",
+     "seed": 2,
+     "missing": "JQZ",
+     "strictRepeats": [
+      "EAT: ATEOVER EATALONE",
+      "SET: DEADSET SETS"
+     ]
+    },
+    {
+     "id": "original-15-4",
+     "seed": 2,
+     "missing": "QZ",
+     "strictRepeats": [
+      "END: ENDLATE ENDS"
+     ]
+    },
+    {
+     "id": "themed-daily-15-006",
+     "seed": 2,
+     "missing": "JK",
+     "strictRepeats": [
+      "OIL: OILCANS OIL"
+     ]
+    },
+    {
+     "id": "themed-daily-15-054",
+     "seed": 2,
+     "missing": "JQZ",
+     "strictRepeats": [
+      "CAL: CAL LASCALA",
+      "ELABORATE: PLEASEELABORATE ELABORATEDETAIL"
+     ]
+    },
+    {
+     "id": "themed-daily-15-062",
+     "seed": 2,
+     "missing": "Z",
+     "strictRepeats": [
+      "TIME: TIMELOOP IRISHTIMES"
+     ]
+    },
+    {
+     "id": "themed-daily-15-070",
+     "seed": 2,
+     "missing": "JQZ",
+     "strictRepeats": [
+      "TAKE: TAKETHERAP TAKECENTERSTAGE",
+      "TWO: TWO TWOTIER"
+     ]
+    },
+    {
+     "id": "open-daily-15-008",
+     "seed": 2,
+     "missing": "FQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "open-daily-15-016",
+     "seed": 2,
+     "missing": "JQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "open-daily-15-024",
+     "seed": 2,
+     "missing": "",
+     "strictRepeats": [
+      "EAT: EATATON EATENINTO"
+     ]
+    },
+    {
+     "id": "themed-daily-15-031",
+     "seed": 2,
+     "missing": "",
+     "strictRepeats": [
+      "AREA: REARAREA UNITAREA"
+     ]
+    },
+    {
+     "id": "themed-daily-15-039",
+     "seed": 2,
+     "missing": "JQVX",
+     "strictRepeats": [
+      "RENT: RENT RENTOUT"
+     ]
+    },
+    {
+     "id": "open-daily-15-009",
+     "seed": 2,
+     "missing": "",
+     "strictRepeats": [
+      "EYE: EYE GLASSEYE"
+     ]
+    },
+    {
+     "id": "open-daily-15-017",
+     "seed": 2,
+     "missing": "JVXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "open-daily-15-025",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": []
+    },
+    {
+     "id": "open-daily-15-033",
+     "seed": 2,
+     "missing": "X",
+     "strictRepeats": []
+    },
+    {
+     "id": "themeless-15-009",
+     "seed": 2,
+     "missing": "JQXZ",
+     "strictRepeats": [
+      "SET: SETINTO SETS",
+      "SEE: SEESINTO SEE"
+     ]
+    },
+    {
+     "id": "original-15-6",
+     "seed": 2,
+     "missing": "JQUXZ",
+     "strictRepeats": [
+      "EAT: INSATIATE ATECAKE EATEN"
+     ]
+    },
+    {
+     "id": "themed-daily-15-008",
+     "seed": 2,
+     "missing": "J",
+     "strictRepeats": [
+      "SEA: SEAMOSS SALTSEA"
+     ]
+    },
+    {
+     "id": "themed-daily-15-016",
+     "seed": 2,
+     "missing": "JPQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-024",
+     "seed": 2,
+     "missing": "FJQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "themed-daily-15-032",
+     "seed": 2,
+     "missing": "JKQZ",
+     "strictRepeats": [
+      "IRON: IRONAGE IRONORE"
+     ]
+    },
+    {
+     "id": "themed-daily-15-040",
+     "seed": 2,
+     "missing": "",
+     "strictRepeats": [
+      "RARE: RAREEARTHMETALS RARECOINS"
+     ]
+    },
+    {
+     "id": "themed-daily-15-064",
+     "seed": 2,
+     "missing": "",
+     "strictRepeats": [
+      "TIE: TIEBEAM TIES"
+     ]
+    },
+    {
+     "id": "open-daily-15-002",
+     "seed": 2,
+     "missing": "JQXZ",
+     "strictRepeats": [
+      "RUN: RAN RANWILD"
+     ]
+    },
+    {
+     "id": "open-daily-15-010",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": [
+      "END: END ENDS",
+      "HEAT: REDHEAT HEAT",
+      "USE: USE SAFEUSE"
+     ]
+    },
+    {
+     "id": "open-daily-15-018",
+     "seed": 2,
+     "missing": "JQXZ",
+     "strictRepeats": [
+      "LET: LETS LET"
+     ]
+    }
+   ]
+  },
+  {
+   "engine": "/home/user/work/release/engines/e0-1.0.0.js",
+   "engineSha256": "85991fc9166b3c50dfc2827d7284da816f34dfda807c71ff642463ab57fcba20",
+   "set": "catalog",
+   "config": "default-familiar",
+   "profile": "familiar",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 40000,
+   "solver": 1,
+   "seeds": [
+    2
+   ],
+   "size": 21,
+   "kind": "cold",
+   "runs": 126,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 12,
+   "invalidFills": 0,
+   "pangram": 6,
+   "noStrictRepeat": 2,
+   "joint": 2,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 14,
+   "impossibleConfirmed": [
+    {
+     "id": "sunday-21-014",
+     "seed": 2,
+     "how": "every lettering of the grid fails",
+     "ms": 20852
+    },
+    {
+     "id": "sunday-21-040",
+     "seed": 2,
+     "how": "every lettering of the grid fails",
+     "ms": 6223
+    },
+    {
+     "id": "sunday-21-017",
+     "seed": 2,
+     "how": "every lettering of the grid fails",
+     "ms": 6565
+    },
+    {
+     "id": "sunday-21-025",
+     "seed": 2,
+     "how": "every lettering of the grid fails",
+     "ms": 1793
+    },
+    {
+     "id": "sunday-21-065",
+     "seed": 2,
+     "how": "every lettering of the grid fails",
+     "ms": 1652
+    },
+    {
+     "id": "sunday-21-050",
+     "seed": 2,
+     "how": "every lettering of the grid fails",
+     "ms": 1021
+    },
+    {
+     "id": "sunday-21-043",
+     "seed": 2,
+     "how": "every lettering of the grid fails",
+     "ms": 16722
+    },
+    {
+     "id": "sunday-21-012",
+     "seed": 2,
+     "how": "every lettering of the grid fails",
+     "ms": 6232
+    },
+    {
+     "id": "sunday-21-068",
+     "seed": 2,
+     "how": "every lettering of the grid fails",
+     "ms": 6468
+    }
+   ],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [
+    {
+     "id": "sunday-21-021",
+     "seed": 2,
+     "why": "out of time",
+     "ms": 3635
+    },
+    {
+     "id": "sunday-21-053",
+     "seed": 2,
+     "why": "out of time",
+     "ms": 15431
+    },
+    {
+     "id": "sunday-21-006",
+     "seed": 2,
+     "why": "out of time",
+     "ms": 16603
+    },
+    {
+     "id": "sunday-21-003",
+     "seed": 2,
+     "why": "out of time",
+     "ms": 35753
+    },
+    {
+     "id": "sunday-21-036",
+     "seed": 2,
+     "why": "out of time",
+     "ms": 6858
+    }
+   ],
+   "engineSaidQualified": 4,
+   "firstFillMs": {
+    "median": 11537,
+    "p95": 49844
+   },
+   "startMs": {
+    "median": 753
+   },
+   "totalMs": {
+    "median": 50006,
+    "p95": 50019
+   },
+   "cpuMs": {
+    "median": 50476
+   },
+   "peakRssMb": 656,
+   "maxStepMs": 69,
+   "averageQuality": 67.9,
+   "weakPerFill": 0.9,
+   "outsideCuratedPerFill": 0.5,
+   "invalid": [],
+   "unfilled": [
+    "cluster-21-6@2",
+    "original-21-1@2",
+    "theme-rails-21-5@2",
+    "theme-rails-21-13@2",
+    "theme-rails-21-7-down@2",
+    "sunday-21-005@2",
+    "sunday-21-013@2",
+    "sunday-21-021@2",
+    "sunday-21-029@2",
+    "sunday-21-037@2",
+    "sunday-21-045@2",
+    "sunday-21-053@2",
+    "sunday-21-061@2",
+    "sunday-21-069@2",
+    "sunday-144-21-007@2",
+    "sunday-144-21-015@2",
+    "sunday-144-21-023@2",
+    "original-21-2@2",
+    "theme-rails-21-6@2",
+    "theme-rails-21-14@2",
+    "theme-rails-21-8-down@2",
+    "sunday-21-006@2",
+    "sunday-21-014@2",
+    "sunday-21-022@2",
+    "sunday-21-030@2",
+    "sunday-21-038@2",
+    "sunday-21-046@2",
+    "sunday-21-054@2",
+    "sunday-21-062@2",
+    "sunday-21-070@2",
+    "sunday-144-21-008@2",
+    "sunday-144-21-024@2",
+    "original-21-5@2",
+    "theme-rails-21-7@2",
+    "sunday-21-007@2",
+    "sunday-21-015@2",
+    "sunday-21-023@2",
+    "sunday-21-031@2",
+    "sunday-21-039@2",
+    "sunday-21-047@2",
+    "sunday-21-055@2",
+    "sunday-21-063@2",
+    "sunday-144-21-001@2",
+    "sunday-144-21-009@2",
+    "sunday-144-21-017@2",
+    "sunday-144-21-025@2",
+    "cluster-21-1@2",
+    "original-21-6@2",
+    "theme-rails-21-8@2",
+    "sunday-21-008@2",
+    "sunday-21-016@2",
+    "sunday-21-024@2",
+    "sunday-21-032@2",
+    "sunday-21-040@2",
+    "sunday-21-048@2",
+    "sunday-21-056@2",
+    "sunday-21-064@2",
+    "sunday-144-21-002@2",
+    "cluster-21-2@2",
+    "sunday-21-001@2",
+    "sunday-21-009@2",
+    "sunday-21-017@2",
+    "sunday-21-025@2",
+    "sunday-21-033@2",
+    "sunday-21-041@2",
+    "sunday-21-049@2",
+    "sunday-21-057@2",
+    "sunday-21-065@2",
+    "sunday-144-21-003@2",
+    "sunday-144-21-019@2",
+    "sunday-144-21-027@2",
+    "cluster-21-3@2",
+    "theme-rails-21-12-down@2",
+    "sunday-21-002@2",
+    "sunday-21-010@2",
+    "sunday-21-018@2",
+    "sunday-21-026@2",
+    "sunday-21-034@2",
+    "sunday-21-042@2",
+    "sunday-21-050@2",
+    "sunday-21-058@2",
+    "sunday-21-066@2",
+    "sunday-144-21-004@2",
+    "sunday-144-21-012@2",
+    "cluster-21-4@2",
+    "theme-rails-21-5-down@2",
+    "theme-rails-21-13-down@2",
+    "sunday-21-003@2",
+    "sunday-21-011@2",
+    "sunday-21-019@2",
+    "sunday-21-027@2",
+    "sunday-21-035@2",
+    "sunday-21-043@2",
+    "sunday-21-051@2",
+    "sunday-21-059@2",
+    "sunday-21-067@2",
+    "sunday-144-21-005@2",
+    "sunday-144-21-029@2",
+    "cluster-21-5@2",
+    "theme-rails-21-12@2",
+    "theme-rails-21-6-down@2",
+    "theme-rails-21-14-down@2",
+    "sunday-21-004@2",
+    "sunday-21-012@2",
+    "sunday-21-020@2",
+    "sunday-21-028@2",
+    "sunday-21-036@2",
+    "sunday-21-044@2",
+    "sunday-21-052@2",
+    "sunday-21-060@2",
+    "sunday-21-068@2",
+    "sunday-144-21-006@2",
+    "sunday-144-21-014@2",
+    "sunday-144-21-030@2"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "original-21-4",
+     "seed": 2,
+     "missing": "",
+     "strictRepeats": [
+      "MAN: HOLYMAN MAN"
+     ]
+    },
+    {
+     "id": "sunday-144-21-016",
+     "seed": 2,
+     "missing": "JQZ",
+     "strictRepeats": [
+      "MUD: MUD CLEARASMUD",
+      "USE: USE USED",
+      "INN: INN MOTORINN"
+     ]
+    },
+    {
+     "id": "sunday-manual-practice",
+     "seed": 2,
+     "missing": "",
+     "strictRepeats": [
+      "MAN: HOLYMAN MAN"
+     ]
+    },
+    {
+     "id": "sunday-144-21-010",
+     "seed": 2,
+     "missing": "JQXZ",
+     "strictRepeats": [
+      "EYE: CROSSEDEYES EYED",
+      "AREA: AREA AREAS PICNICAREA",
+      "ACT: ACTS ACTED"
+     ]
+    },
+    {
+     "id": "sunday-144-21-018",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": [
+      "SET: SETS SET",
+      "EMIT: EMIT EMITS",
+      "ARTIST: ARTISTS STREETARTISTS"
+     ]
+    },
+    {
+     "id": "sunday-144-21-011",
+     "seed": 2,
+     "missing": "JQZ",
+     "strictRepeats": [
+      "RAW: INTHERAW RAWEDGE",
+      "AGE: AGED AGES",
+      "SIDE: THISSIDEUP SIDES",
+      "EDGE: RAWEDGE EDGE",
+      "TREE: TREEFARM TREE"
+     ]
+    },
+    {
+     "id": "sunday-144-21-020",
+     "seed": 2,
+     "missing": "Q",
+     "strictRepeats": [
+      "NAME: SAMENAME DOMAINNAME NAME FILENAME",
+      "DOOR: DOOR BARTHEDOOR",
+      "BAR: BARTHEDOOR BARRED",
+      "LOVE: LOVE ILOVETRASH",
+      "CLIP: BANANACLIP CLIPS"
+     ]
+    },
+    {
+     "id": "sunday-144-21-028",
+     "seed": 2,
+     "missing": "QZ",
+     "strictRepeats": [
+      "FLAT: FLATS FLAT",
+      "UNITE: UNITEDARTISTS UNITES",
+      "SEAL: SEALICE SEALEDBEAM",
+      "AREA: AREA CLOSEDAREA"
+     ]
+    },
+    {
+     "id": "sunday-144-21-013",
+     "seed": 2,
+     "missing": "",
+     "strictRepeats": [
+      "USE: USES USED"
+     ]
+    },
+    {
+     "id": "sunday-144-21-022",
+     "seed": 2,
+     "missing": "",
+     "strictRepeats": [
+      "EAT: EATSAT ATE"
+     ]
+    }
+   ]
+  }
+ ]
+}

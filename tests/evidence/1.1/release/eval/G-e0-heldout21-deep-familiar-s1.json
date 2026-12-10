@@ -1,0 +1,88 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+ "summaries": [
+  {
+   "engine": "/home/user/work/release/engines/e0-1.0.0.js",
+   "engineSha256": "85991fc9166b3c50dfc2827d7284da816f34dfda807c71ff642463ab57fcba20",
+   "set": "heldout",
+   "config": "deep-familiar",
+   "profile": "familiar",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "best"
+   },
+   "budgetMs": 300000,
+   "solver": 1,
+   "seeds": [
+    1
+   ],
+   "size": 21,
+   "kind": "cold",
+   "runs": 16,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 0,
+   "invalidFills": 0,
+   "pangram": 0,
+   "noStrictRepeat": 0,
+   "joint": 0,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 1,
+   "impossibleConfirmed": [
+    {
+     "id": "heldout-sunday-21-10",
+     "seed": 1,
+     "how": "every lettering of the grid fails",
+     "ms": 1098
+    }
+   ],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 0,
+   "firstFillMs": {
+    "median": null,
+    "p95": null
+   },
+   "startMs": {
+    "median": 864
+   },
+   "totalMs": {
+    "median": 375007,
+    "p95": 375019
+   },
+   "cpuMs": {
+    "median": 376810
+   },
+   "peakRssMb": 608,
+   "maxStepMs": 60,
+   "averageQuality": null,
+   "weakPerFill": null,
+   "outsideCuratedPerFill": null,
+   "invalid": [],
+   "unfilled": [
+    "heldout-sunday-21-01",
+    "heldout-sunday-21-05",
+    "heldout-sunday-21-09",
+    "heldout-sunday-mirror-21-01",
+    "heldout-sunday-21-02",
+    "heldout-sunday-21-06",
+    "heldout-sunday-21-10",
+    "heldout-sunday-mirror-21-02",
+    "heldout-sunday-21-03",
+    "heldout-sunday-21-07",
+    "heldout-sunday-21-11",
+    "heldout-sunday-mirror-21-03",
+    "heldout-sunday-21-04",
+    "heldout-sunday-21-08",
+    "heldout-sunday-21-12",
+    "heldout-sunday-mirror-21-04"
+   ],
+   "filledNotQualifying": []
+  }
+ ]
+}

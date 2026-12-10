@@ -1,7 +1,6 @@
 # Crossword Studio 1.1
 
-Release 1.1.0 is being prepared; the last published release is 1.0.0. On the phone with CrossStudio installed, open the APK and choose **Update**. [Download 1.0.0](https://github.com/to-shreds/CrossStudio/releases/download/v1.0.0/Crossword-Studio-1.0.0.apk) · [Release files and checksums](https://github.com/to-shreds/CrossStudio/releases/tag/v1.0.0)
-<!-- RESULTS: 1.1.0 download link -->
+The signed Android update is available privately. On the phone with CrossStudio 1.0.0 installed, open the APK and choose **Update**. [Download 1.1.0](https://github.com/to-shreds/CrossStudio/releases/download/v1.1.0/Crossword-Studio-1.1.0.apk) · [Release files and checksums](https://github.com/to-shreds/CrossStudio/releases/tag/v1.1.0)
 
 A native Android construction app for American newspaper 15 × 15 and 21 × 21 crosswords. Only answers you lock stay fixed; letters you type or keep are ordinary fill that a search may replace, and a lock is one tap on the padlock. Gray suggestions appear only after an actual complete fill passes independent checks. Edits trigger a new completion search, and time limits are never presented as proof that a grid is impossible.
 

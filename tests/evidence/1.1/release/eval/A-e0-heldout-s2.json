@@ -1,0 +1,270 @@
+{
+ "tool": "engine/tools/bench-evaluate.mjs",
+ "reference": "/home/user/work/release/engines/e1-4bd22d72a17a.js",
+ "summaries": [
+  {
+   "engine": "/home/user/work/release/engines/e0-1.0.0.js",
+   "engineSha256": "85991fc9166b3c50dfc2827d7284da816f34dfda807c71ff642463ab57fcba20",
+   "set": "heldout",
+   "config": "default-familiar",
+   "profile": "familiar",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 15000,
+   "solver": 1,
+   "seeds": [
+    2
+   ],
+   "size": 15,
+   "kind": "cold",
+   "runs": 36,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 21,
+   "invalidFills": 0,
+   "pangram": 10,
+   "noStrictRepeat": 13,
+   "joint": 7,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 0,
+   "impossibleConfirmed": [],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 7,
+   "firstFillMs": {
+    "median": 2081,
+    "p95": 7596
+   },
+   "startMs": {
+    "median": 774
+   },
+   "totalMs": {
+    "median": 15997,
+    "p95": 20019
+   },
+   "cpuMs": {
+    "median": 16529
+   },
+   "peakRssMb": 616,
+   "maxStepMs": 92,
+   "averageQuality": 67.4,
+   "weakPerFill": 0.5,
+   "outsideCuratedPerFill": 0.3,
+   "invalid": [],
+   "unfilled": [
+    "heldout-themed-15-01@2",
+    "heldout-themed-15-05@2",
+    "heldout-themed-15-07@2",
+    "heldout-themed-15-15@2",
+    "heldout-open-15-05@2",
+    "heldout-themeless-15-01@2",
+    "heldout-themeless-15-03@2",
+    "heldout-themeless-15-05@2",
+    "heldout-themed-15-06@2",
+    "heldout-themed-15-08@2",
+    "heldout-themed-15-10@2",
+    "heldout-themed-15-14@2",
+    "heldout-themeless-15-02@2",
+    "heldout-themeless-15-04@2",
+    "heldout-mirror-15-04@2"
+   ],
+   "filledNotQualifying": [
+    {
+     "id": "heldout-themed-15-03",
+     "seed": 2,
+     "missing": "JKQZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-themed-15-09",
+     "seed": 2,
+     "missing": "",
+     "strictRepeats": [
+      "DYE: DYES DYED"
+     ]
+    },
+    {
+     "id": "heldout-themed-15-11",
+     "seed": 2,
+     "missing": "",
+     "strictRepeats": [
+      "EAT: ATEALONE OUTATE"
+     ]
+    },
+    {
+     "id": "heldout-themed-15-13",
+     "seed": 2,
+     "missing": "FJQVXZ",
+     "strictRepeats": [
+      "ART: ARTSTYLES ARTS",
+      "TEAR: TEAR TEARS",
+      "SEE: SEEWHATHAPPENS SEEPAST",
+      "EAT: EAT ATE"
+     ]
+    },
+    {
+     "id": "heldout-open-15-07",
+     "seed": 2,
+     "missing": "JQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-mirror-15-03",
+     "seed": 2,
+     "missing": "Z",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-themed-15-02",
+     "seed": 2,
+     "missing": "JQ",
+     "strictRepeats": [
+      "SEA: AIRSEA SEA SEAMAPS",
+      "RAT: RATLIKE PETRAT",
+      "ALONE: ATEALONE IMALLALONE",
+      "EAT: ATEALONE ATELATE"
+     ]
+    },
+    {
+     "id": "heldout-themed-15-04",
+     "seed": 2,
+     "missing": "JQXZ",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-themed-15-12",
+     "seed": 2,
+     "missing": "QXZ",
+     "strictRepeats": [
+      "NET: NETLOSSES NETLESS",
+      "TAKE: TAKES TAKEALOOK"
+     ]
+    },
+    {
+     "id": "heldout-open-15-02",
+     "seed": 2,
+     "missing": "",
+     "strictRepeats": [
+      "TWO: TWOFACED TWOTHIRDS"
+     ]
+    },
+    {
+     "id": "heldout-open-15-06",
+     "seed": 2,
+     "missing": "FQ",
+     "strictRepeats": []
+    },
+    {
+     "id": "heldout-open-15-08",
+     "seed": 2,
+     "missing": "XZ",
+     "strictRepeats": [
+      "SET: SETUP OPENSET"
+     ]
+    },
+    {
+     "id": "heldout-themeless-15-06",
+     "seed": 2,
+     "missing": "GJQZ",
+     "strictRepeats": [
+      "WHO: WHOS WHO"
+     ]
+    },
+    {
+     "id": "heldout-mirror-15-02",
+     "seed": 2,
+     "missing": "JQXZ",
+     "strictRepeats": []
+    }
+   ]
+  },
+  {
+   "engine": "/home/user/work/release/engines/e0-1.0.0.js",
+   "engineSha256": "85991fc9166b3c50dfc2827d7284da816f34dfda807c71ff642463ab57fcba20",
+   "set": "heldout",
+   "config": "default-familiar",
+   "profile": "familiar",
+   "scoring": "advanced",
+   "policy": {
+    "pangram": "require",
+    "duplication": "require",
+    "intensity": "quick"
+   },
+   "budgetMs": 40000,
+   "solver": 1,
+   "seeds": [
+    2
+   ],
+   "size": 21,
+   "kind": "cold",
+   "runs": 16,
+   "unsupported": 0,
+   "errors": 0,
+   "typedLettersKept": null,
+   "filled": 0,
+   "invalidFills": 0,
+   "pangram": 0,
+   "noStrictRepeat": 0,
+   "joint": 0,
+   "firstFillJoint": 0,
+   "firstFillInvalid": 0,
+   "engineSaidImpossible": 1,
+   "impossibleConfirmed": [
+    {
+     "id": "heldout-sunday-21-10",
+     "seed": 2,
+     "how": "every lettering of the grid fails",
+     "ms": 1332
+    }
+   ],
+   "impossibleRefuted": [],
+   "impossibleNotConfirmedHere": [],
+   "engineSaidQualified": 0,
+   "firstFillMs": {
+    "median": null,
+    "p95": null
+   },
+   "startMs": {
+    "median": 846
+   },
+   "totalMs": {
+    "median": 50006,
+    "p95": 50023
+   },
+   "cpuMs": {
+    "median": 50535
+   },
+   "peakRssMb": 617,
+   "maxStepMs": 61,
+   "averageQuality": null,
+   "weakPerFill": null,
+   "outsideCuratedPerFill": null,
+   "invalid": [],
+   "unfilled": [
+    "heldout-sunday-21-01@2",
+    "heldout-sunday-21-03@2",
+    "heldout-sunday-21-05@2",
+    "heldout-sunday-21-07@2",
+    "heldout-sunday-21-09@2",
+    "heldout-sunday-21-11@2",
+    "heldout-sunday-mirror-21-01@2",
+    "heldout-sunday-mirror-21-03@2",
+    "heldout-sunday-21-02@2",
+    "heldout-sunday-21-04@2",
+    "heldout-sunday-21-06@2",
+    "heldout-sunday-21-08@2",
+    "heldout-sunday-21-10@2",
+    "heldout-sunday-21-12@2",
+    "heldout-sunday-mirror-21-02@2",
+    "heldout-sunday-mirror-21-04@2"
+   ],
+   "filledNotQualifying": []
+  }
+ ]
+}

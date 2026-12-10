@@ -1,8 +1,8 @@
 # Development and release roadmap
 
-**Release 1.1.0.** The controlling assignment is [PLAN-1.1.md](PLAN-1.1.md); what changed for the constructor is in [the 1.1.0 release notes](RELEASE-1.1.0.md) and the tests, reviews, benchmark and limits in [VERIFICATION.md](VERIFICATION.md). Historical fixed-letter and protection descriptions below describe earlier releases; the 1.1 lock contract applies to new development. Last published release is 1.0.0 until 1.1.0 is published.
+**Release 1.1.0.** The controlling assignment is [PLAN-1.1.md](PLAN-1.1.md); what changed for the constructor is in [the 1.1.0 release notes](RELEASE-1.1.0.md) and the tests, reviews, benchmark and limits in [VERIFICATION.md](VERIFICATION.md). Historical fixed-letter and protection descriptions below describe earlier releases; the 1.1 lock contract applies to new development. 1.1.0 is the current release.
 
-Delivered in 1.1 (built, reviewed and frozen; the release benchmark, the gallery audit and the Android upgrade test decide the release):
+Delivered in 1.1.0:
 
 - One explicit lock model for every search: only locked answers are hard constraints; typed, kept and suggested letters are expendable, held only as the scope of the first background stage, with a second stage offered as a proposal. Padlock toggle, Lock answer and Unlock answer, Locked answers. Placed theme answers lock by default and an explicit unlock persists. 1.0 projects migrate their explicit protections and identifiable theme placements without inferring locks from typing or keeping.
 - Curated vocabulary as a per-puzzle choice and the fresh-install default; existing puzzles keep their list.

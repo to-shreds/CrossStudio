@@ -34,9 +34,9 @@ The APK keeps the existing application ID and original signing certificate, with
 
 ## Verification and limits
 
-<!-- RESULTS: benchmark -->
+**Fill benchmark.** The whole layout gallery (162 daily and 126 Sunday layouts, empty grids, two runs each), measured as computer time on a host, not on a phone, with every fill checked independently. At 1.0.0's default settings (Familiar words, 15 seconds daily and 40 seconds Sunday), 1.0.0 filled 56.8% of daily runs and 9.1% of Sunday runs, and 12.3% and 2.0% had all 26 letters and no repeated word. 1.1.0 at the same settings fills 73.1% and 28.2%, and 47.2% and 21.8% meet both requirements. With Curated words, the new default list, 1.1.0 fills 91.0% of daily runs and 65.1% of Sunday runs, and 81.5% and 58.7% meet both; the app as installed (Curated, Balanced, 30 seconds) gives 92.6% and 80.9% daily, 65.9% and 60.3% Sunday. 1.1.0 filled every layout 1.0.0 filled, and no checked fill was invalid. The plan's stretch targets (95% of daily runs filled, 85% meeting both, 90% of Sunday runs filled) are not met, so the fill problem is not solved: some open themeless daily layouts got no fill in 15 seconds or lack Q, 9 Sunday layouts have no Curated fill at all, and 33 more got none in 40 seconds. The full results are in [tests/evidence/1.1/release/RESULTS.md](../tests/evidence/1.1/release/RESULTS.md).
 
-<!-- RESULTS: device -->
+**Upgrade test.** On an Android emulator, 1.0.0 was installed and given two puzzles through its own screens (a kept fill, protected and unprotected answers, a theme answer, a rebus with a circle, clues and a stale draft, a left-out word, a Preferred rating, per-puzzle and app settings and a pinned checkpoint). 1.1.0 was then installed over it: every letter, clue, draft, rating, setting and checkpoint was unchanged, the locks matched the migration rule above, Undo, a restart, export and import worked, and a clean install started on Curated with both requirements on. The release itself installs the signed 1.1.0 APK over the published 1.0.0 APK on an emulator before it is published.
 
 Known limits:
 
@@ -45,7 +45,8 @@ Known limits:
 - When a 1.0 puzzle's saved suggested fill misses a requirement, the first background search may replace those regular (unentered) letters with a better fill, as 1.0 did. Entered letters and locks do not change.
 - Puzzle quality warns about a theme-list word that is not in the grid, but not about a placed theme answer that was unlocked and then replaced by another word, nor about a 1.0 theme word that matched more than one answer.
 - Required words searches this grid or new layouts, not the gallery, and has no pins to a row, column or region and no revealer position; the theme workshop keeps its own revealer choice. New layouts for required words are slow and uneven, and 21 × 21 new layouts were not measured.
-- Some layouts still resist the requirements: on open themeless 15 × 15 layouts a quick fill often lacks Q, J, X or Z, one themeless layout has no Curated fill known, and two 21 × 21 layouts are proved to have none with Curated words. A search that ran out of time proves nothing.
+- Fill is not solved for every grid. With Curated words, 12 open themeless 15 × 15 gallery layouts got no fill in 15 seconds in either benchmark run, and quick fills on open grids often lack Q, J, X or Z. At 21 × 21, 9 gallery layouts are proved to have no Curated fill and 33 more got none in 40 seconds. Familiar words fill far less often than Curated or Clean, and 37 Sunday layouts have no Familiar fill at all. A search that ran out of time proves nothing.
+- Curated fills use more short crossword staples (such as ASEA, INRE and ETAS) than Familiar fills.
 - The theme workshop still shows a few explanatory sentences.
 - The automatic clue references were tested against a stand-in service, not the live one; the request itself is the 1.0 lookup, which was tested live. A first managed AI request with your own credential has still not been made.
 - Every timing is a host measurement, not a phone timing. Screen layouts were checked as host renders; a screen reader was not tried. Details are in [VERIFICATION.md](VERIFICATION.md).
