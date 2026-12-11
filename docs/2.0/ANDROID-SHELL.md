@@ -39,6 +39,7 @@ The first time the 2.0 interface opens on a device that has 1.x data, it brings 
 - **Kept.** The 1.x files stay where they are, and the 1.x interface stays installed as "Crossword Studio Classic", so nothing depends on the import having been right. 2.0 writes its own note of the import only to a separate `studio2` preferences file.
 - **Versioned, transactional, idempotent and retried.** The interface imports each project and its checkpoints in one IndexedDB transaction and reads it back, never reads or changes a project it already has, and records a versioned marker. A project that could not be imported is tried again at the next openings (three attempts in all); if the whole import fails, the interface still opens and the next opening tries again.
 - The solving library needs no migration: it is already in the WebView's storage at the same origin.
+- After the first opening the two interfaces keep separate copies; a puzzle edited in Classic later moves to 2.0 by export and import.
 
 ## Launchers
 
