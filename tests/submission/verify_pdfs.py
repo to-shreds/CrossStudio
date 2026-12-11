@@ -63,6 +63,15 @@ for item in manifest['files']:
         if '-rebus.' in path.name or '-nyt-' in path.name:
             assert 'ABCDEFGHIJKL' in whole and 'HEART' in whole and 'STAR' in whole, path.name
             assert '[HEART]' in whole and '[ABCDEFGHIJKL]' in whole, path.name
+    small = re.fullmatch(r'test-(5|9|11)-(solver|solution)\.pdf', path.name)
+    if small:
+        size, mode = int(small.group(1)), small.group(2)
+        assert doc[0].get_drawings(), (path.name, 'missing printable grid')
+        if mode == 'solver':
+            text = normalize(whole)
+            assert text.count('Small puzzle clue') == 2*size, (path.name, 'missing clues')
+        else:
+            assert 'Solution' in whole
     for page in doc:
         for block in page.get_text('dict')['blocks']:
             for line in block.get('lines', []):
@@ -74,6 +83,7 @@ for item in manifest['files']:
     covers.append((path.name,png))
     records.append({'file':path.name,'pages':len(doc),'bytes':path.stat().st_size,'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'textWithinMargins':True})
     doc.close()
+assert {r['file'] for r in records}.issuperset({f'test-{n}-{m}.pdf' for n in (5,9,11) for m in ('solver','solution')})
 # Detailed inspection pages include both ordinary clue columns and a split long clue.
 for filename,pages in [('test-15-editor.pdf',[2,4]),('test-21-rebus.pdf',[2,3,4,5])]:
     for number in pages:

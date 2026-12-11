@@ -9,6 +9,8 @@ on:
         options: [check, candidate, publish]
   push:
     tags: ['check-release-*', 'verify-signer-*', 'hold-upgrade-*', 'publish-checked-*']
+    branches: ['hotfix/1.2.1-native-parity']
+    paths: ['.github/workflows/release.yml']
 permissions:
   contents: read
 jobs:
@@ -177,7 +179,10 @@ jobs:
         run: bash tooling/publish_checked_release.sh "${GITHUB_REF_NAME#publish-checked-}"
 
   release-tests:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.operation == 'candidate' || inputs.operation == 'publish') && needs.access.outputs.configured == 'true'
+    if: >-
+      needs.access.outputs.configured == 'true' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.operation == 'candidate' || inputs.operation == 'publish')) ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/hotfix/1.2.1-native-parity' && github.repository == 'to-shreds/CrossStudio' && github.event.repository.private == true))
     needs: access
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -271,6 +276,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
           gh run download "$GITHUB_RUN_ID" -n "release-tests-$GITHUB_RUN_ID" --dir build
           jq -e '.passed == true and .deviceWitness.preservedManual == true' build/device-checks/android-smoke.json > /dev/null
           test -s build/repeated-benchmarks/summary.json

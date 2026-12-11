@@ -561,9 +561,10 @@ def seed_one_point_zero():
 def check_upgrade(seeded):
     step("1.1: both projects are listed")
     menu("Saved puzzles")
-    rows = [n.get("text","") for n in ui()]
-    assert any("UpgradeMarker" in s and re.search(r"\b[1-9]\d* entered letters", s) for s in rows), rows
-    assert any("SecondMarker" in s for s in rows), rows
+    marker=saved_row("UpgradeMarker").get("text","")
+    assert re.search(r"\b[1-9]\d* entered letters", marker), marker
+    key("KEYCODE_BACK"); find("Menu")
+    menu("Saved puzzles"); saved_row("SecondMarker")
     key("KEYCODE_BACK"); find("Menu")
     step("1.1: the second project after the upgrade")
     open_saved("SecondMarker")
@@ -1256,9 +1257,23 @@ def main():
         install(ROOT/".build-tools/pdf-smoke.apk"); cold_clue_file()
         passed("Historical production signer and package accepted the install-over upgrade from the installed 1.1.2 with both projects, their locks, settings and ratings")
 
+def small_puzzle_smoke():
+    step("1.2.1: small construction sizes and personal print entry point")
+    for size in (5,9,11):
+        menu("New small puzzle"); click(f"{size} × {size}"); find("Menu")
+        marker=f"MiniParity{size}"
+        menu("Rename / save"); replace_text(edit_field(),marker); click("Save"); find("Menu")
+        record=export_project(marker)
+        assert record["size"]==size and len(record["cells"])==size*size
+        assert record["publicationProfile"]=="general"
+        if size==5: assert record["pangramMode"]=="prefer"
+        open_saved(marker)
+        menu("Print puzzle / PDF"); find("Puzzle and clues"); find("Solution"); click("Cancel")
+    passed("All three small construction sizes opened, exported and reopened; general print routing is available")
 
 try:
     main()
+    if args.phase=="all": small_puzzle_smoke()
     evidence["passed"]=True
 except BaseException as failure:
     evidence["passed"]=False
