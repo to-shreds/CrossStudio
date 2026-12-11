@@ -1,0 +1,68 @@
+name: CrossStudio published 1.2.0 update check
+on:
+  workflow_dispatch:
+  push:
+    branches: ['hotfix/1.2.1-native-parity']
+    paths: ['.github/workflows/published-update.yml']
+permissions:
+  contents: read
+jobs:
+  install-over:
+    if: github.repository == 'to-shreds/CrossStudio' && github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    env:
+      PREVIOUS_SHA: '68f7d1d293185113ad570f6cababeff333d98e2a44ed557036b8a3a53a2bd644'
+      UPDATE_SHA: '08d7616392718b23470915f88886c44b77e307f1a07bbb3c45164693dab179e8'
+      UPDATE_TAG: 'candidate-1.2.1-48729023094-1'
+      ORIGINAL_SIGNER: '00f0f8a7bf6de5ba574c63bfa6d728ded0c9e4dcb0fab5cb3a2869f79222ac90'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Retrieve the two original, already signed APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$UPDATE_TAG" --jq .object.sha)" = '3d3d1c100fdfd868758473039ad5670a4dad5cb5'
+          mkdir -p build/pair
+          gh release download v1.2.0 -p Crossword-Studio-1.2.0.apk -D build/pair
+          gh release download "$UPDATE_TAG" -p Crossword-Studio-1.2.1.apk -D build/pair
+          cd build/pair
+          printf '%s  Crossword-Studio-1.2.0.apk\n%s  Crossword-Studio-1.2.1.apk\n' "$PREVIOUS_SHA" "$UPDATE_SHA" | sha256sum -c -
+      - name: Check both signatures and run only the direct published upgrade
+        run: |
+          set -euo pipefail
+          sudo rm -rf "${ANDROID_HOME:?}/ndk"
+          sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+          python3 tooling/bootstrap.py
+          for apk in build/pair/*.apk; do
+            java -jar .build-tools/build-tools/android-16/lib/apksigner.jar verify --print-certs "$apk" | grep -Fx "Signer #1 certificate SHA-256 digest: $ORIGINAL_SIGNER"
+          done
+          python3 tooling/check_android.py --pair-only --previous-1-2-0 build/pair/Crossword-Studio-1.2.0.apk --signed build/pair/Crossword-Studio-1.2.1.apk
+          jq -e --arg old "$PREVIOUS_SHA" --arg new "$UPDATE_SHA" '
+            .passed == true and .package == "com.jon.crosswordstudio" and .apkSha256 == $new and
+            .previousApkSha256 == $old and (.directFromOneTwoZero |
+              .previousVersion == "1.2.0" and .currentVersion == "1.2.1" and
+              .previousApkSha256 == $old and .currentApkSha256 == $new and
+              .publishedBaseline and .authoredFieldsCompared and .savedClue)
+          ' build/device-checks/direct-from-1.2.0.json
+          cat build/device-checks/direct-from-1.2.0.json
+      - name: Retain the direct signed upgrade receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: direct-from-1.2.0-${{ github.run_id }}
+          path: |
+            build/device-checks/direct-from-1.2.0.json
+            build/device-checks/direct-from-1.2.0-steps.txt
+            build/device-checks/last-failure.png
+            build/device-checks/qa-failure-log.txt
+          if-no-files-found: error
+          retention-days: 7
