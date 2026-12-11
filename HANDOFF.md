@@ -1,5 +1,35 @@
 # Crossword Studio handoff
 
+## Solving and Autoclue development
+
+This branch integrates the active file-free Autoclue work with PR #20. GitHub reported both CircleCI jobs successful on aa5aaac. The production upgrade baseline is the published 1.1.1 APK. The 1.1.2 and 1.1.3 hotfixes were never published.
+
+Version 1.2.0 (code 11) applies successful Autoclue batches immediately by default, tracks wording edits across reopen and preserves changed-answer drafts without explicit permission. Choose **Menu → Puzzles → Solve puzzles** for public archives, local imports, favorites, offline play and completion. The same solver assets and source registry serve CrossWeb. [Quick start](docs/QUICK-START.md) · [Puzzle sources and import checks](docs/SOLVING.md)
+
+Autoclue checks the displayed answers and clue drafts before applying. A native UI regression test requests a background fill check while the options are open and verifies that all 70 clues still apply with one Undo. The Android 11 device displayed 35 exact and 35 nearest matches with Review and Undo. Its controlled transport recorded 70 requests spaced at least 2,205 ms apart. The device confirmed all 70 clues survived export, Undo, Redo and restart. The device test keeps its six-minute retrieval limit and gives the subsequent file-picker and Undo checks their own time allowance.
+
+The system file picker now uses a private on-device copy of the prepared export. The host test recreated the Android activity while the picker was open, returned the destination to the new instance and compared the exported bytes, including all 70 offline clue records. ProjectStatus records the device migration and signing results separately.
+
+The direct upgrade test opens a completed puzzle with a constructor's clue and source note in 1.1.1. It checks the clue in the editor and reads the old version's exported answer, wording and source before installing 1.2.0 over that same project. The historical and current project readers also round-tripped all 31 authored project fields in a separate host check.
+
+The host suite passed 151 engine tests, 4,466 Autoclue checks and all 46 frozen construction traces. The production package inspection passed for the unsigned dual-ABI APK. The automated private release checks the historical certificate, the published upgrade baselines and both candidate and stable downloads. CircleCI requires account access to verify the Free balance and restricted signing context before the next signed run. The exact production release available for installation remains 1.1.1. [Release workflow](docs/CIRCLECI.md) · [Current verification and release record](https://github.com/to-shreds/ProjectStatus/blob/main/projects/crossword-studio/STATUS.md)
+
+On the Android 11 emulator, the solving screen imported all four enabled catalogs using real publisher responses. The managed network's CA was scoped to those domains in a disposable QA build. Native PDF checks validated ten outputs and five benchmark trials each independently checked 120 produced solutions. The 21×21 cold rebus case used its full time allowance. The original signed release and current upgrade-gate evidence remain in ProjectStatus.
+
+## Earlier 1.1.3 file-free Autoclue work
+
+The full host and Android runs passed at revision 6186003. On the native emulator, the no-file preview fetched 70 answers individually and the separate offline reference file populated all 70 clues. Both passed Apply, Undo, Redo and restart. The follow-up tested the pinned 1.1.2 development revision in the migration path. [Native and host results](https://github.com/to-shreds/CrossStudio/actions/runs/48599792959)
+
+The next device run found the physical volume but a coordinate tap on its Download folder left the device at the root. The test now focuses the actual DocumentsUI folder row, opens it with the keyboard and checks that navigation completed before selecting the exact file. [Observed picker state](https://github.com/to-shreds/CrossStudio/actions/runs/48597762373)
+
+The controlled native emulator passed all 70 file-free lookups, observed progress and pacing, applied all clues and verified Undo, Redo and restart. Its next independent offline-file check found Android Recent displaying only earlier exports. The test now navigates to the physical Download directory for every staged document missing from the current view. [Native run](https://github.com/to-shreds/CrossStudio/actions/runs/48594792628)
+
+A real UI lookup populated both missing clues in a 68-authored, 70-entry puzzle. The emulator also caught repeated identical progress announcements. The counter now changes only when the completed entry count changes. The controlled device test waits for an accessible zero-of-70 progress value before the first response, then checks the completed preview and the actual per-answer spacing.
+
+The signed release gate covers direct updates from the published 1.1.1 APK and a separately built 1.1.2 fixture. The independent direct 1.1.1 case saves a completed native project and a clue, installs 1.1.3 over it, and compares every exported authored field. The separate longer chain still preserves the two older projects, gray draft and history across all releases.
+
+The native follow-up to the gallery hotfix uses the private CrossWeb approach for a deliberate preview. It fetches one missing answer at a time, observes a shared 2.2-second interval and source backoff, skips authored and cached entries, and retains partial results. In a live empty-cache 70-entry demo the production code made 70 successful individual requests. Fifty exact and six nearest clues applied, survived storage and reversed as one edit. Fourteen answers had no qualifying clue. The 144-entry controlled Sunday also passed. Version code 10 retains the original identity and builds on the 1.1.2 gallery recovery. [Live and controlled evidence](tests/evidence/1.1.3/AUTOCLUE.md) · [Data source](docs/CLUES-AND-AI.md) · [Owner report](https://github.com/to-shreds/CrossStudio/issues/13)
+
 ## 1.1.2 production install-over and document picker
 
 The original-signed candidate installed over the published 1.1.1 APK. It retained two legacy projects, a partial gray-letter draft, authored clues, locks, settings and pinned history. Its clean NYT themeless gallery showed 36 layouts and 23 checked starters. Keep Word, Fill missing and Undo passed. The final offline-clue test stopped when DocumentsUI Recent contained older project exports and omitted the staged JSON. The workflow withheld publication. [Signed run](https://github.com/to-shreds/CrossStudio/actions/runs/48589552261)

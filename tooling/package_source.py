@@ -35,6 +35,8 @@ ALLOWED_FILES = {
     'engine/phase2-benchmark.mjs', 'engine/catalog-benchmark.mjs', 'engine/catalog-repair-fixtures.mjs',
 }
 ALLOWED_TREES = {
+    '.circleci': {'.yml'},
+    'solving': {'.js', '.html', '.css', '.json'},
     'android/app/src/main/java': {'.java'},
     'android/app/src/main/res': {'.xml'},
     'data': {'.txt', '.dict', '.json', '.md'},
@@ -48,7 +50,7 @@ ALLOWED_TREES = {
     'scripts/data': {'.py', '.js', '.mjs'},
     'tests': {'.java', '.py', '.mjs', '.json', '.jsonl', '.md', '.txt'},
     '.github/workflows': {'.yml', '.yaml'},
-    'tooling': {'.html', '.sh', '.py', '.java', '.json', '.md', '.txt', '.xml'},
+    'tooling': {'.html', '.sh', '.py', '.mjs', '.java', '.json', '.md', '.txt', '.xml'},
 }
 EXCLUDED_PARTS = {
     '.git', '.signing', '.build-tools', '.data-tools', 'build', 'dist',

@@ -35,6 +35,7 @@ public final class Scenarios {
     private static boolean shows(UiHost ui, String part) { for (String label : ui.labels()) if (label.contains(part)) return true; return false; }
 
     static {
+        add("autoclue-online", "No-file 70-entry preview, pacing, apply, Undo, redo and restart", RecoveryConstruction::onlineClues);
         add("autoclue-file", "Cold 70-entry offline clue-file preview, batch Apply, Undo, redo, restart and individual reroll", RecoveryConstruction::clueFile);
         add("recovery-gallery", "Open the NYT themeless gallery and recover from empty saved filters", RecoveryConstruction::gallery);
         add("recovery-starters", "Open every checked layout with the active profile", RecoveryConstruction::starters);
@@ -168,16 +169,16 @@ public final class Scenarios {
                 ui.tap("Any difficulty").tap("Wed").tap("Most used").tap("Hardest first");
                 if(!shows(ui,"Wed · 2018 · ×12")) throw new UiHost.Failure("No weekday on historical reference");
                 ui.snapshot("weekday-history"); ui.tap("Close");
-                ui.menu("All clues").tap("Autoclue").tap("Preview");
+                ui.menu("All clues").tap("Autoclue").tap("Review clues before applying").tap("Preview");
                 ui.waitFor("Autoclue preview",10000,()->ui.has("Autoclue preview"));
                 if(p.clue(chosen)!=null) throw new UiHost.Failure("Preview changed a clue");
-                ui.snapshot("autoclue-preview"); ui.tap("Apply");
+                ui.snapshot("autoclue-preview"); ui.tap("Apply").tap("Done");
                 if(p.clue(chosen)==null || p.clue(chosen).historyDay!=2) throw new UiHost.Failure("The selection was not applied");
                 String first=p.clue(chosen).text;
                 ui.tap("‹ Grid").tap("Undo");
                 if(p.clue(chosen)!=null) throw new UiHost.Failure("Autoclue Undo left its clue");
                 shared.set(null,new com.jon.crosswordstudio.ReferenceLookup(()->0,transport,channel->false));
-                ui.tap("Redo").menu("Individual clues").tap("New clue").tap("Preview");
+                ui.tap("Redo").menu("Individual clues").tap("New clue").tap("Fill empty clues only").tap("Fill empty and replace Autoclued clues").tap("Preview");
                 ui.waitFor("reroll preview",10000,()->ui.has("Autoclue preview")); ui.tap("Apply");
                 if(p.clue(chosen).text.equals(first)) throw new UiHost.Failure("New clue repeated its own wording");
                 if(!sent.equals(java.util.Arrays.asList(com.jon.crosswordstudio.ReferenceLookup.BASE+answer,com.jon.crosswordstudio.ReferenceLookup.BASE+answer))) throw new UiHost.Failure("Unexpected transport requests "+sent.size());

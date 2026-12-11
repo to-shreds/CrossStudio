@@ -41,15 +41,50 @@ final class RecoveryConstruction {
         ui.findContaining("No favorite matches"); ui.tap("Reset filters"); ui.findContaining("162 layouts · 15 × 15 · 0 hidden");
     }
 
+    static void onlineClues(UiHost ui) throws Exception {
+        File file=new File(System.getProperty("uihost.projects"),"../../../build/autoclue-fixtures/AutoclueCheck.crossword.json");
+        ui.projectJson(new String(Files.readAllBytes(file.toPath()),StandardCharsets.UTF_8)).pref("studio","autoclueDay",3).launch().waitForEngine(WAIT);
+        java.lang.reflect.Field shared=ReferenceTools.class.getDeclaredField("shared");
+        shared.setAccessible(true); Object old=shared.get(null);
+        java.util.Set<String> sent=new java.util.LinkedHashSet<>();
+        long[] last={-1};
+        ReferenceLookup.Transport source=(url,receiver)->{
+            String answer=ReferenceLookup.answerOf(url); long now=android.os.SystemClock.elapsedRealtime();
+            require(url.equals(ReferenceLookup.url(answer)) && sent.add(answer),"duplicate or malformed answer");
+            require(last[0]<0 || now-last[0]>=2200,"requests too close"); last[0]=now;
+            int n=sent.size(); receiver.rows(java.util.Collections.singletonList(
+                new ReferenceTools.ClueRow("Synthetic online wording "+n,true,2020,3,n%2==0?12:9)));
+            return ()->{};
+        };
+        try {
+            shared.set(null,new ReferenceLookup(android.os.SystemClock::elapsedRealtime,source,c->false));
+            Puzzle p=active(ui); require(p.clues.isEmpty() && p.entries().size()==70,"cold 70-entry project");
+            ui.menu("Autoclue"); ui.findContaining("Autoclue sends eligible answers");
+            // A background recheck can finish while a constructor is choosing difficulty.
+            String[] before=p.shownCells();
+            Method checkFill=ui.activity().getClass().getDeclaredMethod("requestFill");
+            checkFill.setAccessible(true); checkFill.invoke(ui.activity());
+            require(java.util.Arrays.equals(before,p.shownCells()) && p.clues.isEmpty(),"background check changed this fixture");
+            require(sent.isEmpty(),"requests before preview"); ui.tap("Allow nearest difficulty").tap("Find clues");
+            ui.findContaining("Checking clue history");
+            org.robolectric.shadows.ShadowLooper.shadowMainLooper().idleFor(java.time.Duration.ofSeconds(180));
+            ui.waitForText("Autoclue applied",10000); ui.findContaining("35 exact · 35 nearest");
+            require(sent.size()==70 && p.clues.size()==70,"all 70 answers applied on completion");
+            ui.snapshot("online-clue-applied"); ui.tap("Done"); require(p.clues.size()==70,"70 applied");
+            ui.tap("Undo"); require(p.clues.isEmpty(),"one undo restored all entries");
+            ui.tap("Redo").relaunch(); require(active(ui).clues.size()==70,"all 70 survived redo and restart");
+        } finally { shared.set(null,old); }
+    }
+
     static void clueFile(UiHost ui) throws Exception {
         File fixtures=new File(System.getProperty("uihost.projects"),"../../../build/autoclue-fixtures");
         String project=new String(Files.readAllBytes(new File(fixtures,"AutoclueCheck.crossword.json").toPath()),StandardCharsets.UTF_8);
         ui.projectJson(project).pref("studio","autoclueDay",3).launch().waitForEngine(WAIT);
         Puzzle p=active(ui); require(p.complete() && p.entries().size()==70 && p.clues.isEmpty(),"cold 70-entry puzzle");
         java.lang.reflect.Field shared=ReferenceTools.class.getDeclaredField("shared"); shared.setAccessible(true); Object old=shared.get(null);
-        shared.set(null,new ReferenceLookup(()->0,(url,r)->{ throw new UiHost.Failure("Unexpected network request"); },c->false));
+        shared.set(null,new ReferenceLookup(()->0,(url,r)->{ throw new UiHost.Failure("Unexpected network request"); },c->false,150,30000,false));
         try {
-            ui.menu("Autoclue").tap("Preview").waitForText("Autoclue preview",10000); ui.findContaining("70 not looked up"); ui.tap("Close");
+            ui.menu("Autoclue").tap("Find clues").waitForText("Autoclue finished",10000); ui.findContaining("70 unavailable"); ui.tap("Done");
             ui.menu("Autoclue").tap("Clue file…");
             org.robolectric.shadows.ShadowActivity.IntentForResult pick=org.robolectric.Shadows.shadowOf(ui.activity()).getNextStartedActivityForResult();
             require(pick!=null && android.content.Intent.ACTION_OPEN_DOCUMENT.equals(pick.intent.getAction()) && pick.intent.getBooleanExtra(android.content.Intent.EXTRA_LOCAL_ONLY,false),"local-only document selection");
@@ -63,13 +98,22 @@ final class RecoveryConstruction {
             Method receive=ui.activity().getClass().getDeclaredMethod("onActivityResult",int.class,int.class,android.content.Intent.class);receive.setAccessible(true);
             receive.invoke(ui.activity(),pick.requestCode,android.app.Activity.RESULT_OK,new android.content.Intent().setData(uri));
             controller.resume();
-            ui.waitForText("Preserve existing clues",10000).tap("Allow nearest difficulty").tap("Preview").waitForText("Autoclue preview",15000);
-            require(p.clues.isEmpty(),"preview modified the puzzle"); ui.findContaining("0 no match"); ui.snapshot("cold-clue-file"); ui.tap("Apply");
+            ui.waitForText("Review clues before applying",10000).tap("Review clues before applying").tap("Allow nearest difficulty").tap("Preview").waitForText("Autoclue preview",15000);
+            require(p.clues.isEmpty(),"preview modified the puzzle"); ui.findContaining("0 unavailable"); ui.snapshot("cold-clue-file"); ui.tap("Apply").tap("Done");
             require(p.clues.size()==70,"file failed to populate all 70 entries");
             ui.tap("Undo");require(p.clues.isEmpty(),"undo whole batch");ui.tap("Redo");require(p.clues.size()==70,"redo whole batch");
             ui.relaunch();p=active(ui);require(p.clues.size()==70,"all clues persisted");
+            byte[] exported = ProjectStore.encode(p).toString(2).getBytes(StandardCharsets.UTF_8);
+            ui.menu("Export project");
+            org.robolectric.shadows.ShadowActivity.IntentForResult save = org.robolectric.Shadows.shadowOf(ui.activity()).getNextStartedActivityForResult();
+            require(android.content.Intent.ACTION_CREATE_DOCUMENT.equals(save.intent.getAction()),"export did not open the system picker");
+            File destination = File.createTempFile("autoclue-export-", ".json", ui.activity().getCacheDir());
+            ui.relaunch();
+            receive.invoke(ui.activity(),save.requestCode,android.app.Activity.RESULT_OK,new android.content.Intent().setData(android.net.Uri.fromFile(destination)));
+            require(Arrays.equals(exported,Files.readAllBytes(destination.toPath())),"recreated activity lost the prepared export");
+            p=active(ui);
             Puzzle.Entry selected=p.selectedEntry(); String previous=p.clue(selected).text;
-            ui.menu("Individual clues").tap("New clue").tap("Preview").waitForText("Autoclue preview",15000).tap("Apply");
+            ui.menu("Individual clues").tap("New clue").tap("Fill empty clues only").tap("Fill empty and replace Autoclued clues").tap("Preview").waitForText("Autoclue preview",15000).tap("Apply");
             require(!p.clue(selected).text.equals(previous) && p.clues.size()==70,"single cold local reroll");
         } finally {shared.set(null,old);}
     }

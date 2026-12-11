@@ -13,6 +13,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputFilter;
+import android.util.AtomicFile;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -27,6 +28,11 @@ import android.widget.TextView;
 import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -92,10 +98,9 @@ public final class MainActivity extends Activity {
     private int themeTargetSize, themeScope;
     private JSONArray layouts = new JSONArray();
     private LayoutAudit layoutAudit = LayoutAudit.empty();
-    private byte[] exportBytes;
+    private int exportTask;
     private JSONArray templates = new JSONArray();
     private boolean destroyed, background;
-    private String exportData, exportName;
     private final Runnable historyTick = () -> {
         if (background || destroyed) return;
         try { scheduleHistory(); }
@@ -105,6 +110,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        exportTask = state == null ? getTaskId() : state.getInt("pendingExportTask", getTaskId());
         getWindow().setStatusBarColor(INK); getWindow().setNavigationBarColor(PAPER);
         try {
             store = new ProjectStore(this);
@@ -1336,6 +1342,7 @@ public final class MainActivity extends Activity {
     private void menuAction(String item) {
         if (MenuModel.stays(item)) { puzzle.symmetry = !puzzle.symmetry; saveNow(false); return; }
         switch (item) {
+            case "Solve puzzles": startActivity(new Intent(this,SolvingActivity.class)); break;
             case "Saved puzzles": showProjects(); break;
             case "New 15 × 15 puzzle": newPuzzleMenu(15); break;
             case "New 21 × 21 puzzle": newPuzzleMenu(21); break;
@@ -1549,11 +1556,13 @@ public final class MainActivity extends Activity {
     private String clueFilePuzzle, clueFileEntry;
     private boolean reopenClueFile;
     private void autoclue(Puzzle.Entry entry) {
-        final Puzzle captured=puzzle; final long rev=revision; final long changed=puzzle.modified;
+        final Puzzle captured=puzzle;
         final String page=screen;
         new AutoclueDialog(this,new AutoclueDialog.Host() {
             public Puzzle puzzle() { return MainActivity.this.puzzle; }
-            public boolean current() { return !destroyed && !background && captured==puzzle && rev==revision && changed==puzzle.modified && page.equals(screen); }
+            // A background fill check can advance the engine while the displayed answers stay the same.
+            // The draft checks the actual answers, locks and clue records before the batch is applied.
+            public boolean current() { return !destroyed && !background && captured==puzzle && page.equals(screen); }
             public void chooseClueFile() {
                 clueFilePuzzle=captured.id; clueFileEntry=entry==null?null:entry.key();
                 Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
@@ -1564,6 +1573,9 @@ public final class MainActivity extends Activity {
                 pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                 try { startActivityForResult(pick,CHOOSE_CLUEDATA); }
                 catch(android.content.ActivityNotFoundException ex) { toast("No file picker available."); }
+            }
+            public void undoBatch() {
+                if(captured==puzzle && edits.cluesOnly(false)) { restoreHistory(false); if(screen.equals("clues")) showClues(); }
             }
             public void forgetClueFile() {
                 setClueFile(""); autoclue(entry);
@@ -1864,10 +1876,52 @@ public final class MainActivity extends Activity {
         })); dialog.show();
     }
 
+    private AtomicFile pendingExport() {
+        // Android can recreate the activity while DocumentsUI owns the foreground.
+        return new AtomicFile(new File(getNoBackupFilesDir(), "pending-export-" + exportTask));
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (pendingExport().getBaseFile().isFile()) state.putInt("pendingExportTask", exportTask);
+    }
+
     private void exportDocument(String name, String mime, byte[] bytes) {
         if (destroyed || isFinishing()) return;
-        exportName = name; exportBytes = bytes; exportData = null;
-        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT); intent.addCategory(Intent.CATEGORY_OPENABLE); intent.setType(mime); intent.putExtra(Intent.EXTRA_TITLE, name); startActivityForResult(intent, 72);
+        AtomicFile pending = pendingExport();
+        FileOutputStream file = null;
+        try {
+            file = pending.startWrite();
+            DataOutputStream prepared = new DataOutputStream(file);
+            prepared.writeUTF(name);
+            prepared.write(bytes);
+            prepared.flush();
+            pending.finishWrite(file);
+            file = null;
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType(mime).putExtra(Intent.EXTRA_TITLE, name);
+            startActivityForResult(intent, 72);
+        } catch (Exception error) {
+            if (file != null) pending.failWrite(file);
+            pending.delete();
+            showError("The export could not be prepared. " + error.getMessage());
+        }
+    }
+
+    private void finishExport(Uri destination) throws IOException {
+        AtomicFile pending = pendingExport();
+        String name;
+        try (DataInputStream prepared = new DataInputStream(pending.openRead())) {
+            name = prepared.readUTF();
+            try (OutputStream output = getContentResolver().openOutputStream(destination)) {
+                if (output == null) throw new IOException("The selected document could not be opened for writing.");
+                byte[] buffer = new byte[16384];
+                int count;
+                while ((count = prepared.read(buffer)) != -1) output.write(buffer, 0, count);
+            }
+        }
+        pending.delete();
+        toast("Exported " + name + ".");
     }
 
     private Puzzle createPuzzle(int size, int offset) throws Exception {
@@ -2240,10 +2294,9 @@ public final class MainActivity extends Activity {
 
     private void export(boolean ipuz) {
         try {
-            exportData = (ipuz ? ProjectStore.ipuz(puzzle) : ProjectStore.encode(puzzle)).toString(2);
-            exportBytes = exportData.getBytes(StandardCharsets.UTF_8);
-            exportName = puzzle.title.replaceAll("[^A-Za-z0-9_-]+", "-") + (ipuz ? ".ipuz" : ".crossword.json");
-            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT); intent.addCategory(Intent.CATEGORY_OPENABLE); intent.setType("application/json"); intent.putExtra(Intent.EXTRA_TITLE, exportName); startActivityForResult(intent, 72);
+            String data = (ipuz ? ProjectStore.ipuz(puzzle) : ProjectStore.encode(puzzle)).toString(2);
+            String name = puzzle.title.replaceAll("[^A-Za-z0-9_-]+", "-") + (ipuz ? ".ipuz" : ".crossword.json");
+            exportDocument(name, "application/json", data.getBytes(StandardCharsets.UTF_8));
         } catch (Exception error) { showError(error.getMessage() == null ? "The project could not be prepared for export." : error.getMessage()); }
     }
 
@@ -2272,7 +2325,10 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request,result,data);
-        if (result != RESULT_OK || data == null || data.getData() == null) return;
+        if (result != RESULT_OK || data == null || data.getData() == null) {
+            if (request == 72) pendingExport().delete();
+            return;
+        }
         Uri uri = data.getData();
         try {
             if(request==CHOOSE_CLUEDATA) {
@@ -2281,9 +2337,8 @@ public final class MainActivity extends Activity {
                 setClueFile(uri.toString());
                 reopenClueFile=true;
                 handler.post(this::reopenClueSource);
-            } else if (request == 72 && exportBytes != null) {
-                try (OutputStream output = getContentResolver().openOutputStream(uri)) { if (output == null) throw new IllegalStateException(); output.write(exportBytes); }
-                toast("Exported " + exportName + "."); exportData = null; exportBytes = null;
+            } else if (request == 72) {
+                finishExport(uri);
             } else if (request == 71) {
                 Puzzle imported;
                 try (InputStream input = getContentResolver().openInputStream(uri)) { if (input == null) throw new IllegalArgumentException("The file could not be opened."); byte[] raw = ProjectStore.readBytes(input, ProjectStore.FILE_LIMIT); if (raw.length >= 14 && "ACROSS&DOWN".equals(new String(raw, 2, 11, StandardCharsets.US_ASCII))) imported = SubmissionBridge.toPuzzle(PuzFormat.decode(raw)); else imported = ProjectStore.importFile(new JSONObject(new String(raw, StandardCharsets.UTF_8).replace("\ufeff", ""))); }

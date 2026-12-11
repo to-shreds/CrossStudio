@@ -1,7 +1,5 @@
 name: CrossStudio checks
 on:
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       repeat_benchmarks:

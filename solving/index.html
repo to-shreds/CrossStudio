@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f9f8f4"><title>Puzzle library</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body><main>
+<header><h1>Puzzle library</h1><a id="construction" href="/">Construction</a></header>
+<section id="library" aria-label="Puzzle library">
+<nav aria-label="Library views"><button id="recent">Recent</button><button id="archive">Archive</button><button id="downloads">Downloads</button><button id="favorites">Favorites</button><button id="completed">Completed</button><button id="manage">Sources</button></nav>
+<div id="filters"><label>Source <select id="source"></select></label><button id="random">Random puzzle</button></div>
+<section id="settings" hidden><h2>Enabled sources</h2><div id="sources"></div></section>
+<div id="items"></div>
+<div id="paging" hidden><button id="prev">Previous page</button><span id="page"></span><button id="next">Next page</button></div>
+<label class="import">Import a PUZ or IPUZ file <input id="file" type="file" accept=".puz,.ipuz,application/json"></label>
+</section>
+<section id="solver" hidden aria-label="Solve puzzle">
+<button id="back">Back to library</button><h2 id="title"></h2><p id="credit"></p>
+<div class="play"><div><div id="board" role="grid" aria-label="Crossword grid"></div>
+<label id="entry-label">Selected square <input id="ink" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" aria-label="Enter letters"></label>
+<div class="controls"><button id="direction">Across</button><button id="last-clue">Previous clue</button><button id="next-clue">Next clue</button><button id="rebus">Enter rebus</button></div></div>
+<div><p id="clue" aria-live="polite"></p><label>Clues <select id="clues"></select></label><p id="solve-status" role="status"></p><button id="star"></button><p id="notes"></p></div></div>
+</section>
+<p id="message" role="status"></p>
+</main><script type="module" src="./app.js"></script></body></html>

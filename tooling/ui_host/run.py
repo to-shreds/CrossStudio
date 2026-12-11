@@ -39,7 +39,7 @@ ANDROID_ALL = 'android-all-instrumented-16-robolectric-13921718-i7.jar'
 PACKAGE = 'com.jon.crosswordstudio'
 # What the snapshot of a checkout holds: everything the engine build, the asset step, the resource
 # archive and the Java compile read. Paths that do not exist in a checkout are skipped.
-SNAPSHOT = ['engine/build.mjs', 'engine/src', 'engine/vendor', 'engine/NOTICE.md', 'scripts/data', 'data', 'fixtures',
+SNAPSHOT = ['engine/build.mjs', 'engine/src', 'engine/vendor', 'engine/NOTICE.md', 'scripts/data', 'data', 'fixtures', 'solving',
             'tooling/prepare_assets.py', 'tooling/licenses', 'android/app/src/main/AndroidManifest.xml',
             'android/app/src/main/res', 'android/app/src/main/java']
 
@@ -267,7 +267,7 @@ def main():
             fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             raise Stop('another ui_shots run is using %s; wait for it to end' % work)
-        if not args.list and (not args.scenarios or any(s.split('@')[0] == 'autoclue-file' for s in args.scenarios)):
+        if not args.list and (not args.scenarios or any(s.split('@')[0] in ('autoclue-file', 'autoclue-online') for s in args.scenarios)):
             run([sys.executable, HOME / 'tests/fixtures/autoclue-1.1.2/generate.py'])
         classpath, sdk = build(root, work, jars)
         listing = run(java_command(classpath, sdk, out, [], args.render, 256) + ['--list'])

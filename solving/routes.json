@@ -1,0 +1,34 @@
+{
+  "prince-index": {
+    "template": "https://crossword.dailyprincetonian.com/api/crosswords?mini={}",
+    "arg": "true|false"
+  },
+  "prince-clues": {
+    "template": "https://crossword.dailyprincetonian.com/api/crosswords/{}/clues",
+    "arg": "[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}"
+  },
+  "prince-authors": {
+    "template": "https://crossword.dailyprincetonian.com/api/crosswords/{}/authors",
+    "arg": "[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}"
+  },
+  "beq-index": {
+    "template": "https://brendanemmettquigley.com/wp-json/wp/v2/posts?per_page=20&_fields=date,link,title,content&page={}",
+    "arg": "[1-9][0-9]{0,3}"
+  },
+  "beq-file": {
+    "template": "https://brendanemmettquigley.com/files/{}",
+    "arg": "[a-zA-Z0-9][a-zA-Z0-9 _()'.,-]{0,125}\\.puz"
+  },
+  "beq-legacy": {
+    "template": "https://beq.crosswordnexus.com/files/{}",
+    "arg": "[a-zA-Z0-9][a-zA-Z0-9 _()'.,-]{0,125}\\.puz"
+  },
+  "greene-index": {
+    "template": "https://www.greenehouse.com/a/puzzles/",
+    "arg": "1"
+  },
+  "greene-file": {
+    "template": "https://www.greenehouse.com/a/puzzles/{}",
+    "arg": "[a-zA-Z0-9][a-zA-Z0-9_-]{0,90}\\.puz"
+  }
+}

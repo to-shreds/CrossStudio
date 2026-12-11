@@ -1,6 +1,6 @@
-# Crossword Studio 1.1.2
+# Crossword Studio 1.1.3
 
-The private Releases page lists signed Android updates. Install over the current app and choose **Update** to retain your puzzles and settings. [Signed releases](https://github.com/to-shreds/CrossStudio/releases/latest) · [1.1.2 release notes](docs/RELEASE-1.1.2.md) · [Recovery measurements](tests/evidence/1.1.2/RECOVERY.md)
+The private Releases page lists signed Android updates. Install over the current app and choose **Update** to retain your puzzles and settings. [Signed releases](https://github.com/to-shreds/CrossStudio/releases/latest) · [1.1.3 Autoclue update](docs/RELEASE-1.1.3.md) · [1.1.2 gallery and fill update](docs/RELEASE-1.1.2.md) · [Recovery measurements](tests/evidence/1.1.2/RECOVERY.md)
 
 A native Android construction app for American newspaper 15 × 15 and 21 × 21 crosswords. **Fill missing** completes the blank squares around the letters on screen. Erasing a suggested square leaves the surviving gray letters in a partial draft. **New fill** can replace unlocked entries. The padlock protects an answer across searches. Every new completion is independently checked, and a search can finish without finding a suitable fill.
 
