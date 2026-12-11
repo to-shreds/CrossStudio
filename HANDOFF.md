@@ -1,5 +1,12 @@
 # Crossword Studio handoff
 
+## Builds, CI and repository visibility (December 11, 2026)
+
+- The repository is **public** as of December 11, 2026 (Jon's decision). Standard GitHub-hosted runners are therefore free. The release gates no longer require a private repository. The original signing key is still only the `CROSSSTUDIO_SIGNING_ZIP_B64` Actions secret plus Jon's private backup ZIP; secrets are masked in public logs and are not given to fork pull requests. Before the switch, all commits, release assets and run logs were scanned: no key, password, backup ZIP or token was found. Jon's personal email address is in commit metadata.
+- GitHub Actions had stopped on December 10 at 17:53 UTC because the account's private-repository minutes were used up (CrossStudio used about 1,440 job-minutes from December 8 to 10, mostly repeated emulator runs). Checks are now manual: **CrossStudio checks → Run workflow**.
+- Claude cloud sessions can now reach `dl.google.com`. `python3 tooling/bootstrap.py`, then `bash build.sh --emulator-test` (or `--unsigned`), builds an APK there in under a minute with Node 24 on `PATH`. Those sessions have no `/dev/kvm`, so emulator and original-signer gates run only in GitHub Actions.
+- CircleCI is not a verified path. Every CircleCI success on this repository, including the December 10 runner probe, went from pending to success in two or three seconds. Do not rely on it without its real job logs.
+
 ## Solving and Autoclue development
 
 This branch integrates the active file-free Autoclue work with PR #20. GitHub reported both CircleCI jobs successful on aa5aaac. The production upgrade baseline is the published 1.1.1 APK. The 1.1.2 and 1.1.3 hotfixes were never published.
