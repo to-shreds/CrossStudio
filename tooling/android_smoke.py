@@ -1,5 +1,5 @@
 """Upgrade check on a disposable test emulator: the 1.0.0 app is given real data through its own
-screens, 1.1.0, 1.1.1 and 1.1.2 are installed in place, then the 1.2.1 update is tested.
+screens, 1.1.0, 1.1.1 and 1.1.2 are installed in place, then the current update (the manifest version) is tested.
 
 QA builds use com.jon.crosswordstudio.qa and allow saved files to be read with run-as. The production
 check installs the published original-signed 1.0.0, 1.1.0 and 1.1.1 APKs followed by the signed candidate.
@@ -19,12 +19,13 @@ import traceback
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
+CURRENT_VERSION = re.search(r'android:versionName="([^"]+)"', (ROOT/"android/app/src/main/AndroidManifest.xml").read_text()).group(1)
 OUT = ROOT / "build/device-checks"
 OUT.mkdir(parents=True, exist_ok=True)
 ADB = os.environ.get("CROSSWORD_ADB", str(ROOT / ".build-tools/platform-tools/platform-tools/adb"))
 parser = argparse.ArgumentParser()
 parser.add_argument("previous", type=Path, help="The 1.0.0 APK for the full chain or the published 1.2.0 with --pair-only")
-parser.add_argument("current", type=Path, help="The 1.2.1 APK to install over the existing app")
+parser.add_argument("current", type=Path, help="The current APK (the manifest version) to install over the existing app")
 parser.add_argument("--production", action="store_true")
 parser.add_argument("--phase", choices=("all", "online", "offline", "direct", "upgrades"), default="all",
                     help="Run an individual QA phase and write a separate receipt. Signed verification always runs all phases.")
@@ -32,12 +33,16 @@ parser.add_argument("--intermediate", type=Path)
 parser.add_argument("--patch-base", type=Path)
 parser.add_argument("--gallery-base", type=Path)
 parser.add_argument("--previous-1-2-0", type=Path, help="Also check the published 1.2.0 directly")
+parser.add_argument("--previous-1-2-1", type=Path, help="Also check the signed 1.2.1 (delivered privately) directly")
 parser.add_argument("--pair-only", action="store_true", help="Supplement an existing release receipt with the published 1.2.0 update only")
 args = parser.parse_args()
 chain = (args.intermediate, args.patch_base, args.gallery_base)
 if args.previous_1_2_0:
     if not args.production or hashlib.sha256(args.previous_1_2_0.read_bytes()).hexdigest() != "68f7d1d293185113ad570f6cababeff333d98e2a44ed557036b8a3a53a2bd644":
         parser.error("Use the published signed 1.2.0 APK")
+if args.previous_1_2_1:
+    if not args.production or args.pair_only or hashlib.sha256(args.previous_1_2_1.read_bytes()).hexdigest() != "08d7616392718b23470915f88886c44b77e307f1a07bbb3c45164693dab179e8":
+        parser.error("Use the signed 1.2.1 APK from its candidate release, with the full check")
 if args.pair_only:
     if not args.previous_1_2_0 or args.previous != args.previous_1_2_0 or any(chain):
         parser.error("The supplemental check requires only the published 1.2.0 and the signed update")
@@ -904,13 +909,13 @@ def online_autoclue_fixture(fixtures):
 
 def direct_update(baseline, version, receipt):
     """Install the update over a published baseline without removing its saved project."""
-    step(f"Direct install of 1.2.1 over {version}")
+    step(f"Direct install of {CURRENT_VERSION} over {version}")
     install(baseline); install(ROOT/".build-tools/pdf-smoke.apk"); launch()
     assert installed_version()==version
     subprocess.run([sys.executable, str(ROOT/"tests/fixtures/autoclue-1.1.2/generate.py")], check=True)
     fixtures=ROOT/"build/autoclue-fixtures"
     source=json.loads((fixtures/"AutoclueCheck.crossword.json").read_text())
-    marker="HopFrom120" if version=="1.2.0" else "DirectHop"
+    marker={"1.2.0":"HopFrom120","1.2.1":"HopFrom121"}.get(version,"DirectHop")
     source.update(id="direct-hop-test",title=marker)
     first_block = next(i for i, token in enumerate(source["cells"][:source["size"]]) if token in ("#", "."))
     first_across = "A:" + "".join(f"{i}," for i in range(first_block))
@@ -934,14 +939,14 @@ def direct_update(baseline, version, receipt):
     assert {field: baseline_clue.get(field) for field in authored} == authored, f"{version} lost the authored clue or its source"
     key("KEYCODE_HOME")
     install(args.current); launch()
-    assert installed_version()=="1.2.1"
+    assert installed_version()==CURRENT_VERSION
     open_saved(marker); after=export_project(marker); compare_authored(marker,before,after)
     assert after["clues"][first_across]==baseline_clue
     menu("Autoclue"); find_containing("Autoclue sends eligible answers"); click("Cancel")
     evidence[receipt]={"previousApkSha256":hashlib.sha256(baseline.read_bytes()).hexdigest(),
         "previousVersion":version,"currentVersion":installed_version(),
         "currentApkSha256":evidence["apkSha256"],"publishedBaseline":args.production,"authoredFieldsCompared":True,"savedClue":True}
-    passed(f"Direct {version} to 1.2.1 update preserved the completed puzzle and its authored clue")
+    passed(f"Direct {version} to {CURRENT_VERSION} update preserved the completed puzzle and its authored clue")
     # Only this independent test project exists. Release this disposable installation before the 1.0 history fixture is seeded.
     key("KEYCODE_HOME"); adb("uninstall",pkg)
 
@@ -1185,6 +1190,10 @@ def main():
         APP["version"]="1.0"
         if args.pair_only:
             return
+    if args.previous_1_2_1:
+        APP["version"]="1.1"
+        direct_update(args.previous_1_2_1, "1.2.1", "directFromOneTwoOne")
+        APP["version"]="1.0"
     if args.production or args.phase == "direct":
         APP["version"]="1.1"; direct_update(args.patch_base, "1.1.1", "directFromOneOneOne"); APP["version"]="1.0"
         if args.phase == "direct":
@@ -1261,12 +1270,12 @@ def main():
         prior[marker]=current_record
     open_saved("SecondMarker"); open_history(); find("★ PatchCheckpoint",prefix=True); click("Close")
     key("KEYCODE_HOME")
-    step("Install the 1.2.1 Autoclue update over the existing app: " + args.current.name)
+    step(f"Install the {CURRENT_VERSION} update over the existing app: " + args.current.name)
     install(args.current)
     APP["version"] = "1.1"
     launch()
     if args.intermediate:
-        assert installed_version() == "1.2.1"
+        assert installed_version() == CURRENT_VERSION
         for marker, previous in prior.items():
             open_saved(marker); now = export_project(marker)
             compare_authored(marker, previous, now)
@@ -1282,7 +1291,7 @@ def main():
     check_upgrade(seeded)
     if not args.production:
         step("1.1: navigation timing")
-        launch(); measure_navigation("1.2.1"); key("KEYCODE_HOME")
+        launch(); measure_navigation(CURRENT_VERSION); key("KEYCODE_HOME")
         install(ROOT/".build-tools/pdf-smoke.apk")
         step("Open published puzzles through the Android solving library")
         adb("shell","svc","wifi","enable"); adb("shell","svc","data","enable")
@@ -1301,7 +1310,7 @@ def main():
         passed("Historical production signer and package accepted the install-over upgrade from the installed 1.1.2 with both projects, their locks, settings and ratings")
 
 def small_puzzle_smoke():
-    step("1.2.1: small construction sizes and personal print entry point")
+    step(f"{CURRENT_VERSION}: small construction sizes and personal print entry point")
     for size in (5,9,11):
         menu("New small puzzle"); click(f"{size} × {size}"); find("Menu")
         marker=f"MiniParity{size}"

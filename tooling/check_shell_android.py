@@ -6,8 +6,13 @@ legacy: on the Android 11 emulator that ran the 1.x upgrade chain. Saves the 1.x
 shell:  on a current emulator. Installs the QA APK, restores that 1.x data exactly, runs
         tooling/verify_shell_android.mjs on the real interface, then checks that no 1.x file
         changed, that the migration was noted only in the 2.0 preferences, and that Classic still opens.
+upgrade: on a current emulator, with no file access, so it runs the same for the signed release. Installs
+        the previous APK (the real signed 1.2.1 in the release gate), makes a puzzle on its own screens,
+        installs the 2.0 APK over it and checks that the 2.0 interface brings that puzzle in and that
+        Classic still opens.
 """
 import argparse
+import hashlib
 import io
 import json
 import os
@@ -22,9 +27,12 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build/device-checks"
 ADB = os.environ.get("CROSSWORD_ADB", str(ROOT / ".build-tools/platform-tools/platform-tools/adb"))
 SERIAL = os.environ.get("SHELL_SERIAL", "emulator-5554")
-PKG = "com.jon.crosswordstudio.qa"
-STUDIO = PKG + "/com.jon.crosswordstudio.StudioActivity"
-CLASSIC = PKG + "/com.jon.crosswordstudio.MainActivity"
+RELEASE = "com.jon.crosswordstudio"
+PKG = RELEASE + ".qa"
+
+
+def activity(name):
+    return PKG + "/com.jon.crosswordstudio." + name
 LEGACY_PATHS = ("files/puzzles", "files/history", "shared_prefs/studio.xml")
 PROJECT = re.compile(r"files/puzzles/([A-Za-z0-9-]{1,80})\.json(\.bak)?$")
 CHECKPOINT = re.compile(r"files/history/([A-Za-z0-9-]{1,80})/[0-9]{19}-[0-9a-f-]{36}\.(snap|pin)$")
@@ -72,8 +80,9 @@ def ui_nodes():
 
 
 def tap(text):
+    # Android may draw a button's label in capitals.
     for node in ui_nodes():
-        if node.get("text") == text:
+        if (node.get("text") or "").casefold() == text.casefold():
             x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
             adb("shell", "input", "tap", (x1 + x2) // 2, (y1 + y2) // 2)
             return
@@ -94,7 +103,7 @@ def legacy():
     (OUT / "legacy-1x.tar").write_bytes(archive)
     before = legacy_listing()
     version = webview()
-    adb("shell", "am", "start", "-W", "-n", STUDIO)
+    adb("shell", "am", "start", "-W", "-n", activity("StudioActivity"))
     time.sleep(3)
     texts = [node.get("text") for node in ui_nodes()]
     receipt = {"webview": version, "files": len(before.splitlines())}
@@ -131,7 +140,7 @@ def shell(apk):
     noted = run_as("cat shared_prefs/studio2.xml")
     if 'name="legacyMigration" value="1"' not in noted:
         raise RuntimeError("The migration was not noted in the 2.0 preferences: " + noted)
-    adb("shell", "am", "start", "-W", "-n", CLASSIC)
+    adb("shell", "am", "start", "-W", "-n", activity("MainActivity"))
     until(lambda: "MainActivity" in resumed(), "Classic to open after the migration")
     time.sleep(3)
     screen("classic-after")
@@ -141,14 +150,104 @@ def shell(apk):
           "legacyFiles": len(before.splitlines()), "legacyUnchanged": True}), flush=True)
 
 
+def texts():
+    return [value for node in ui_nodes() for value in (node.get("text"), node.get("content-desc")) if value]
+
+
+def find_text(pattern, what, seconds=60):
+    """The first text on screen (a native control or a node of the WebView) that matches."""
+    return until(lambda: next((t for t in texts() if re.search(pattern, t, re.I)), None), what, seconds)
+
+
+def scroll_menu():
+    """Scrolls the largest scrollable view (the menu) up by most of its height."""
+    boxes = [tuple(map(int, re.findall(r"\d+", n.get("bounds")))) for n in ui_nodes() if n.get("scrollable") == "true"]
+    if boxes:
+        l, t, r, b = max(boxes, key=lambda x: (x[2] - x[0]) * (x[3] - x[1]))
+        adb("shell", "input", "swipe", (l + r) // 2, t + (b - t) * 4 // 5, (l + r) // 2, t + (b - t) // 5, 400)
+
+
+def classic_menu(item):
+    """Opens a Classic menu action: the menu opens with every heading closed."""
+    source = (ROOT / "android/app/src/main/java/com/jon/crosswordstudio/MenuModel.java").read_text(encoding="utf-8")
+    groups = re.findall(r'"([^"]*)"', re.search(r'GROUPS\s*=\s*\{(.*?)\};', source, re.S).group(1))
+    rows = [re.findall(r'"([^"]*)"', row) for row in
+            re.findall(r'\{([^{}]*)\}', re.search(r'ITEMS\s*=\s*\{(.*?)\n\s*\};', source, re.S).group(1))]
+    heading = next(groups[i] for i, row in enumerate(rows) if item in row)
+    find_text("^Menu$", "the Classic grid screen")
+    tap("Menu")
+    find_text("^" + re.escape(heading) + "$", "the menu heading " + heading)
+    tap(heading)
+    for attempt in range(4):
+        try:
+            find_text("^" + re.escape(item) + "$", "the menu action " + item, 8)
+            break
+        except TimeoutError:
+            scroll_menu()
+    tap(item)
+
+
+def installed_version():
+    return adb("shell", "dumpsys", "package", PKG).split("versionName=")[1].splitlines()[0].strip()
+
+
+def upgrade(previous, apk, package):
+    global PKG
+    PKG = package
+    if "package:" + PKG in adb("shell", "pm", "list", "packages", PKG).splitlines():
+        if PKG == RELEASE:
+            raise RuntimeError("Use a clean disposable emulator for the signed update check")
+        adb("uninstall", PKG)
+    adb("install", "-g", previous, timeout=300)
+    before = installed_version()
+    adb("shell", "am", "start", "-W", "-n", activity("MainActivity"))
+    marker = "UpdateProbe" + str(int(time.time()) % 100000)
+    classic_menu("New small puzzle")
+    find_text("^5 × 5$", "the small sizes")
+    tap("5 × 5")
+    classic_menu("Rename / save")
+    field = until(lambda: next((n for n in ui_nodes() if n.get("class") == "android.widget.EditText"), None), "the name field")
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", field.get("bounds")))
+    adb("shell", "input", "tap", (x1 + x2) // 2, (y1 + y2) // 2)
+    adb("shell", "input", "keyevent", "KEYCODE_MOVE_END", *(["KEYCODE_DEL"] * 40))
+    adb("shell", "input", "text", marker)
+    tap("Save")
+    find_text("^Menu$", "the grid after saving")
+    screen("update-before")
+    adb("shell", "am", "force-stop", PKG)
+    adb("install", "-r", "-g", apk, timeout=300)
+    after = installed_version()
+    if after == before:
+        raise RuntimeError("The update did not change the installed version")
+    adb("shell", "am", "start", "-W", "-n", activity("StudioActivity"))
+    notice = find_text(r"Imported \d+ puzzles? from Crossword Studio 1\.x", "the 2.0 migration notice", 240)
+    find_text(marker, "the 1.x puzzle open in 2.0", 60)
+    screen("update-after")
+    adb("shell", "am", "start", "-W", "-n", activity("MainActivity"))
+    until(lambda: "MainActivity" in resumed(), "Classic to open after the update")
+    find_text("^Menu$", "the Classic grid after the update")
+    receipt = {"package": PKG, "previousVersion": before, "currentVersion": after, "webview": webview(),
+               "previousApkSha256": hashlib.sha256(Path(previous).read_bytes()).hexdigest(),
+               "currentApkSha256": hashlib.sha256(Path(apk).read_bytes()).hexdigest(),
+               "puzzle": marker, "notice": notice, "classicOpens": True, "passed": True}
+    (OUT / ("shell-update-" + before + ".json")).write_text(json.dumps(receipt, indent=2) + "\n")
+    print("SHELL_UPDATE_VERIFIED " + json.dumps(receipt), flush=True)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["legacy", "shell"])
-    parser.add_argument("--apk", type=Path, help="The QA APK to install (shell mode)")
+    parser.add_argument("mode", choices=["legacy", "shell", "upgrade"])
+    parser.add_argument("--apk", type=Path, help="The 2.0 APK to install (shell and upgrade modes)")
+    parser.add_argument("--previous", type=Path, help="The 1.x APK to install first (upgrade mode)")
+    parser.add_argument("--package", default=PKG, choices=[PKG, RELEASE], help="The package both APKs use (upgrade mode)")
     args = parser.parse_args()
     if args.mode == "legacy":
         legacy()
-    else:
-        if not args.apk:
-            parser.error("shell needs --apk")
+    elif not args.apk:
+        parser.error(args.mode + " needs --apk")
+    elif args.mode == "shell":
         shell(args.apk)
+    elif not args.previous:
+        parser.error("upgrade needs --previous")
+    else:
+        upgrade(args.previous, args.apk, args.package)

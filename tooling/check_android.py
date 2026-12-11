@@ -24,10 +24,13 @@ parser.add_argument("--previous-1-1", type=Path, help="Published signed v1.1.0 A
 parser.add_argument("--previous-1-1-1", type=Path, help="Published signed v1.1.1 APK in the upgrade chain")
 parser.add_argument("--previous-1-1-2", type=Path, help="Optional 1.1.2 migration fixture. Defaults to a build from its pinned development revision.")
 parser.add_argument("--previous-1-2-0", type=Path, help="Published signed 1.2.0 APK to test directly before the full chain")
+parser.add_argument("--previous-1-2-1", type=Path, help="Signed 1.2.1 APK delivered privately: tested directly on Android 11 and into the 2.0 interface on Android 15")
 parser.add_argument("--pair-only", action="store_true", help="Run only the separate upgrade receipt for the published 1.2.0 APK")
 args = parser.parse_args()
 if args.previous_1_2_0 and not args.signed:
     parser.error("--previous-1-2-0 requires --signed")
+if args.previous_1_2_1 and (not args.signed or args.pair_only):
+    parser.error("--previous-1-2-1 requires --signed and the full check")
 if args.pair_only and (not args.previous_1_2_0 or any((args.previous, args.previous_1_1, args.previous_1_1_1, args.previous_1_1_2))):
     parser.error("--pair-only needs --previous-1-2-0 and no other baseline")
 
@@ -37,6 +40,7 @@ def run(*argv):
 
 
 PREVIOUS_RELEASE = "c979d6e41ad8bcce90463374fcb361b77c16d8f5"  # v1.0.0 release commit (tag v1.0.0, published APK SHA-256 6c6966dc...ba86)
+ONE_TWO_ONE = "3d3d1c100fdfd868758473039ad5670a4dad5cb5"  # 1.2.1 candidate commit (signed APK SHA-256 08d76163...79e8)
 
 
 def old_build(folder, signed, release=PREVIOUS_RELEASE, version="1.0.0"):
@@ -82,11 +86,24 @@ def upgrade_arguments():
         flags.append("--production")
     if args.previous_1_2_0:
         flags.extend(["--previous-1-2-0",args.previous_1_2_0])
+    if args.previous_1_2_1:
+        flags.extend(["--previous-1-2-1",args.previous_1_2_1])
     return flags
+
+
+def update_baseline():
+    """The 1.2.1 that the Android 15 update check installs before 2.0: the signed APK, or a QA build of its commit."""
+    if args.signed:
+        return args.previous_1_2_1
+    if args.running:
+        return None
+    with tempfile.TemporaryDirectory() as staging:
+        return old_build(Path(staging), False, ONE_TWO_ONE, "1.2.1")
 
 
 run(sys.executable,"tooling/bootstrap.py")
 smoke_args = upgrade_arguments()
+update_from = update_baseline()
 # Both native gates use the DocumentsUI picker instrumentation for the local clue file.
 run(sys.executable,"tooling/pdf-smoke/build.py")
 
@@ -121,11 +138,12 @@ def stop(started):
 
 # The 2.0 interface is checked on a second, Android 15 device: Android 11's built-in WebView is too old for it.
 shell_check = not args.signed and not args.running
+second_device = bool(update_from)
 process=None
 with (OUT/"emulator.log").open("wb") as log:
     try:
         if not args.running:
-            run(sys.executable,"tooling/setup_emulator.py",*(["--api","35"] if shell_check else []))
+            run(sys.executable,"tooling/setup_emulator.py",*(["--api","35"] if second_device else []))
             process=boot("Crossword","2048",log)
         if not args.signed:
             run(sys.executable,"tests/submission/emulator_smoke.py")
@@ -134,9 +152,13 @@ with (OUT/"emulator.log").open("wb") as log:
         if not args.signed:
             # The 1.x data those screens wrote, and the 2.0 launcher on a WebView too old for the interface.
             run(sys.executable,"tooling/check_shell_android.py","legacy")
-        if shell_check:
+        if second_device:
             stop(process); process=None
             process=boot("Crossword35","3072",log)
-            run(sys.executable,"tooling/check_shell_android.py","shell","--apk",smoke_args[1])
+            if shell_check:
+                run(sys.executable,"tooling/check_shell_android.py","shell","--apk",smoke_args[1])
+            # 1.2.1 made a puzzle on its own screens, 2.0 installed over it, and the 2.0 interface showing it.
+            run(sys.executable,"tooling/check_shell_android.py","upgrade","--previous",update_from,"--apk",smoke_args[1],
+                "--package","com.jon.crosswordstudio" if args.signed else "com.jon.crosswordstudio.qa")
     finally:
         stop(process)

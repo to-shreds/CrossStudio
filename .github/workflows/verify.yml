@@ -85,8 +85,9 @@ jobs:
   android:
     runs-on: ubuntu-24.04
     # 1.1: the device check seeds 1.0.0 through its screens before the upgrade and tours the 1.1 screens after it.
-    # 2.0: then the 2.0 interface on a second, Android 15 device, with the 1.x data those screens wrote.
-    timeout-minutes: 85
+    # 2.0: then the 2.0 interface on a second, Android 15 device, with the 1.x data those screens wrote,
+    # and a 1.2.1 build updated to 2.0 through the screens alone.
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
