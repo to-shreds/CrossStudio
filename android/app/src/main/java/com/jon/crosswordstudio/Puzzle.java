@@ -108,8 +108,8 @@ public final class Puzzle {
     public final List<RequiredWords.Word> required = new ArrayList<>();
     public final RequiredWords.Options requiredOptions = new RequiredWords.Options();
 
-    public static boolean supportsSize(int size) { return size == 5 || size == 9 || size == 11 || standardSize(size); }
-    public static boolean standardSize(int size) { return size == 15 || size == 21; }
+    public static boolean supportsSize(int size) { return SubmissionData.constructionSize(size); }
+    public static boolean standardSize(int size) { return SubmissionData.newspaperSize(size); }
 
     public Puzzle(int size) {
         if (!supportsSize(size)) throw new IllegalArgumentException("Choose a 5, 9, 11, 15 or 21 square grid.");

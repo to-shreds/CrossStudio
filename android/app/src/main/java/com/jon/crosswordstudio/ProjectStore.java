@@ -37,7 +37,7 @@ public final class ProjectStore {
         if (!puzzle.id.matches("[A-Za-z0-9-]{1,80}")) throw new IllegalArgumentException("Invalid puzzle identifier.");
         File file = new File(directory, puzzle.id + ".json");
         if (file.exists() || new File(file.getPath()+".bak").exists() || new File(file.getPath()+".new").exists()) throw new java.io.IOException("A restored project already exists.");
-        write(puzzle, false);
+        try { write(puzzle, false); } catch (Exception error) { new AtomicFile(file).delete(); throw error; }
     }
     synchronized void deleteCopy(String id) {
         if (id.matches("[A-Za-z0-9-]{1,80}")) new AtomicFile(new File(directory,id+".json")).delete();
@@ -95,7 +95,7 @@ public final class ProjectStore {
         if (!p.buttonLayout.isEmpty()) data.put("buttonLayout", p.buttonLayout);
         if (!"default".equals(p.fillMode)) data.put("fillMode", p.fillMode);
         // 1.0 fields are written only when set, so a project that uses none reads exactly as in 0.4.1.
-        if (!"default".equals(p.pangramMode)) data.put("pangramMode", p.pangramMode);
+        if (p.size==5 || !"default".equals(p.pangramMode)) data.put("pangramMode", p.pangramMode);
         if (!"default".equals(p.duplicationMode)) data.put("duplicationMode", p.duplicationMode);
         if (!"default".equals(p.intensityMode)) data.put("intensityMode", p.intensityMode);
         if (!p.allowedRepeats.isEmpty()) data.put("allowedRepeats", new JSONArray(p.allowedRepeats));

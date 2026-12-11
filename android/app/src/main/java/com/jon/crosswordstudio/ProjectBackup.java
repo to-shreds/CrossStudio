@@ -49,7 +49,9 @@ final class ProjectBackup {
     }
     private static Puzzle unpack(JSONObject item)throws Exception{
         String body=item.getString("body");if(body.getBytes(StandardCharsets.UTF_8).length>ProjectStore.FILE_LIMIT||!hash(body).equals(item.getString("sha256")))throw new IOException("Damaged backup project.");
-        return ProjectStore.decode(new JSONObject(body));
+        JSONObject data=new JSONObject(body);
+        if(!data.optString("id").matches("[A-Za-z0-9-]{1,80}"))throw new IOException("Invalid backup identifier.");
+        return ProjectStore.decode(data);
     }
     static List<Project> decode(byte[] bytes)throws Exception{
         if(bytes.length>LIMIT)throw new IOException("Backup exceeds 32 MB.");
@@ -70,20 +72,25 @@ final class ProjectBackup {
             projects.add(new Project(p,checkpoints));
         }return projects;
     }
+    interface CopyWriter { void write(Puzzle puzzle) throws Exception; }
+    interface CopyRemover { void remove(String id) throws Exception; }
     static void restore(List<Project> projects,ProjectStore store,PuzzleHistory history)throws Exception{
+        restore(projects,store::saveCopy,store::deleteCopy,history);
+    }
+    static void restore(List<Project> projects,CopyWriter writer,CopyRemover remover,PuzzleHistory history)throws Exception{
         List<String> written=new ArrayList<>();
         try{
             for(Project item:projects){
                 Puzzle p=item.puzzle.copy();p.id=UUID.randomUUID().toString();
                 // Write only fresh IDs; never modify the current selection or an existing puzzle.
-                written.add(p.id);store.saveCopy(p);
+                writer.write(p);written.add(p.id);
                 for(int k=item.checkpoints.size()-1;k>=0;k--){
                     Checkpoint c=item.checkpoints.get(k);Puzzle copy=c.puzzle.copy();copy.id=p.id;
                     history.importCheckpoint(copy,c.name,c.pinned,c.beforeRestore,c.time);
                 }
             }
         }catch(Exception e){
-            for(String id:written)try{store.deleteCopy(id);history.deleteCopiedHistory(id);}catch(Exception cleanup){e.addSuppressed(cleanup);}
+            for(String id:written)try{remover.remove(id);history.deleteCopiedHistory(id);}catch(Exception cleanup){e.addSuppressed(cleanup);}
             throw e;
         }
     }

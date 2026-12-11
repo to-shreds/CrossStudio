@@ -1,5 +1,5 @@
 """Upgrade check on a disposable test emulator: the 1.0.0 app is given real data through its own
-screens, 1.1.0, 1.1.1 and 1.1.2 are installed in place, then the 1.2.0 update is tested.
+screens, 1.1.0, 1.1.1 and 1.1.2 are installed in place, then the 1.2.1 update is tested.
 
 QA builds use com.jon.crosswordstudio.qa and allow saved files to be read with run-as. The production
 check installs the published original-signed 1.0.0, 1.1.0 and 1.1.1 APKs followed by the signed candidate.
@@ -24,7 +24,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 ADB = os.environ.get("CROSSWORD_ADB", str(ROOT / ".build-tools/platform-tools/platform-tools/adb"))
 parser = argparse.ArgumentParser()
 parser.add_argument("previous", type=Path, help="The 1.0.0 APK (a test build from v1.0.0 source, or the published APK with --production)")
-parser.add_argument("current", type=Path, help="The 1.2.0 APK to install over the existing app")
+parser.add_argument("current", type=Path, help="The 1.2.1 APK to install over the existing app")
 parser.add_argument("--production", action="store_true")
 parser.add_argument("--phase", choices=("all", "online", "offline", "direct", "upgrades"), default="all",
                     help="Run an individual QA phase and write a separate receipt. Signed verification always runs all phases.")
@@ -345,7 +345,8 @@ def saved_row(marker):
         for node in nodes:
             text = node.get("text","")
             if marker in text and re.search(r"\d+ (?:entered|fixed) letters", text): return node
-        time.sleep(.5)
+        swipe_up(nodes)
+        time.sleep(.3)
     raise AssertionError("No saved puzzle row for "+marker+"; visible: "+visible(nodes))
 
 
@@ -886,7 +887,7 @@ def online_autoclue_fixture(fixtures):
 
 def direct_one_one_one_update():
     """Install the update over 1.1.1 without removing its saved project."""
-    step("Direct install of 1.2.0 over 1.1.1")
+    step("Direct install of 1.2.1 over 1.1.1")
     install(args.patch_base); install(ROOT/".build-tools/pdf-smoke.apk"); launch()
     assert installed_version()=="1.1.1"
     subprocess.run([sys.executable, str(ROOT/"tests/fixtures/autoclue-1.1.2/generate.py")], check=True)
@@ -915,12 +916,12 @@ def direct_one_one_one_update():
     assert {field: baseline_clue.get(field) for field in authored} == authored, "1.1.1 lost the authored clue or its source"
     key("KEYCODE_HOME")
     install(args.current); launch()
-    assert installed_version()=="1.2.0"
+    assert installed_version()=="1.2.1"
     open_saved("DirectHop"); after=export_project("DirectHop"); compare_authored("DirectHop",before,after)
     menu("Autoclue"); find_containing("Autoclue sends eligible answers"); click("Cancel")
     evidence["directFromOneOneOne"]={"previousApkSha256":hashlib.sha256(args.patch_base.read_bytes()).hexdigest(),
         "currentApkSha256":evidence["apkSha256"],"publishedBaseline":args.production,"authoredFieldsCompared":True,"savedClue":True}
-    passed("Direct 1.1.1 to 1.2.0 update preserved the completed puzzle and its authored clue")
+    passed("Direct 1.1.1 to 1.2.1 update preserved the completed puzzle and its authored clue")
     # Only this independent test project exists. Release this disposable installation before the 1.0 history fixture is seeded.
     key("KEYCODE_HOME"); adb("uninstall",pkg)
 
@@ -1216,12 +1217,12 @@ def main():
         prior[marker]=current_record
     open_saved("SecondMarker"); open_history(); find("★ PatchCheckpoint",prefix=True); click("Close")
     key("KEYCODE_HOME")
-    step("Install the 1.2.0 Autoclue update over the existing app: " + args.current.name)
+    step("Install the 1.2.1 Autoclue update over the existing app: " + args.current.name)
     install(args.current)
     APP["version"] = "1.1"
     launch()
     if args.intermediate:
-        assert installed_version() == "1.2.0"
+        assert installed_version() == "1.2.1"
         for marker, previous in prior.items():
             open_saved(marker); now = export_project(marker)
             compare_authored(marker, previous, now)
@@ -1237,7 +1238,7 @@ def main():
     check_upgrade(seeded)
     if not args.production:
         step("1.1: navigation timing")
-        launch(); measure_navigation("1.2.0"); key("KEYCODE_HOME")
+        launch(); measure_navigation("1.2.1"); key("KEYCODE_HOME")
         install(ROOT/".build-tools/pdf-smoke.apk")
         step("Open published puzzles through the Android solving library")
         adb("shell","svc","wifi","enable"); adb("shell","svc","data","enable")

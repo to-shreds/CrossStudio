@@ -1678,6 +1678,7 @@ public final class MainActivity extends Activity {
             public void openLayout(int size, boolean[] blocks, String[] tokens, int[][] placed) { openGeneratedLayout(size, blocks, tokens, placed); }
         });
         if (themeTargetSize != 0) themeView.restoreOptions(themeTargetSize, themeScope);
+        else if (!Puzzle.standardSize(puzzle.size)) themeView.restoreOptions(15, 1);
         setContentView(themeView);
     }
 
@@ -1978,10 +1979,6 @@ public final class MainActivity extends Activity {
         projectButtons(body,dialog,new String[]{"5 × 5","9 × 9","11 × 11"},new Runnable[]{()->newPuzzleMenu(5),()->newPuzzleMenu(9),()->newPuzzleMenu(11)});
         projectButtons(body,dialog,new String[]{"New 15 × 15","New 21 × 21"},new Runnable[]{()->newPuzzleMenu(15),()->newPuzzleMenu(21)});
         projectButtons(body,dialog,new String[]{"Solve puzzles","History of this puzzle"},new Runnable[]{()->startActivity(new Intent(this,SolvingActivity.class)),this::openHistory});
-        body.addView(text("Files",14,INK));
-        projectButtons(body,dialog,new String[]{"Import project","Export project"},new Runnable[]{()->menuAction("Import project / IPUZ / PUZ"),()->export(false)});
-        projectButtons(body,dialog,new String[]{"Export IPUZ","Print / PDF"},new Runnable[]{()->export(true),this::printPuzzle});
-        projectButtons(body,dialog,new String[]{"Back up puzzles","Restore backup"},new Runnable[]{this::backupPuzzles,this::chooseBackup});
         body.addView(text("Your saved puzzles",14,INK));
         for (Puzzle p : saved) {
             boolean current=p.id.equals(puzzle.id);
@@ -1997,6 +1994,10 @@ public final class MainActivity extends Activity {
             if(current)item.setTypeface(null,Typeface.BOLD);
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(3),0,dp(3));body.addView(item,lp);
         }
+        body.addView(text("Files",14,INK));
+        projectButtons(body,dialog,new String[]{"Import project","Export project"},new Runnable[]{()->menuAction("Import project / IPUZ / PUZ"),()->export(false)});
+        projectButtons(body,dialog,new String[]{"Export IPUZ","Print / PDF"},new Runnable[]{()->export(true),this::printPuzzle});
+        projectButtons(body,dialog,new String[]{"Back up puzzles","Restore backup"},new Runnable[]{this::backupPuzzles,this::chooseBackup});
         dialog.show();
     }
 
@@ -2409,6 +2410,7 @@ public final class MainActivity extends Activity {
             } else if (request == 72) {
                 finishExport(uri);
             } else if (request == 74) {
+                if(!saveNow(false)) return;
                 byte[] bytes;
                 try(InputStream input=getContentResolver().openInputStream(uri)) { if(input==null) throw new IOException("Cannot open backup.");bytes=ProjectStore.readBytes(input,ProjectBackup.LIMIT); }
                 List<ProjectBackup.Project> projects=ProjectBackup.decode(bytes);
