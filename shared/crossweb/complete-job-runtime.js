@@ -928,7 +928,7 @@ var CrossStudioJobBundle = (function(exports) {
   }
   function prepareResume(state, extraMs = 0, hasFile = false) {
     if (!CONTINUABLE.has(state.status)) throw new Error("A " + STATUS_LABELS[state.status].toLowerCase() + " search cannot continue.");
-    if (state.settings.source === "local-file" && !hasFile) throw new Error("Choose the same clue file again to continue this search.");
+    if (state.settings.source === "local-file" && !hasFile) throw new Error("Choose the clue file this search used to continue it.");
     if (extraMs > 0 && state.settings.timeLimitMs !== null) state.settings.timeLimitMs = Math.max(state.settings.timeLimitMs, state.elapsedMs) + extraMs;
     if (state.status === "source-unavailable") state.counters.sourceRounds = 0;
     return state;
@@ -1008,18 +1008,19 @@ var CrossStudioJobBundle = (function(exports) {
     const bans2 = [.../* @__PURE__ */ new Set([...p.rejected, ...p.declined, ...options.banned ?? []])];
     const reroll = mode === "new";
     const missing = mode === "missing";
-    const cells = missing ? visibleCells(p) : hardCells$1(p);
+    const stage1 = mode === "stage1";
+    const cells = missing ? visibleCells(p) : stage1 ? enteredCells(p) : hardCells$1(p);
     if (missing) {
       const hard = hardCells$1(p);
       if (hard.some((token, i) => token !== " " && token !== cells[i]))
         throw new Error("The visible draft conflicts with a locked answer or rebus.");
     }
     const advanced = p.fillMode === "advanced" || p.fillMode === "default" && (options.advanced ?? true);
-    if (options.legacy && (mode === "new" || missing) && legacyPolicy(policy)) {
+    if (options.legacy && (mode === "new" || missing || stage1 || mode === "stage2") && legacyPolicy(policy)) {
       if (missing && p.required.length) policy = { pangram: "off", duplication: "off", intensity: "balanced" };
       else {
-        const entered = enteredCells(p), shown = p.suggestion ?? p.warmSolution;
-        const warm = !missing && shown && shown.length === p.blocks.length ? shown.map((token, i) => p.blocks[i] ? "." : entered[i] !== " " ? entered[i] : token) : null;
+        const entered = enteredCells(p), shown = stage1 ? p.warmSolution : p.suggestion ?? p.warmSolution;
+        const warm = !missing && shown && shown.length === p.blocks.length ? stage1 ? [...shown] : shown.map((token, i) => p.blocks[i] ? "." : entered[i] !== " " ? entered[i] : token) : null;
         return {
           op: "start",
           revision: revision2,
@@ -1243,6 +1244,14 @@ var CrossStudioJobBundle = (function(exports) {
   function displayedWord(p, e) {
     return e.cells.map((i) => displayedToken$1(p, i)).join("");
   }
+  function enteredWord(p, e) {
+    return e.cells.some((i) => !tokenIsLetter(p.cells[i])) ? null : e.cells.map((i) => p.cells[i]).join("");
+  }
+  function reviveEntered(p) {
+    if (!p.declined?.length) return;
+    const entered = new Set(entries(p).map((e) => enteredWord(p, e)).filter((w) => w !== null));
+    p.declined = p.declined.filter((word) => !entered.has(word));
+  }
   function heldTokens(p) {
     const held = Array(p.cells.length).fill(null);
     for (const e of entries(p)) {
@@ -1308,7 +1317,7 @@ var CrossStudioJobBundle = (function(exports) {
       vocabularyProfile,
       minScore: p.minScore,
       rejected: [...p.rejected],
-      declined: [],
+      declined: [...p.declined ?? []],
       allowedRepeats: [...p.allowedRepeats],
       fillMode: p.fillMode,
       pangramMode: p.pangramMode,
@@ -1569,6 +1578,7 @@ var CrossStudioJobBundle = (function(exports) {
         applyFillMissing(next, action.cells, action.retainedValues);
         break;
     }
+    if (action.type === "cell" || action.type === "block" || action.type === "replace") reviveEntered(next);
     assertPuzzle(next);
     return next;
   }
