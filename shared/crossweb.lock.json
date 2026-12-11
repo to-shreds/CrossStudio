@@ -1,0 +1,22 @@
+{
+  "repository": "to-shreds/CrossWeb",
+  "commit": "8a44a027a106296dd24d0f46c27769256d98dd01",
+  "build": "npm ci && npm run build:android-jobs (dist-android/complete-job-runtime.js)",
+  "engineSha256": "225880ef5f649b608bc6b58616499987d9c21d4a4ab030538ee3b199144cadb8",
+  "dataSha256": "b5f9ea0484d985ce0f3d7511898562f7474d0eea669c5de93a9baac142b0ea87",
+  "files": {
+    "complete-job-runtime.js": "57fedb56fb9cf7b3f6cacedd37a01d06a7a1ca8f97ae296945db87521ea19b17",
+    "unorm-LICENSE.md": "32d538300c646997028414c0132de1d812910f31c370e4e60c7011f81afdaa8e"
+  },
+  "data": {
+    "wordlist.txt": "c313b1f0fdd746c0e4a628f9cc51cf0a293ff961e601380cab9e8a607cf79f22",
+    "familiar-tokens.txt": "4fcbc504004c6ff3e5f95e3cb6c1aa5520d28d2019426b1e0d2468fdf5555a9f",
+    "familiar-exceptions.txt": "875295a5747ad29b7e04c710f5eaf254c55b3f53c5913cd10b67ee77be87deef",
+    "curated-rules.txt": "ccd9fa2e077b3be46a63f4297256b621f4f0ee3a304ad24bfe1e379f646cdc8b",
+    "quality-tokens.txt": "475da6860aa39dcc5ce58ac38c377643e410f4f6b339856c4a2a765ce85b5b16",
+    "phrase-lemmas.txt": "f3d5f53ae122f279b591d2dbb151a2b883e8adc3c1308fd19ebcecf5b578b108",
+    "score-corrections.txt": "35db840c7606aeb935890cd40bb437d41be4035ae9269302352f2d3e22df8c9b",
+    "default-exclusions.txt": "050b47535b14e5dc78b324c0e23e6ad72bd7f7e84dfc9d2b70556d0372708485"
+  },
+  "note": "CrossStudio packages these files; tooling/check_crossweb_pin.py checks them, and with --rebuild rebuilds the runtime at the pinned commit."
+}

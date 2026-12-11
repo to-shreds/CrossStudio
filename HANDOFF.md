@@ -1,5 +1,16 @@
 # Crossword Studio handoff
 
+## Crossword Studio 2.0 (in progress on `claude/busy-hopper-5rzgk8`)
+
+CrossWeb becomes the one Crossword Studio application and this repository becomes its Android shell. CrossWeb controls the interface, the construction core (moved from `engine/`, `data/` at the 1.2.1 baseline) and the Complete Puzzle orchestration; this repository controls the Android host, background service, storage and document adapters, migration and signing. Decision record and parity checklist: CrossWeb `docs/studio-2.0/ARCHITECTURE.md` and `docs/studio-2.0/FEATURE-INVENTORY.md`. Readiness: ProjectStatus `projects/crossword-studio/STATUS.md`.
+
+- Phase One (feature work) is done in CrossWeb. Here it adds the Android background runtime for Complete Puzzle: `CompleteJobRunner`, `CompleteJobStore` and the `specialUse` foreground `CompleteJobService`, running CrossWeb's compiled runtime (`shared/crossweb/complete-job-runtime.js`, pinned with hashes in `shared/crossweb.lock.json` to CrossWeb `8a44a02`) in Javet. See [docs/2.0/BACKGROUND-JOBS.md](docs/2.0/BACKGROUND-JOBS.md).
+- Checks: `tooling/check_host.sh` now also runs `tooling/check_crossweb_pin.py` and `tests/CompleteJobHostTest.java` (real Javet, local stand-in clue server). `python3 tooling/check_crossweb_pin.py --rebuild <CrossWeb checkout>` rebuilds the runtime at the pinned commit and requires identical bytes.
+- Not yet run: the service on an emulator or device. It is scheduled with the 2.0 QA emulator run in Actions, once the hybrid interface that starts these jobs exists, so the Actions budget pays for one emulator run instead of two.
+- Do not break: the legacy 1.x native interface stays buildable and is not extended; `com.jon.crosswordstudio`, the original signer and increasing version codes; no network host other than through `ReferenceLookup`; no Java object bound into V8 or into a WebView.
+
+Next: Phase Two, the hybrid shell (local origin, WebMessagePort bridge, native `/api/clue-history`, storage and document adapters, PDF, credentials), legacy data migration verified with the real 1.2.0 and 1.2.1 APKs, the side-by-side QA APK, then the signed candidate.
+
 ## 1.2.1 ready for private installation
 
 [Signed 1.2.1 APK](https://github.com/to-shreds/CrossStudio/releases/download/candidate-1.2.1-48729023094-1/Crossword-Studio-1.2.1.apk) · [Release files](https://github.com/to-shreds/CrossStudio/releases/tag/candidate-1.2.1-48729023094-1) · [Changes](docs/RELEASE-1.2.1.md) · [PR #24](https://github.com/to-shreds/CrossStudio/pull/24) · [Current status](https://github.com/to-shreds/ProjectStatus/blob/main/projects/crossword-studio/STATUS.md)

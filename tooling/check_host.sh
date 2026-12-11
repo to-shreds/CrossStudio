@@ -14,6 +14,15 @@ java -jar .build-tools/ecj-3.40.0.jar -8 -nowarn -encoding UTF-8 -cp "$javet" -d
 for harness in V8Smoke V8EngineSmoke V8ProductionCancellationTest V8ThemeCancellationTest V8AdvancedSmoke V8RepairSmoke; do
   java -cp "build/checks/classes:$javet:.build-tools/javet-v8-linux-x86_64-6.0.4.jar" "$harness" | tee "build/checks/$harness.txt"
 done
+# Complete Puzzle background runner and checkpoint store (the classes the Android service uses) in real
+# Javet V8 with CrossWeb's pinned runtime (shared/crossweb) and a local stand-in clue source.
+python3 tooling/check_crossweb_pin.py | tee build/checks/crossweb-pin.txt
+mkdir -p build/checks/complete-job
+stubs=.build-tools/json-20240303.jar:.build-tools/platform/android-36/android.jar
+java -jar .build-tools/ecj-3.40.0.jar -8 -nowarn -encoding UTF-8 -cp "$javet:$stubs" -d build/checks/complete-job \
+  android/app/src/main/java/com/jon/crosswordstudio/*.java tests/CompleteJobHostTest.java
+java -cp "build/checks/complete-job:$javet:.build-tools/javet-v8-linux-x86_64-6.0.4.jar:$stubs" \
+  com.jon.crosswordstudio.CompleteJobHostTest . | tee build/checks/complete-job.txt
 CROSSWORD_BENCHMARK_DIR="$PWD/build/checks" node engine/phase2-benchmark.mjs
 CROSSWORD_BENCHMARK_DIR="$PWD/build/checks" node engine/tools/standard-benchmark.mjs
 CROSSWORD_BENCHMARK_DIR="$PWD/build/checks" node engine/tools/verify-phase2.mjs

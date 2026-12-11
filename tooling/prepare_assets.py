@@ -35,6 +35,9 @@ for source, target in [
     dest = ASSETS / target
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ROOT / source, dest)
+# CrossWeb's compiled Complete Puzzle runtime for the background service, pinned by shared/crossweb.lock.json.
+shutil.copyfile(ROOT / 'shared/crossweb/complete-job-runtime.js', ASSETS / 'complete-job-runtime.js')
+shutil.copyfile(ROOT / 'shared/crossweb/unorm-LICENSE.md', ASSETS / 'licenses/unorm-LICENSE.md')
 for name in ('default-exclusions.txt', 'default-exclusions.json'):
     source = ROOT / 'data' / name
     if source.exists():
