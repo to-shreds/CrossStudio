@@ -26,14 +26,22 @@ parser = argparse.ArgumentParser()
 parser.add_argument("previous", type=Path, help="The 1.0.0 APK (a test build from v1.0.0 source, or the published APK with --production)")
 parser.add_argument("current", type=Path, help="The 1.2.0 APK to install over the existing app")
 parser.add_argument("--production", action="store_true")
+parser.add_argument("--phase", choices=("all", "online", "offline", "direct", "upgrades"), default="all",
+                    help="Run an individual QA phase and write a separate receipt. Signed verification always runs all phases.")
 parser.add_argument("--intermediate", type=Path, required=True)
 parser.add_argument("--patch-base", type=Path, required=True)
 parser.add_argument("--gallery-base", type=Path, required=True)
 args = parser.parse_args()
+if args.production and args.phase != "all":
+    parser.error("Signed verification requires the full suite")
 pkg = "com.jon.crosswordstudio" + ("" if args.production else ".qa")
 evidence = {"package": pkg, "checks": [], "apkSha256": hashlib.sha256(args.current.read_bytes()).hexdigest()}
 report = OUT / ("signed-upgrade.json" if args.production else "android-smoke.json")
 STEPS = OUT / "qa-steps.txt"
+if args.phase != "all":
+    evidence["phase"] = args.phase
+    report = OUT / f"android-qa-{args.phase}.json"
+    STEPS = OUT / f"qa-{args.phase}-steps.txt"
 STEPS.write_text("")
 # Which app's screens are on the device: the labels differ ("1.0" before the upgrade, "1.1" after).
 APP = {"version": "1.0"}
@@ -291,18 +299,43 @@ def download_folder():
         click("Downloads")
 
 
-def export_project(marker):
+def export_project(marker, *, restart_in_picker=False):
     """Export the open project through the system file picker into Downloads and read it back."""
     adb("shell","rm","-f","/sdcard/Download/*"+marker+"*")
     menu("Export project")
+    if restart_in_picker:
+        assert wait_picker(), "The system file picker did not open for the restart check"
+        for _ in range(24):
+            records = re.split(r"(?m)^\s*\* Hist #\d+: ", adb("shell", "dumpsys", "activity", "-a", "activities").decode())
+            if any(pkg + "/" in record.splitlines()[0] and "havestate=true" in record.lower()
+                   and "state=stopped" in record.lower() for record in records[1:]):
+                break
+            time.sleep(.5)
+        else:
+            raise AssertionError("Android did not save the exporting activity before process reclamation")
+        original_pid = adb("shell", "pidof", pkg).decode().strip()
+        assert original_pid.isdigit(), original_pid
+        adb("shell", "am", "kill", pkg)
+        for _ in range(20):
+            probe = subprocess.run([ADB, "-s", "emulator-5554", "shell", "pidof", pkg], capture_output=True, timeout=10)
+            if original_pid not in probe.stdout.decode().split():
+                break
+            time.sleep(.5)
+        else:
+            raise AssertionError("Android kept the exporting process alive during the restart check")
     download_folder()
     click("Save")
     find(anchor())
+    last_error = "The document did not appear"
     for _ in range(20):
         names=[n.strip() for n in adb("shell","ls","/sdcard/Download").decode().splitlines() if marker in n and n.strip().endswith(".crossword.json")]
-        if names: return json.loads(adb("exec-out","cat","/sdcard/Download/"+names[0]))
+        if names:
+            try:
+                return json.loads(adb("exec-out","cat","/sdcard/Download/"+names[0]))
+            except (json.JSONDecodeError, UnicodeDecodeError) as error:
+                last_error = str(error)
         time.sleep(.5)
-    raise AssertionError("No exported project containing "+marker)
+    raise AssertionError(f"No complete exported project containing {marker}. {last_error}")
 
 
 def saved_row(marker):
@@ -851,8 +884,8 @@ def online_autoclue_fixture(fixtures):
 
 
 def direct_one_one_one_update():
-    """A fresh signed test project for owners who skip 1.1.2. No removal between these two installs."""
-    step("Direct install of the signed 1.2.0 over the published 1.1.1")
+    """Install the update over 1.1.1 without removing its saved project."""
+    step("Direct install of 1.2.0 over 1.1.1")
     install(args.patch_base); install(ROOT/".build-tools/pdf-smoke.apk"); launch()
     assert installed_version()=="1.1.1"
     subprocess.run([sys.executable, str(ROOT/"tests/fixtures/autoclue-1.1.2/generate.py")], check=True)
@@ -876,8 +909,8 @@ def direct_one_one_one_update():
     open_saved("DirectHop"); after=export_project("DirectHop"); compare_authored("DirectHop",before,after)
     menu("Autoclue"); find_containing("Autoclue sends eligible answers"); click("Cancel")
     evidence["directFromOneOneOne"]={"previousApkSha256":hashlib.sha256(args.patch_base.read_bytes()).hexdigest(),
-        "currentApkSha256":evidence["apkSha256"],"authoredFieldsCompared":True,"savedClue":True}
-    passed("Direct signed 1.1.1 to 1.2.0 update preserved the completed puzzle and its authored clue")
+        "currentApkSha256":evidence["apkSha256"],"publishedBaseline":args.production,"authoredFieldsCompared":True,"savedClue":True}
+    passed("Direct 1.1.1 to 1.2.0 update preserved the completed puzzle and its authored clue")
     # Only this independent test project exists. Release this disposable installation before the 1.0 history fixture is seeded.
     key("KEYCODE_HOME"); adb("uninstall",pkg)
 
@@ -886,8 +919,10 @@ def cold_clue_file():
     step("Autoclue from an empty cache using a local reference file")
     subprocess.run([sys.executable, str(ROOT/"tests/fixtures/autoclue-1.1.2/generate.py")], check=True)
     fixtures = ROOT / "build/autoclue-fixtures"
-    if not args.production:
+    if not args.production and args.phase != "offline":
         online_autoclue_fixture(fixtures)
+        if args.phase == "online":
+            return
     step("Offline Autoclue with a selected historical clue file")
     for name in ("AutoclueCheck.crossword.json", "AutoclueCheck.cluedata"):
         name_on_device = "ReferenceSample.cluedata" if name.endswith(".cluedata") else name
@@ -912,9 +947,9 @@ def cold_clue_file():
     assert len(result["clues"]) == 70 and all(v.get("historyText") and v.get("historyDay") in (2,3) for v in result["clues"].values())
     click("Undo"); assert not export_project("AutoclueCheck")["clues"]
     click("Redo"); key("KEYCODE_HOME"); adb("shell", "am", "force-stop", pkg); launch()
-    reopened = export_project("AutoclueCheck"); assert reopened["clues"] == result["clues"]
+    reopened = export_project("AutoclueCheck", restart_in_picker=True); assert reopened["clues"] == result["clues"]
     menu("Autoclue"); find_containing("Uses your Ginsberg clue file"); click("Cancel")
-    evidence["autoclueEmptyCache"] = {"entries":70,"exact":30,"nearest":40,"source":"controlled local Ginsberg file", "undoRedoRestart":True}
+    evidence["autoclueEmptyCache"] = {"entries":70,"exact":30,"nearest":40,"source":"controlled local Ginsberg file", "undoRedoRestart":True,"exportAfterProcessRestart":True}
     passed("Autoclue on an empty cache read one local reference file for 70 entries, preserved provenance, and passed native Undo, Redo and restart")
 
 
@@ -1089,17 +1124,23 @@ def compare_authored(marker, before, after):
 def main():
     evidence["api"]=adb("shell","getprop","ro.build.version.sdk").decode().strip()
     evidence["previousApkSha256"]=hashlib.sha256(args.previous.read_bytes()).hexdigest()
+    if args.phase != "all" and "package:" + pkg in adb("shell", "pm", "list", "packages", pkg).decode().splitlines():
+        adb("uninstall", pkg)
     adb("shell","wm","size","720x1280");adb("shell","wm","density","320")
     adb("shell","input","keyevent","KEYCODE_WAKEUP");adb("shell","wm","dismiss-keyguard")
     for name in ("window_animation_scale","transition_animation_scale","animator_duration_scale"):
         adb("shell","settings","put","global",name,"0")
-    if args.production:
+    if args.production or args.phase == "direct":
         APP["version"]="1.1"; direct_one_one_one_update(); APP["version"]="1.0"
-    if not args.production:
+        if args.phase == "direct":
+            return
+    if not args.production and args.phase != "upgrades":
         # Fail fast on the real picker before seeding the disposable QA upgrade chain.
         # The signed gate runs the same test after verifying the actual published install-over.
         APP["version"] = "1.1"; install(args.current); install(ROOT/".build-tools/pdf-smoke.apk"); launch()
         cold_clue_file(); key("KEYCODE_HOME"); adb("uninstall",pkg)
+        if args.phase != "all":
+            return
         APP["version"] = "1.0"
     step("install 1.0.0")
     install(args.previous); launch()

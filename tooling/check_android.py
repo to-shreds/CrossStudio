@@ -22,7 +22,7 @@ parser.add_argument("--signed", type=Path, help="Test this release APK with the 
 parser.add_argument("--previous", type=Path, help="Exact published original-key APK to install first in the signed upgrade test")
 parser.add_argument("--previous-1-1", type=Path, help="Published signed v1.1.0 APK for the migration chain")
 parser.add_argument("--previous-1-1-1", type=Path, help="Published signed v1.1.1 APK in the upgrade chain")
-parser.add_argument("--previous-1-1-2", type=Path, help="Exact published signed v1.1.2 APK for the final install-over")
+parser.add_argument("--previous-1-1-2", type=Path, help="Optional 1.1.2 migration fixture. Defaults to a build from its pinned development revision.")
 args = parser.parse_args()
 
 

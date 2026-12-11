@@ -103,6 +103,15 @@ final class RecoveryConstruction {
             require(p.clues.size()==70,"file failed to populate all 70 entries");
             ui.tap("Undo");require(p.clues.isEmpty(),"undo whole batch");ui.tap("Redo");require(p.clues.size()==70,"redo whole batch");
             ui.relaunch();p=active(ui);require(p.clues.size()==70,"all clues persisted");
+            byte[] exported = ProjectStore.encode(p).toString(2).getBytes(StandardCharsets.UTF_8);
+            ui.menu("Export project");
+            org.robolectric.shadows.ShadowActivity.IntentForResult save = org.robolectric.Shadows.shadowOf(ui.activity()).getNextStartedActivityForResult();
+            require(android.content.Intent.ACTION_CREATE_DOCUMENT.equals(save.intent.getAction()),"export did not open the system picker");
+            File destination = File.createTempFile("autoclue-export-", ".json", ui.activity().getCacheDir());
+            ui.relaunch();
+            receive.invoke(ui.activity(),save.requestCode,android.app.Activity.RESULT_OK,new android.content.Intent().setData(android.net.Uri.fromFile(destination)));
+            require(Arrays.equals(exported,Files.readAllBytes(destination.toPath())),"recreated activity lost the prepared export");
+            p=active(ui);
             Puzzle.Entry selected=p.selectedEntry(); String previous=p.clue(selected).text;
             ui.menu("Individual clues").tap("New clue").tap("Fill empty clues only").tap("Fill empty and replace Autoclued clues").tap("Preview").waitForText("Autoclue preview",15000).tap("Apply");
             require(!p.clue(selected).text.equals(previous) && p.clues.size()==70,"single cold local reroll");
