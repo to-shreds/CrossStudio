@@ -223,13 +223,13 @@ public final class ReferenceTools {
         finally { if (open != null) open.set(null); if (connection != null) connection.disconnect(); }
     }
 
-    /** Runs requests on at most two background threads and reports each result on the main thread. */
+    /** Runs the admitted requests on at most ten background threads; the lookup queue owns admission. */
     private static final class Http implements ReferenceLookup.Transport {
         private final Handler main;
         private final ThreadPoolExecutor pool;
         Http(Handler main) {
             this.main = main;
-            pool = new ThreadPoolExecutor(ReferenceLookup.MAX_IN_FLIGHT, ReferenceLookup.MAX_IN_FLIGHT, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<Runnable>(), task -> {
+            pool = new ThreadPoolExecutor(ReferenceLookup.MAX_BATCH_IN_FLIGHT, ReferenceLookup.MAX_BATCH_IN_FLIGHT, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<Runnable>(), task -> {
                 Thread thread = new Thread(task, "clue-history"); thread.setDaemon(true); return thread;
             });
             pool.allowCoreThreadTimeOut(true);

@@ -35,7 +35,7 @@ final class AutoclueDialog {
     void open() {
         LinearLayout box=column();
         TextView note=new TextView(context); note.setText(!localFile.isEmpty() ? "Uses your Ginsberg clue file on this device." : only!=null ? "Looks up this answer on Crosshare. Your grid and draft clues stay on this device."
-            : lookup.permitsPuzzleRequests ? "Autoclue sends eligible answers to Crosshare one at a time. Your grid and clue drafts stay on this device."
+            : lookup.permitsPuzzleRequests ? "Autoclue sends eligible answers individually, up to 10 at a time, and slows down if requests fail. Your grid and clue drafts stay on this device."
             : "Choose a Ginsberg clue file for whole-puzzle lookup. Otherwise, only cached clues are available."); box.addView(note);
         int fromPuzzle=Autoclue.target(puzzle.targetDay);
         boolean sunday=puzzle.targetDay.toLowerCase(java.util.Locale.ROOT).startsWith("sun");

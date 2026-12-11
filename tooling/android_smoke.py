@@ -876,11 +876,12 @@ def online_autoclue_fixture(fixtures):
         output = process.communicate(timeout=30)[0].decode()
         (OUT/"qa-controlled-transport.txt").write_text(output)
     assert "INSTRUMENTATION_CODE: -1" in output and "requests=70" in output, output[-1500:]
-    spacing = int(re.search(r"minimumSpacingMs=(\d+)",output).group(1))
-    assert spacing>=2200, spacing
+    peak = int(re.search(r"maxConcurrent=(\d+)",output).group(1))
+    elapsed = int(re.search(r"elapsedMs=(\d+)",output).group(1))
+    assert peak == 10 and 0 <= elapsed < 60000, (peak, elapsed)
     launch(); assert export_project("OnlineAutoclueCheck")["clues"] == result["clues"]
-    evidence["autoclueEmptyCacheOnline"] = {"source":"controlled single-answer transport","entries":70,"requests":70,"minimumSpacingMs":spacing,"exact":35,"nearest":35,"undoRedoRestart":True}
-    passed("File-free native Autoclue fetched 70 distinct answers from an empty cache at the configured pace. All clues survived Apply, Undo, Redo and restart.")
+    evidence["autoclueEmptyCacheOnline"] = {"source":"controlled single-answer transport","entries":70,"requests":70,"maxConcurrent":peak,"elapsedMs":elapsed,"exact":35,"nearest":35,"undoRedoRestart":True}
+    passed("File-free native Autoclue fetched 70 distinct answers from an empty cache with ten concurrent requests. All clues survived Apply, Undo, Redo and restart.")
 
 
 def direct_one_one_one_update():
