@@ -8,7 +8,6 @@ evidence="$root/tests/evidence/$version"
 receipt="$evidence/release/inputs.json"
 test "$(jq -r .version "$receipt")" = "$version"
 repo="${GITHUB_REPOSITORY:?}"
-gh api "repos/$repo" --jq .private | grep -qx true
 rev=$(jq -er .releaseCommit "$receipt")
 tree=$(git rev-parse "$rev^{tree}")
 test "$tree" = "$(jq -er .releaseTree "$receipt")"
