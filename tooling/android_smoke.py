@@ -735,7 +735,7 @@ def tour():
     find("PatchRows", prefix=True); click("Apply"); find("Menu")
     key("KEYCODE_HOME"); adb("shell", "am", "force-stop", pkg); launch()
     menu("Button layout"); find("PatchRows", prefix=True); click("Reset"); click("Apply")
-    menu("Autoclue"); find("Preserve existing clues"); find("Allow nearest difficulty"); click("Cancel")
+    menu("Autoclue"); find("Clues to fill"); find("Fill empty clues only"); find("Allow nearest difficulty"); click("Cancel")
     passed("The native activity saved a named layout, reopened it after restart, reset it, and opened the offline Autoclue controls")
 
 
