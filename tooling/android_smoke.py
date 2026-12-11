@@ -892,6 +892,14 @@ def direct_one_one_one_update():
     fixtures=ROOT/"build/autoclue-fixtures"
     source=json.loads((fixtures/"AutoclueCheck.crossword.json").read_text())
     source.update(id="direct-hop-test",title="DirectHop")
+    first_block = next(i for i, token in enumerate(source["cells"][:source["size"]]) if token in ("#", "."))
+    first_across = "A:" + "".join(f"{i}," for i in range(first_block))
+    authored = {
+        "text": "Child in a blended family",
+        "answer": "".join(source["cells"][:first_block]),
+        "source": "Constructor notebook",
+    }
+    source["clues"] = {first_across: authored}
     document=fixtures/"DirectHop.crossword.json"
     document.write_text(json.dumps(source))
     adb("push",str(document),"/sdcard/Download/"+document.name)
@@ -899,10 +907,11 @@ def direct_one_one_one_update():
     menu("Import project / IPUZ / PUZ"); assert wait_picker(); select_download(document.name)
     click("Clues")
     if not any(n.get("content-desc","") == "Search answers and clues" for n in ui()): click("All clues")
-    tap(find("Clue for 1 Across",desc=True)); adb("shell","input","text","Direct%supdate%sclue"); time.sleep(.8)
+    assert find("Clue for 1 Across",desc=True).get("text") == authored["text"]
     click("‹ Grid"); find("Menu")
     before=export_project("DirectHop")
-    assert any("Direct update clue" in str(c) for c in before["clues"].values())
+    baseline_clue = before["clues"][first_across]
+    assert {field: baseline_clue.get(field) for field in authored} == authored, "1.1.1 lost the authored clue or its source"
     key("KEYCODE_HOME")
     install(args.current); launch()
     assert installed_version()=="1.2.0"
