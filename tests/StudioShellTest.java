@@ -390,6 +390,11 @@ public final class StudioShellTest {
         prefs.put("historyMinutes", 10);
         prefs.put("historyLimit", 50);
         prefs.put("defaultBansAdded", true);
+        prefs.put("pangramPolicy", "prefer");
+        prefs.put("advancedFill", false);
+        prefs.put("rareTarget", 3);
+        prefs.put("bestSeconds", 90);
+        prefs.put("keyboardAtStart", false);
         List<String> defaults = LegacyData.bans("# comment\nabc\n\nxyzzy \nNO\n");
         same("[ABC, XYZZY]", defaults.toString(), "Default exclusions are read as 1.x added them (comments and short lines skipped)");
         Map<String, String> before = snapshot(files);
@@ -412,6 +417,12 @@ public final class StudioShellTest {
         same("[\"MYBAN\"]", words.getJSONArray("banned").toString(), "Banned words come across without the defaults 1.x copied in");
         same(10, inventory.getJSONObject("history").getInt("minutes"), "History timing comes across");
         same(50, inventory.getJSONObject("history").getInt("limit"), "History limit comes across");
+        JSONObject fill = inventory.getJSONObject("fill");
+        same("prefer", fill.getString("pangramPolicy"), "The fill settings come across under their 1.x names");
+        same(false, fill.getBoolean("advancedFill"), "with their stored types");
+        same(3, fill.getInt("rareTarget"), "including the rare-letter target");
+        same(90, fill.getInt("bestSeconds"), "and the allowances");
+        same(4, fill.length(), "Only fill settings 1.x stored come across");
 
         same(a, data.project("a-1"), "A project is read byte for byte");
         same(b, data.project("b-2"), "An interrupted write is read from its good copy");

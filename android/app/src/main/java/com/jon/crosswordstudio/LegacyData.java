@@ -29,14 +29,18 @@ import org.json.JSONObject;
  *   AtomicFile itself would read it (without AtomicFile's repair, which renames files).
  * - History is files/history/&lt;id&gt;/&lt;time&gt;-&lt;uuid&gt;.snap|pin ({@link PuzzleHistory}):
  *   a length-prefixed JSON header, then the project. The body is checked against the header's hash.
- * - Word ratings and the history settings are in the "studio" preferences. Default exclusions
- *   that 1.x copied into its list are left out: 2.0 applies them anyway.
+ * - Word ratings, the history settings and the fill settings ({@link FillSettings}) are in the
+ *   "studio" preferences. Default exclusions that 1.x copied into its list are left out: 2.0
+ *   applies them anyway. A fill setting 1.x never stored is left out, so 2.0 uses the same default.
  *
  * Plain Java, so it is tested on the host.
  */
 final class LegacyData {
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9-]{1,80}");
     private static final Pattern CHECKPOINT = Pattern.compile("[0-9]{19}-[0-9a-f-]{36}\\.(snap|pin)");
+    /** The keys {@link FillSettings#from} reads for the settings of all puzzles. */
+    static final String[] FILL_KEYS = { "advancedFill", "pangramPolicy", "duplicationPolicy", "searchIntensity", "rareLetters",
+        "rareTarget", "doublePangram", "quickSeconds", "balancedSeconds", "bestSeconds" };
     private final File puzzles, history;
     private final Map<String, ?> studio;
     private final Set<String> defaultBans;
@@ -69,9 +73,14 @@ final class LegacyData {
         JSONObject settings = new JSONObject()
             .put("minutes", number("historyMinutes", 5))
             .put("limit", number("historyLimit", 100));
+        JSONObject fill = new JSONObject();
+        for (String key : FILL_KEYS) {
+            Object value = studio.get(key);
+            if (value instanceof Boolean || value instanceof Integer || value instanceof String) fill.put(key, value);
+        }
         return new JSONObject().put("version", 1).put("projects", projects).put("checkpoints", checkpoints)
             .put("current", current instanceof String && ID.matcher((String) current).matches() ? current : JSONObject.NULL)
-            .put("words", words).put("history", settings);
+            .put("words", words).put("history", settings).put("fill", fill);
     }
 
     String project(String id) throws IOException {
