@@ -9,8 +9,6 @@ on:
         options: [check, candidate, publish]
   push:
     tags: ['check-release-*', 'verify-signer-*', 'hold-upgrade-*', 'publish-checked-*']
-    branches: ['hotfix/1.2.1-native-parity']
-    paths: ['.github/workflows/release.yml']
 permissions:
   contents: read
 jobs:
@@ -179,10 +177,7 @@ jobs:
         run: bash tooling/publish_checked_release.sh "${GITHUB_REF_NAME#publish-checked-}"
 
   release-tests:
-    if: >-
-      needs.access.outputs.configured == 'true' &&
-      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.operation == 'candidate' || inputs.operation == 'publish')) ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/hotfix/1.2.1-native-parity' && github.repository == 'to-shreds/CrossStudio' && github.event.repository.private == true))
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.operation == 'candidate' || inputs.operation == 'publish') && needs.access.outputs.configured == 'true'
     needs: access
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -333,55 +328,6 @@ jobs:
           cd "$RUNNER_TEMP/candidate-readback"
           cmp SHA256SUMS "$GITHUB_WORKSPACE/dist/SHA256SUMS"
           sha256sum -c SHA256SUMS
-      # Stage only the checked private download and receipts for short-lived transfer.
-      # Split the transfer to keep each archive below 20 MiB. The release APK stays whole.
-      - name: Check Android receipts and stage private transfer
-        if: github.ref == 'refs/heads/hotfix/1.2.1-native-parity' && github.event.repository.private == true
-        run: |
-          set -euo pipefail
-          target="$RUNNER_TEMP/candidate-readback"
-          apk="$target/Crossword-Studio-1.2.1.apk"
-          digest=$(sha256sum "$apk" | cut -d' ' -f1)
-          jq -e --arg sha "$digest" '.version=="1.2.1" and .certificateChecked and .sha256==$sha' "$target/Verification.json" >/dev/null
-          jq -e --arg sha "$digest" '.passed and .apkSha256==$sha and .offlineAutoclue.puzzleUnchanged and .smallConstruction==[5,9,11]' build/device-checks/signed-upgrade.json >/dev/null
-          jq -e '.passed and .autoclueEmptyCacheOnline.maxConcurrent==10 and .offlineAutoclue.puzzleUnchanged and .smallConstruction==[5,9,11]' build/device-checks/android-smoke.json >/dev/null
-          mkdir -p build/checked-transfer
-          cp "$target/Verification.json" "$target/SHA256SUMS" build/device-checks/{signed-upgrade,android-smoke}.json build/checked-transfer/
-          split -n 3 -d "$apk" build/checked-transfer/part-
-          cat build/checked-transfer/part-* | cmp - "$apk"
-          echo "Verified CrossStudio 1.2.1 SHA-256 $digest"
-      - name: Transfer checked APK part 1 of 3
-        if: github.ref == 'refs/heads/hotfix/1.2.1-native-parity' && github.event.repository.private == true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: checked-1.2.1-${{ github.run_id }}-${{ github.run_attempt }}-00
-          path: |
-            build/checked-transfer/part-00
-            build/checked-transfer/*.json
-            build/checked-transfer/SHA256SUMS
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 2
-      - name: Transfer checked APK part 2 of 3
-        if: github.ref == 'refs/heads/hotfix/1.2.1-native-parity' && github.event.repository.private == true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: checked-1.2.1-${{ github.run_id }}-${{ github.run_attempt }}-01
-          path: |
-            build/checked-transfer/part-01
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 2
-      - name: Transfer checked APK part 3 of 3
-        if: github.ref == 'refs/heads/hotfix/1.2.1-native-parity' && github.event.repository.private == true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: checked-1.2.1-${{ github.run_id }}-${{ github.run_attempt }}-02
-          path: |
-            build/checked-transfer/part-02
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 2
       - name: Publish the checked bytes under the permanent version tag
         if: inputs.operation == 'publish'
         env:
