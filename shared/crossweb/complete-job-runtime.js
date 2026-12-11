@@ -974,19 +974,12 @@ var CrossStudioJobBundle = (function(exports) {
   function visibleCells(p) {
     return enteredCells(p).map((token, i) => token !== " " ? token : typeof p.suggestion?.[i] === "string" && /^[A-Z]$/.test(p.suggestion[i]) ? p.suggestion[i] : " ");
   }
-  function buildFillRequest(p, revision2, options = {}) {
-    if (!Number.isSafeInteger(revision2) || revision2 < 0) throw new RangeError("Revision must be a nonnegative integer");
-    if (!isPuzzleSize(p.size)) throw new RangeError("Only 5, 9, 11, 15 and 21 square puzzles are supported");
-    if (p.blocks.length !== p.size * p.size || p.manual.length !== p.blocks.length)
-      throw new RangeError("Puzzle cell arrays do not match the grid size");
+  function fillPolicy(p, options = {}) {
     const mode = options.mode ?? "new";
     const searchIntensity = mode === "deep" ? "deep" : intensity(p.intensityMode, options.globalIntensity ?? "balanced");
-    const budgetDefault = mode === "deep" || searchIntensity === "deep" ? p.size === 21 ? 3e5 : 18e4 : searchIntensity === "quick" ? 2e4 : searchIntensity === "best" ? 6e4 : 3e4;
-    const profile = p.vocabularyProfile;
-    const isFamiliar = profile === "familiar";
-    const curated = profile === "curated";
-    const minScore = profile === "broader" ? 40 : p.minScore;
-    const policy = {
+    const allowance = options.seconds;
+    const budgetDefault = mode === "deep" || searchIntensity === "deep" ? p.size === 21 ? 3e5 : 18e4 : searchIntensity === "quick" ? (allowance?.quick ?? 20) * 1e3 : searchIntensity === "best" ? (allowance?.best ?? 60) * 1e3 : (allowance?.balanced ?? 30) * 1e3;
+    return {
       pangram: level(p.pangramMode, options.globalPangram ?? "require"),
       duplication: level(p.duplicationMode, options.globalDuplication ?? "require"),
       intensity: searchIntensity,
@@ -997,6 +990,21 @@ var CrossStudioJobBundle = (function(exports) {
       ...p.allowedRepeats.length ? { allowedRepeats: [...p.allowedRepeats] } : {},
       ...options.overused?.length ? { overused: [...options.overused] } : {}
     };
+  }
+  function legacyPolicy(policy) {
+    return policy.pangram === "off" && policy.duplication === "off" && policy.intensity === "balanced";
+  }
+  function buildFillRequest(p, revision2, options = {}) {
+    if (!Number.isSafeInteger(revision2) || revision2 < 0) throw new RangeError("Revision must be a nonnegative integer");
+    if (!isPuzzleSize(p.size)) throw new RangeError("Only 5, 9, 11, 15 and 21 square puzzles are supported");
+    if (p.blocks.length !== p.size * p.size || p.manual.length !== p.blocks.length)
+      throw new RangeError("Puzzle cell arrays do not match the grid size");
+    const mode = options.mode ?? "new";
+    const profile = p.vocabularyProfile;
+    const isFamiliar = profile === "familiar";
+    const curated = profile === "curated";
+    const minScore = profile === "broader" ? 40 : p.minScore;
+    let policy = fillPolicy(p, options);
     const bans2 = [.../* @__PURE__ */ new Set([...p.rejected, ...p.declined, ...options.banned ?? []])];
     const reroll = mode === "new";
     const missing = mode === "missing";
@@ -1005,6 +1013,31 @@ var CrossStudioJobBundle = (function(exports) {
       const hard = hardCells$1(p);
       if (hard.some((token, i) => token !== " " && token !== cells[i]))
         throw new Error("The visible draft conflicts with a locked answer or rebus.");
+    }
+    const advanced = p.fillMode === "advanced" || p.fillMode === "default" && (options.advanced ?? true);
+    if (options.legacy && (mode === "new" || missing) && legacyPolicy(policy)) {
+      if (missing && p.required.length) policy = { pangram: "off", duplication: "off", intensity: "balanced" };
+      else {
+        const entered = enteredCells(p), shown = p.suggestion ?? p.warmSolution;
+        const warm = !missing && shown && shown.length === p.blocks.length ? shown.map((token, i) => p.blocks[i] ? "." : entered[i] !== " " ? entered[i] : token) : null;
+        return {
+          op: "start",
+          revision: revision2,
+          width: p.size,
+          height: p.size,
+          cells,
+          profile: curated ? "curated" : profile,
+          familiarOnly: isFamiliar,
+          minScore,
+          advanced,
+          banned: bans2,
+          seed: options.seed ?? 1,
+          reroll,
+          ...missing ? { enteredCells: entered } : {},
+          ...options.ratings ? { ratings: options.ratings } : {},
+          ...warm ? { warmSolution: warm } : {}
+        };
+      }
     }
     const request = {
       op: "start",
@@ -1016,7 +1049,7 @@ var CrossStudioJobBundle = (function(exports) {
       profile: curated ? "curated" : profile,
       familiarOnly: isFamiliar,
       minScore,
-      advanced: p.fillMode === "advanced" || p.fillMode === "default" && (options.advanced ?? true),
+      advanced,
       banned: bans2,
       policy,
       seed: options.seed ?? 1,
@@ -1041,6 +1074,18 @@ var CrossStudioJobBundle = (function(exports) {
       } else if (typeof actual !== "string" || !/^[A-Z]$/.test(actual)) return null;
     }
     return response.solution;
+  }
+  function fillRequestOptions(fill) {
+    return {
+      advanced: fill.advanced,
+      globalIntensity: fill.intensity,
+      globalPangram: fill.pangram,
+      globalDuplication: fill.duplication,
+      rareLetters: fill.rareLetters,
+      rareTarget: fill.rareTarget,
+      doublePangram: fill.doublePangram,
+      seconds: { quick: fill.quickSeconds, balanced: fill.balancedSeconds, best: fill.bestSeconds }
+    };
   }
   function newPuzzle(size = 15, id = cryptoId()) {
     const n = size * size;
@@ -2024,7 +2069,8 @@ var CrossStudioJobBundle = (function(exports) {
     return { day: s.day, strategy: s.strategy, allowNearest: s.allowNearest, scope: "empty", seed: s.seed + state.attempt };
   }
   function fillRequest(state, p, mode, seed) {
-    return prepared(state, buildFillRequest(shared(p), revision(), { mode, seed, settle: mode === "refine" }));
+    const fill = state.settings.fill ? fillRequestOptions(state.settings.fill) : {};
+    return prepared(state, buildFillRequest(shared(p), revision(), { ...fill, mode, seed, settle: mode === "refine" }));
   }
   function changedAnswers(original, p) {
     if (original.cells.join("") !== p.cells.join("") && original.cells.some((c, i) => c === "." !== (p.cells[i] === ".")))

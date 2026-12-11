@@ -1,11 +1,11 @@
 {
   "repository": "to-shreds/CrossWeb",
-  "commit": "98ce306b7ce66e21c1fc666f42e948d1aa3ee7db",
+  "commit": "4d7749b8664aacfdf064dc552673ebbeadb86446",
   "build": "npm ci && npm run build (dist/index.html, dist/assets) && npm run build:android-jobs (dist-android/complete-job-runtime.js)",
   "engineSha256": "225880ef5f649b608bc6b58616499987d9c21d4a4ab030538ee3b199144cadb8",
   "dataSha256": "b5f9ea0484d985ce0f3d7511898562f7474d0eea669c5de93a9baac142b0ea87",
   "files": {
-    "complete-job-runtime.js": "741bd4d62e83170532bdbc52e9732616d545f7dc43a1502278a1adbfe62d04b7",
+    "complete-job-runtime.js": "8f57a2d42e12aafb8c633489afbc7577b3c8ca64b7f389877e3a0c582c6b3dae",
     "unorm-LICENSE.md": "32d538300c646997028414c0132de1d812910f31c370e4e60c7011f81afdaa8e"
   },
   "data": {
@@ -20,12 +20,12 @@
   },
   "note": "CrossStudio packages these files; tooling/check_crossweb_pin.py checks them, and with --rebuild rebuilds the interface and the runtime at the pinned commit. Update with tooling/sync_crossweb.py.",
   "web": {
-    "index.html": "3c6e40de913abd76bdf9d0f62280ad5d97c470a480bd8808a3bda2e33b3c6106",
-    "assets/complete.worker-CdrioZTD.js": "a6f3ec5323f6c809652b7a28eddf43c34d9a7040f36861ae1f5aec0ae9a95bd4",
+    "index.html": "085cc452d902bfc49a8e7c6e10c4a94992b196cbe040fc5bae1a6be3c8c35bd9",
+    "assets/complete.worker-DwsRqNK1.js": "7332ca0687381b4a8ab407fc0bb22932a0701c45c411b6fc9813e5589dae2fa6",
     "assets/crossword.worker-BbjorIOH.js": "6fe208f080f58f94475f63684c92cd4f8232ce1ecd0f7c0af16c99d9a2b56af2",
     "assets/ginsberg.worker-C6gZGZW2.js": "ccf78e0cdd34aec09ad32cbbc297061a3db89e3429cea724d6b2aa3607eb31e5",
-    "assets/index-BREwBSW5.js": "bae5a74fd9182fcd3c921475fc1c9f6a6e3709d9e256f727dd5e1b9e6170b999",
-    "assets/index-v32FrxFp.css": "b61b56eef5af2fd2e1ae37890d7ebff03678b3833330320199a17ab6fcf24a05",
+    "assets/index-CrFzA00J.js": "4b769a7387e9015f606ae36f5d52960487606d8529eddca3cf8c78904adbbbb2",
+    "assets/index-DTSrsVgS.css": "dc35aca7a7513757486615eac26c818ebaec6d44bdbd82bb39d3b3ff50f64c92",
     "assets/layout-audit-Q08dmI-Q.json": "db45ea4db39561cf5b8a0a87c67c30bd9356d83448cf5d005591bb7453adab76",
     "assets/layout-catalog-Cr4NEpWx.json": "2ce993be306e05645f2188ebd9777cda8853e3cd53a192294d173cb56f58c000",
     "assets/noticeTexts-BZuL_wa4.js": "6e8a03fc21269de15f90bb6c3c42ba49601de05a2ca7ac7b84900a8a4bbb420c"
