@@ -1,5 +1,12 @@
 # Crossword Studio handoff
 
+## Temporary 1.2.0 APK delivery
+
+The owner confirmed CircleCI Free plan and 29,997 credits. First PR-ready attempt reported all three jobs successful, but owner screenshot showed review duration two seconds and Artifacts: Error: Not Found. This is a failed delivery; do not trust green status alone. The isolated review branch now contains only the owner-review job (no original-signer or native milestone jobs), an explicit runtime branch/checkout guard, and individual APK/receipt artifact paths. One corrective build is justified; no retries if the same no-op symptom recurs. Keep production PR #21 and signing gates untouched. Inspect actual job logs and verify the downloaded APK/receipt before declaring success. No payment or paid runner authorization.
+
+
+Owner requests an installable APK immediately. The existing 1.2.0 product source at `b2a8c65d0e87ba4b6ccd594520451cf3025661d3` is unchanged on this isolated branch. One opt-in CircleCI PR-ready workflow builds the existing dual-ABI QA package, checks its temporary signature, identity, version, archive, exact prepared assets and SHA-256, and retains the APK and receipt in private CircleCI artifacts. This avoids the unavailable original signing secret and avoids repeating the full Android suite solely to provide a review copy. The QA app has separate `.qa` storage and is debuggable; it is not a stable release or a data-preserving in-place update. Keep 1.1.1 installed and export/import project copies if needed. A new test signer may require reinstalling this separate QA copy later. Do not merge this delivery-only branch into production. The original-signer acceptance gates remain unchanged on the product branch. Do not mark the PR ready until the organization Free plan, credit headroom and private artifact access are confirmed; do not spend money. No APK exists until the job succeeds and its artifact is independently read back.
+
 ## Solving and Autoclue development
 
 This branch integrates the active file-free Autoclue work with PR #20. GitHub reported both CircleCI jobs successful on aa5aaac. The production upgrade baseline is the published 1.1.1 APK. The 1.1.2 and 1.1.3 hotfixes were never published.
