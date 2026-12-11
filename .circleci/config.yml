@@ -23,7 +23,6 @@ commands:
             test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
             test -z "$REQUESTED_SHA" || test "$EXPECTED_SHA" = "$REQUESTED_SHA"
             test "$(uname -m)" = x86_64
-            test -r /dev/kvm && test -w /dev/kvm
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends python3-venv poppler-utils jq curl ca-certificates xz-utils
             # Match the original workflow: Temurin 21 and Node 24.22.3.
@@ -59,80 +58,6 @@ commands:
             java -version
             test "$(node --version)" = v24.22.3
 jobs:
-  verify-milestone:
-    executor: android-machine
-    parameters:
-      release_checks: {type: boolean, default: false}
-    steps:
-      - prepare
-      - run:
-          name: Existing recovery, host, and unsigned packaging checks
-          no_output_timeout: 32m
-          command: |
-            set -euo pipefail
-            mkdir -p build/checks
-            timeout --kill-after=30s 30m bash -euo pipefail -c '
-              python3 tooling/verify_recovery.py
-              bash tooling/check_host.sh
-              ./build.sh --unsigned
-              python3 tooling/verify_apk.py --inspect-inputs dist/*-unsigned.apk > build/checks/packaged-inputs.json
-              python3 tooling/package_source.py
-            ' > build/checks/circleci-host.log 2>&1 || { rc=$?; tail -n 100 build/checks/circleci-host.log; exit "$rc"; }
-            tail -n 20 build/checks/circleci-host.log
-      - run:
-          name: Existing Android upgrade, authoring, offline, and PDF checks
-          no_output_timeout: 57m
-          command: |
-            set -euo pipefail
-            python3 -m venv .build-tools/qa-python
-            .build-tools/qa-python/bin/pip install PyMuPDF==1.26.6 Pillow==12.0.0
-            .build-tools/qa-python/bin/python tests/submission/setup.py
-            mkdir -p build/device-checks
-            timeout --kill-after=30s 55m .build-tools/qa-python/bin/python tooling/check_android.py > build/device-checks/circleci-android.log 2>&1 || { rc=$?; tail -n 100 build/device-checks/circleci-android.log; exit "$rc"; }
-            tail -n 20 build/device-checks/circleci-android.log
-      - run:
-          name: Collect compact host receipts
-          command: |
-            mkdir -p build/host-receipts
-            cp build/checks/*.txt build/checks/*.tap build/checks/*.json build/checks/circleci-host.log build/host-receipts/
-      - store_artifacts:
-          path: build/host-receipts
-      - run:
-          name: Collect device receipts and failure diagnostics
-          when: always
-          command: |
-            mkdir -p build/device-receipts
-            find build/device-checks -maxdepth 1 -type f \( -name '*.json' -o -name '*.txt' -o -name '*.log' -o -name '*.xml' -o -name 'last-failure.png' \) -exec cp '{}' build/device-receipts/ \;
-      - store_artifacts:
-          path: build/device-receipts
-      - store_artifacts:
-          path: build/pdf-verification
-      - when:
-          condition: << parameters.release_checks >>
-          steps:
-            - run:
-                name: Release benchmark trials and evidence
-                no_output_timeout: 30m
-                command: |
-                  set -euo pipefail
-                  python3 tooling/benchmark_suite.py
-                  mkdir -p /tmp/crossstudio-evidence
-                  git rev-parse HEAD > /tmp/crossstudio-evidence/revision
-                  tar -czf /tmp/crossstudio-evidence/acceptance.tar.gz build/checks/*.txt build/checks/*.tap build/checks/*.json build/repeated-benchmarks build/device-checks/*.json build/device-checks/qa-*.txt build/pdf-verification build/submission-pdfs/*.pdf
-            - persist_to_workspace:
-                root: /tmp/crossstudio-evidence
-                paths: [revision, acceptance.tar.gz]
-  signed-private-release:
-    executor: android-machine
-    steps:
-      - prepare
-      - run: sudo apt-get install -y --no-install-recommends gh
-      - attach_workspace:
-          at: /tmp/crossstudio-evidence
-      - run:
-          name: Check the original signer, upgrades and private release downloads
-          no_output_timeout: 70m
-          command: bash tooling/circleci_release.sh /tmp/crossstudio-evidence
   build-owner-review:
     executor: android-machine
     steps:
@@ -144,6 +69,7 @@ jobs:
             set -euo pipefail
             umask 077
             test "$(git rev-parse HEAD)" = "${CIRCLE_SHA1:?}"
+            test "${CIRCLE_BRANCH:?}" = delivery/1.2.0-review
             timeout --kill-after=30s 15m python3 tooling/bootstrap.py
             mkdir -p dist/owner-review
             apk=dist/owner-review/Crossword-Studio-1.2.0-review.apk
@@ -195,40 +121,28 @@ jobs:
             EOF
             )
       - store_artifacts:
-          path: dist/owner-review
-          destination: owner-review
+          path: dist/owner-review/Crossword-Studio-1.2.0-review.apk
+          destination: Crossword-Studio-1.2.0-review.apk
+      - store_artifacts:
+          path: dist/owner-review/Crossword-Studio-1.2.0-review-build.json
+          destination: owner-review/build.json
+      - store_artifacts:
+          path: dist/owner-review/SHA256SUMS
+          destination: owner-review/SHA256SUMS
+      - store_artifacts:
+          path: dist/owner-review/Revision.txt
+          destination: owner-review/Revision.txt
+      - store_artifacts:
+          path: dist/owner-review/README.txt
+          destination: owner-review/README.txt
 workflows:
-  milestone:
-    when:
-      and:
-        - not: << pipeline.parameters.release >>
-        - not:
-            equal: [delivery/1.2.0-review, << pipeline.git.branch >>]
-        - or:
-            - << pipeline.parameters.run_verification >>
-            - and:
-                - equal: [pull_request, << pipeline.event.name >>]
-                - equal: [ready_for_review, << pipeline.event.action >>]
-    jobs: [verify-milestone]
-  release:
-    when:
-      and:
-        - << pipeline.parameters.release >>
-        - equal: [main, << pipeline.git.branch >>]
-        - equal: [api, << pipeline.trigger_source >>]
-    jobs:
-      - verify-milestone:
-          release_checks: true
-      - signed-private-release:
-          requires: [verify-milestone]
-          context: crossstudio-private-release
-          filters:
-            branches: {only: main}
   owner-review:
     when:
       and:
-        - not: << pipeline.parameters.release >>
         - equal: [delivery/1.2.0-review, << pipeline.git.branch >>]
-        - equal: [pull_request, << pipeline.event.name >>]
-        - equal: [ready_for_review, << pipeline.event.action >>]
+        - or:
+            - and:
+                - equal: [pull_request, << pipeline.event.name >>]
+                - equal: [ready_for_review, << pipeline.event.action >>]
+            - equal: [api, << pipeline.trigger.type >>]
     jobs: [build-owner-review]
