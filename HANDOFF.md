@@ -1,16 +1,35 @@
-# CrossStudio 1.2.1 Android update
+# CrossStudio for Android
 
-## Recovery checkpoint
+## 1.2.1 verification in progress
 
-[PR #24](https://github.com/to-shreds/CrossStudio/pull/24) on `hotfix/1.2.1-native-parity` contains the revised Android app. Source and product tests are based on the 1.2.0 development revision `37a7e74b`. PR #21 merged separately. Keep the separate main release and the original signer intact. GitHub currently reports both repositories private. Use the existing account-wide Actions limit in ProjectStatus.
+The [1.2.1 source](https://github.com/to-shreds/CrossStudio/commit/3d3d1c100fdfd868758473039ad5670a4dad5cb5) on [PR #24](https://github.com/to-shreds/CrossStudio/pull/24) is the exact revision for [run 48729023094](https://github.com/to-shreds/CrossStudio/actions/runs/48729023094). The host and Android acceptance job passed. Original certificate restoration succeeded, and the separate signed checks are in progress. Do not restart the release. The [1.2.1 release notes](docs/RELEASE-1.2.1.md) describe adaptive ten-way Autoclue, three smaller grids, saved puzzle controls, personal PDFs, and copy-only backup restoration. Keep both QA packages installed while moving projects into the original package by project export and import.
 
-[First run](https://github.com/to-shreds/CrossStudio/actions/runs/48722023034) on `389c51a2` passed host checks, five trials, 16 native PDFs and the 70-answer controlled Android lookup (10 concurrent, 2,634 ms, Undo/Redo and restart). The offline device test was still expecting one attempted answer. The saved device screen and the host outage test agree on ten distinct failures, two smaller retry waves and 60 untouched answers. No signed APK came from that run.
+The earlier [run 48722023034](https://github.com/to-shreds/CrossStudio/actions/runs/48722023034) stopped because its offline test still assumed one request. The current test verifies the exact ten failed and 60 unavailable counts, then compares the exported puzzle. The current run passed all 151 engine tests, 2,184 Autoclue checks, 36 backup checks, five benchmark trials and 34 Android QA checks. The emulator fetched 70 distinct answers with up to ten concurrent requests in 2,412 ms using controlled responses. Live speed is unknown. All four solving archives returned real puzzles. All three smaller grid sizes survived restart with print settings intact. The native PDF checks rendered and validated 16 files.
 
-The corrected device test checks the complete summary, unchanged offline puzzle, active puzzle reselection before Undo, compact saved list recovery and all three new sizes after process restart. The signing job checks the original certificate and upgrade path, verifies private release downloads and includes short-lived transfer parts of the downloaded APK with both Android reports. A successful run is required before delivery. Check this revision’s release job and [ProjectStatus](https://github.com/to-shreds/ProjectStatus/blob/main/projects/crossword-studio/STATUS.md) before restarting any work. No branch merge, signing change or stable tag is needed to deliver the private candidate.
+The regular 1.2.0 release became available during the 1.2.1 job. The additional test tooling on this branch keeps both older migration paths, adds a direct 1.2.0 upgrade for future signed runs and permits checking just this newly published baseline against the already signed APKs. The separate check uses `python3 tooling/check_android.py --pair-only --previous-1-2-0 PATH_TO_PUBLISHED_120 --signed PATH_TO_CANDIDATE` on a clean disposable emulator. It does not recompile either app or use the private release key. Its separate receipt is `build/device-checks/direct-from-1.2.0.json`. The 1.2.0 digest is pinned. Local argument routing, wrong digest rejection, receipt separation and shell checks passed. Direct signed verification still requires the completed 1.2.1 candidate.
 
-[Release notes](docs/RELEASE-1.2.1.md) cover adaptive Autoclue, blank small grids, personal printing, the saved project picker and copy-only backup restoration. QA packages have separate storage. Preserve user data. Earlier entries below describe prior milestones.
+The Android product sources are unchanged from the run revision. Main’s 1.2.0 notes and engineering instructions are included below or alongside this handoff. Keep the candidate private and retain existing signing and data boundaries. After validating the signed downloads and both receipts, update the [project record](https://github.com/to-shreds/ProjectStatus/blob/main/projects/crossword-studio/STATUS.md). Do not merge or make a separate stable release as part of the focused check.
 
-# Crossword Studio handoff
+## Version 1.2.0 (released December 11, 2026)
+
+Install the signed APK over the existing app and choose **Update**. It replaces 1.1.1 in place and keeps saved puzzles. [Download the APK](https://github.com/to-shreds/CrossStudio/releases/download/v1.2.0/Crossword-Studio-1.2.0.apk) · [Release files](https://github.com/to-shreds/CrossStudio/releases/tag/v1.2.0) · [Signing and release run](https://github.com/to-shreds/CrossStudio/actions/runs/48723596358)
+
+| Release identity | Verified value |
+|---|---|
+| Package | `com.jon.crosswordstudio`, version code 11, Android 10+, ARM64 and x86_64 |
+| Signed APK | 55,270,670 bytes, SHA-256 `68f7d1d293185113ad570f6cababeff333d98e2a44ed557036b8a3a53a2bd644` |
+| Original signing certificate, SHA-256 | `00f0f8a7bf6de5ba574c63bfa6d728ded0c9e4dcb0fab5cb3a2869f79222ac90` |
+| Source commit | `5e6e8d4ca84c568c8ac64837c1a576fceec7238a` (PR #21 merged as `99980467`, then PR #25) |
+
+Before merging, the checks workflow passed host and all 32 Android checks on `37a7e74` ([run](https://github.com/to-shreds/CrossStudio/actions/runs/48717962274)). The first attempt on `b2a8c65` stopped only because the Android tour still looked for the removed Preserve existing clues checkbox ([run](https://github.com/to-shreds/CrossStudio/actions/runs/48711258407)). The release run then repeated the host, benchmark and Android tests on main, signed with the original key and passed 24 signed checks, including a direct install over the published 1.1.1 that kept a completed puzzle and its authored clue, and the longer 1.0.0, 1.1.0, 1.1.1 and 1.1.2 chain. All seven release files were downloaded again and matched `SHA256SUMS`; apksigner confirmed the original certificate.
+
+## Builds, CI and repository visibility (December 11, 2026)
+
+- Jon made the repository public on December 11, 2026, and it was private again later that day; 1.2.0 was built and released while it was public. While private, GitHub-hosted minutes count against the account's monthly allowance, which ran out on December 10 at 17:53 UTC (CrossStudio used about 1,440 job-minutes from December 8 to 10, mostly repeated emulator runs). Checks are manual: **CrossStudio checks → Run workflow**. Run them once per release candidate, not per checkpoint.
+- The release gates no longer require a private repository. The original signing key is still only the `CROSSSTUDIO_SIGNING_ZIP_B64` Actions secret plus Jon's private backup ZIP. Before the public switch all commits, release assets and run logs were scanned: no key, password, backup ZIP or token was found. Jon's personal email address is in commit metadata.
+- Claude cloud sessions can reach `dl.google.com`. `python3 tooling/bootstrap.py`, then `bash build.sh --emulator-test` (or `--unsigned`), builds an APK there in under a minute with Node 24 on `PATH`. Those sessions have no `/dev/kvm`, so emulator and original-signer gates run only in GitHub Actions.
+- CircleCI is not a verified path. Every CircleCI success on this repository, including the December 10 runner probe, went from pending to success in two or three seconds. Do not rely on it without its real job logs.
+- Superseded open PRs: #16 and #17 (unpublished 1.1.2 and 1.1.3 work, included in 1.2.0), #20 and #22 (CircleCI).
 
 ## Solving and Autoclue development
 

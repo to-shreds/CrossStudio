@@ -23,22 +23,36 @@ OUT = ROOT / "build/device-checks"
 OUT.mkdir(parents=True, exist_ok=True)
 ADB = os.environ.get("CROSSWORD_ADB", str(ROOT / ".build-tools/platform-tools/platform-tools/adb"))
 parser = argparse.ArgumentParser()
-parser.add_argument("previous", type=Path, help="The 1.0.0 APK (a test build from v1.0.0 source, or the published APK with --production)")
+parser.add_argument("previous", type=Path, help="The 1.0.0 APK for the full chain or the published 1.2.0 with --pair-only")
 parser.add_argument("current", type=Path, help="The 1.2.1 APK to install over the existing app")
 parser.add_argument("--production", action="store_true")
 parser.add_argument("--phase", choices=("all", "online", "offline", "direct", "upgrades"), default="all",
                     help="Run an individual QA phase and write a separate receipt. Signed verification always runs all phases.")
-parser.add_argument("--intermediate", type=Path, required=True)
-parser.add_argument("--patch-base", type=Path, required=True)
-parser.add_argument("--gallery-base", type=Path, required=True)
+parser.add_argument("--intermediate", type=Path)
+parser.add_argument("--patch-base", type=Path)
+parser.add_argument("--gallery-base", type=Path)
+parser.add_argument("--previous-1-2-0", type=Path, help="Also check the published 1.2.0 directly")
+parser.add_argument("--pair-only", action="store_true", help="Supplement an existing release receipt with the published 1.2.0 update only")
 args = parser.parse_args()
+chain = (args.intermediate, args.patch_base, args.gallery_base)
+if args.previous_1_2_0:
+    if not args.production or hashlib.sha256(args.previous_1_2_0.read_bytes()).hexdigest() != "68f7d1d293185113ad570f6cababeff333d98e2a44ed557036b8a3a53a2bd644":
+        parser.error("Use the published signed 1.2.0 APK")
+if args.pair_only:
+    if not args.previous_1_2_0 or args.previous != args.previous_1_2_0 or any(chain):
+        parser.error("The supplemental check requires only the published 1.2.0 and the signed update")
+elif not all(chain):
+    parser.error("The full upgrade chain requires --intermediate, --patch-base and --gallery-base")
 if args.production and args.phase != "all":
     parser.error("Signed verification requires the full suite")
 pkg = "com.jon.crosswordstudio" + ("" if args.production else ".qa")
 evidence = {"package": pkg, "checks": [], "apkSha256": hashlib.sha256(args.current.read_bytes()).hexdigest()}
 report = OUT / ("signed-upgrade.json" if args.production else "android-smoke.json")
 STEPS = OUT / "qa-steps.txt"
-if args.phase != "all":
+if args.pair_only:
+    report = OUT / "direct-from-1.2.0.json"
+    STEPS = OUT / "direct-from-1.2.0-steps.txt"
+elif args.phase != "all":
     evidence["phase"] = args.phase
     report = OUT / f"android-qa-{args.phase}.json"
     STEPS = OUT / f"qa-{args.phase}-steps.txt"
@@ -888,15 +902,16 @@ def online_autoclue_fixture(fixtures):
     passed("File-free native Autoclue fetched 70 distinct answers from an empty cache with ten concurrent requests. All clues survived Apply, Undo, Redo and restart.")
 
 
-def direct_one_one_one_update():
-    """Install the update over 1.1.1 without removing its saved project."""
-    step("Direct install of 1.2.1 over 1.1.1")
-    install(args.patch_base); install(ROOT/".build-tools/pdf-smoke.apk"); launch()
-    assert installed_version()=="1.1.1"
+def direct_update(baseline, version, receipt):
+    """Install the update over a published baseline without removing its saved project."""
+    step(f"Direct install of 1.2.1 over {version}")
+    install(baseline); install(ROOT/".build-tools/pdf-smoke.apk"); launch()
+    assert installed_version()==version
     subprocess.run([sys.executable, str(ROOT/"tests/fixtures/autoclue-1.1.2/generate.py")], check=True)
     fixtures=ROOT/"build/autoclue-fixtures"
     source=json.loads((fixtures/"AutoclueCheck.crossword.json").read_text())
-    source.update(id="direct-hop-test",title="DirectHop")
+    marker="HopFrom120" if version=="1.2.0" else "DirectHop"
+    source.update(id="direct-hop-test",title=marker)
     first_block = next(i for i, token in enumerate(source["cells"][:source["size"]]) if token in ("#", "."))
     first_across = "A:" + "".join(f"{i}," for i in range(first_block))
     authored = {
@@ -905,7 +920,7 @@ def direct_one_one_one_update():
         "source": "Constructor notebook",
     }
     source["clues"] = {first_across: authored}
-    document=fixtures/"DirectHop.crossword.json"
+    document=fixtures/(marker+".crossword.json")
     document.write_text(json.dumps(source))
     adb("push",str(document),"/sdcard/Download/"+document.name)
     adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file:///sdcard/Download/"+document.name)
@@ -914,17 +929,19 @@ def direct_one_one_one_update():
     if not any(n.get("content-desc","") == "Search answers and clues" for n in ui()): click("All clues")
     assert find("Clue for 1 Across",desc=True).get("text") == authored["text"]
     click("‹ Grid"); find("Menu")
-    before=export_project("DirectHop")
+    before=export_project(marker)
     baseline_clue = before["clues"][first_across]
-    assert {field: baseline_clue.get(field) for field in authored} == authored, "1.1.1 lost the authored clue or its source"
+    assert {field: baseline_clue.get(field) for field in authored} == authored, f"{version} lost the authored clue or its source"
     key("KEYCODE_HOME")
     install(args.current); launch()
     assert installed_version()=="1.2.1"
-    open_saved("DirectHop"); after=export_project("DirectHop"); compare_authored("DirectHop",before,after)
+    open_saved(marker); after=export_project(marker); compare_authored(marker,before,after)
+    assert after["clues"][first_across]==baseline_clue
     menu("Autoclue"); find_containing("Autoclue sends eligible answers"); click("Cancel")
-    evidence["directFromOneOneOne"]={"previousApkSha256":hashlib.sha256(args.patch_base.read_bytes()).hexdigest(),
+    evidence[receipt]={"previousApkSha256":hashlib.sha256(baseline.read_bytes()).hexdigest(),
+        "previousVersion":version,"currentVersion":installed_version(),
         "currentApkSha256":evidence["apkSha256"],"publishedBaseline":args.production,"authoredFieldsCompared":True,"savedClue":True}
-    passed("Direct 1.1.1 to 1.2.1 update preserved the completed puzzle and its authored clue")
+    passed(f"Direct {version} to 1.2.1 update preserved the completed puzzle and its authored clue")
     # Only this independent test project exists. Release this disposable installation before the 1.0 history fixture is seeded.
     key("KEYCODE_HOME"); adb("uninstall",pkg)
 
@@ -1160,8 +1177,16 @@ def main():
     adb("shell","input","keyevent","KEYCODE_WAKEUP");adb("shell","wm","dismiss-keyguard")
     for name in ("window_animation_scale","transition_animation_scale","animator_duration_scale"):
         adb("shell","settings","put","global",name,"0")
+    if args.previous_1_2_0:
+        if "package:" + pkg in adb("shell", "pm", "list", "packages", pkg).decode().splitlines():
+            raise RuntimeError("Use a clean disposable emulator for the signed upgrade check")
+        APP["version"]="1.1"
+        direct_update(args.previous_1_2_0, "1.2.0", "directFromOneTwoZero")
+        APP["version"]="1.0"
+        if args.pair_only:
+            return
     if args.production or args.phase == "direct":
-        APP["version"]="1.1"; direct_one_one_one_update(); APP["version"]="1.0"
+        APP["version"]="1.1"; direct_update(args.patch_base, "1.1.1", "directFromOneOneOne"); APP["version"]="1.0"
         if args.phase == "direct":
             return
     if not args.production and args.phase != "upgrades":
@@ -1296,7 +1321,7 @@ def small_puzzle_smoke():
 
 try:
     main()
-    if args.phase=="all": small_puzzle_smoke()
+    if args.phase=="all" and not args.pair_only: small_puzzle_smoke()
     evidence["passed"]=True
 except BaseException as failure:
     evidence["passed"]=False

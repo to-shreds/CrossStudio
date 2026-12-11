@@ -23,7 +23,13 @@ parser.add_argument("--previous", type=Path, help="Exact published original-key 
 parser.add_argument("--previous-1-1", type=Path, help="Published signed v1.1.0 APK for the migration chain")
 parser.add_argument("--previous-1-1-1", type=Path, help="Published signed v1.1.1 APK in the upgrade chain")
 parser.add_argument("--previous-1-1-2", type=Path, help="Optional 1.1.2 migration fixture. Defaults to a build from its pinned development revision.")
+parser.add_argument("--previous-1-2-0", type=Path, help="Published signed 1.2.0 APK to test directly before the full chain")
+parser.add_argument("--pair-only", action="store_true", help="Run only the separate upgrade receipt for the published 1.2.0 APK")
 args = parser.parse_args()
+if args.previous_1_2_0 and not args.signed:
+    parser.error("--previous-1-2-0 requires --signed")
+if args.pair_only and (not args.previous_1_2_0 or any((args.previous, args.previous_1_1, args.previous_1_1_1, args.previous_1_1_2))):
+    parser.error("--pair-only needs --previous-1-2-0 and no other baseline")
 
 
 def run(*argv):
@@ -47,28 +53,40 @@ def old_build(folder, signed, release=PREVIOUS_RELEASE, version="1.0.0"):
     return target
 
 
+def upgrade_arguments():
+    if args.pair_only:
+        return [args.previous_1_2_0, args.signed, "--production", "--previous-1-2-0", args.previous_1_2_0, "--pair-only"]
+    previous=args.previous if args.signed and args.previous else None
+    if previous is None:
+        with tempfile.TemporaryDirectory() as staging:
+            previous=old_build(Path(staging),bool(args.signed))
+    intermediate = args.previous_1_1
+    if intermediate is None:
+        with tempfile.TemporaryDirectory() as staging:
+            intermediate = old_build(Path(staging), bool(args.signed), "d95a6e5c96088b2fe28dd83f5f590e9e3ecac330", "1.1.0")
+    patch_base = args.previous_1_1_1
+    if patch_base is None:
+        with tempfile.TemporaryDirectory() as staging:
+            patch_base = old_build(Path(staging), bool(args.signed), "f7adb353f72fa30f65306e3c9dce418b54ff04ab", "1.1.1")
+    gallery_base = args.previous_1_1_2
+    if gallery_base is None:
+        with tempfile.TemporaryDirectory() as staging:
+            gallery_base = old_build(Path(staging), bool(args.signed), "db2a1c760d996675968f5b9a704d334e9c24e7f7", "1.1.2")
+    if not args.signed:
+        current=OUT/"current-qa.apk"
+        run("bash","build.sh","--emulator-test","--abis","x86_64","--output",current)
+    else:
+        current=args.signed
+    flags = [previous,current,"--intermediate",intermediate,"--patch-base",patch_base,"--gallery-base",gallery_base]
+    if args.signed:
+        flags.append("--production")
+    if args.previous_1_2_0:
+        flags.extend(["--previous-1-2-0",args.previous_1_2_0])
+    return flags
+
+
 run(sys.executable,"tooling/bootstrap.py")
-previous=args.previous if args.signed and args.previous else None
-if previous is None:
-    with tempfile.TemporaryDirectory() as staging:
-        previous=old_build(Path(staging),bool(args.signed))
-intermediate = args.previous_1_1
-if intermediate is None:
-    with tempfile.TemporaryDirectory() as staging:
-        intermediate = old_build(Path(staging), bool(args.signed), "d95a6e5c96088b2fe28dd83f5f590e9e3ecac330", "1.1.0")
-patch_base = args.previous_1_1_1
-if patch_base is None:
-    with tempfile.TemporaryDirectory() as staging:
-        patch_base = old_build(Path(staging), bool(args.signed), "f7adb353f72fa30f65306e3c9dce418b54ff04ab", "1.1.1")
-gallery_base = args.previous_1_1_2
-if gallery_base is None:
-    with tempfile.TemporaryDirectory() as staging:
-        gallery_base = old_build(Path(staging), bool(args.signed), "db2a1c760d996675968f5b9a704d334e9c24e7f7", "1.1.2")
-if not args.signed:
-    current=OUT/"current-qa.apk"
-    run("bash","build.sh","--emulator-test","--abis","x86_64","--output",current)
-else:
-    current=args.signed
+smoke_args = upgrade_arguments()
 # Both native gates use the DocumentsUI picker instrumentation for the local clue file.
 run(sys.executable,"tooling/pdf-smoke/build.py")
 
@@ -94,12 +112,10 @@ with (OUT/"emulator.log").open("wb") as log:
                 except subprocess.TimeoutExpired: pass
                 time.sleep(2)
             else: raise TimeoutError("Android boot timed out")
-        if args.signed:
-            run(sys.executable,"tooling/android_smoke.py",previous,current,"--intermediate",intermediate,"--patch-base",patch_base,"--gallery-base",gallery_base,"--production")
-        else:
+        if not args.signed:
             run(sys.executable,"tests/submission/emulator_smoke.py")
             run(sys.executable,"tests/submission/verify_pdfs.py")
-            run(sys.executable,"tooling/android_smoke.py",previous,current,"--intermediate",intermediate,"--patch-base",patch_base,"--gallery-base",gallery_base)
+        run(sys.executable,"tooling/android_smoke.py",*smoke_args)
     finally:
         if process is not None:
             process.terminate()
