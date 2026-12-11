@@ -1076,18 +1076,6 @@ var CrossStudioJobBundle = (function(exports) {
     }
     return response.solution;
   }
-  function fillRequestOptions(fill) {
-    return {
-      advanced: fill.advanced,
-      globalIntensity: fill.intensity,
-      globalPangram: fill.pangram,
-      globalDuplication: fill.duplication,
-      rareLetters: fill.rareLetters,
-      rareTarget: fill.rareTarget,
-      doublePangram: fill.doublePangram,
-      seconds: { quick: fill.quickSeconds, balanced: fill.balancedSeconds, best: fill.bestSeconds }
-    };
-  }
   function newPuzzle(size = 15, id = cryptoId()) {
     const n = size * size;
     const p = {
@@ -1281,6 +1269,18 @@ var CrossStudioJobBundle = (function(exports) {
   function hardCells(p) {
     const held = heldTokens(p);
     return p.cells.map((t, i) => isBlock(p, i) ? "." : held[i] ?? (tokenIsLetter(t) && t.length > 1 ? t : " "));
+  }
+  function fillRequestOptions(fill) {
+    return {
+      advanced: fill.advanced,
+      globalIntensity: fill.intensity,
+      globalPangram: fill.pangram,
+      globalDuplication: fill.duplication,
+      rareLetters: fill.rareLetters,
+      rareTarget: fill.rareTarget,
+      doublePangram: fill.doublePangram,
+      seconds: { quick: fill.quickSeconds, balanced: fill.balancedSeconds, best: fill.bestSeconds }
+    };
   }
   function toSharedPuzzle(p) {
     assertPuzzle(p);
@@ -2104,7 +2104,8 @@ var CrossStudioJobBundle = (function(exports) {
   }
   function fillRequest(state, p, mode, seed) {
     const fill = state.settings.fill ? fillRequestOptions(state.settings.fill) : {};
-    return prepared(state, buildFillRequest(shared(p), revision(), { ...fill, mode, seed, settle: mode === "refine" }));
+    const overused = state.settings.overused?.length ? { overused: [...state.settings.overused] } : {};
+    return prepared(state, buildFillRequest(shared(p), revision(), { ...fill, ...overused, mode, seed, settle: mode === "refine" }));
   }
   function changedAnswers(original, p) {
     if (original.cells.join("") !== p.cells.join("") && original.cells.some((c, i) => c === "." !== (p.cells[i] === ".")))

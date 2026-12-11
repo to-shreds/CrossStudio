@@ -36,6 +36,8 @@ import org.json.JSONObject;
  * - The look ({@link Appearance}, {@link ClueAppearance}) and the button layout are in the same
  *   preferences; each is passed under its 1.x name and type, only when 1.x stored it, for 2.0 to
  *   check and map.
+ * - Vocabulary tracking's index is in the "vocabulary" preferences ({@link VocabularyTracker}); its
+ *   settings are fill settings.
  *
  * Plain Java, so it is tested on the host.
  */
@@ -44,18 +46,21 @@ final class LegacyData {
     private static final Pattern CHECKPOINT = Pattern.compile("[0-9]{19}-[0-9a-f-]{36}\\.(snap|pin)");
     /** The keys {@link FillSettings#from} reads for the settings of all puzzles. */
     static final String[] FILL_KEYS = { "advancedFill", "pangramPolicy", "duplicationPolicy", "searchIntensity", "rareLetters",
-        "rareTarget", "doublePangram", "quickSeconds", "balancedSeconds", "bestSeconds" };
+        "rareTarget", "doublePangram", "quickSeconds", "balancedSeconds", "bestSeconds", "keyboardAtStart",
+        "vocabularyTracking", "vocabularyThreshold" };
     /** The keys of the look and of the button layout, with the type 1.x stores: {@link Appearance#ITEMS}, the All clues list, the layout. */
     static final Map<String, Class<?>> APPEARANCE_KEYS = appearanceKeys();
     private final File puzzles, history;
-    private final Map<String, ?> studio;
+    private final Map<String, ?> studio, vocabulary;
     private final Set<String> defaultBans;
 
-    LegacyData(File filesDir, Map<String, ?> studio, Collection<String> defaultBans) {
+    LegacyData(File filesDir, Map<String, ?> studio, Collection<String> defaultBans) { this(filesDir, studio, defaultBans, Collections.emptyMap()); }
+    LegacyData(File filesDir, Map<String, ?> studio, Collection<String> defaultBans, Map<String, ?> vocabulary) {
         puzzles = new File(filesDir, "puzzles");
         history = new File(filesDir, "history");
         this.studio = studio;
         this.defaultBans = new TreeSet<>(defaultBans);
+        this.vocabulary = vocabulary == null ? Collections.emptyMap() : vocabulary;
     }
 
     JSONObject inventory() throws Exception {
@@ -89,9 +94,25 @@ final class LegacyData {
             Object value = studio.get(key.getKey());
             if (key.getValue().isInstance(value) && !(value instanceof String && ((String) value).length() > 20_000)) appearance.put(key.getKey(), value);
         }
-        return new JSONObject().put("version", 1).put("projects", projects).put("checkpoints", checkpoints)
+        JSONObject out = new JSONObject().put("version", 1).put("projects", projects).put("checkpoints", checkpoints)
             .put("current", current instanceof String && ID.matcher((String) current).matches() ? current : JSONObject.NULL)
             .put("words", words).put("history", settings).put("fill", fill).put("appearance", appearance);
+        JSONObject tracked = vocabularyIndex();
+        if (tracked != null) out.put("vocabulary", tracked);
+        return out;
+    }
+
+    /**
+     * The vocabulary tracking index ("vocabulary" preferences: index, indexed), read within the limits
+     * {@link VocabularyTracker#fromJson} keeps; null when 1.x never stored one or it cannot be read.
+     */
+    private JSONObject vocabularyIndex() {
+        Object index = vocabulary.get("index");
+        if (!(index instanceof String) || ((String) index).length() > 4_000_000) return null;
+        try {
+            return new JSONObject().put("indexed", Boolean.TRUE.equals(vocabulary.get("indexed")))
+                .put("index", VocabularyTracker.fromJson(new JSONObject((String) index)).toJson());
+        } catch (Exception unreadable) { return null; }
     }
 
     private static Map<String, Class<?>> appearanceKeys() {

@@ -339,7 +339,8 @@ public final class StudioActivity extends Activity implements CompleteJobService
             java.util.List<String> bans = LegacyData.none();
             try (InputStream input = getAssets().open("default-exclusions.txt")) { bans = LegacyData.bans(ProjectStore.read(input, 1_000_000)); }
             catch (Exception missing) { Log.w(TAG, "Default exclusions not found; 1.x bans are kept in full."); }
-            return new LegacyData(getFilesDir(), getSharedPreferences("studio", MODE_PRIVATE).getAll(), bans);
+            return new LegacyData(getFilesDir(), getSharedPreferences("studio", MODE_PRIVATE).getAll(), bans,
+                getSharedPreferences("vocabulary", MODE_PRIVATE).getAll());
         }
         @Override public void recordMigration(int version, String summary) {
             // A separate preferences file: the 1.x "studio" preferences are never written by 2.0.

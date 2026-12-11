@@ -406,7 +406,12 @@ public final class StudioShellTest {
         List<String> defaults = LegacyData.bans("# comment\nabc\n\nxyzzy \nNO\n");
         same("[ABC, XYZZY]", defaults.toString(), "Default exclusions are read as 1.x added them (comments and short lines skipped)");
         Map<String, String> before = snapshot(files);
-        LegacyData data = new LegacyData(files, prefs, defaults);
+        prefs.put("vocabularyTracking", true);
+        prefs.put("vocabularyThreshold", 4);
+        Map<String, Object> vocabularyPrefs = new HashMap<>();
+        vocabularyPrefs.put("index", "{\"a-1\":[\"stone\",\"ab\",\"TONES\"],\"b-2\":\"bad\"}");
+        vocabularyPrefs.put("indexed", true);
+        LegacyData data = new LegacyData(files, prefs, defaults, vocabularyPrefs);
 
         JSONObject inventory = data.inventory();
         same(1, inventory.getInt("version"), "The inventory is versioned");
@@ -430,7 +435,16 @@ public final class StudioShellTest {
         same(false, fill.getBoolean("advancedFill"), "with their stored types");
         same(3, fill.getInt("rareTarget"), "including the rare-letter target");
         same(90, fill.getInt("bestSeconds"), "and the allowances");
-        same(4, fill.length(), "Only fill settings 1.x stored come across");
+        same(false, fill.getBoolean("keyboardAtStart"), "Whether the keys show at first comes across");
+        same(true, fill.getBoolean("vocabularyTracking"), "Vocabulary tracking comes across");
+        same(4, fill.getInt("vocabularyThreshold"), "with its threshold");
+        same(7, fill.length(), "Only fill settings 1.x stored come across");
+        JSONObject tracked = inventory.getJSONObject("vocabulary");
+        same(true, tracked.getBoolean("indexed"), "The vocabulary index comes across with its indexed mark");
+        same("{\"a-1\":[\"STONE\",\"TONES\"]}", tracked.getJSONObject("index").toString(), "read within the 1.x limits");
+        same(false, new LegacyData(files, prefs, defaults).inventory().has("vocabulary"), "No index is passed when 1.x stored none");
+        vocabularyPrefs.put("index", "not json");
+        same(false, new LegacyData(files, prefs, defaults, vocabularyPrefs).inventory().has("vocabulary"), "nor when it cannot be read");
         JSONObject look = inventory.getJSONObject("appearance");
         same("roomy", look.getString("clueDensity"), "The All clues list look comes across under its 1.x names");
         same(18, look.getInt("clueFontSp"), "with its stored types");

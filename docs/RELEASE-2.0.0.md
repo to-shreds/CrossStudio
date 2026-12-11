@@ -1,7 +1,7 @@
 # Crossword Studio 2.0.0
 
 - **Crossword Studio** opens the new interface, the same one as CrossWeb, packaged inside the app. It works offline; only historical clue lookups and puzzle downloads use the network, as before.
-- The first time it opens, it copies your 1.x puzzles, their checkpoints, your word ratings, your history settings, your fill settings, your colors and sizes, and your button layouts into its own storage. Your 1.x files are not changed, moved or deleted.
+- The first time it opens, it copies your 1.x puzzles, their checkpoints, your word ratings, your history settings, your fill settings, vocabulary tracking with its counts, your colors and sizes, and your button layouts into its own storage. Your 1.x files are not changed, moved or deleted.
 - **Crossword Studio Classic** is the 1.x interface, unchanged, under its own icon. Use it if something you need is not yet in the new interface. A puzzle you edit in Classic after the first opening moves to the new interface by export and import.
 - Complete Puzzle keeps searching in the background, with a notification, when you leave the app; reopening the app shows the same search, not a second one.
 - A Complete Puzzle search that reads a local clue file runs while the app is open and never looks clues up online. After the app closes, Resume asks for that file again and continues the same search from its last checkpoint; it continues only with the same file.
@@ -18,6 +18,8 @@
 - **Settings > Appearance** has the 1.x choices: Standard or High contrast, the 13 grid colors, letter and number size, key height, spacing and letter size, and the clue views’ background and text. Colors that would be hard to read together, or numbers that would reach the letters, are not applied until they pass, and Settings says why.
 - The All clues list has the 1.x Dense, Normal and Roomy rows; Settings > Clue list also sets its text size, padding and row height.
 - **Settings > Buttons** chooses a layout for all puzzles or for this puzzle only, as in 1.x. A puzzle’s own layout is saved with it, so it opens the same way in Classic.
+- The typing keys behave as in 1.x: in portrait, a grid too small to read with the keys on screen opens without them until you tap Show keys; a short screen keeps them at most 36 dp high; with the phone on its side they stand beside the grid. ‹ Entry and Entry › move between answers.
+- **Vocabulary tracking**, in Settings > Fill and search, works as in 1.x: answers the fill chose in several of your saved puzzles are used a little less often, never excluded. A puzzle can be left out, and Clear vocabulary tracking forgets the counts. It stays off until you turn it on, and nothing leaves the device.
 - If Android System WebView on the device is older than version 98, the new interface cannot open. The app explains this and offers to update WebView or to open Classic.
 
 Install over the regular Crossword Studio app with **Update**. A copy labeled Crossword Studio QA has separate storage and does not receive your regular puzzles.
