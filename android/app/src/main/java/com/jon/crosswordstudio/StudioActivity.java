@@ -129,6 +129,7 @@ public final class StudioActivity extends Activity implements CompleteJobService
         final String webview = provider == null ? "com.google.android.webview" : provider.packageName;
         Button update = new Button(this);
         update.setText("Update Android System WebView");
+        update.setAllCaps(false);
         update.setOnClickListener(view -> {
             try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + webview))); }
             catch (ActivityNotFoundException noStore) {
@@ -138,6 +139,7 @@ public final class StudioActivity extends Activity implements CompleteJobService
         });
         Button classic = new Button(this);
         classic.setText("Open Crossword Studio Classic");
+        classic.setAllCaps(false);
         classic.setOnClickListener(view -> startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
         column.addView(title); column.addView(body); column.addView(update); column.addView(classic);
         ScrollView scroll = new ScrollView(this);
