@@ -133,11 +133,77 @@ jobs:
           name: Check the original signer, upgrades and private release downloads
           no_output_timeout: 70m
           command: bash tooling/circleci_release.sh /tmp/crossstudio-evidence
+  build-owner-review:
+    executor: android-machine
+    steps:
+      - prepare
+      - run:
+          name: Build and check a separate installable Android review APK
+          no_output_timeout: 25m
+          command: |
+            set -euo pipefail
+            umask 077
+            test "$(git rev-parse HEAD)" = "${CIRCLE_SHA1:?}"
+            timeout --kill-after=30s 15m python3 tooling/bootstrap.py
+            mkdir -p dist/owner-review
+            apk=dist/owner-review/Crossword-Studio-1.2.0-review.apk
+            timeout --kill-after=30s 20m bash build.sh --emulator-test --output "$apk"
+            python3 - "$apk" <<'PY'
+            import hashlib, json, subprocess, sys, zipfile
+            from pathlib import Path
+            apk = Path(sys.argv[1])
+            receipt = json.loads(apk.with_name(apk.stem + "-build.json").read_text())
+            tools = Path(".build-tools/build-tools/android-16")
+            info = subprocess.check_output([tools / "aapt2", "dump", "badging", apk], text=True)
+            assert "name='com.jon.crosswordstudio.qa' versionCode='11' versionName='1.2.0'" in info.splitlines()[0]
+            signer = subprocess.check_output(["java", "-jar", tools / "lib/apksigner.jar", "verify", "--print-certs", apk], text=True)
+            cert = receipt["certificateSha256"]
+            assert cert and "Signer #1 certificate SHA-256 digest: " + cert in signer.splitlines()
+            assert cert != "00f0f8a7bf6de5ba574c63bfa6d728ded0c9e4dcb0fab5cb3a2869f79222ac90"
+            subprocess.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
+            assert receipt["package"] == "com.jon.crosswordstudio.qa"
+            assert receipt["versionCode"] == 11 and receipt["version"] == "1.2.0"
+            assert receipt["buildType"] == "emulator-test"
+            assert receipt["sha256"] == hashlib.sha256(apk.read_bytes()).hexdigest()
+            assert receipt["bytes"] == apk.stat().st_size
+            assert set(receipt["abis"]) == {"arm64-v8a", "x86_64"}
+            pins = json.loads(Path("tooling/apk-validation.json").read_text())
+            with zipfile.ZipFile(apk) as archive:
+                names = archive.namelist()
+                assert len(names) == len(set(names)) and archive.testzip() is None
+                assert {name for name in names if name.endswith(".so")} == set(pins["nativeLibraries"])
+                assert set(pins["licenseAssets"]).issubset(names)
+                assets = Path("android/app/src/main/assets")
+                for source in assets.rglob("*"):
+                    if source.is_file():
+                        assert archive.read("assets/" + source.relative_to(assets).as_posix()) == source.read_bytes(), source
+            print("Verified installable review package, signature, both ABIs, zip alignment, digest and assets.")
+            PY
+            git rev-parse HEAD > dist/owner-review/Revision.txt
+            (
+              cd dist/owner-review
+              sha256sum Crossword-Studio-1.2.0-review.apk > SHA256SUMS
+              cat > README.txt <<'EOF'
+            Temporary Crossword Studio 1.2.0 QA review build.
+            Installs alongside the production app as com.jon.crosswordstudio.qa.
+            Do not uninstall 1.1.1: its saved puzzles remain in the original app.
+            The review copy has separate storage and a temporary test certificate.
+            It is debuggable and intended only for private, temporary testing.
+            Export projects from the old app and import copies in the review app.
+            This is not the production release or an in-place upgrade.
+            Full native and original-signer acceptance remain pending.
+            EOF
+            )
+      - store_artifacts:
+          path: dist/owner-review
+          destination: owner-review
 workflows:
   milestone:
     when:
       and:
         - not: << pipeline.parameters.release >>
+        - not:
+            equal: [delivery/1.2.0-review, << pipeline.git.branch >>]
         - or:
             - << pipeline.parameters.run_verification >>
             - and:
@@ -158,3 +224,11 @@ workflows:
           context: crossstudio-private-release
           filters:
             branches: {only: main}
+  owner-review:
+    when:
+      and:
+        - not: << pipeline.parameters.release >>
+        - equal: [delivery/1.2.0-review, << pipeline.git.branch >>]
+        - equal: [pull_request, << pipeline.event.name >>]
+        - equal: [ready_for_review, << pipeline.event.action >>]
+    jobs: [build-owner-review]
