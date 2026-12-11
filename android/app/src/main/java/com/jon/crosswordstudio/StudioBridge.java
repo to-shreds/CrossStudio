@@ -24,6 +24,7 @@ final class StudioBridge {
     static final String HANDSHAKE = "crossstudio-bridge/1";
     /** Requests above this many characters are refused (a saved file of about 48 MB). */
     static final int MAX_MESSAGE = 64 * 1024 * 1024;
+    static final int MAX_PRINT = 4 * 1024 * 1024;
     private static final long PROGRESS_INTERVAL_MS = 200;
 
     interface Done<T> { void done(T value); }
@@ -39,6 +40,11 @@ final class StudioBridge {
         String runningJob();
         void startJob(String id) throws Exception;
         void controlJob(String id, String value);
+        /**
+         * Lays out a self-contained page in a separate WebView with scripts and network off, then
+         * opens Android printing for it (printers and Save as PDF). Answers once the dialog is open.
+         */
+        void print(String title, String html, Done<String> done);
         /** Leaves the interface (the back gesture with nothing left to close). */
         void exit();
         /** The 1.x app's data, read only. */
@@ -158,6 +164,14 @@ final class StudioBridge {
             case "legacy.checkpoint": {
                 final String project = params.getString("puzzleId"), file = params.getString("file");
                 host.background(() -> { try { reply(id, host.legacy().checkpoint(project, file)); } catch (Exception error) { fail(id, error); } });
+                return;
+            }
+            case "print.html": {
+                String title = params.optString("title", "Crossword").replaceAll("[^A-Za-z0-9 ._()-]+", "-");
+                if (title.isEmpty() || title.length() > 120) title = "Crossword";
+                String html = params.getString("html");
+                if (html.length() > MAX_PRINT) throw new IllegalArgumentException("This page is too large to print.");
+                host.print(title, html, outcome -> reply(id, outcome));
                 return;
             }
             case "legacy.complete": {

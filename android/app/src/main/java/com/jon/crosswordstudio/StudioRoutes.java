@@ -67,6 +67,14 @@ final class StudioRoutes {
     static final String CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
         + "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; "
         + "object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; frame-ancestors 'none'";
+    static final Map<String, String> HOST_NOTICES;
+    static {
+        Map<String, String> notices = new java.util.LinkedHashMap<>();
+        notices.put("JAVET-LICENSE.txt", "licenses/runtime/JAVET-LICENSE.txt");
+        notices.put("V8-LICENSE.txt", "licenses/runtime/V8-LICENSE.txt");
+        notices.put("unorm-LICENSE.md", "licenses/unorm-LICENSE.md");
+        HOST_NOTICES = Collections.unmodifiableMap(notices);
+    }
     private static final Pattern BUNDLE_FILE = Pattern.compile("[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*\\.(js|css|json|wasm|svg|png|woff2|txt)");
     private static final Pattern SOLVING_FILE = Pattern.compile("[a-z]+\\.(html|js|css)");
     private final Map<String, String> data;
@@ -99,6 +107,11 @@ final class StudioRoutes {
             String name = path.substring("/solving/".length());
             if (SOLVING_FILE.matcher(name).matches()) return asset("solving/" + name, name, base("no-cache"));
             return Route.refused(404);
+        }
+        if (path.startsWith("/licenses/")) {
+            // The notices for code only the app adds (the background runtime), shown in Help and credits.
+            String location = HOST_NOTICES.get(path.substring("/licenses/".length()));
+            return location == null ? Route.refused(404) : asset(location, location, base("no-cache"));
         }
         String name = path.substring(1);
         String location = data.get(name);

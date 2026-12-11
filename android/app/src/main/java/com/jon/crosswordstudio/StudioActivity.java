@@ -13,6 +13,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
@@ -64,6 +66,8 @@ public final class StudioActivity extends Activity implements CompleteJobService
     private final ExecutorService work = Executors.newFixedThreadPool(2);
     private FrameLayout frame;
     private WebView web;
+    /** The separate page being printed, kept while the print dialog lays it out. */
+    private WebView printing;
     private StudioRoutes routes;
     private SolveSource sources;
     private final ClueHistoryProxy clueHistory = new ClueHistoryProxy();
@@ -296,6 +300,39 @@ public final class StudioActivity extends Activity implements CompleteJobService
             CompleteJobService.request(StudioActivity.this, "pause".equals(value) ? CompleteJobService.ACTION_PAUSE : CompleteJobService.ACTION_STOP, id, 0);
         }
         @Override public void exit() { moveTaskToBack(true); }
+        @Override public void print(String title, String html, StudioBridge.Done<String> done) {
+            if (printing != null) { printing.destroy(); printing = null; }
+            final WebView page = new WebView(StudioActivity.this);
+            WebSettings settings = page.getSettings();
+            // The page is the interface's own print layout: it needs no script, file or network.
+            settings.setJavaScriptEnabled(false);
+            settings.setAllowFileAccess(false);
+            settings.setAllowContentAccess(false);
+            settings.setBlockNetworkLoads(true);
+            page.setWebViewClient(new WebViewClient() {
+                boolean opened;
+                @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                    return new WebResourceResponse("text/plain", "utf-8", 403, "Refused", java.util.Collections.<String, String>emptyMap(), new java.io.ByteArrayInputStream(new byte[0]));
+                }
+                @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) { return true; }
+                @Override public void onPageFinished(WebView view, String url) {
+                    if (opened || view != printing || destroyed) return;
+                    opened = true;
+                    try {
+                        PrintManager manager = (PrintManager) getSystemService(PRINT_SERVICE);
+                        PrintAttributes attributes = new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.NA_LETTER).build();
+                        manager.print(title, view.createPrintDocumentAdapter(title), attributes);
+                        done.done("shown");
+                    } catch (RuntimeException unavailable) {
+                        Log.w(TAG, "Printing is unavailable", unavailable);
+                        done.done("unavailable");
+                    }
+                }
+            });
+            // Kept until the next print or until the activity ends, while the print dialog uses it.
+            printing = page;
+            page.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
+        }
         @Override public LegacyData legacy() {
             java.util.List<String> bans = LegacyData.none();
             try (InputStream input = getAssets().open("default-exclusions.txt")) { bans = LegacyData.bans(ProjectStore.read(input, 1_000_000)); }
@@ -397,6 +434,7 @@ public final class StudioActivity extends Activity implements CompleteJobService
         if (pendingFile != null) pendingFile.onReceiveValue(null);
         closePort();
         if (web != null) { frame.removeView(web); web.destroy(); web = null; }
+        if (printing != null) { printing.destroy(); printing = null; }
         work.shutdown();
         super.onDestroy();
     }

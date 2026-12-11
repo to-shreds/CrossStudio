@@ -81,6 +81,17 @@ public final class StudioShellTest {
         same(404, routes.route("GET", o + "/complete-job-runtime.js").status, "Other packaged assets are not served");
         same(404, routes.route("GET", o + "/assets/sub/x.js").status, "No subfolders");
         same(404, routes.route("GET", o + "/data/wordlist.txt").status, "Only the listed root files");
+        // Help and credits shows the notices for the runtime only the app adds.
+        same("licenses/runtime/JAVET-LICENSE.txt", routes.route("GET", o + "/licenses/JAVET-LICENSE.txt").asset, "The Javet notice is served");
+        same("licenses/runtime/V8-LICENSE.txt", routes.route("GET", o + "/licenses/V8-LICENSE.txt").asset, "The V8 notice is served");
+        same("licenses/unorm-LICENSE.md", routes.route("GET", o + "/licenses/unorm-LICENSE.md").asset, "The unorm notice is served");
+        same("text/plain", routes.route("GET", o + "/licenses/V8-LICENSE.txt").mime, "as text");
+        same(404, routes.route("GET", o + "/licenses/AGPL-3.0.txt").status, "Only the listed notices");
+        same(404, routes.route("GET", o + "/licenses/runtime/V8-LICENSE.txt").status, "by their listed names");
+        for (String file : StudioRoutes.HOST_NOTICES.values()) {
+            java.io.File built = new java.io.File(file.startsWith("licenses/runtime/") ? "tooling/licenses/" + file.substring("licenses/runtime/".length()) : "shared/crossweb/" + file.substring("licenses/".length()));
+            check(built.isFile(), "The packaged notice " + file + " has a source");
+        }
         // The WebView the interface needs (structuredClone: Chromium 98).
         check(StudioRoutes.webViewSupported("98.0.4758.101") && StudioRoutes.webViewSupported("143.0.7499.34") && StudioRoutes.webViewSupported("124"), "A current WebView runs the interface");
         check(!StudioRoutes.webViewSupported("83.0.4103.106") && !StudioRoutes.webViewSupported("97.0.4692.98"), "Android 11's built-in WebView does not");
@@ -195,6 +206,8 @@ public final class StudioShellTest {
         @Override public void startJob(String id) { started.add(id); running = id; }
         @Override public void controlJob(String id, String value) { controls.add(id + ":" + value); }
         @Override public void exit() { exited = true; }
+        String printTitle, printHtml; StudioBridge.Done<String> printDone;
+        @Override public void print(String title, String html, StudioBridge.Done<String> done) { printTitle = title; printHtml = html; printDone = done; }
         @Override public void background(Runnable work) { work.run(); }
         @Override public void send(String message) { sent.add(message); }
         @Override public long now() { return now; }
@@ -234,6 +247,20 @@ public final class StudioShellTest {
         bridge.receive(call(6, "files.save", new JSONObject().put("name", "x.puz").put("mime", "text/html; charset=x").put("base64", "")));
         same("application/octet-stream", host.savedMime, "An unusual type is saved as plain bytes");
         host.saveDone = null;
+        // Printing hands the page to Android printing with a plain job name.
+        String page = "<!doctype html><title>Print</title><p>ÉTÉ “quoted”</p>";
+        bridge.receive(call(7, "print.html", new JSONObject().put("title", "My Puzzle/../x-puzzle").put("html", page)));
+        same("My Puzzle-..-x-puzzle", host.printTitle, "A job name keeps only plain characters");
+        same(page, host.printHtml, "and the page arrives intact");
+        host.printDone.done("shown");
+        same("shown", host.last().getString("result"), "The dialog's opening is reported");
+        same(7L, host.last().getLong("id"), "to the request that asked");
+        host.printHtml = null;
+        StringBuilder huge = new StringBuilder(); while (huge.length() <= StudioBridge.MAX_PRINT) huge.append("<p>xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</p>");
+        bridge.receive(call(8, "print.html", new JSONObject().put("title", "Big").put("html", huge.toString())));
+        check(host.last().has("error") && host.printHtml == null, "A page over the limit is refused");
+        bridge.receive(call(9, "print.html", new JSONObject().put("title", "").put("html", "<p>x</p>")));
+        same("Crossword", host.printTitle, "An empty job name becomes Crossword");
         // Complete Puzzle searches.
         String state = new JSONObject().put("id", "job-1").put("version", 1).put("status", "running").toString();
         bridge.receive(call(10, "jobs.run", new JSONObject().put("id", "job-1").put("state", state)));

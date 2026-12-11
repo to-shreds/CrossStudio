@@ -196,6 +196,31 @@ try {
   if (foreign.length) throw Error('The interface requested other hosts: ' + foreign.join(', '));
   screenshot('offline');
   step('offline', { online: offline.online, resources: offline.resources.length });
+
+  // 6. Print or PDF: the solution is laid out offline in a separate page and Android printing opens.
+  const openPrint = async () => {
+    await page.evaluate(`click('button', 'Menu ☰')`);
+    await page.evaluate(`click('button', 'Print or PDF')`);
+    await until(() => page.evaluate(`!!dialog('Print or PDF')`), 'the print dialog');
+    await page.evaluate(`click('input', 'Solution', dialog('Print or PDF'))`);
+    return page.evaluate(`!/Finish the grid/.test(dialog('Print or PDF').textContent)`);
+  };
+  let filledForPrint = false;
+  if (!(await openPrint())) {
+    // The migrated puzzle is unfinished: Fill missing (offline, on the device) finishes it first.
+    await page.evaluate(`click('button', 'Cancel', dialog('Print or PDF'))`);
+    await page.evaluate(`click('button', 'Fill missing')`);
+    await until(() => page.evaluate(`![...document.querySelectorAll('[role=gridcell]')].some(cell => /, empty(,|$)/.test(cell.getAttribute('aria-label') ?? ''))`), 'Fill missing to finish the grid', 180);
+    filledForPrint = true;
+    if (!(await openPrint())) throw Error('The finished grid still cannot be printed');
+  }
+  await page.evaluate(`click('button', 'Print', dialog('Print or PDF'))`);
+  await until(() => /printspooler/i.test(resumed()), 'Android printing', 60);
+  await new Promise(resolve => setTimeout(resolve, 3000));
+  screenshot('print');
+  adb('shell', 'input', 'keyevent', '4');
+  await until(() => /StudioActivity/.test(resumed()), 'the interface after closing printing', 30);
+  step('print', { filledForPrint, printing: 'com.android.printspooler' });
   problems.push(...page.problems);
   adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable');
   if (problems.length) throw Error('Page problems: ' + problems.join(' | '));

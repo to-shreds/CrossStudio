@@ -1,6 +1,6 @@
 {
   "repository": "to-shreds/CrossWeb",
-  "commit": "055e759e458274bed224429b72e0a408c8b75ecd",
+  "commit": "98ce306b7ce66e21c1fc666f42e948d1aa3ee7db",
   "build": "npm ci && npm run build (dist/index.html, dist/assets) && npm run build:android-jobs (dist-android/complete-job-runtime.js)",
   "engineSha256": "225880ef5f649b608bc6b58616499987d9c21d4a4ab030538ee3b199144cadb8",
   "dataSha256": "b5f9ea0484d985ce0f3d7511898562f7474d0eea669c5de93a9baac142b0ea87",
@@ -20,14 +20,15 @@
   },
   "note": "CrossStudio packages these files; tooling/check_crossweb_pin.py checks them, and with --rebuild rebuilds the interface and the runtime at the pinned commit. Update with tooling/sync_crossweb.py.",
   "web": {
-    "index.html": "ab915361141a3a93563c039afbd6c74fd76777cdb0cf294ad0fa7d316fe3a12e",
+    "index.html": "3c6e40de913abd76bdf9d0f62280ad5d97c470a480bd8808a3bda2e33b3c6106",
     "assets/complete.worker-CdrioZTD.js": "a6f3ec5323f6c809652b7a28eddf43c34d9a7040f36861ae1f5aec0ae9a95bd4",
     "assets/crossword.worker-BbjorIOH.js": "6fe208f080f58f94475f63684c92cd4f8232ce1ecd0f7c0af16c99d9a2b56af2",
     "assets/ginsberg.worker-C6gZGZW2.js": "ccf78e0cdd34aec09ad32cbbc297061a3db89e3429cea724d6b2aa3607eb31e5",
-    "assets/index-BhZd224i.css": "131dec2248912d8e5fb9e04ec650649cdd1d534fc1f03e82a23ef57a07504b0e",
-    "assets/index-COw20Aox.js": "76d1b0f153e68a5bf62571f1cfba611accaaa6d79fd3cb983ee104596b70053e",
+    "assets/index-BREwBSW5.js": "bae5a74fd9182fcd3c921475fc1c9f6a6e3709d9e256f727dd5e1b9e6170b999",
+    "assets/index-v32FrxFp.css": "b61b56eef5af2fd2e1ae37890d7ebff03678b3833330320199a17ab6fcf24a05",
     "assets/layout-audit-Q08dmI-Q.json": "db45ea4db39561cf5b8a0a87c67c30bd9356d83448cf5d005591bb7453adab76",
-    "assets/layout-catalog-Cr4NEpWx.json": "2ce993be306e05645f2188ebd9777cda8853e3cd53a192294d173cb56f58c000"
+    "assets/layout-catalog-Cr4NEpWx.json": "2ce993be306e05645f2188ebd9777cda8853e3cd53a192294d173cb56f58c000",
+    "assets/noticeTexts-BZuL_wa4.js": "6e8a03fc21269de15f90bb6c3c42ba49601de05a2ca7ac7b84900a8a4bbb420c"
   },
   "webData": {
     "CURATED_NOTICE.md": "5587147a4b4068a165ba56165fd377a8fb9261d64c46632a060586dd048992c4",
