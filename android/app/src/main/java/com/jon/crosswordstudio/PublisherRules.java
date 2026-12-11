@@ -30,6 +30,7 @@ public final class PublisherRules {
     }
 
     public static Limit words(SubmissionProfiles.Publisher p, int size, boolean themeless) {
+        if (!Puzzle.standardSize(size) && p != SubmissionProfiles.Publisher.GENERAL) return new Limit(0,0,false,false,"No supported newspaper profile for this size");
         String kind = size == 21 ? "21 × 21" : themeless ? "themeless 15 × 15" : "themed 15 × 15";
         switch (p) {
             case NYT: {
@@ -82,7 +83,7 @@ public final class PublisherRules {
 
     /** LAT's black-square preference (fewer than 43 daily themed, well under 80 Sunday); 0 where none is stated. */
     public static int preferredBlocksBelow(SubmissionProfiles.Publisher p, int size, boolean themeless) {
-        if (p != SubmissionProfiles.Publisher.LAT) return 0;
+        if (p != SubmissionProfiles.Publisher.LAT || !Puzzle.standardSize(size)) return 0;
         return size == 21 ? 80 : themeless ? 0 : 43;
     }
 }

@@ -1,3 +1,7 @@
+# CrossStudio 1.2.1 native parity patch
+
+Branch `hotfix/1.2.1-native-parity`, from the existing 1.2.0 development head. Actual changes: adaptive Autoclue batching, smaller personal-print construction grids, grouped Saved puzzles with no-op current selection, direct PDF, native backup and copy-only restore. Preserve the original signed release work; do not overwrite main, merge an unrelated PR, create a new signing identity or repeat redundant CI. Run focused regression tests and the established host/device release verification. No new signed APK or passing run has yet been established. Native backups include construction projects and checkpoints only; CrossWeb archive format, solving downloads and global settings are not included.
+
 # Crossword Studio handoff
 
 ## Solving and Autoclue development

@@ -7,8 +7,10 @@ public final class PuzzleTest {
     private static int checks;
     static void check(boolean value, String message) { checks++; if (!value) throw new AssertionError(message); }
     public static void main(String[] args) {
-        for (int size : new int[] { 15, 21 }) {
+        for (int size : new int[] { 5, 9, 11, 15, 21 }) {
             Puzzle p = new Puzzle(size);
+            check(Puzzle.standardSize(size) || p.publicationProfile.equals("general"), "Small sizes default to general printing");
+            check(size != 5 || p.pangramMode.equals(FillSettings.PREFER), "Mini pangram is a preference");
             check(p.entries().size() == size * 2, "Empty-grid Across/Down entries");
             check(p.structuralIssue() == null, "Connected full grid is structurally valid");
             check(p.entries().get(0).number == 1, "Top-left numbering");
@@ -41,6 +43,6 @@ public final class PuzzleTest {
         check(Puzzle.normalizeWord(" Silver lining! ").equals("SILVERLINING"), "Phrase normalization");
         boolean rejected = false; try { new Puzzle(13); } catch (IllegalArgumentException e) { rejected = true; }
         check(rejected, "Unsupported dimensions rejected");
-        System.out.println("PASS: " + checks + " model regression checks, both 15x15 and 21x21.");
+        System.out.println("PASS: " + checks + " model regression checks, all five sizes.");
     }
 }

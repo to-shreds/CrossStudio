@@ -9,7 +9,7 @@ public final class ProjectFormatTest {
     private static int assertions;
     private static void check(boolean condition, String message) { assertions++; if (!condition) throw new AssertionError(message); }
     public static void main(String[] args) throws Exception {
-        for (int size : new int[] {15, 21}) {
+        for (int size : new int[] {5, 9, 11, 15, 21}) {
             Puzzle p = new Puzzle(size); p.title = "A constructor’s puzzle"; p.manual[0] = 'S'; p.minScore = 40; p.rejected.add("ESNE");
             String[] cached = new String[size * size]; Arrays.fill(cached, "A"); cached[0] = "S";
             // A serialization-only fixture; vocabulary validity is separately tested by the engine.
@@ -20,6 +20,7 @@ public final class ProjectFormatTest {
             check(restored.rejected.contains("ESNE") && restored.minScore == 40, "Word preferences preserved");
             check(restored.familiarOnly, "Familiarity preference preserved independently of score");
             check(restored.title.equals(p.title), "Unicode title preserved");
+            check(restored.publicationProfile.equals(p.publicationProfile) && restored.pangramMode.equals(p.pangramMode), "Print profile and pangram override survive");
             Puzzle imported = ProjectStore.importFile(ProjectStore.ipuz(p));
             check(imported.manualCount() == 1, "Our IPUZ extension preserves construction state");
             JSONObject externallyEdited = ProjectStore.ipuz(p);
@@ -53,6 +54,6 @@ public final class ProjectFormatTest {
             broken = ProjectStore.encode(p); broken.put("cachedSolution", new JSONArray().put("S"));
             check(ProjectStore.decode(broken).warmSolution == null, "Wrong-size cached witness ignored");
         }
-        System.out.println("PASS: " + assertions + " project and IPUZ regression checks, both 15x15 and 21x21.");
+        System.out.println("PASS: " + assertions + " project and IPUZ regression checks, all five sizes.");
     }
 }

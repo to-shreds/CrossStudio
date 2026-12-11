@@ -32,7 +32,17 @@ public final class ProjectStore {
     public long lastSave(Puzzle puzzle) {
         return new File(directory, puzzle.id + ".json").lastModified();
     }
-    public void save(Puzzle puzzle) throws Exception {
+    public synchronized void save(Puzzle puzzle) throws Exception { write(puzzle, true); }
+    synchronized void saveCopy(Puzzle puzzle) throws Exception {
+        if (!puzzle.id.matches("[A-Za-z0-9-]{1,80}")) throw new IllegalArgumentException("Invalid puzzle identifier.");
+        File file = new File(directory, puzzle.id + ".json");
+        if (file.exists() || new File(file.getPath()+".bak").exists() || new File(file.getPath()+".new").exists()) throw new java.io.IOException("A restored project already exists.");
+        write(puzzle, false);
+    }
+    synchronized void deleteCopy(String id) {
+        if (id.matches("[A-Za-z0-9-]{1,80}")) new AtomicFile(new File(directory,id+".json")).delete();
+    }
+    private void write(Puzzle puzzle, boolean select) throws Exception {
         if (!puzzle.id.matches("[A-Za-z0-9-]{1,80}")) throw new IllegalArgumentException("Invalid puzzle identifier.");
         AtomicFile file = new AtomicFile(new File(directory, puzzle.id + ".json"));
         FileOutputStream output = null;
@@ -44,7 +54,7 @@ public final class ProjectStore {
                 if (!java.util.Arrays.equals(bytes, readBytes(saved, FILE_LIMIT))) throw new java.io.IOException("Saved project verification failed");
             }
             android.content.SharedPreferences prefs = context.getSharedPreferences("studio", 0);
-            if (!puzzle.id.equals(prefs.getString("current", "")) && !prefs.edit().putString("current", puzzle.id).commit())
+            if (select && !puzzle.id.equals(prefs.getString("current", "")) && !prefs.edit().putString("current", puzzle.id).commit())
                 throw new java.io.IOException("Could not save the current puzzle selection");
         } catch (Exception error) { if (output != null) file.failWrite(output); throw error; }
     }
@@ -55,9 +65,14 @@ public final class ProjectStore {
         if (!file.exists() && !new File(file.getPath() + ".bak").exists()) return null;
         try (InputStream input = new AtomicFile(file).openRead()) { return decode(new JSONObject(read(input, FILE_LIMIT))); }
     }
-    public List<Puzzle> list() {
+    public synchronized List<Puzzle> list() {
+        try { return readList(false); } catch (Exception e) { throw new IllegalStateException(e); }
+    }
+    synchronized List<Puzzle> listStrict() throws Exception { return readList(true); }
+    private List<Puzzle> readList(boolean strict) throws Exception {
         List<Puzzle> puzzles = new ArrayList<>(); File[] files = directory.listFiles();
         java.util.Set<String> projects = new java.util.HashSet<>();
+        if (strict && files == null) throw new java.io.IOException("Could not list saved puzzles.");
         if (files != null) for (File file : files) {
             String name = file.getName();
             if (name.endsWith(".json.bak")) name = name.substring(0, name.length() - 4);
@@ -66,7 +81,7 @@ public final class ProjectStore {
         for (String name : projects) {
             File file = new File(directory, name);
             try (InputStream input = new AtomicFile(file).openRead()) { puzzles.add(decode(new JSONObject(read(input, FILE_LIMIT)))); }
-            catch (Exception error) { android.util.Log.w("CrosswordStudio", "Could not read saved puzzle " + file.getName(), error); }
+            catch (Exception error) { if (strict) throw new java.io.IOException("Could not back up " + file.getName(),error); android.util.Log.w("CrosswordStudio", "Could not read saved puzzle " + file.getName(), error); }
         }
         Collections.sort(puzzles, (a,b) -> Long.compare(b.modified, a.modified)); return puzzles;
     }
@@ -142,7 +157,7 @@ public final class ProjectStore {
         p.targetDay=data.optString("targetDay","Unspecified"); p.difficulty=data.optString("difficulty","Unspecified"); p.fileSurname=data.optString("fileSurname");
         p.author = data.optString("author"); p.email = data.optString("email"); p.phone = data.optString("phone"); p.address = data.optString("address");
         p.copyright = data.optString("copyright"); p.notes = data.optString("notes"); p.themeDescription = data.optString("themeDescription");
-        p.publicationProfile = data.optString("publicationProfile", "nyt"); p.revealerPosition = data.optString("revealerPosition", "either");
+        p.publicationProfile = data.optString("publicationProfile", Puzzle.standardSize(p.size) ? "nyt" : "general"); p.revealerPosition = data.optString("revealerPosition", "either");
         p.themesAcrossOnly = data.optBoolean("themesAcrossOnly", true); p.themeSymmetry = data.optBoolean("themeSymmetry", true); p.aiAssisted = data.optBoolean("aiAssisted"); p.themeless = data.optBoolean("themeless");
         JSONArray circles = data.optJSONArray("circles"); if (circles != null) for (int i = 0; i < circles.length(); i++) { int at = circles.getInt(i); if (at >= 0 && at < p.circles.length && !p.blocks[at]) p.circles[at] = true; }
         JSONObject clueData = data.optJSONObject("clues"); if (clueData != null) {
@@ -158,7 +173,7 @@ public final class ProjectStore {
         words(data.optJSONArray("banned"), p.legacyBans);
         p.buttonLayout = data.optString("buttonLayout", "");
         p.fillMode = Puzzle.fillMode(data.optString("fillMode", "default"));
-        p.pangramMode = FillSettings.override(data.optString("pangramMode", "default"), false);
+        p.pangramMode = FillSettings.override(data.optString("pangramMode", p.size == 5 ? FillSettings.PREFER : "default"), false);
         p.duplicationMode = FillSettings.override(data.optString("duplicationMode", "default"), false);
         p.intensityMode = FillSettings.override(data.optString("intensityMode", "default"), true);
         repeats(data.optJSONArray("allowedRepeats"), p.allowedRepeats);
@@ -322,7 +337,7 @@ public final class ProjectStore {
     }
     private static Puzzle parseIpuz(JSONObject data) throws Exception {
         JSONObject dimensions = data.optJSONObject("dimensions");
-        if (dimensions == null || dimensions.optInt("width") != dimensions.optInt("height")) throw new IllegalArgumentException("Choose a square 15 × 15 or 21 × 21 project or IPUZ file.");
+        if (dimensions == null || dimensions.optInt("width") != dimensions.optInt("height")) throw new IllegalArgumentException("Choose a square 5 × 5, 9 × 9, 11 × 11, 15 × 15 or 21 × 21 project or IPUZ file.");
         Puzzle p = new Puzzle(dimensions.getInt("width")); JSONArray rows = data.getJSONArray("puzzle"), solution = data.optJSONArray("solution");
         if (rows.length() != p.size || solution != null && solution.length() != p.size) throw new IllegalArgumentException("The imported grid has the wrong height.");
         for (int y = 0; y < p.size; y++) {
