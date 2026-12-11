@@ -98,8 +98,26 @@ def webview():
     return next((line.strip() for line in adb("shell", "dumpsys", "webviewupdate").splitlines() if "Current WebView package" in line), "unknown")
 
 
+def leave_classic():
+    """
+    Ends the 1.x screens the smoke test left open the way a person leaves them: Home, so Classic saves
+    its open puzzle on pause as 1.x always does, then a stop once its files have stopped changing. The
+    snapshot that follows is then 1.x's own last word, and anything that changes after it was 2.0's.
+    """
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    previous, deadline = None, time.monotonic() + 30
+    while time.monotonic() < deadline:
+        listing = legacy_listing()
+        if listing == previous:
+            break
+        previous = listing
+        time.sleep(2)
+    adb("shell", "am", "force-stop", PKG)
+
+
 def legacy():
     OUT.mkdir(parents=True, exist_ok=True)
+    leave_classic()
     present = [p for p in LEGACY_PATHS if run_as("[ -e " + p + " ] && echo yes || true") == "yes"]
     archive = adb("exec-out", "run-as", PKG, "tar", "-cf", "-", *present, binary=True, timeout=300)
     names = tarfile.open(fileobj=io.BytesIO(archive)).getnames()
@@ -117,7 +135,8 @@ def legacy():
     opened = by_path(legacy_listing())
     changed = sorted(name for name in set(opened) | set(by_path(before)) if opened.get(name) != by_path(before).get(name))
     if changed:
-        raise RuntimeError("Opening 2.0 changed 1.x files on the old-WebView device: " + ", ".join(changed))
+        lines = ["before: " + (by_path(before).get(name) or "(none)") + " | after: " + (opened.get(name) or "(none)") for name in changed]
+        raise RuntimeError("Opening 2.0 changed 1.x files on the old-WebView device: " + ", ".join(changed) + "\n" + "\n".join(lines))
     if "Crossword Studio needs a newer Android System WebView" in texts:
         screen("old-webview")
         tap("Open Crossword Studio Classic")
