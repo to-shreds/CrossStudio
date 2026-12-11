@@ -737,7 +737,7 @@ def tour():
     find("PatchRows", prefix=True); click("Apply"); find("Menu")
     key("KEYCODE_HOME"); adb("shell", "am", "force-stop", pkg); launch()
     menu("Button layout"); find("PatchRows", prefix=True); click("Reset"); click("Apply")
-    menu("Autoclue"); find("Clues to fill"); find("Fill empty clues only"); find("Allow nearest difficulty"); click("Cancel")
+    menu("Autoclue"); find("Clues to fill"); find("Fill empty clues only"); find("Allow nearest difficulty", scroll=True); click("Cancel")
     passed("The native activity saved a named layout, reopened it after restart, reset it, and opened the offline Autoclue controls")
 
 
@@ -837,7 +837,7 @@ def select_download(filename, open_picker=None, ready=None):
 
 
 def allow_nearest():
-    check = find("Allow nearest difficulty")
+    check = find("Allow nearest difficulty", scroll=True)
     if check.get("checked") != "true":
         tap(check)
 
@@ -871,6 +871,8 @@ def online_autoclue_fixture(fixtures):
         shot("autoclue-cold-online"); click("Done")
         result = export_project("OnlineAutoclueCheck")
         assert len(result["clues"]) == 70 and all(c.get("historyText") and c.get("historyYear")==2020 for c in result["clues"].values())
+        # Selecting the active puzzle must leave the single batch undo available.
+        open_saved("OnlineAutoclueCheck")
         click("Undo"); assert not export_project("OnlineAutoclueCheck")["clues"]
         click("Redo"); assert export_project("OnlineAutoclueCheck")["clues"] == result["clues"]
     finally:
@@ -947,7 +949,17 @@ def cold_clue_file():
     adb("shell","svc","wifi","disable"); adb("shell","svc","data","disable")
     try:
         menu("Autoclue"); find_containing("Autoclue sends eligible answers"); click("Find clues")
-        find_containing("69 unavailable",tries=90); find_containing("1 failed"); click("Done")
+        # The first wave attempts ten distinct answers. The five- and two-wide
+        # retries revisit those same answers. The other sixty were never sent.
+        find_containing("Autoclue finished", tries=90)
+        summary = find_containing("unavailable").get("text","")
+        assert summary == "0 exact · 0 nearest · 0 preserved · 60 unavailable · 10 failed", summary
+        click("Done")
+        offline = export_project("AutoclueCheck")
+        original = json.loads((fixtures/"AutoclueCheck.crossword.json").read_text())
+        assert offline["cells"] == ["." if c=="#" else c for c in original["cells"]] and not offline["clues"]
+        evidence["offlineAutoclue"] = {"summary":summary, "puzzleUnchanged":True}
+        passed("Offline Autoclue left all 70 entries unchanged after ten distinct failures")
     finally:
         if prior_wifi != "0": adb("shell","svc","wifi","enable")
         if prior_data != "0": adb("shell","svc","data","enable")
@@ -1037,8 +1049,14 @@ def qa_checks(seeded):
     adb("shell",f"run-as {pkg} sh -c 'cat > {path}.new'",data=b'{"partial":')
     launch()
     menu("Saved puzzles")
-    rows = [n.get("text","") for n in ui()]
+    # Find both copies together, including on compact screens below the new controls.
+    for _ in range(6):
+        nodes = ui()
+        rows = [n.get("text","") for n in nodes]
+        if sum(t.startswith("UpgradeMarker") for t in rows) >= 2: break
+        swipe_up(nodes)
     assert sum(t.startswith("UpgradeMarker") for t in rows) == 2, rows
+    assert sum(p["title"].startswith("UpgradeMarker") for p in saved_files().values()) == 2
     recovered = json.loads(adb("exec-out","run-as",pkg,"cat",path))
     assert recovered["cells"] == edited["cells"] and recovered["clues"] == edited["clues"]
     key("KEYCODE_BACK"); find("Menu")
@@ -1267,9 +1285,14 @@ def small_puzzle_smoke():
         assert record["size"]==size and len(record["cells"])==size*size
         assert record["publicationProfile"]=="general"
         if size==5: assert record["pangramMode"]=="prefer"
+        key("KEYCODE_HOME"); adb("shell","am","force-stop",pkg); launch()
         open_saved(marker)
+        restored=export_project(marker)
+        for field in ("id","size","cells","publicationProfile","pangramMode"):
+            assert restored.get(field)==record.get(field), (marker,field)
         menu("Print puzzle / PDF"); find("Puzzle and clues"); find("Solution"); click("Cancel")
-    passed("All three small construction sizes opened, exported and reopened; general print routing is available")
+        evidence.setdefault("smallConstruction",[]).append(size)
+    passed("All three small construction sizes opened, exported and survived restart with their print settings")
 
 try:
     main()
