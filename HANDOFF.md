@@ -1,11 +1,25 @@
 # Crossword Studio handoff
 
+## Version 1.2.0 (released December 11, 2026)
+
+Install the signed APK over the existing app and choose **Update**. It replaces 1.1.1 in place and keeps saved puzzles. [Download the APK](https://github.com/to-shreds/CrossStudio/releases/download/v1.2.0/Crossword-Studio-1.2.0.apk) · [Release files](https://github.com/to-shreds/CrossStudio/releases/tag/v1.2.0) · [Signing and release run](https://github.com/to-shreds/CrossStudio/actions/runs/48723596358)
+
+| Release identity | Verified value |
+|---|---|
+| Package | `com.jon.crosswordstudio`, version code 11, Android 10+, ARM64 and x86_64 |
+| Signed APK | 55,270,670 bytes, SHA-256 `68f7d1d293185113ad570f6cababeff333d98e2a44ed557036b8a3a53a2bd644` |
+| Original signing certificate, SHA-256 | `00f0f8a7bf6de5ba574c63bfa6d728ded0c9e4dcb0fab5cb3a2869f79222ac90` |
+| Source commit | `5e6e8d4ca84c568c8ac64837c1a576fceec7238a` (PR #21 merged as `99980467`, then PR #25) |
+
+Before merging, the checks workflow passed host and all 32 Android checks on `37a7e74` ([run](https://github.com/to-shreds/CrossStudio/actions/runs/48717962274)). The first attempt on `b2a8c65` stopped only because the Android tour still looked for the removed Preserve existing clues checkbox ([run](https://github.com/to-shreds/CrossStudio/actions/runs/48711258407)). The release run then repeated the host, benchmark and Android tests on main, signed with the original key and passed 24 signed checks, including a direct install over the published 1.1.1 that kept a completed puzzle and its authored clue, and the longer 1.0.0, 1.1.0, 1.1.1 and 1.1.2 chain. All seven release files were downloaded again and matched `SHA256SUMS`; apksigner confirmed the original certificate.
+
 ## Builds, CI and repository visibility (December 11, 2026)
 
-- The repository is **public** as of December 11, 2026 (Jon's decision). Standard GitHub-hosted runners are therefore free. The release gates no longer require a private repository. The original signing key is still only the `CROSSSTUDIO_SIGNING_ZIP_B64` Actions secret plus Jon's private backup ZIP; secrets are masked in public logs and are not given to fork pull requests. Before the switch, all commits, release assets and run logs were scanned: no key, password, backup ZIP or token was found. Jon's personal email address is in commit metadata.
-- GitHub Actions had stopped on December 10 at 17:53 UTC because the account's private-repository minutes were used up (CrossStudio used about 1,440 job-minutes from December 8 to 10, mostly repeated emulator runs). Checks are now manual: **CrossStudio checks → Run workflow**.
-- Claude cloud sessions can now reach `dl.google.com`. `python3 tooling/bootstrap.py`, then `bash build.sh --emulator-test` (or `--unsigned`), builds an APK there in under a minute with Node 24 on `PATH`. Those sessions have no `/dev/kvm`, so emulator and original-signer gates run only in GitHub Actions.
+- Jon made the repository public on December 11, 2026, and it was private again later that day; 1.2.0 was built and released while it was public. While private, GitHub-hosted minutes count against the account's monthly allowance, which ran out on December 10 at 17:53 UTC (CrossStudio used about 1,440 job-minutes from December 8 to 10, mostly repeated emulator runs). Checks are manual: **CrossStudio checks → Run workflow**. Run them once per release candidate, not per checkpoint.
+- The release gates no longer require a private repository. The original signing key is still only the `CROSSSTUDIO_SIGNING_ZIP_B64` Actions secret plus Jon's private backup ZIP. Before the public switch all commits, release assets and run logs were scanned: no key, password, backup ZIP or token was found. Jon's personal email address is in commit metadata.
+- Claude cloud sessions can reach `dl.google.com`. `python3 tooling/bootstrap.py`, then `bash build.sh --emulator-test` (or `--unsigned`), builds an APK there in under a minute with Node 24 on `PATH`. Those sessions have no `/dev/kvm`, so emulator and original-signer gates run only in GitHub Actions.
 - CircleCI is not a verified path. Every CircleCI success on this repository, including the December 10 runner probe, went from pending to success in two or three seconds. Do not rely on it without its real job logs.
+- Superseded open PRs: #16 and #17 (unpublished 1.1.2 and 1.1.3 work, included in 1.2.0), #20 and #22 (CircleCI).
 
 ## Solving and Autoclue development
 
