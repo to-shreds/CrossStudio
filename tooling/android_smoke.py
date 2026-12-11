@@ -841,6 +841,7 @@ def online_autoclue_fixture(fixtures):
     finally:
         adb("shell","run-as",pkg,"touch","files/qa-online-done")
         output = process.communicate(timeout=30)[0].decode()
+        (OUT/"qa-controlled-transport.txt").write_text(output)
     assert "INSTRUMENTATION_CODE: -1" in output and "requests=70" in output, output[-1500:]
     spacing = int(re.search(r"minimumSpacingMs=(\d+)",output).group(1))
     assert spacing>=2200, spacing

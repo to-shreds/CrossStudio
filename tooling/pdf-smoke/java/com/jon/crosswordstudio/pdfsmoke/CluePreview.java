@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
 
 /** Provides synthetic historical rows to the QA app while its real Autoclue dialog runs. */
 public final class CluePreview extends Instrumentation {
@@ -29,6 +30,7 @@ public final class CluePreview extends Instrumentation {
         Bundle result=new Bundle();
         int outcome=Activity.RESULT_CANCELED;
         Set<String> answers=new HashSet<>();
+        CountDownLatch delivered=new CountDownLatch(1);
         long[] last={-1}, minimum={Long.MAX_VALUE};
         try {
             String base="com.jon.crosswordstudio.";
@@ -61,6 +63,7 @@ public final class CluePreview extends Instrumentation {
                         }
                     });
                 } else rows.invoke(values[1],Collections.singletonList(row));
+                if(request==70) delivered.countDown();
                 return null;
             });
             Object queue=lookup.getConstructor(clock,transport,gate).newInstance(
@@ -73,11 +76,19 @@ public final class CluePreview extends Instrumentation {
             Files.write(new File(dir,"qa-online-ready").toPath(),new byte[]{1});
             File done=new File(dir,"qa-online-done");
             long deadline=SystemClock.elapsedRealtime()+360000;
-            while(!done.isFile() && SystemClock.elapsedRealtime()<deadline) SystemClock.sleep(160);
+            while(!done.isFile() && delivered.getCount()!=0 && SystemClock.elapsedRealtime()<deadline) SystemClock.sleep(160);
+            boolean deliveredInTime=delivered.getCount()==0;
+            // Finishing instrumentation stops the app. Keep its Undo stack alive while the driver
+            // exports the applied, undone and redone projects through the system file picker.
+            if(deliveredInTime) {
+                long exportDeadline=SystemClock.elapsedRealtime()+360000;
+                while(!done.isFile() && SystemClock.elapsedRealtime()<exportDeadline) SystemClock.sleep(160);
+            }
             int[] count={0};long[] spacing={0};
             runOnMainSync(()->{count[0]=answers.size();spacing[0]=minimum[0];});
             result.putInt("requests",count[0]);result.putLong("minimumSpacingMs",spacing[0]);
-            if(!done.isFile() || count[0]!=70 || spacing[0]<2200) throw new IllegalStateException("Unexpected request count, spacing or completion");
+            if(!deliveredInTime || count[0]!=70 || spacing[0]<2200) throw new IllegalStateException("Controlled retrieval failed its time, count or spacing check");
+            if(!done.isFile()) throw new IllegalStateException("The driver did not finish checking its exports");
             outcome=Activity.RESULT_OK;
         } catch(Exception error) { result.putString("error",error.toString()); }
         finish(outcome,result);
