@@ -1,11 +1,11 @@
 {
   "repository": "to-shreds/CrossWeb",
-  "commit": "8a44a027a106296dd24d0f46c27769256d98dd01",
-  "build": "npm ci && npm run build:android-jobs (dist-android/complete-job-runtime.js)",
+  "commit": "055e759e458274bed224429b72e0a408c8b75ecd",
+  "build": "npm ci && npm run build (dist/index.html, dist/assets) && npm run build:android-jobs (dist-android/complete-job-runtime.js)",
   "engineSha256": "225880ef5f649b608bc6b58616499987d9c21d4a4ab030538ee3b199144cadb8",
   "dataSha256": "b5f9ea0484d985ce0f3d7511898562f7474d0eea669c5de93a9baac142b0ea87",
   "files": {
-    "complete-job-runtime.js": "57fedb56fb9cf7b3f6cacedd37a01d06a7a1ca8f97ae296945db87521ea19b17",
+    "complete-job-runtime.js": "741bd4d62e83170532bdbc52e9732616d545f7dc43a1502278a1adbfe62d04b7",
     "unorm-LICENSE.md": "32d538300c646997028414c0132de1d812910f31c370e4e60c7011f81afdaa8e"
   },
   "data": {
@@ -18,5 +18,44 @@
     "score-corrections.txt": "35db840c7606aeb935890cd40bb437d41be4035ae9269302352f2d3e22df8c9b",
     "default-exclusions.txt": "050b47535b14e5dc78b324c0e23e6ad72bd7f7e84dfc9d2b70556d0372708485"
   },
-  "note": "CrossStudio packages these files; tooling/check_crossweb_pin.py checks them, and with --rebuild rebuilds the runtime at the pinned commit."
+  "note": "CrossStudio packages these files; tooling/check_crossweb_pin.py checks them, and with --rebuild rebuilds the interface and the runtime at the pinned commit. Update with tooling/sync_crossweb.py.",
+  "web": {
+    "index.html": "ab915361141a3a93563c039afbd6c74fd76777cdb0cf294ad0fa7d316fe3a12e",
+    "assets/complete.worker-CdrioZTD.js": "a6f3ec5323f6c809652b7a28eddf43c34d9a7040f36861ae1f5aec0ae9a95bd4",
+    "assets/crossword.worker-BbjorIOH.js": "6fe208f080f58f94475f63684c92cd4f8232ce1ecd0f7c0af16c99d9a2b56af2",
+    "assets/ginsberg.worker-C6gZGZW2.js": "ccf78e0cdd34aec09ad32cbbc297061a3db89e3429cea724d6b2aa3607eb31e5",
+    "assets/index-BhZd224i.css": "131dec2248912d8e5fb9e04ec650649cdd1d534fc1f03e82a23ef57a07504b0e",
+    "assets/index-COw20Aox.js": "76d1b0f153e68a5bf62571f1cfba611accaaa6d79fd3cb983ee104596b70053e",
+    "assets/layout-audit-Q08dmI-Q.json": "db45ea4db39561cf5b8a0a87c67c30bd9356d83448cf5d005591bb7453adab76",
+    "assets/layout-catalog-Cr4NEpWx.json": "2ce993be306e05645f2188ebd9777cda8853e3cd53a192294d173cb56f58c000"
+  },
+  "webData": {
+    "CURATED_NOTICE.md": "5587147a4b4068a165ba56165fd377a8fb9261d64c46632a060586dd048992c4",
+    "FAMILIARITY_NOTICE.md": "b506bd03cf249472cfc0a65c7e55591bc1c1fe686f3b971b5402e654c52636a0",
+    "NOTICE.md": "ea45340bf0fea739cc6d9feebe71851bc1d8b3aba20247a71c41f5e825535ff9",
+    "QUALITY_NOTICE.md": "260c00f1d6df4374f9e9047e7fca9cd6cb9a9c44211efefbe585df03c67c04e4",
+    "QUALITY_REVIEW.md": "c4afac1ac95b19d85be384ed0c6497166424324b16ba252c6373ccb48580d084",
+    "WORDNET-LICENSE.txt": "7731175a77952e259390b496fab905e57118b8d19ad3a8383c67eee724ff443f",
+    "curated-rules.txt": "ccd9fa2e077b3be46a63f4297256b621f4f0ee3a304ad24bfe1e379f646cdc8b",
+    "default-exclusions.json": "2a4b5544f986d52d9473113e4c1c1912cc1b87178abf64453c6a50e849fca382",
+    "default-exclusions.txt": "050b47535b14e5dc78b324c0e23e6ad72bd7f7e84dfc9d2b70556d0372708485",
+    "familiar-exception-surfaces.txt": "f5686e3d39142f60481bb875058c59ca593e6fd7591d0f814aa9910b28eebcd7",
+    "familiar-exceptions.txt": "875295a5747ad29b7e04c710f5eaf254c55b3f53c5913cd10b67ee77be87deef",
+    "familiar-tokens.txt": "4fcbc504004c6ff3e5f95e3cb6c1aa5520d28d2019426b1e0d2468fdf5555a9f",
+    "familiarity-metadata.json": "98f04aba55e4ea44049e5d4d5f4d8dddad30f0bd9e08c0380ed2a0d34174e3e6",
+    "familiarity-validation.json": "1265ee6687fb83afd080127c4a462e5356979fcf9a2ec866fd2a604878b6797c",
+    "long-phrase-surfaces.txt": "7fbefb6eaa78d9252494e60dfc383c9a1afa0d91ff0c7d4f840377b9e6dede57",
+    "long-phrases.txt": "b9d82f8c83b4fe6c0f90ad21604478c742cc1c41251ff2791b037106af753463",
+    "metadata.json": "7246e5725b1426304b74bd7116b2af6cae621df95278b6247e1a08ecc6a8cba6",
+    "phrase-lemmas.txt": "f3d5f53ae122f279b591d2dbb151a2b883e8adc3c1308fd19ebcecf5b578b108",
+    "quality-metadata.json": "45346cd1742251c4df593b4b0548d3a751c3275c5738f2b1d6ee167458d01aa0",
+    "quality-tokens.txt": "475da6860aa39dcc5ce58ac38c377643e410f4f6b339856c4a2a765ce85b5b16",
+    "repeat-rules.txt": "4cd9f10edae7fa5f2f8c01ff6540e0f9a51badbb93937977447aafe8e09bf648",
+    "score-corrections-review.txt": "8ebaf16e94464cff4132c9f83cb0ba1c91c3d42bc8d03f9229c76676778e74d3",
+    "score-corrections.json": "c6f84f59863e343df1c0f85a77b04cd41669a880511ca06ca809a436504adaf4",
+    "score-corrections.txt": "35db840c7606aeb935890cd40bb437d41be4035ae9269302352f2d3e22df8c9b",
+    "wordfreq-CODE-LICENSE.txt": "262b51ebd3e7e29d3e5b82cb1fceefcf0a0db5627f119d4ad85157adfb6e16fe",
+    "wordfreq-UPSTREAM-CREDITS.md": "4f0500619a994dad675653c990f5156af80a1c0f961295c999e60a38fef8855f",
+    "wordlist.txt": "c313b1f0fdd746c0e4a628f9cc51cf0a293ff961e601380cab9e8a607cf79f22"
+  }
 }

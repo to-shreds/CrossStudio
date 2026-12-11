@@ -55,8 +55,11 @@ public final class CompleteJobService extends Service {
     private static final long WAKE_TIMEOUT_MS = 10 * 60 * 1000L, WAKE_RENEW_MS = 5 * 60 * 1000L, NOTIFY_INTERVAL_MS = 1000;
     private static final String TAG = "CompleteJobService";
 
-    /** In-process observers (the app's bridge): job id and its view JSON, on the main thread. */
-    public interface Observer { void changed(String jobId, String viewJson); }
+    /**
+     * In-process observers (the 2.0 interface's bridge), on the main thread: a job's progress
+     * view, its final view ({@code ended}), or a null view when the search failed.
+     */
+    public interface Observer { void changed(String jobId, String viewJson, boolean ended); }
     private static final CopyOnWriteArraySet<Observer> observers = new CopyOnWriteArraySet<>();
     private static volatile String runningId;
     public static void observe(Observer observer) { observers.add(observer); }
@@ -161,7 +164,7 @@ public final class CompleteJobService extends Service {
     private void progressed(String id, String viewJson) {
         long now = System.currentTimeMillis();
         if (now - wakeAt > WAKE_RENEW_MS) main.post(this::holdWake);
-        main.post(() -> { for (Observer observer : observers) observer.changed(id, viewJson); });
+        main.post(() -> { for (Observer observer : observers) observer.changed(id, viewJson, false); });
         if (now - notifiedAt < NOTIFY_INTERVAL_MS) return;
         notifiedAt = now;
         try {
@@ -173,7 +176,7 @@ public final class CompleteJobService extends Service {
     }
 
     private void finished(String id, String viewJson) {
-        for (Observer observer : observers) observer.changed(id, viewJson);
+        for (Observer observer : observers) observer.changed(id, viewJson, true);
         try {
             JSONObject view = new JSONObject(viewJson);
             String status = view.optString("status");
@@ -193,7 +196,7 @@ public final class CompleteJobService extends Service {
     }
 
     private void failed(String id, String cause) {
-        for (Observer observer : observers) observer.changed(id, null);
+        for (Observer observer : observers) observer.changed(id, null, true);
         if (!canNotify()) return;
         String text = "The search stopped unexpectedly (" + cause + "). Its last checkpoint is kept.";
         manager().notify(resultId(id), new Notification.Builder(this, CHANNEL_RESULT).setSmallIcon(statusIcon())
@@ -246,7 +249,8 @@ public final class CompleteJobService extends Service {
         return builder.build();
     }
     private PendingIntent open(String id) {
-        Intent intent = new Intent(this, MainActivity.class).putExtra(EXTRA_OPEN_JOB, id)
+        // Complete Puzzle belongs to the 2.0 interface, which shows the result.
+        Intent intent = new Intent(this, StudioActivity.class).putExtra(EXTRA_OPEN_JOB, id)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         return PendingIntent.getActivity(this, id.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }

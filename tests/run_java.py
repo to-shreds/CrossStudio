@@ -11,7 +11,7 @@ subprocess.run([sys.executable, str(ROOT / 'tests/fixtures/autoclue-1.1.2/genera
 CACHE = ROOT / '.build-tools'
 OUT = ROOT / 'build/model-regressions'
 OUT.mkdir(parents=True, exist_ok=True)
-tests = ['PuzzleTest', 'ProjectFormatTest', 'Phase2RoundTripTest', 'AuthoringUndoTest', 'ClueAiTest', 'HistoryTest', 'RatingsTest', 'RepairTest', 'LockModelTest', 'FillFlowTest', 'FillSettingsTest', 'PolicyTextTest', 'PolicyReportTest', 'QualityOverviewTest', 'LiveRepeatsTest', 'ReferenceLookupTest', 'ClueAppearanceTest', 'AppearanceTest', 'LayoutAuditTest', 'MenuTest', 'ButtonLayoutsTest', 'AutoclueTest', 'ProjectBackupTest', 'RequiredWordsTest', 'OnePointZeroTest']
+tests = ['PuzzleTest', 'ProjectFormatTest', 'Phase2RoundTripTest', 'AuthoringUndoTest', 'ClueAiTest', 'HistoryTest', 'RatingsTest', 'RepairTest', 'LockModelTest', 'FillFlowTest', 'FillSettingsTest', 'PolicyTextTest', 'PolicyReportTest', 'QualityOverviewTest', 'LiveRepeatsTest', 'ReferenceLookupTest', 'ClueAppearanceTest', 'AppearanceTest', 'LayoutAuditTest', 'MenuTest', 'ButtonLayoutsTest', 'AutoclueTest', 'ProjectBackupTest', 'RequiredWordsTest', 'OnePointZeroTest', 'StudioShellTest']
 classpath = os.pathsep.join(map(str, [CACHE / 'json-20240303.jar', CACHE / 'platform/android-36/android.jar', CACHE / 'javet-android/classes.jar']))
 sources = sorted((ROOT / 'android/app/src/main/java/com/jon/crosswordstudio').glob('*.java'))
 sources += [ROOT / 'tests' / (name + '.java') for name in tests]

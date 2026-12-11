@@ -90,34 +90,53 @@ smoke_args = upgrade_arguments()
 # Both native gates use the DocumentsUI picker instrumentation for the local clue file.
 run(sys.executable,"tooling/pdf-smoke/build.py")
 
+def boot(avd, memory, log):
+    """Starts a disposable emulator on port 5554 and waits for Android to finish booting."""
+    accelerated=os.access("/dev/kvm",os.R_OK|os.W_OK)
+    started=subprocess.Popen([CACHE/"emulator/emulator/emulator","-avd",avd,"-port","5554","-read-only",
+        "-no-window","-no-audio","-no-boot-anim","-no-snapshot","-no-metrics","-gpu","swiftshader",
+        "-accel","on" if accelerated else "off","-memory",memory,"-cores","2","-feature","-Vulkan"],
+        env=env,stdout=log,stderr=subprocess.STDOUT)
+    deadline=time.monotonic()+(300 if accelerated else 900)
+    while time.monotonic()<deadline:
+        if started.poll() is not None:
+            print((OUT/"emulator.log").read_text(errors="replace")[-3500:], flush=True)
+            raise RuntimeError("Emulator exited before Android finished booting")
+        try:
+            prop=subprocess.run([ADB,"-s","emulator-5554","shell","getprop","sys.boot_completed"],
+                env=env,timeout=10,capture_output=True).stdout
+            if prop.strip()==b"1": return started
+        except subprocess.TimeoutExpired: pass
+        time.sleep(2)
+    raise TimeoutError("Android boot timed out")
+
+
+def stop(started):
+    if started is None: return
+    started.terminate()
+    try: started.wait(timeout=10)
+    except subprocess.TimeoutExpired: started.kill(); started.wait()
+    subprocess.run([ADB,"kill-server"],env=env,check=False)
+
+
+# The 2.0 interface is checked on a second, Android 15 device: Android 11's built-in WebView is too old for it.
+shell_check = not args.signed and not args.running
 process=None
 with (OUT/"emulator.log").open("wb") as log:
     try:
         if not args.running:
-            run(sys.executable,"tooling/setup_emulator.py")
-            accelerated=os.access("/dev/kvm",os.R_OK|os.W_OK)
-            process=subprocess.Popen([CACHE/"emulator/emulator/emulator","-avd","Crossword","-port","5554","-read-only",
-                "-no-window","-no-audio","-no-boot-anim","-no-snapshot","-no-metrics","-gpu","swiftshader",
-                "-accel","on" if accelerated else "off","-memory","2048","-cores","2","-feature","-Vulkan"],
-                env=env,stdout=log,stderr=subprocess.STDOUT)
-            deadline=time.monotonic()+(300 if accelerated else 900)
-            while time.monotonic()<deadline:
-                if process.poll() is not None:
-                    print((OUT/"emulator.log").read_text(errors="replace")[-3500:], flush=True)
-                    raise RuntimeError("Emulator exited before Android finished booting")
-                try:
-                    prop=subprocess.run([ADB,"-s","emulator-5554","shell","getprop","sys.boot_completed"],
-                        env=env,timeout=10,capture_output=True).stdout
-                    if prop.strip()==b"1": break
-                except subprocess.TimeoutExpired: pass
-                time.sleep(2)
-            else: raise TimeoutError("Android boot timed out")
+            run(sys.executable,"tooling/setup_emulator.py",*(["--api","35"] if shell_check else []))
+            process=boot("Crossword","2048",log)
         if not args.signed:
             run(sys.executable,"tests/submission/emulator_smoke.py")
             run(sys.executable,"tests/submission/verify_pdfs.py")
         run(sys.executable,"tooling/android_smoke.py",*smoke_args)
+        if not args.signed:
+            # The 1.x data those screens wrote, and the 2.0 launcher on a WebView too old for the interface.
+            run(sys.executable,"tooling/check_shell_android.py","legacy")
+        if shell_check:
+            stop(process); process=None
+            process=boot("Crossword35","3072",log)
+            run(sys.executable,"tooling/check_shell_android.py","shell","--apk",smoke_args[1])
     finally:
-        if process is not None:
-            process.terminate()
-            try: process.wait(timeout=10)
-            except subprocess.TimeoutExpired: process.kill(); process.wait()
+        stop(process)

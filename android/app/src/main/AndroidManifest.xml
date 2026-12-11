@@ -12,7 +12,15 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="A crossword construction search the user started, which continues while the app is in the background until it ends or the user stops it." />
         </service>
         <activity android:name=".SolvingActivity" android:exported="false" android:configChanges="keyboardHidden|orientation|screenSize" />
-        <activity android:name=".MainActivity" android:exported="true" android:configChanges="keyboardHidden|orientation|screenSize" android:windowSoftInputMode="adjustResize">
+        <!-- Crossword Studio 2.0: the CrossWeb interface, packaged in the APK and served at the app's own origin. -->
+        <activity android:name=".StudioActivity" android:exported="true" android:launchMode="singleTask" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- The 1.x interface, kept beside 2.0 with its own projects until every feature has moved. -->
+        <activity android:name=".MainActivity" android:label="Crossword Studio Classic" android:taskAffinity="com.jon.crosswordstudio.classic" android:exported="true" android:configChanges="keyboardHidden|orientation|screenSize" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

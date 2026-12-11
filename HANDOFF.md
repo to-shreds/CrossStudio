@@ -6,10 +6,15 @@ CrossWeb becomes the one Crossword Studio application and this repository become
 
 - Phase One (feature work) is done in CrossWeb. Here it adds the Android background runtime for Complete Puzzle: `CompleteJobRunner`, `CompleteJobStore` and the `specialUse` foreground `CompleteJobService`, running CrossWeb's compiled runtime (`shared/crossweb/complete-job-runtime.js`, pinned with hashes in `shared/crossweb.lock.json` to CrossWeb `8a44a02`) in Javet. See [docs/2.0/BACKGROUND-JOBS.md](docs/2.0/BACKGROUND-JOBS.md).
 - Checks: `tooling/check_host.sh` now also runs `tooling/check_crossweb_pin.py` and `tests/CompleteJobHostTest.java` (real Javet, local stand-in clue server). `python3 tooling/check_crossweb_pin.py --rebuild <CrossWeb checkout>` rebuilds the runtime at the pinned commit and requires identical bytes.
-- Not yet run: the service on an emulator or device. It is scheduled with the 2.0 QA emulator run in Actions, once the hybrid interface that starts these jobs exists, so the Actions budget pays for one emulator run instead of two.
-- Do not break: the legacy 1.x native interface stays buildable and is not extended; `com.jon.crosswordstudio`, the original signer and increasing version codes; no network host other than through `ReferenceLookup`; no Java object bound into V8 or into a WebView.
+- Phase Two, hybrid prototype (built and verified on the host; not yet on a device). See [docs/2.0/ANDROID-SHELL.md](docs/2.0/ANDROID-SHELL.md).
+  - `StudioActivity` is the launcher: the CrossWeb interface (`shared/crossweb/web/`, pinned in `shared/crossweb.lock.json`) served at `https://appassets.androidplatform.net/` by `StudioRoutes` with a CSP and refusals, native `/api/clue-history` (`ClueHistoryProxy`) and `/api/solve-source` (`SolveSource`, moved out of `SolvingActivity` unchanged).
+  - `StudioBridge`: the WebMessagePort channel (`crossstudio-bridge/1`) for file saving, notifications, Complete Puzzle jobs, back, pause, notification open and the read-only 1.x data (`LegacyData`). No Java object is bound into the page.
+  - The 1.x interface stays as a second launcher, "Crossword Studio Classic" (`MainActivity`, own task), unchanged.
+  - Checks: `tests/StudioShellTest.java` (in `tests/run_java.py`); CrossWeb `npm run test:android-shell`; `tooling/sync_crossweb.py <CrossWeb checkout>` updates the bundle and the pin.
+- Not yet run: the shell, the service and the migration on an emulator or device. Scheduled as one QA emulator run in GitHub Actions with the side-by-side `.qa` package, then the signed install-over test with the real 1.2.0 and 1.2.1 APKs. Version is still 1.2.1 (code 12); it becomes 2.0.0 with a higher code at the release candidate.
+- Do not break: the legacy 1.x native interface stays buildable and is not extended; `com.jon.crosswordstudio`, the original signer and increasing version codes; no network host other than through `ReferenceLookup`; no Java object bound into V8 or into a WebView; the 2.0 code never writes a 1.x file or the `studio` preferences.
 
-Next: Phase Two, the hybrid shell (local origin, WebMessagePort bridge, native `/api/clue-history`, storage and document adapters, PDF, credentials), legacy data migration verified with the real 1.2.0 and 1.2.1 APKs, the side-by-side QA APK, then the signed candidate.
+Next: the QA emulator run, the open parity rows (CrossWeb `docs/studio-2.0/FEATURE-INVENTORY.md`), the performance comparison, then the signed candidate and the install-over test.
 
 ## 1.2.1 ready for private installation
 

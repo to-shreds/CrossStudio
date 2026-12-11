@@ -940,6 +940,13 @@ var CrossStudioJobBundle = (function(exports) {
     }
     return state;
   }
+  const PUZZLE_SIZES = [5, 9, 11, 15, 21];
+  function isPuzzleSize(value) {
+    return PUZZLE_SIZES.includes(value);
+  }
+  function standardSize(size) {
+    return size === 15 || size === 21;
+  }
   function hardCells$1(p) {
     const count = p.size * p.size;
     const out = Array.from({ length: count }, (_, i) => p.blocks[i] ? "." : p.rebus[i] ?? " ");
@@ -969,7 +976,7 @@ var CrossStudioJobBundle = (function(exports) {
   }
   function buildFillRequest(p, revision2, options = {}) {
     if (!Number.isSafeInteger(revision2) || revision2 < 0) throw new RangeError("Revision must be a nonnegative integer");
-    if (p.size !== 15 && p.size !== 21) throw new RangeError("Only 15 by 15 and 21 by 21 puzzles are supported");
+    if (!isPuzzleSize(p.size)) throw new RangeError("Only 5, 9, 11, 15 and 21 square puzzles are supported");
     if (p.blocks.length !== p.size * p.size || p.manual.length !== p.blocks.length)
       throw new RangeError("Puzzle cell arrays do not match the grid size");
     const mode = options.mode ?? "new";
@@ -1037,7 +1044,7 @@ var CrossStudioJobBundle = (function(exports) {
   }
   function newPuzzle(size = 15, id = cryptoId()) {
     const n = size * size;
-    return {
+    const p = {
       id,
       width: size,
       height: size,
@@ -1092,6 +1099,9 @@ var CrossStudioJobBundle = (function(exports) {
       nativeExtras: {},
       cellMetadata: {}
     };
+    if (!standardSize(size)) p.publicationProfile = "general";
+    if (size === 5) p.pangramMode = "prefer";
+    return p;
   }
   function defaultRequiredOptions() {
     return {
@@ -1207,8 +1217,8 @@ var CrossStudioJobBundle = (function(exports) {
   }
   function toSharedPuzzle(p) {
     assertPuzzle(p);
-    if (p.width !== p.height || p.width !== 15 && p.width !== 21)
-      throw new Error("Shared browser contract supports 15 x 15 and 21 x 21 grids.");
+    if (p.width !== p.height || !isPuzzleSize(p.width))
+      throw new Error("Shared browser contract supports 5, 9, 11, 15 and 21 square grids.");
     const blocks = p.cells.map((v) => v === "." || v === "#");
     const rebus = {};
     for (let i = 0; i < p.cells.length; i++) if (tokenIsLetter(p.cells[i]) && p.cells[i].length > 1) rebus[i] = p.cells[i];
@@ -1279,7 +1289,7 @@ var CrossStudioJobBundle = (function(exports) {
   }
   function fromSharedPuzzle(shared2, baseline) {
     if (baseline && baseline.id !== shared2.id) throw new Error("The editor is modifying another puzzle.");
-    if (shared2.size !== 15 && shared2.size !== 21) throw new Error("Unsupported shared grid size.");
+    if (!isPuzzleSize(shared2.size)) throw new Error("Unsupported shared grid size.");
     const p = baseline ? clonePuzzle(baseline) : newPuzzle(shared2.size, shared2.id);
     if (p.width !== shared2.size || p.height !== shared2.size) throw new Error("Use an explicit new puzzle for a grid dimension change.");
     const n = shared2.size * shared2.size;
