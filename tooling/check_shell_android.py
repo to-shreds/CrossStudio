@@ -56,6 +56,11 @@ def legacy_listing():
     return run_as(script)
 
 
+def by_path(listing):
+    """A legacy_listing() line for each file path ("size:mtime sha256  path")."""
+    return {line.split()[-1]: line for line in listing.splitlines() if line.strip()}
+
+
 def resumed():
     return " ".join(line for line in adb("shell", "dumpsys", "activity", "activities").splitlines() if "ResumedActivity" in line)
 
@@ -107,15 +112,25 @@ def legacy():
     time.sleep(3)
     texts = [node.get("text") for node in ui_nodes()]
     receipt = {"webview": version, "files": len(before.splitlines())}
+    # 2.0 itself must leave every 1.x file as it was. Classic is the 1.x app: once it runs it saves its
+    # open puzzle as 1.x always did, so after it opens the check is only that no 1.x file is gone.
+    opened = by_path(legacy_listing())
+    changed = sorted(name for name in set(opened) | set(by_path(before)) if opened.get(name) != by_path(before).get(name))
+    if changed:
+        raise RuntimeError("Opening 2.0 changed 1.x files on the old-WebView device: " + ", ".join(changed))
     if "Crossword Studio needs a newer Android System WebView" in texts:
         screen("old-webview")
         tap("Open Crossword Studio Classic")
         until(lambda: "MainActivity" in resumed(), "Classic to open from the WebView notice")
+        time.sleep(3)
+        after = by_path(legacy_listing())
+        lost = sorted(set(by_path(before)) - set(after))
+        if lost:
+            raise RuntimeError("1.x files were missing after Classic opened: " + ", ".join(lost))
         receipt["fallback"] = "Classic opened"
+        receipt["classicSaved"] = sorted(name for name, line in after.items() if by_path(before).get(name) != line)
     else:
         receipt["fallback"] = "not shown: this WebView runs the interface"
-    if legacy_listing() != before:
-        raise RuntimeError("Opening 2.0 changed 1.x files on the old-WebView device")
     adb("shell", "am", "force-stop", PKG)
     print("SHELL_LEGACY_DEVICE_VERIFIED " + json.dumps(receipt), flush=True)
 
