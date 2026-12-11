@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -32,6 +33,9 @@ import org.json.JSONObject;
  * - Word ratings, the history settings and the fill settings ({@link FillSettings}) are in the
  *   "studio" preferences. Default exclusions that 1.x copied into its list are left out: 2.0
  *   applies them anyway. A fill setting 1.x never stored is left out, so 2.0 uses the same default.
+ * - The look ({@link Appearance}, {@link ClueAppearance}) and the button layout are in the same
+ *   preferences; each is passed under its 1.x name and type, only when 1.x stored it, for 2.0 to
+ *   check and map.
  *
  * Plain Java, so it is tested on the host.
  */
@@ -41,6 +45,8 @@ final class LegacyData {
     /** The keys {@link FillSettings#from} reads for the settings of all puzzles. */
     static final String[] FILL_KEYS = { "advancedFill", "pangramPolicy", "duplicationPolicy", "searchIntensity", "rareLetters",
         "rareTarget", "doublePangram", "quickSeconds", "balancedSeconds", "bestSeconds" };
+    /** The keys of the look and of the button layout, with the type 1.x stores: {@link Appearance#ITEMS}, the All clues list, the layout. */
+    static final Map<String, Class<?>> APPEARANCE_KEYS = appearanceKeys();
     private final File puzzles, history;
     private final Map<String, ?> studio;
     private final Set<String> defaultBans;
@@ -78,9 +84,25 @@ final class LegacyData {
             Object value = studio.get(key);
             if (value instanceof Boolean || value instanceof Integer || value instanceof String) fill.put(key, value);
         }
+        JSONObject appearance = new JSONObject();
+        for (Map.Entry<String, Class<?>> key : APPEARANCE_KEYS.entrySet()) {
+            Object value = studio.get(key.getKey());
+            if (key.getValue().isInstance(value) && !(value instanceof String && ((String) value).length() > 20_000)) appearance.put(key.getKey(), value);
+        }
         return new JSONObject().put("version", 1).put("projects", projects).put("checkpoints", checkpoints)
             .put("current", current instanceof String && ID.matcher((String) current).matches() ? current : JSONObject.NULL)
-            .put("words", words).put("history", settings).put("fill", fill);
+            .put("words", words).put("history", settings).put("fill", fill).put("appearance", appearance);
+    }
+
+    private static Map<String, Class<?>> appearanceKeys() {
+        Map<String, Class<?>> keys = new LinkedHashMap<>();
+        for (Appearance.Item item : Appearance.ITEMS) keys.put(item.key, item.color ? String.class : Integer.class);
+        keys.put(ClueAppearance.DENSITY, String.class);
+        for (String key : new String[] { ClueAppearance.FONT_SP, ClueAppearance.ROW_PAD_DP, ClueAppearance.ROW_HEIGHT_DP }) keys.put(key, Integer.class);
+        keys.put(Appearance.CLUE_LEGACY_COMPACT, Boolean.class);
+        keys.put("buttonLayout", String.class);
+        keys.put("customButtons", String.class);
+        return Collections.unmodifiableMap(keys);
     }
 
     String project(String id) throws IOException {

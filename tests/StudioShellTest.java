@@ -395,6 +395,14 @@ public final class StudioShellTest {
         prefs.put("rareTarget", 3);
         prefs.put("bestSeconds", 90);
         prefs.put("keyboardAtStart", false);
+        prefs.put("clueDensity", "roomy");
+        prefs.put("clueFontSp", 18);
+        prefs.put("clueListCompact", true);
+        prefs.put("gridBlock", "#000000");
+        prefs.put("gridLetterPct", 90);
+        prefs.put("gridLight", 7);
+        prefs.put("buttonLayout", "Word Review");
+        prefs.put("customButtons", "[{\"name\":\"Mine\",\"top\":\"UNDO\",\"bottom\":\"KEEP\"}]");
         List<String> defaults = LegacyData.bans("# comment\nabc\n\nxyzzy \nNO\n");
         same("[ABC, XYZZY]", defaults.toString(), "Default exclusions are read as 1.x added them (comments and short lines skipped)");
         Map<String, String> before = snapshot(files);
@@ -423,6 +431,16 @@ public final class StudioShellTest {
         same(3, fill.getInt("rareTarget"), "including the rare-letter target");
         same(90, fill.getInt("bestSeconds"), "and the allowances");
         same(4, fill.length(), "Only fill settings 1.x stored come across");
+        JSONObject look = inventory.getJSONObject("appearance");
+        same("roomy", look.getString("clueDensity"), "The All clues list look comes across under its 1.x names");
+        same(18, look.getInt("clueFontSp"), "with its stored types");
+        same(true, look.getBoolean("clueListCompact"), "including the 1.0 Compact switch");
+        same("#000000", look.getString("gridBlock"), "The grid colors come across");
+        same(90, look.getInt("gridLetterPct"), "and the grid sizes");
+        same("Word Review", look.getString("buttonLayout"), "The button layout comes across");
+        same(true, look.getString("customButtons").contains("Mine"), "with the custom layouts");
+        same(false, look.has("gridLight"), "A value of the wrong type is left out");
+        same(7, look.length(), "Only look settings 1.x stored come across");
 
         same(a, data.project("a-1"), "A project is read byte for byte");
         same(b, data.project("b-2"), "An interrupted write is read from its good copy");
