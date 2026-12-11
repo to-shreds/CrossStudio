@@ -1247,6 +1247,19 @@ var CrossStudioJobBundle = (function(exports) {
   function enteredWord(p, e) {
     return e.cells.some((i) => !tokenIsLetter(p.cells[i])) ? null : e.cells.map((i) => p.cells[i]).join("");
   }
+  function keepAll(p) {
+    if (!p.suggested || p.cells.some((_, i) => !isBlock(p, i) && !tokenIsLetter(displayedToken$1(p, i)))) return false;
+    const accepted = new Set(p.acceptedWords);
+    for (const e of entries(p)) if (e.cells.some((i) => p.cells[i] === " ")) {
+      const word = displayedWord(p, e);
+      accepted.add(word);
+      if (p.declined) p.declined = p.declined.filter((w) => w !== word);
+    }
+    p.acceptedWords = [...accepted];
+    for (let i = 0; i < p.cells.length; i++) if (!isBlock(p, i) && p.cells[i] === " ") p.cells[i] = displayedToken$1(p, i);
+    return true;
+  }
+  const WAIVABLE = ["pangram", "duplication"];
   function reviveEntered(p) {
     if (!p.declined?.length) return;
     const entered = new Set(entries(p).map((e) => enteredWord(p, e)).filter((w) => w !== null));
@@ -1319,6 +1332,8 @@ var CrossStudioJobBundle = (function(exports) {
       rejected: [...p.rejected],
       declined: [...p.declined ?? []],
       allowedRepeats: [...p.allowedRepeats],
+      waivers: [...p.waivers],
+      dismissed: [...p.dismissedAdvisories],
       fillMode: p.fillMode,
       pangramMode: p.pangramMode,
       duplicationMode: p.duplicationMode,
@@ -1577,6 +1592,15 @@ var CrossStudioJobBundle = (function(exports) {
       case "applyFillMissing":
         applyFillMissing(next, action.cells, action.retainedValues);
         break;
+      case "keepAll": {
+        const shown = next.cells.map((_, i) => isBlock(next, i) ? "." : displayedToken$1(next, i));
+        if (action.shown.length !== shown.length || action.shown.some((token, i) => token !== shown[i]))
+          throw new Error("The fill changed. Nothing kept.");
+        if (!keepAll(next)) throw new Error("Wait for a complete fill first.");
+        const waived = action.waivers.filter((rule) => WAIVABLE.includes(rule));
+        next.waivers = [.../* @__PURE__ */ new Set([...next.waivers, ...waived])].sort();
+        break;
+      }
     }
     if (action.type === "cell" || action.type === "block" || action.type === "replace") reviveEntered(next);
     assertPuzzle(next);
