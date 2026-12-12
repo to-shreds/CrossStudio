@@ -82,6 +82,12 @@ final class StudioRoutes {
     /** {@code data}: each offline file the interface fetches from its root, and where it is in the APK's assets. */
     StudioRoutes(Map<String, String> data) { this.data = Collections.unmodifiableMap(new HashMap<>(data)); }
 
+    /** The process-wide Worker client serves only packaged files. Never proxy APIs or fall through to DNS. */
+    Route workerRoute(String method, String url) {
+        Route route = route(method, url);
+        return route.kind == Kind.ASSET || route.kind == Kind.REFUSED ? route : Route.refused(403);
+    }
+
     Route route(String method, String url) {
         if (!"GET".equals(method)) return Route.refused(405);
         URI uri;

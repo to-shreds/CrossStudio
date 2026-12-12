@@ -77,6 +77,16 @@ public final class StudioShellTest {
         same(null, routes.route("GET", o + "/api/clue-file?uri=content://other/doc").query, "No query names another document");
         same(405, routes.route("POST", o + "/api/clue-file").status, "and it is only read");
         same(404, routes.route("GET", o + "/api/clue-file/x").status, "No path below it");
+        // Worker requests share the page's strict origin, method and path checks, but no native APIs.
+        same("wordlist.txt", routes.workerRoute("GET", o + "/wordlist.txt?data=b5f9ea0484d985ce").asset, "Offline Worker vocabulary");
+        same("text/javascript", routes.workerRoute("GET", o + "/assets/crossword.worker-BbjorIOH.js").mime, "Worker module");
+        same(405, routes.workerRoute("POST", o + "/wordlist.txt").status, "Worker only reads");
+        for (String denied : new String[] { "http://" + StudioRoutes.HOST + "/wordlist.txt", o + ":8443/wordlist.txt",
+                o + ".invalid/wordlist.txt", o + "@example.org/wordlist.txt", "file:///wordlist.txt", "content://files/wordlist.txt",
+                o + "/%2e%2e/wordlist.txt", o + "/assets/../wordlist.txt", o + "/unlisted.txt",
+                o + "/api/clue-history?answer=APPLE", o + "/api/solve-source", o + "/api/clue-file" }) {
+            same(StudioRoutes.Kind.REFUSED, routes.workerRoute("GET", denied).kind, "Worker denied " + denied);
+        }
         // Refusals.
         same(403, routes.route("GET", "https://example.com/").status, "Another site is refused");
         same(403, routes.route("GET", "https://crosshare.org/api/clues/APPLE").status, "The page cannot reach the clue service directly");
