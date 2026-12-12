@@ -357,13 +357,17 @@ def upgrade(previous, apk, package):
     notice = find_text(r"Imported \d+ puzzles? from Crossword Studio 1\.x", "the 2.0 migration notice", 240)
     find_text(marker, "the 1.x puzzle open in 2.0", 60)
     screen("update-after")
+    adb("shell", "am", "force-stop", PKG)
+    adb("shell", "am", "start", "-W", "-n", activity("StudioActivity"))
+    find_text(marker, "the same project after a cold restart", 90)
+    screen("update-reopened")
     adb("shell", "am", "start", "-W", "-n", activity("MainActivity"))
     until(lambda: "MainActivity" in resumed(), "Classic to open after the update")
     find_text("^Menu$", "the Classic grid after the update")
     receipt = {"package": PKG, "previousVersion": before, "currentVersion": after, "webview": webview(),
                "previousApkSha256": hashlib.sha256(Path(previous).read_bytes()).hexdigest(),
                "currentApkSha256": hashlib.sha256(Path(apk).read_bytes()).hexdigest(),
-               "puzzle": marker, "notice": notice, "classicOpens": True, "passed": True}
+               "puzzle": marker, "notice": notice, "reopened": True, "classicOpens": True, "passed": True}
     (OUT / ("shell-update-" + before + ".json")).write_text(json.dumps(receipt, indent=2) + "\n")
     print("SHELL_UPDATE_VERIFIED " + json.dumps(receipt), flush=True)
 
@@ -384,4 +388,11 @@ if __name__ == "__main__":
     elif not args.previous:
         parser.error("upgrade needs --previous")
     else:
-        upgrade(args.previous, args.apk, args.package)
+        try:
+            upgrade(args.previous, args.apk, args.package)
+        except Exception:
+            try:
+                screen("update-failure")
+                (OUT / "update-failure.xml").write_text(adb("shell", "cat", "/sdcard/shell-ui.xml"))
+            finally:
+                raise

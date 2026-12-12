@@ -1,5 +1,11 @@
 # Crossword Studio handoff
 
+## 2.0.0 candidate refresh · December 12, 2026
+
+- Recovered main `a32be2d11203db9031e16279d8600bb3961664f2` passed all 151 engine tests. Package-only run [48932855259](https://github.com/to-shreds/CrossStudio/actions/runs/48932855259) produced the original-signer code 13 APK (SHA-256 `84504b626762c2afaf7dac166556e7b425991b2d5ec00bb3f684b0a7ea9fbb89`). Verified independently, archived privately and downloaded byte for byte. Superseded because the shared word list lost the checked current answer.
+- Code 14 takes CrossWeb [e659211](https://github.com/to-shreds/CrossWeb/commit/e6592114e751377ac86f38e29ff6d6e38dccc222) with that repair. Only the index and its script changed in the pin. Local production build and pin rebuild, all Java suites and unsigned package inspection passed. Unsigned bytes 56,098,332, SHA-256 `b1d108e159c3963b326b087cc50cabf847c64df28a93ae6e66bbc1bff4a95f33`.
+- Sign via the trusted main package job. For this APK separately dispatch `signed-updates.yml` with its run ID and verified APK hash. It has read permissions only and uses existing 1.2.x APKs, clean Android 15 install-over and restart checks plus the Android 11 Classic export comparisons for each baseline. These supplemental receipts cannot replace the full release gates. Android 15 offline Worker and signed device acceptance still pending. No promotion or install recommendation yet.
+
 ## 2.0.0 recovery · December 12, 2026
 
 **Build verified, device acceptance pending.** Recovered both Claude commits (`b6d830e`, `88003cd`) onto `447a50e` in `30f49ad`. The merge tree matches Claude's head. The application revision is `5d443ace1a7ed0a50475ac6835b07c6f964b1799`. Its process-wide WebView Worker client captures only app assets and immutable StudioRoutes. It refuses native APIs, other origins, unsafe paths and non-GET requests. The bridge, CSP, Classic, migration, data and CrossWeb `b010f3cd33103ba536bd541afcdd891bea0fc055` are unchanged.

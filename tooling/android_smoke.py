@@ -24,7 +24,7 @@ OUT = ROOT / "build/device-checks"
 OUT.mkdir(parents=True, exist_ok=True)
 ADB = os.environ.get("CROSSWORD_ADB", str(ROOT / ".build-tools/platform-tools/platform-tools/adb"))
 parser = argparse.ArgumentParser()
-parser.add_argument("previous", type=Path, help="The 1.0.0 APK for the full chain or the published 1.2.0 with --pair-only")
+parser.add_argument("previous", type=Path, help="The 1.0.0 APK for the full chain or the signed 1.2.x with --pair-only")
 parser.add_argument("current", type=Path, help="The current APK (the manifest version) to install over the existing app")
 parser.add_argument("--production", action="store_true")
 parser.add_argument("--phase", choices=("all", "online", "offline", "direct", "upgrades"), default="all",
@@ -34,18 +34,18 @@ parser.add_argument("--patch-base", type=Path)
 parser.add_argument("--gallery-base", type=Path)
 parser.add_argument("--previous-1-2-0", type=Path, help="Also check the published 1.2.0 directly")
 parser.add_argument("--previous-1-2-1", type=Path, help="Also check the signed 1.2.1 (delivered privately) directly")
-parser.add_argument("--pair-only", action="store_true", help="Supplement an existing release receipt with the published 1.2.0 update only")
+parser.add_argument("--pair-only", action="store_true", help="Check a single signed 1.2.x update in a separate receipt")
 args = parser.parse_args()
 chain = (args.intermediate, args.patch_base, args.gallery_base)
 if args.previous_1_2_0:
     if not args.production or hashlib.sha256(args.previous_1_2_0.read_bytes()).hexdigest() != "68f7d1d293185113ad570f6cababeff333d98e2a44ed557036b8a3a53a2bd644":
         parser.error("Use the published signed 1.2.0 APK")
 if args.previous_1_2_1:
-    if not args.production or args.pair_only or hashlib.sha256(args.previous_1_2_1.read_bytes()).hexdigest() != "08d7616392718b23470915f88886c44b77e307f1a07bbb3c45164693dab179e8":
-        parser.error("Use the signed 1.2.1 APK from its candidate release, with the full check")
+    if not args.production or hashlib.sha256(args.previous_1_2_1.read_bytes()).hexdigest() != "08d7616392718b23470915f88886c44b77e307f1a07bbb3c45164693dab179e8":
+        parser.error("Use the signed 1.2.1 APK from its candidate release")
 if args.pair_only:
-    if not args.previous_1_2_0 or args.previous != args.previous_1_2_0 or any(chain):
-        parser.error("The supplemental check requires only the published 1.2.0 and the signed update")
+    if bool(args.previous_1_2_0) == bool(args.previous_1_2_1) or args.previous != (args.previous_1_2_0 or args.previous_1_2_1) or any(chain):
+        parser.error("The supplemental check requires exactly one signed 1.2.x baseline and the signed update")
 elif not all(chain):
     parser.error("The full upgrade chain requires --intermediate, --patch-base and --gallery-base")
 if args.production and args.phase != "all":
@@ -55,8 +55,9 @@ evidence = {"package": pkg, "checks": [], "apkSha256": hashlib.sha256(args.curre
 report = OUT / ("signed-upgrade.json" if args.production else "android-smoke.json")
 STEPS = OUT / "qa-steps.txt"
 if args.pair_only:
-    report = OUT / "direct-from-1.2.0.json"
-    STEPS = OUT / "direct-from-1.2.0-steps.txt"
+    baseline = "1.2.0" if args.previous_1_2_0 else "1.2.1"
+    report = OUT / f"direct-from-{baseline}.json"
+    STEPS = OUT / f"direct-from-{baseline}-steps.txt"
 elif args.phase != "all":
     evidence["phase"] = args.phase
     report = OUT / f"android-qa-{args.phase}.json"
@@ -1182,9 +1183,10 @@ def main():
     adb("shell","input","keyevent","KEYCODE_WAKEUP");adb("shell","wm","dismiss-keyguard")
     for name in ("window_animation_scale","transition_animation_scale","animator_duration_scale"):
         adb("shell","settings","put","global",name,"0")
-    if args.previous_1_2_0:
+    if args.previous_1_2_0 or args.pair_only:
         if "package:" + pkg in adb("shell", "pm", "list", "packages", pkg).decode().splitlines():
             raise RuntimeError("Use a clean disposable emulator for the signed upgrade check")
+    if args.previous_1_2_0:
         APP["version"]="1.1"
         direct_update(args.previous_1_2_0, "1.2.0", "directFromOneTwoZero")
         APP["version"]="1.0"
@@ -1194,6 +1196,8 @@ def main():
         APP["version"]="1.1"
         direct_update(args.previous_1_2_1, "1.2.1", "directFromOneTwoOne")
         APP["version"]="1.0"
+        if args.pair_only:
+            return
     if args.production or args.phase == "direct":
         APP["version"]="1.1"; direct_update(args.patch_base, "1.1.1", "directFromOneOneOne"); APP["version"]="1.0"
         if args.phase == "direct":
