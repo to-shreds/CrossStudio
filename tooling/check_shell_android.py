@@ -327,6 +327,24 @@ def installed_version():
     return adb("shell", "dumpsys", "package", PKG).split("versionName=")[1].splitlines()[0].strip()
 
 
+def navigation(version):
+    """Same 24 keys as the Android 11 baseline. Report samples, never infer user-visible paint from gfxinfo."""
+    adb("shell", "dumpsys", "gfxinfo", PKG, "reset")
+    adb("shell", "for n in 1 2 3 4 5 6 7 8 9 10 11 12; do input keyevent KEYCODE_DPAD_RIGHT; sleep .12; input keyevent KEYCODE_DPAD_LEFT; sleep .12; done")
+    gfx = adb("shell", "dumpsys", "gfxinfo", PKG)
+    memory = adb("shell", "dumpsys", "meminfo", PKG)
+    (OUT / ("qa-navigation-" + version + ".txt")).write_text(gfx)
+    (OUT / ("qa-navigation-memory-" + version + ".txt")).write_text(memory)
+    metrics = {"keys": 24}
+    for percentile, latency in re.findall(r"(\d+)\w{2} percentile:\s*(\d+)ms", gfx):
+        metrics["p" + percentile + "Ms"] = int(latency)
+    for key, pattern, raw in [("frames", r"Total frames rendered:\s*(\d+)", gfx), ("pssKiB", r"TOTAL PSS:\s*(\d+)", memory)]:
+        if match := re.search(pattern, raw):
+            metrics[key] = int(match.group(1))
+    print("NAVIGATION", version, json.dumps(metrics), flush=True)
+    return metrics
+
+
 def upgrade(previous, apk, package):
     global PKG
     PKG = package
@@ -340,38 +358,56 @@ def upgrade(previous, apk, package):
     before = installed_version()
     adb("shell", "am", "start", "-W", "-n", activity("MainActivity"))
     marker = "UpdateProbe" + str(int(time.time()) % 100000)
-    classic_menu("New small puzzle")
-    find_text("^5 × 5$", "the small sizes")
-    tap("5 × 5")
+    # The small-puzzle chooser first shipped in 1.2.1. On 1.2.0 use
+    # the initial 15 x 15 that the app creates on a fresh installation.
+    if before == "1.2.1":
+        classic_menu("New small puzzle")
+        find_text("^5 × 5$", "the small sizes")
+        tap("5 × 5")
+    find_text("^Menu$", "the previous editor before typing")
+    adb("shell", "input", "keyevent", "KEYCODE_W")
     classic_menu("Rename / save")
-    field = until(lambda: next((n for n in ui_nodes() if n.get("class") == "android.widget.EditText"), None), "the name field")
-    x1, y1, x2, y2 = map(int, re.findall(r"\d+", field.get("bounds")))
+    # An ElementTree leaf tests false even when the EditText exists.
+    bounds = until(lambda: next((n.get("bounds") for n in ui_nodes() if n.get("class") == "android.widget.EditText"), None), "the name field")
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", bounds))
     adb("shell", "input", "tap", (x1 + x2) // 2, (y1 + y2) // 2)
     adb("shell", "input", "keyevent", "KEYCODE_MOVE_END", *(["KEYCODE_DEL"] * 40))
     adb("shell", "input", "text", marker)
+    find_text(marker, "the typed puzzle name")
     tap("Save")
     find_text("^Menu$", "the grid after saving")
     screen("update-before")
+    old_metrics = navigation(before)
     adb("shell", "am", "force-stop", PKG)
     install("-r", "-g", apk)
     after = installed_version()
     if after == before:
         raise RuntimeError("The update did not change the installed version")
+    # The migration notice lives in the sidebar, which is hidden on phones.
+    # Check the notice with the sidebar visible, then return to phone size.
+    adb("shell", "wm", "size", "1280x1600")
+    adb("shell", "wm", "density", "160")
     adb("shell", "am", "start", "-W", "-n", activity("StudioActivity"))
     notice = find_text(r"Imported \d+ puzzles? from Crossword Studio 1\.x", "the 2.0 migration notice", 240)
     find_text(marker, "the 1.x puzzle open in 2.0", 60)
+    entered = find_text(r"row \d+, column \d+, W,.*entered", "the migrated entered letter", 60)
     screen("update-after")
     adb("shell", "am", "force-stop", PKG)
+    adb("shell", "wm", "size", "reset")
+    adb("shell", "wm", "density", "reset")
     adb("shell", "am", "start", "-W", "-n", activity("StudioActivity"))
     find_text(marker, "the same project after a cold restart", 90)
+    find_text(re.escape(entered.split("W,")[0]) + "W,.*entered", "the same entered letter after a cold restart", 60)
     screen("update-reopened")
+    new_metrics = navigation(after)
     adb("shell", "am", "start", "-W", "-n", activity("MainActivity"))
     until(lambda: "MainActivity" in resumed(), "Classic to open after the update")
     find_text("^Menu$", "the Classic grid after the update")
     receipt = {"package": PKG, "previousVersion": before, "currentVersion": after, "webview": webview(),
                "previousApkSha256": hashlib.sha256(Path(previous).read_bytes()).hexdigest(),
                "currentApkSha256": hashlib.sha256(Path(apk).read_bytes()).hexdigest(),
-               "puzzle": marker, "notice": notice, "reopened": True, "classicOpens": True, "passed": True}
+               "navigation": {before: old_metrics, after: new_metrics},
+               "puzzle": marker, "notice": notice, "entered": entered, "reopened": True, "classicOpens": True, "passed": True}
     (OUT / ("shell-update-" + before + ".json")).write_text(json.dumps(receipt, indent=2) + "\n")
     print("SHELL_UPDATE_VERIFIED " + json.dumps(receipt), flush=True)
 

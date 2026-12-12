@@ -24,7 +24,14 @@ async function until(check, what, seconds = 60) {
 }
 const resumed = () => adb('shell', 'dumpsys', 'activity', 'activities').split('\n').filter(line => /ResumedActivity/.test(line)).join(' ');
 const jobFiles = () => { try { return adb('shell', 'run-as', PKG, 'ls', 'files/complete-jobs').split(/\s+/).filter(name => /\.json$/.test(name)); } catch { return []; } };
-const jobState = id => JSON.parse(adb('shell', 'run-as', PKG, 'cat', 'files/complete-jobs/' + id + '.json'));
+// CompleteJobStore allows 64 MiB. Node's default 1 MiB truncated a valid checkpoint
+// after clue lookups in run 48934844136. Never print captured state on an ADB error.
+const jobState = id => {
+  try {
+    return JSON.parse(execFileSync(ADB, ['-s', SERIAL, 'exec-out', 'run-as', PKG, 'cat', 'files/complete-jobs/' + id + '.json'],
+      { encoding: 'utf8', timeout: 60000, maxBuffer: 64 * 1024 * 1024 }));
+  } catch (error) { throw Error('Unable to read service checkpoint: ' + (error.code ?? error.name)); }
+};
 // Native screens (the system file picker), read with uiautomator.
 const uiNodes = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/shell-ui.xml'); return [...adb('shell', 'cat', '/sdcard/shell-ui.xml').matchAll(/<node [^>]*>/g)].map(match => match[0]); };
 const attr = (node, name) => (new RegExp(' ' + name + '="([^"]*)"').exec(node) ?? [])[1] ?? '';
@@ -149,8 +156,11 @@ try {
   console.log('WebView ' + adb('shell', 'dumpsys', 'webviewupdate').split('\n').find(line => /Current WebView package/.test(line))?.trim());
   adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable');
   adb('shell', 'svc', 'wifi', 'disable');
+  adb('shell', 'svc', 'data', 'disable');
   await until(() => adb('shell', 'settings', 'get', 'global', 'airplane_mode_on') === '1', 'airplane mode', 15);
-  step('airplane mode', { enabled: true, connectivity: adb('shell', 'dumpsys', 'connectivity').split('\n').find(line => /Active default network/.test(line))?.trim() });
+  const network = () => adb('shell', 'dumpsys', 'connectivity').split('\n').find(line => /Active default network/.test(line))?.trim();
+  await until(() => !/Active default network: \d+/.test(network()), 'network disconnection', 30);
+  step('airplane mode', { enabled: true, connectivity: network() });
   adb('shell', 'am', 'start', '-W', '-n', STUDIO);
   page = await connect();
   await until(() => page.evaluate(`!!document.querySelector('[role=grid]')`), 'the construction grid', 120);
@@ -190,6 +200,8 @@ try {
   step('offline reopen', { coldToVerifiedMs: Date.now() - reopenAt, cells: 225, locks: 2, authoredClues: 1, memory: adb('shell', 'dumpsys', 'meminfo', PKG).split('\n').find(l => /TOTAL PSS/.test(l))?.trim() });
   screenshot('reopened');
   adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable');
+  adb('shell', 'svc', 'data', 'enable');
+  adb('shell', 'svc', 'wifi', 'enable');
 
   // 2. Back closes the open dialog, then leaves the app.
   await page.evaluate(`click('button', 'Puzzles')`);
@@ -286,6 +298,9 @@ try {
 
   // 5. Offline: the interface and its engine load from the APK alone.
   adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable');
+  adb('shell', 'svc', 'wifi', 'disable');
+  adb('shell', 'svc', 'data', 'disable');
+  await until(() => !/Active default network: \d+/.test(network()), 'network disconnection', 30);
   adb('shell', 'am', 'force-stop', PKG);
   adb('shell', 'am', 'start', '-W', '-n', STUDIO);
   page = await connect();
@@ -327,7 +342,7 @@ try {
   // route, and Autoclue clues from it. Disconnecting stops keeping it. The grid is complete (step 6).
   const openAutoclue = async () => {
     await openEditor();
-    await page.evaluate(`find('section', 'Autoclue') || click('button', 'Autoclue', find('section', 'Clue editor'))`);
+    await page.evaluate(`!!find('section', 'Autoclue') || click('button', 'Autoclue', find('section', 'Clue editor'))`);
     await until(() => page.evaluate(`!!find('section', 'Autoclue')`), 'the Autoclue bar');
     await page.evaluate(`(() => { const source = find('section', 'Autoclue').querySelector('details.cw-clue-source-details'); source.open = true; return true; })()`);
   };
@@ -419,5 +434,9 @@ try {
   throw error;
 } finally {
   page?.close();
-  try { adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable'); } catch { /* best effort */ }
+  try {
+    adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable');
+    adb('shell', 'svc', 'data', 'enable');
+    adb('shell', 'svc', 'wifi', 'enable');
+  } catch { /* best effort */ }
 }
