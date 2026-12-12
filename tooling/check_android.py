@@ -25,7 +25,8 @@ parser.add_argument("--previous-1-1-1", type=Path, help="Published signed v1.1.1
 parser.add_argument("--previous-1-1-2", type=Path, help="Optional 1.1.2 migration fixture. Defaults to a build from its pinned development revision.")
 parser.add_argument("--previous-1-2-0", type=Path, help="Published signed 1.2.0 APK to test directly before the full chain")
 parser.add_argument("--previous-1-2-1", type=Path, help="Signed 1.2.1 APK delivered privately: tested directly on Android 11 and into the 2.0 interface on Android 15")
-parser.add_argument("--pair-only", action="store_true", help="Run only the separate upgrade receipt for the published 1.2.0 APK")
+parser.add_argument("--pair-only", action="store_true", help="Compare exported authored data for one signed 1.2.x update on Android 11")
+parser.add_argument("--signed-shell-only", action="store_true", help="Check one signed 1.2.x update in the Android 15 shell")
 parser.add_argument("--shell-only", action="store_true", help="Retry only the Android 15 part (the 2.0 interface and the 1.2.1 update) "
                     "with the 1.x data an earlier full run saved in build/device-checks/legacy-1x.tar. A release candidate runs the full check.")
 args = parser.parse_args()
@@ -35,10 +36,12 @@ if args.shell_only and not (OUT/"legacy-1x.tar").is_file():
     parser.error("--shell-only needs build/device-checks/legacy-1x.tar from an earlier full run")
 if args.previous_1_2_0 and not args.signed:
     parser.error("--previous-1-2-0 requires --signed")
-if args.previous_1_2_1 and (not args.signed or args.pair_only):
-    parser.error("--previous-1-2-1 requires --signed and the full check")
-if args.pair_only and (not args.previous_1_2_0 or any((args.previous, args.previous_1_1, args.previous_1_1_1, args.previous_1_1_2))):
-    parser.error("--pair-only needs --previous-1-2-0 and no other baseline")
+if args.previous_1_2_1 and not args.signed:
+    parser.error("--previous-1-2-1 requires --signed")
+if args.pair_only or args.signed_shell_only:
+    if not args.signed or args.running or args.shell_only or (args.pair_only and args.signed_shell_only) or \
+            bool(args.previous_1_2_0) == bool(args.previous_1_2_1) or any((args.previous, args.previous_1_1, args.previous_1_1_1, args.previous_1_1_2)):
+        parser.error("Select one standalone check, a signed candidate and exactly one 1.2.x baseline on a disposable emulator")
 
 
 def run(*argv):
@@ -65,7 +68,8 @@ def old_build(folder, signed, release=PREVIOUS_RELEASE, version="1.0.0"):
 
 def upgrade_arguments():
     if args.pair_only:
-        return [args.previous_1_2_0, args.signed, "--production", "--previous-1-2-0", args.previous_1_2_0, "--pair-only"]
+        baseline = args.previous_1_2_0 or args.previous_1_2_1
+        return [baseline, args.signed, "--production", "--previous-1-2-0" if args.previous_1_2_0 else "--previous-1-2-1", baseline, "--pair-only"]
     previous=args.previous if args.signed and args.previous else None
     if previous is None:
         with tempfile.TemporaryDirectory() as staging:
@@ -108,13 +112,15 @@ def update_baseline():
 
 
 run(sys.executable,"tooling/bootstrap.py")
-if args.shell_only:
+if args.signed_shell_only:
+    smoke_args = [None, args.signed]
+elif args.shell_only:
     smoke_args = [None, OUT/"current-qa.apk"]
     run("bash","build.sh","--emulator-test","--abis","x86_64","--output",smoke_args[1])
 else:
     smoke_args = upgrade_arguments()
-update_from = update_baseline()
-if not args.shell_only:
+update_from = (args.previous_1_2_0 or args.previous_1_2_1) if args.signed_shell_only else (None if args.pair_only else update_baseline())
+if not (args.shell_only or args.signed_shell_only):
     # Both native gates use the DocumentsUI picker instrumentation for the local clue file.
     run(sys.executable,"tooling/pdf-smoke/build.py")
 
@@ -171,9 +177,11 @@ with (OUT/"emulator.log").open("wb") as log:
     try:
         if not args.running:
             run(sys.executable,"tooling/setup_emulator.py",*(["--api","35"] if second_device else []))
-            if not args.shell_only:
+            if not (args.shell_only or args.signed_shell_only):
                 process=boot("Crossword","2048",log)
-        if args.shell_only:
+        if args.signed_shell_only:
+            print("SIGNED_SHELL_ONLY: Android 15 install-over and migration, separate from full release gates", flush=True)
+        elif args.shell_only:
             print("SHELL_ONLY: the Android 11 checks did not run; the 1.x data is the archive of an earlier full run", flush=True)
         else:
             if not args.signed:
