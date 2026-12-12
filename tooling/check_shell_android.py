@@ -45,6 +45,37 @@ def adb(*args, data=None, binary=False, timeout=120):
     return result.stdout if binary else result.stdout.decode(errors="replace").strip()
 
 
+def install(*args):
+    """
+    adb install, tried again once Android's package manager answers when it was not running: an emulator
+    can report sys.boot_completed and then restart its system server (QA run 48910712210 met
+    "cmd: Can't find service: package" at the first install after boot). An install either completes or
+    leaves nothing, so a retry is safe.
+    """
+    for attempt in range(1, 4):
+        try:
+            return adb("install", *args, timeout=300)
+        except RuntimeError as failed:
+            if attempt == 3 or not re.search(r"Can't find service|Failure calling service|device offline|closed", str(failed)):
+                raise
+            print("INSTALL_RETRY " + str(attempt) + " " + str(failed).splitlines()[-1][:300], flush=True)
+            package_manager()
+
+
+def package_manager(seconds=180):
+    """Waits until the package manager has answered three times in a row."""
+    answered, deadline = 0, time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        try:
+            answered = answered + 1 if "package:" in adb("shell", "pm", "path", "android", timeout=30) else 0
+        except (RuntimeError, subprocess.TimeoutExpired):
+            answered = 0
+        if answered >= 3:
+            return
+        time.sleep(3)
+    raise TimeoutError("Android's package manager did not answer within " + str(seconds) + " seconds")
+
+
 def run_as(script, **kw):
     return adb("shell", "run-as", PKG, "sh", "-c", "'" + script + "'", **kw)
 
@@ -179,7 +210,8 @@ def shell(apk):
     projects = sorted({PROJECT.match(n).group(1) for n in names if PROJECT.match(n)})
     checkpoints = sum(1 for n in names if CHECKPOINT.match(n) and CHECKPOINT.match(n).group(1) in projects)
     version = webview()
-    adb("install", "-r", "-g", apk, timeout=300)
+    package_manager()
+    install("-r", "-g", apk)
     adb("shell", "am", "force-stop", PKG)
     restore(archive, names)
     before = legacy_listing()
@@ -249,7 +281,8 @@ def upgrade(previous, apk, package):
         if PKG == RELEASE:
             raise RuntimeError("Use a clean disposable emulator for the signed update check")
         adb("uninstall", PKG)
-    adb("install", "-g", previous, timeout=300)
+    package_manager()
+    install("-g", previous)
     before = installed_version()
     adb("shell", "am", "start", "-W", "-n", activity("MainActivity"))
     marker = "UpdateProbe" + str(int(time.time()) % 100000)
@@ -266,7 +299,7 @@ def upgrade(previous, apk, package):
     find_text("^Menu$", "the grid after saving")
     screen("update-before")
     adb("shell", "am", "force-stop", PKG)
-    adb("install", "-r", "-g", apk, timeout=300)
+    install("-r", "-g", apk)
     after = installed_version()
     if after == before:
         raise RuntimeError("The update did not change the installed version")

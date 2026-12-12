@@ -26,7 +26,13 @@ parser.add_argument("--previous-1-1-2", type=Path, help="Optional 1.1.2 migratio
 parser.add_argument("--previous-1-2-0", type=Path, help="Published signed 1.2.0 APK to test directly before the full chain")
 parser.add_argument("--previous-1-2-1", type=Path, help="Signed 1.2.1 APK delivered privately: tested directly on Android 11 and into the 2.0 interface on Android 15")
 parser.add_argument("--pair-only", action="store_true", help="Run only the separate upgrade receipt for the published 1.2.0 APK")
+parser.add_argument("--shell-only", action="store_true", help="Retry only the Android 15 part (the 2.0 interface and the 1.2.1 update) "
+                    "with the 1.x data an earlier full run saved in build/device-checks/legacy-1x.tar. A release candidate runs the full check.")
 args = parser.parse_args()
+if args.shell_only and (args.signed or args.running or args.pair_only):
+    parser.error("--shell-only is for the QA build on a fresh emulator")
+if args.shell_only and not (OUT/"legacy-1x.tar").is_file():
+    parser.error("--shell-only needs build/device-checks/legacy-1x.tar from an earlier full run")
 if args.previous_1_2_0 and not args.signed:
     parser.error("--previous-1-2-0 requires --signed")
 if args.previous_1_2_1 and (not args.signed or args.pair_only):
@@ -102,10 +108,31 @@ def update_baseline():
 
 
 run(sys.executable,"tooling/bootstrap.py")
-smoke_args = upgrade_arguments()
+if args.shell_only:
+    smoke_args = [None, OUT/"current-qa.apk"]
+    run("bash","build.sh","--emulator-test","--abis","x86_64","--output",smoke_args[1])
+else:
+    smoke_args = upgrade_arguments()
 update_from = update_baseline()
-# Both native gates use the DocumentsUI picker instrumentation for the local clue file.
-run(sys.executable,"tooling/pdf-smoke/build.py")
+if not args.shell_only:
+    # Both native gates use the DocumentsUI picker instrumentation for the local clue file.
+    run(sys.executable,"tooling/pdf-smoke/build.py")
+
+def settled(started):
+    """After sys.boot_completed: the package manager answers three times in a row. An emulator can restart
+    its system server just after reporting boot (QA run 48910712210: "Can't find service: package")."""
+    answered, deadline = 0, time.monotonic()+180
+    while time.monotonic()<deadline:
+        if started.poll() is not None:
+            raise RuntimeError("Emulator exited after Android reported boot")
+        try:
+            out=subprocess.run([ADB,"-s","emulator-5554","shell","pm","path","android"],env=env,timeout=30,capture_output=True).stdout
+            answered = answered+1 if b"package:" in out else 0
+        except subprocess.TimeoutExpired: answered=0
+        if answered>=3: return started
+        time.sleep(3)
+    raise TimeoutError("Android's package manager did not answer after boot")
+
 
 def boot(avd, memory, log):
     """Starts a disposable emulator on port 5554 and waits for Android to finish booting."""
@@ -122,7 +149,7 @@ def boot(avd, memory, log):
         try:
             prop=subprocess.run([ADB,"-s","emulator-5554","shell","getprop","sys.boot_completed"],
                 env=env,timeout=10,capture_output=True).stdout
-            if prop.strip()==b"1": return started
+            if prop.strip()==b"1": return settled(started)
         except subprocess.TimeoutExpired: pass
         time.sleep(2)
     raise TimeoutError("Android boot timed out")
@@ -144,14 +171,18 @@ with (OUT/"emulator.log").open("wb") as log:
     try:
         if not args.running:
             run(sys.executable,"tooling/setup_emulator.py",*(["--api","35"] if second_device else []))
-            process=boot("Crossword","2048",log)
-        if not args.signed:
-            run(sys.executable,"tests/submission/emulator_smoke.py")
-            run(sys.executable,"tests/submission/verify_pdfs.py")
-        run(sys.executable,"tooling/android_smoke.py",*smoke_args)
-        if not args.signed:
-            # The 1.x data those screens wrote, and the 2.0 launcher on a WebView too old for the interface.
-            run(sys.executable,"tooling/check_shell_android.py","legacy")
+            if not args.shell_only:
+                process=boot("Crossword","2048",log)
+        if args.shell_only:
+            print("SHELL_ONLY: the Android 11 checks did not run; the 1.x data is the archive of an earlier full run", flush=True)
+        else:
+            if not args.signed:
+                run(sys.executable,"tests/submission/emulator_smoke.py")
+                run(sys.executable,"tests/submission/verify_pdfs.py")
+            run(sys.executable,"tooling/android_smoke.py",*smoke_args)
+            if not args.signed:
+                # The 1.x data those screens wrote, and the 2.0 launcher on a WebView too old for the interface.
+                run(sys.executable,"tooling/check_shell_android.py","legacy")
         if second_device:
             stop(process); process=None
             process=boot("Crossword35","3072",log)
