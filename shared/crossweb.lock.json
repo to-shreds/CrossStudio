@@ -1,6 +1,6 @@
 {
   "repository": "to-shreds/CrossWeb",
-  "commit": "ba7f0ee0927beb9bc6b95c211a450cea9852b175",
+  "commit": "d0531235a430dd45c50f212f6b2e38f0d8e689d0",
   "build": "npm ci && npm run build (dist/index.html, dist/assets) && npm run build:android-jobs (dist-android/complete-job-runtime.js)",
   "engineSha256": "225880ef5f649b608bc6b58616499987d9c21d4a4ab030538ee3b199144cadb8",
   "dataSha256": "b5f9ea0484d985ce0f3d7511898562f7474d0eea669c5de93a9baac142b0ea87",
@@ -20,12 +20,12 @@
   },
   "note": "CrossStudio packages these files; tooling/check_crossweb_pin.py checks them, and with --rebuild rebuilds the interface and the runtime at the pinned commit. Update with tooling/sync_crossweb.py.",
   "web": {
-    "index.html": "2458220189658902f4ce6dfaf2b027ed8877dfa33db879aec1b973c49bd24413",
+    "index.html": "da9fbc866d4c9d7745fe503c9ba29c304f998b8d8dd7591f12835248b6b290ef",
     "assets/complete.worker-6lBM74lj.js": "e8f9f0be9068dc5fb9ce7b38bf2c6259986a3f6ccab93f28fea593df9009cc20",
     "assets/crossword.worker-BbjorIOH.js": "6fe208f080f58f94475f63684c92cd4f8232ce1ecd0f7c0af16c99d9a2b56af2",
     "assets/ginsberg.worker-C6gZGZW2.js": "ccf78e0cdd34aec09ad32cbbc297061a3db89e3429cea724d6b2aa3607eb31e5",
-    "assets/index-CPmZzHhG.js": "b4fab0f97acb294f50fbfd6974129a578c2cbd7d96889ca8afd9193935b953ed",
-    "assets/index-CbfPUtQv.css": "482bc9b883264a3a54bcbf1bc026df942c94908ea516fceb21b83defd708c9df",
+    "assets/index-C9YCxVu8.css": "aca190d1426f42b8575a4c06d0501491122d1a490b49f70701134819ede9dab8",
+    "assets/index-M4v8eQOX.js": "cd5d3867667e19d7cebcc515b48b5921dd0ac2e43c628cb42dd9f7460ed6ca6a",
     "assets/layout-audit-Q08dmI-Q.json": "db45ea4db39561cf5b8a0a87c67c30bd9356d83448cf5d005591bb7453adab76",
     "assets/layout-catalog-Cr4NEpWx.json": "2ce993be306e05645f2188ebd9777cda8853e3cd53a192294d173cb56f58c000",
     "assets/noticeTexts-BZuL_wa4.js": "6e8a03fc21269de15f90bb6c3c42ba49601de05a2ca7ac7b84900a8a4bbb420c"

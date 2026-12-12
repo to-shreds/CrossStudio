@@ -445,6 +445,18 @@ public final class StudioShellTest {
         same(false, new LegacyData(files, prefs, defaults).inventory().has("vocabulary"), "No index is passed when 1.x stored none");
         vocabularyPrefs.put("index", "not json");
         same(false, new LegacyData(files, prefs, defaults, vocabularyPrefs).inventory().has("vocabulary"), "nor when it cannot be read");
+        same(false, inventory.has("gallery"), "No gallery filter is passed when 1.x saved none");
+        prefs.put("galleryFilter", "{\"size\":21,\"publisher\":1,\"kind\":9,\"day\":7,\"sort\":8,\"maxWords\":144,\"starterOnly\":true,"
+            + "\"favorites\":[\"sunday-21-4\"],\"recent\":[\"sunday-21-4\",\"themed-15-2\"]}");
+        JSONObject gallery = new LegacyData(files, prefs, defaults).inventory().getJSONObject("gallery");
+        same(21, gallery.getInt("size"), "The gallery filter comes across");
+        same(2, gallery.getInt("kind"), "as 1.x reads it, a choice out of range kept within the list");
+        same(144, gallery.getInt("maxWords"), "with its limits");
+        same("[\"sunday-21-4\"]", gallery.getJSONArray("favorites").toString(), "its favorites");
+        same("[\"sunday-21-4\",\"themed-15-2\"]", gallery.getJSONArray("recent").toString(), "and its recent layouts");
+        prefs.put("galleryFilter", "{not json");
+        same(false, new LegacyData(files, prefs, defaults).inventory().has("gallery"), "An unreadable gallery filter is left out");
+        prefs.remove("galleryFilter");
         JSONObject look = inventory.getJSONObject("appearance");
         same("roomy", look.getString("clueDensity"), "The All clues list look comes across under its 1.x names");
         same(18, look.getInt("clueFontSp"), "with its stored types");

@@ -38,6 +38,8 @@ import org.json.JSONObject;
  *   check and map.
  * - Vocabulary tracking's index is in the "vocabulary" preferences ({@link VocabularyTracker}); its
  *   settings are fill settings.
+ * - The layout gallery's saved filter, favorites and recent layouts are "galleryFilter" in the
+ *   "studio" preferences ({@link LayoutFilter}), passed as {@link LayoutFilter#fromJson} reads them.
  *
  * Plain Java, so it is tested on the host.
  */
@@ -99,7 +101,17 @@ final class LegacyData {
             .put("words", words).put("history", settings).put("fill", fill).put("appearance", appearance);
         JSONObject tracked = vocabularyIndex();
         if (tracked != null) out.put("vocabulary", tracked);
+        JSONObject gallery = galleryFilter();
+        if (gallery != null) out.put("gallery", gallery);
         return out;
+    }
+
+    /** The gallery's saved filter as 1.x reads it, or null when 1.x never saved one or it cannot be read. */
+    private JSONObject galleryFilter() {
+        Object saved = studio.get("galleryFilter");
+        if (!(saved instanceof String) || ((String) saved).length() > 200_000) return null;
+        try { return LayoutFilter.fromJson(new JSONObject((String) saved), 15).toJson(); }
+        catch (Exception unreadable) { return null; }
     }
 
     /**
