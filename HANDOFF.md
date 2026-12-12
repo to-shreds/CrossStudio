@@ -1,6 +1,14 @@
 # Crossword Studio handoff
 
-## Crossword Studio 2.0 (in progress on `claude/busy-hopper-5rzgk8`)
+## 2.0.0 recovery · December 12, 2026
+
+**Build verified, device acceptance pending.** Recovered both Claude commits (`b6d830e`, `88003cd`) onto `447a50e` in `30f49ad`. The merge tree matches Claude's head. The application revision is `5d443ace1a7ed0a50475ac6835b07c6f964b1799`. Its process-wide WebView Worker client captures only app assets and immutable StudioRoutes. It refuses native APIs, other origins, unsafe paths and non-GET requests. The bridge, CSP, Classic, migration, data and CrossWeb `b010f3cd33103ba536bd541afcdd891bea0fc055` are unchanged.
+
+- Fresh on this host with Node 24.22.3 and Java 21. All 26 suites in `python3 tests/run_java.py` passed (282 StudioShellTest checks). `python3 tooling/check_crossweb_pin.py --rebuild ../CrossWeb` reproduced the runtime, 9 web files and 27 offline inputs byte for byte. LocalConstructionCheck passed. CompleteJobHostTest completed 70/70 with the local server and recovered after interruption. CrossWeb's built shell test passed with a stand-in bridge. Its Chromium Worker loaded 183,720 entries, checked 15×15 and 21×21 fills and passed cancellation and recovery.
+- `./build.sh --unsigned` and `python3 tooling/verify_apk.py --inspect-inputs dist/*-unsigned.apk` passed. Production ID, code 13, ARM64 and x86_64, 56,098,247 unsigned bytes, SHA-256 `baae6105652291818ca81e84762e39b2f86b65e523282054371efdedaa561e43`. This digest identifies the unsigned build only.
+- Next, use manual `package.yml` on main with the reviewed full main SHA as `source`. It verifies the original signer and package, uploads only the candidate and receipts and has no release-write permission. Keep verified bytes in private ProjectStatus. Separately run focused Android 15 QA with `shell_from_run=48917730505` (legacy archive SHA-256 `16a6e1bd5770edb02a3838a0fb1f9f483c2d4f8b79831a7a69b26ad66b77867a`). Verify both real signed updates and remaining acceptance before promotion. Keep 1.2.1 as the install recommendation pending device evidence. No stable publication without approval.
+
+## Previous 2.0 development record
 
 CrossWeb becomes the one Crossword Studio application and this repository becomes its Android shell. CrossWeb controls the interface, the construction core (moved from `engine/`, `data/` at the 1.2.1 baseline) and the Complete Puzzle orchestration; this repository controls the Android host, background service, storage and document adapters, migration and signing. Decision record and parity checklist: CrossWeb `docs/studio-2.0/ARCHITECTURE.md` and `docs/studio-2.0/FEATURE-INVENTORY.md`. Readiness: ProjectStatus `projects/crossword-studio/STATUS.md`.
 
@@ -17,7 +25,7 @@ CrossWeb becomes the one Crossword Studio application and this repository become
 
 State on December 12, 2026 (session ended by Jon): 2.0 is merged to `main` (PRs #27 and #28, `447a50e`); no release candidate exists (release runs 48929212317 and 48929982532 were cancelled). Android 15 QA runs 48929134851 and 48929946133 passed the migration (4 puzzles, 5 checkpoints), Back, the system save dialog and the start of Complete Puzzle, and found a real app bug: the interface's engine Worker cannot load its vocabulary on WebView 124 ("Crossword solver unavailable: TypeError: Failed to fetch"), because WebView sends dedicated-worker requests to the ServiceWorkerClient, not the page's WebViewClient. Fix on this branch at `b6d830e` (StudioActivity routes them through StudioRoutes; the check fails at step 1 if the engine does not load); `tests/run_java.py` passed; not yet compiled into an APK or run on a device. The side-by-side test APK handed over earlier (`b8143ce`) has this bug.
 
-Next: build and run `verify.yml` with `shell_from_run=48917730505` at `b6d830e` (about 15 minutes); if it passes, merge to `main` and dispatch `release.yml` `candidate` (about 2 hours, full checks plus the signed 1.2.0 and 1.2.1 install-over).
+Superseded plan at the end of the previous session: build and run `verify.yml` with `shell_from_run=48917730505` at `b6d830e` (about 15 minutes); if it passes, merge to `main` and dispatch `release.yml` `candidate` (about 2 hours, full checks plus the signed 1.2.0 and 1.2.1 install-over).
 
 ## 1.2.1 ready for private installation
 
