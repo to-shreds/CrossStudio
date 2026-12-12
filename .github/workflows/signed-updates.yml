@@ -6,6 +6,10 @@ on:
         description: Successful trusted package.yml run on main
         required: true
         type: string
+      from_build_14:
+        description: Also upgrade the exact signed build 14 while its Actions package is available
+        type: boolean
+        default: false
       android15_only:
         description: Run only the Android 15 cases if Android 11 passed on these same bytes
         type: boolean
@@ -26,7 +30,10 @@ jobs:
       fail-fast: false
       matrix:
         api: ${{ fromJSON(inputs.android15_only && '[35]' || '[35,30]') }}
-        baseline: ['1.2.0', '1.2.1']
+        baseline: ${{ fromJSON(inputs.from_build_14 && '["1.2.0","1.2.1","build14"]' || '["1.2.0","1.2.1"]') }}
+        exclude:
+          - api: 30
+            baseline: build14
     env:
       BASELINE: ${{ matrix.baseline }}
       APK_HASH: ${{ inputs.apk_sha256 }}
@@ -56,6 +63,11 @@ jobs:
           test "$(cat SOURCE)" = "$source"
           sha256sum -c SHA256SUMS
           echo "$APK_HASH  Crossword-Studio-2.0.0.apk" | sha256sum -c -
+          if [[ "$BASELINE" == build14 ]]; then
+            gh run download 48934427465 -R "$GITHUB_REPOSITORY" -n signed-package-c04b359c55ad5b4c41f6aff589cdec81706f69f1 -D previous
+            echo "29c082e38f2aef0effbf2f5505c3ea9ee5319bba2768a035c1d153c1645e4d50  previous/Crossword-Studio-2.0.0.apk" | sha256sum -c -
+            exit 0
+          fi
           if [[ "$BASELINE" == '1.2.0' ]]; then
             tag=v1.2.0
             sha=68f7d1d293185113ad570f6cababeff333d98e2a44ed557036b8a3a53a2bd644
@@ -78,6 +90,12 @@ jobs:
           set -euo pipefail
           sudo rm -rf "${ANDROID_HOME:?}/ndk"
           sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+          if [[ "$BASELINE" == build14 ]]; then
+            python3 tooling/check_android.py --signed-shell-only --signed dist/Crossword-Studio-2.0.0.apk \
+              --previous-studio dist/previous/Crossword-Studio-2.0.0.apk
+            jq -e --arg h "$APK_HASH" '.passed and .previousCode == 14 and .currentCode > 14 and .currentApkSha256 == $h and .cluesRoundTrip and .reopened' build/device-checks/studio-update.json
+            exit 0
+          fi
           mode=--signed-shell-only
           if [[ "$API" == 30 ]]; then mode=--pair-only; fi
           python3 tooling/check_android.py "$mode" --signed dist/Crossword-Studio-2.0.0.apk \

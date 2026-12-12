@@ -198,7 +198,29 @@ try {
   await until(() => page.evaluate(`!!find('.cw-heading strong','Offline probe')`), 'reopened offline project', 120);
   await checkSaved(page, until);
   step('offline reopen', { coldToVerifiedMs: Date.now() - reopenAt, cells: 225, locks: 2, authoredClues: 1, memory: adb('shell', 'dumpsys', 'meminfo', PKG).split('\n').find(l => /TOTAL PSS/.test(l))?.trim() });
+  const layout = await page.evaluate(`(() => {
+    const root = document.scrollingElement;
+    const box = sel => document.querySelector(sel).getBoundingClientRect();
+    const grid = box('.cw-board'), clues = box('.cw-header .cw-screen-switch');
+    const keyboard = document.querySelector('.cw-keypad');
+    const first = document.querySelector('.cw-cell--selected').dataset.index;
+    return { width: innerWidth, height: innerHeight, page: [root.scrollWidth, root.scrollHeight], first,
+      board: [grid.width, grid.height], keys: keyboard ? keyboard.querySelectorAll('.cw-key').length : 0,
+      fits: grid.left >= 0 && grid.right <= innerWidth && grid.top >= 0 && grid.bottom <= innerHeight &&
+        (!keyboard || keyboard.getBoundingClientRect().bottom <= innerHeight + 0.5) &&
+        clues.top < 24 && clues.right > innerWidth - 24 };
+  })()`);
+  if (!layout.fits || layout.width !== layout.page[0] || layout.height !== layout.page[1])
+    throw Error('Unexpected puzzle overflow: ' + JSON.stringify(layout));
   screenshot('reopened');
+  await page.evaluate(`click('.cw-header .cw-screen-switch', 'Clues')`);
+  await until(() => page.evaluate(`!!find('.cw-editor-full .cw-clue-list-row.cw-current input', /Clue for/)`), 'selected answer in All Clues');
+  screenshot('all-clues');
+  adb('shell', 'input', 'keyevent', '4');
+  await until(() => page.evaluate(`!document.querySelector('.cw-editor-full')`), 'Back from All Clues');
+  if (await page.evaluate(`document.querySelector('.cw-cell--selected').dataset.index`) !== layout.first)
+    throw Error('Back from All Clues lost the selected square');
+  step('puzzle fits and Clues returns', layout);
   adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable');
   adb('shell', 'svc', 'data', 'enable');
   adb('shell', 'svc', 'wifi', 'enable');
@@ -226,9 +248,7 @@ try {
   if (await page.evaluate(`!!dialog('Puzzles')`)) { adb('shell', 'input', 'keyevent', '4'); await until(() => page.evaluate(`!dialog('Puzzles')`), 'the dialog to close'); }
   const openEditor = async () => {
     if (!await page.evaluate(`!!find('section', 'Clue editor')`)) {
-      await page.evaluate(`click('button[title="More tools"]', /.*/)`);
-      await until(() => page.evaluate(`!!find('.cw-dropmenu button', 'Clues')`), 'Clues in the menu');
-      await page.evaluate(`click('.cw-dropmenu button', 'Clues')`);
+      await page.evaluate(`click('.cw-header .cw-screen-switch', 'Clues')`);
     }
     await until(() => page.evaluate(`!!find('section', 'Clue editor')`), 'the clue editor');
   };
@@ -314,7 +334,10 @@ try {
 
   // 6. Print or PDF: the solution is laid out offline in a separate page and Android printing opens.
   const openPrint = async () => {
-    await page.evaluate(`click('button', 'Menu ☰')`);
+    await page.evaluate(`click('button', 'Menu')`);
+    await until(() => page.evaluate(`!!find('.cw-menu-group', 'Files & submission')`), 'the menu accordion');
+    await page.evaluate(`click('.cw-menu-group', 'Files & submission')`);
+    await until(() => page.evaluate(`!!find('.cw-dropmenu button', 'Print or PDF')`), 'the open Files group');
     await page.evaluate(`click('button', 'Print or PDF')`);
     await until(() => page.evaluate(`!!dialog('Print or PDF')`), 'the print dialog');
     await page.evaluate(`click('input', 'Solution', dialog('Print or PDF'))`);
