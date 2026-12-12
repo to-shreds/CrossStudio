@@ -260,9 +260,13 @@ def shell(apk):
     env = dict(os.environ, CROSSWORD_ADB=ADB, SHELL_SERIAL=SERIAL, SHELL_OUT=str(OUT),
                SHELL_EXPECT=json.dumps({"projects": projects, "checkpoints": checkpoints}))
     calm()
-    subprocess.run(["node", "tooling/verify_shell_android.mjs"], cwd=ROOT, env=env, check=True, timeout=1800)
-    if legacy_listing() != before:
-        raise RuntimeError("2.0 changed a 1.x file")
+    try:
+        subprocess.run(["node", "tooling/verify_shell_android.mjs"], cwd=ROOT, env=env, check=True, timeout=900)
+    finally:
+        unchanged = legacy_listing() == before
+        (OUT / "legacy-comparison.json").write_text(json.dumps({"files": len(before.splitlines()), "unchanged": unchanged}) + "\n")
+        if not unchanged:
+            raise RuntimeError("2.0 changed a 1.x file")
     noted = run_as("cat shared_prefs/studio2.xml")
     if 'name="legacyMigration" value="1"' not in noted:
         raise RuntimeError("The migration was not noted in the 2.0 preferences: " + noted)

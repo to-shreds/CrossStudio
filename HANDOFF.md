@@ -1,5 +1,11 @@
 # Crossword Studio handoff
 
+## Signed code 14 checkpoint · December 12, 2026
+
+[Package run 48934427465](https://github.com/to-shreds/CrossStudio/actions/runs/48934427465) at trusted main `c04b359c55ad5b4c41f6aff589cdec81706f69f1`, artifact 16599602398. Original production signer, 2.0.0 (14), 56,112,589 bytes, SHA-256 `29c082e38f2aef0effbf2f5505c3ea9ee5319bba2768a035c1d153c1645e4d50`. Private ProjectStatus archive and independent Git readback matched. Local verifier matched the runner receipt. v2/v3 signatures, alignment, both launchers, ABIs, 70 payload entries, 9 web files and 27 offline assets verified independently. Signed updates [48934608989](https://github.com/to-shreds/CrossStudio/actions/runs/48934608989) running separately.
+
+The Android 15 QA harness listens for the actual application Worker in a disposable WebView via CDP. It tests offline completion and persisted suggestions against a known 70-answer grid, locked crossings and an authored clue, plus word alternatives. This passed in the compiled Chromium shell with a stand-in bridge. Run the device test with the existing 1.x fixture. Continue with notification, service, K6, printing and a second native job on the fully clued fixture. No application or signing changes in this test checkpoint. Keep install and stable advice on hold pending device evidence.
+
 ## 2.0.0 candidate refresh · December 12, 2026
 
 - Recovered main `a32be2d11203db9031e16279d8600bb3961664f2` passed all 151 engine tests. Package-only run [48932855259](https://github.com/to-shreds/CrossStudio/actions/runs/48932855259) produced the original-signer code 13 APK (SHA-256 `84504b626762c2afaf7dac166556e7b425991b2d5ec00bb3f684b0a7ea9fbb89`). Verified independently, archived privately and downloaded byte for byte. Superseded because the shared word list lost the checked current answer.

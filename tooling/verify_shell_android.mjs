@@ -1,6 +1,7 @@
 // The 2.0 interface in the QA app on a disposable emulator, driven through its real WebView (Chrome
 // DevTools protocol over adb). Run by tooling/check_shell_android.py, which prepares the device with
 // 1.x data and passes what it expects in SHELL_EXPECT (JSON). Prints SHELL_ANDROID_VERIFIED.
+import { checkSaved, fillOffline, observeWorker } from './offline_probe.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
@@ -116,7 +117,7 @@ async function connectOnce() {
     if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
     return result.result.value;
   };
-  return { evaluate, problems, close };
+  return { evaluate, problems, close, send };
 }
 
 // Accessible names the way the browser tests address controls (aria-label, labelledby, label, legend, text).
@@ -137,7 +138,8 @@ const idb = async () => {
   const all = store => new Promise((ok, fail) => { const r = db.transaction(store).objectStore(store).getAll(); r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
   const [projects, checkpoints, settings] = [await all('projects'), await all('checkpoints'), await all('settings')];
   db.close();
-  return { projects: projects.map(p => p.id).sort(), checkpoints: checkpoints.map(c => c.puzzleId),
+  const probe = projects.find(p => p.id === 'offline-probe');
+  return { probe: probe && JSON.parse(probe.body).puzzle, projects: projects.map(p => p.id).sort(), checkpoints: checkpoints.map(c => c.puzzleId),
     marker: settings.find(s => s.id === 'migration:android-1x')?.value ?? null, jobs: settings.filter(s => s.id.startsWith('job:')).map(s => s.id.slice(4)) };
 };
 `;
@@ -145,6 +147,10 @@ const idb = async () => {
 let page = null;
 try {
   console.log('WebView ' + adb('shell', 'dumpsys', 'webviewupdate').split('\n').find(line => /Current WebView package/.test(line))?.trim());
+  adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable');
+  adb('shell', 'svc', 'wifi', 'disable');
+  await until(() => adb('shell', 'settings', 'get', 'global', 'airplane_mode_on') === '1', 'airplane mode', 15);
+  step('airplane mode', { enabled: true, connectivity: adb('shell', 'dumpsys', 'connectivity').split('\n').find(line => /Active default network/.test(line))?.trim() });
   adb('shell', 'am', 'start', '-W', '-n', STUDIO);
   page = await connect();
   await until(() => page.evaluate(`!!document.querySelector('[role=grid]')`), 'the construction grid', 120);
@@ -162,13 +168,28 @@ try {
   if (stored.checkpoints.length !== report.checkpoints) throw Error('Stored checkpoints differ from the report');
   if (!/Imported \d+ puzzles? from Crossword Studio 1\.x/.test(await page.evaluate('status()'))) throw Error('No migration notice');
   screenshot('migrated');
-  // The engine's Web Worker loaded its vocabulary. Its requests once never reached the app (QA run 48929946133:
-  // "Crossword solver unavailable: TypeError: Failed to fetch"); Fill missing in step 6 then uses the engine.
-  await delay(5000);
-  const engine = await page.evaluate(`(() => { const text = document.body.innerText;
-    return (/Crossword solver unavailable[^\\n]*/.exec(text) ?? [])[0] ?? (/! Engine/.test(text) ? '! Engine' : ''); })()`);
-  if (engine) throw Error('The engine did not load: ' + engine);
-  step('engine loaded');
+  const problems = [...page.problems];
+  await page.evaluate(`(() => {
+    const key = 'org.crossweb.preferences.v1';
+    localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key) || '{}'),backgroundFill:false}));
+    return true;
+  })()`);
+  await page.send('Page.enable');
+  await page.send('Page.addScriptToEvaluateOnNewDocument', { source: '(' + observeWorker.toString() + ')()' });
+  await page.send('Page.reload', { ignoreCache: true });
+  await fillOffline(page, until, step);
+  screenshot('solved');
+  problems.push(...page.problems);
+  page.close(); page = null;
+  adb('shell', 'am', 'force-stop', PKG);
+  const reopenAt = Date.now();
+  adb('shell', 'am', 'start', '-W', '-n', STUDIO);
+  page = await connect();
+  await until(() => page.evaluate(`!!find('.cw-heading strong','Offline probe')`), 'reopened offline project', 120);
+  await checkSaved(page, until);
+  step('offline reopen', { coldToVerifiedMs: Date.now() - reopenAt, cells: 225, locks: 2, authoredClues: 1, memory: adb('shell', 'dumpsys', 'meminfo', PKG).split('\n').find(l => /TOTAL PSS/.test(l))?.trim() });
+  screenshot('reopened');
+  adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable');
 
   // 2. Back closes the open dialog, then leaves the app.
   await page.evaluate(`click('button', 'Puzzles')`);
@@ -191,11 +212,15 @@ try {
 
   // 4. Complete Puzzle runs in the foreground service and keeps running without the WebView.
   if (await page.evaluate(`!!dialog('Puzzles')`)) { adb('shell', 'input', 'keyevent', '4'); await until(() => page.evaluate(`!dialog('Puzzles')`), 'the dialog to close'); }
-  await page.evaluate(`(() => {
-    let editor = find('section', 'Clue editor');
-    if (!editor) { click('button[title="More tools"]', /.*/); click('.cw-dropmenu button', 'Clues'); }
-    return true; })()`);
-  await until(() => page.evaluate(`!!find('section', 'Clue editor')`), 'the clue editor');
+  const openEditor = async () => {
+    if (!await page.evaluate(`!!find('section', 'Clue editor')`)) {
+      await page.evaluate(`click('button[title="More tools"]', /.*/)`);
+      await until(() => page.evaluate(`!!find('.cw-dropmenu button', 'Clues')`), 'Clues in the menu');
+      await page.evaluate(`click('.cw-dropmenu button', 'Clues')`);
+    }
+    await until(() => page.evaluate(`!!find('section', 'Clue editor')`), 'the clue editor');
+  };
+  await openEditor();
   await page.evaluate(`click('button', 'Autoclue', find('section', 'Clue editor'))`);
   await until(() => page.evaluate(`!!find('section', 'Autoclue')`), 'the Autoclue bar');
   await page.evaluate(`(() => {
@@ -211,7 +236,10 @@ try {
   if (workers.length) throw Error('A page Worker ran the search the service should run');
   const job = await until(() => jobFiles()[0]?.replace(/\.json$/, ''), 'the search in the service store', 30);
   const first = jobState(job);
-  step('complete puzzle started', { job, status: first.status });
+  const notification = await until(() => adb('shell', 'dumpsys', 'notification', '--noredact').split('\n').find(
+    line => line.includes('NotificationRecord') && line.includes(PKG) && /id=4101|[|]4101[|]/.test(line)), 'progress notification 4101', 30);
+  step('complete puzzle started', { job, status: first.status, notification: 4101 });
+  problems.push(...page.problems);
   screenshot('job-running');
 
   // The WebView is destroyed: Home, then the app swiped away in Recents (am stack remove removes the task the
@@ -225,11 +253,11 @@ try {
   // dump still named StudioActivity afterwards in QA run 48929946133, though the home screen showed.)
   await until(() => !new RegExp('taskId=' + task + ':').test(adb('shell', 'am', 'stack', 'list')), 'the interface task to be removed', 30);
   const service = adb('shell', 'dumpsys', 'activity', 'services', PKG);
-  const notification = adb('shell', 'dumpsys', 'notification', '--noredact').split('\n').filter(line => line.includes(PKG)).length;
+  const serviceMemory = adb('shell', 'dumpsys', 'meminfo', PKG).split('\n').find(l => /TOTAL PSS/.test(l))?.trim();
   await delay(15000);
   const later = jobState(job);
   const progressed = later.status !== 'running' || later.updatedAt > first.updatedAt;
-  step('runs without the interface', { serviceRunning: /CompleteJobService/.test(service), notificationLines: notification, before: first.status, after: later.status, progressed });
+  step('runs without the interface', { serviceRunning: /CompleteJobService/.test(service), progressNotification: !!notification, serviceMemory, before: first.status, after: later.status, progressed });
   if (first.status === 'running' && !/CompleteJobService/.test(service) && later.status === 'running') throw Error('The service is not running the search');
   if (!progressed) throw Error('The search made no progress without the interface');
 
@@ -253,7 +281,7 @@ try {
   adb('shell', 'input', 'keyevent', '4');
   await until(() => !/StudioActivity/.test(resumed()), 'back to leave the app', 30);
   step('back leaves the app');
-  const problems = [...page.problems];
+  problems.push(...page.problems);
   page.close(); page = null;
 
   // 5. Offline: the interface and its engine load from the APK alone.
@@ -262,10 +290,8 @@ try {
   adb('shell', 'am', 'start', '-W', '-n', STUDIO);
   page = await connect();
   await until(() => page.evaluate(`!!document.querySelector('[role=grid]')`), 'the grid offline', 120);
-  const offline = await until(async () => {
-    const value = await page.evaluate(`({ online: navigator.onLine, resources: performance.getEntriesByType('resource').map(e => e.name) })`);
-    return value.resources.some(name => name.endsWith('/wordlist.txt') || name.includes('/wordlist.txt?')) ? value : null;
-  }, 'the vocabulary to load offline', 60);
+  await checkSaved(page, until);
+  const offline = await page.evaluate(`({ online: navigator.onLine, resources: performance.getEntriesByType('resource').map(e => e.name) })`);
   const foreign = offline.resources.filter(name => !name.startsWith(ORIGIN + '/') && !name.startsWith('blob:') && !name.startsWith('data:'));
   if (foreign.length) throw Error('The interface requested other hosts: ' + foreign.join(', '));
   screenshot('offline');
@@ -300,10 +326,7 @@ try {
   // restart, still offline, it is still chosen, the page reads its exact bytes from the app's own
   // route, and Autoclue clues from it. Disconnecting stops keeping it. The grid is complete (step 6).
   const openAutoclue = async () => {
-    await page.evaluate(`(() => {
-      if (!find('section', 'Clue editor')) { click('button[title="More tools"]', /.*/); click('.cw-dropmenu button', 'Clues'); }
-      return true; })()`);
-    await until(() => page.evaluate(`!!find('section', 'Clue editor')`), 'the clue editor');
+    await openEditor();
     await page.evaluate(`find('section', 'Autoclue') || click('button', 'Autoclue', find('section', 'Clue editor'))`);
     await until(() => page.evaluate(`!!find('section', 'Autoclue')`), 'the Autoclue bar');
     await page.evaluate(`(() => { const source = find('section', 'Autoclue').querySelector('details.cw-clue-source-details'); source.open = true; return true; })()`);
@@ -356,24 +379,40 @@ try {
       Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, value); select.dispatchEvent(new Event('change', { bubbles: true })); };
     if (find('input[type=radio]', 'Standard Autoclue', bar)) click('input[type=radio]', 'Standard Autoclue', bar);
     set(bar.querySelector('select[aria-label="Autoclue difficulty"]'), '2');
-    set(bar.querySelector('select[aria-label="Clues to fill"]'), 'all');
+    set(bar.querySelector('select[aria-label="Clues to fill"]'), 'empty');
     return true; })()`);
   await page.evaluate(`click('button', 'Run Autoclue', find('section', 'Autoclue'))`);
   const summary = await until(() => page.evaluate(`(() => { const text = find('[role=status]', 'Autoclue results')?.textContent ?? '';
     return /Autoclue (finished|stopped early)\\. \\d+ clues? applied/.test(text) ? text : null; })()`), 'Autoclue from the kept file', 120);
   const applied = Number(/(\d+) clues? applied/.exec(summary)[1]);
-  if (!applied || /Unreadable|truncated|invalid/i.test(summary)) throw Error('Autoclue did not clue from the kept file: ' + summary);
+  if (answers.length !== 70 || applied !== 69 || /Unreadable|truncated|invalid/i.test(summary)) throw Error('Autoclue did not clue from the kept file: ' + summary);
+  await openAutoclue();
   screenshot('clue-kept');
   await page.evaluate(`click('button', 'Disconnect file', find('section', 'Autoclue'))`);
   await until(() => /name="clueFile"(\s*\/>|><\/string>)/.test(adb('shell', 'run-as', PKG, 'cat', 'shared_prefs/studio2.xml')), 'the app to stop keeping the file', 30);
   await until(() => page.evaluate(`!!find('button', 'Choose clue file', find('section', 'Autoclue'))`), 'Choose clue file after disconnecting', 30);
   step('kept clue file', { answers: answers.length, applied, bytes: clueBytes.length, restartedOffline: true, readBack: 'same SHA-256', disconnected: true });
+  // With the 69 local clues and the constructor's clue already in place,
+  // a service job can validate and finish offline without a clue lookup.
+  await page.evaluate(`click('input[type=radio]', 'Complete Puzzle', find('section', 'Autoclue'))`);
+  await until(() => page.evaluate(`!!find('button','Start Complete Puzzle') && !find('button','Start Complete Puzzle').disabled`), 'the second job');
+  await page.evaluate(`click('button','Start Complete Puzzle')`);
+  const completed = await until(() => jobFiles().find(name => name !== job + '.json')?.replace(/\.json$/, ''), 'the second service job', 30);
+  const final = await until(() => {
+    const state = jobState(completed);
+    return state.status !== 'running' ? state : null;
+  }, 'native completion with local clues', 120);
+  const best = final.best?.summary;
+  step('native completion', { status: final.status, elapsedMs: final.elapsedMs, clued: best?.clued, answers: best?.answers, hardOk: best?.hardOk });
+  if (final.status !== 'complete' || !best?.hardOk || !best.complete || best.clued !== 70 || best.answers !== 70)
+    throw Error('Native job did not complete the checked grid: ' + final.message);
   problems.push(...page.problems);
   adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable');
   if (problems.length) throw Error('Page problems: ' + problems.join(' | '));
   writeFileSync(OUT + '/shell-receipt.json', JSON.stringify(receipt, null, 1) + '\n');
   console.log('SHELL_ANDROID_VERIFIED ' + JSON.stringify(receipt.steps.map(s => s.name)));
 } catch (error) {
+  try { console.log('PAGE_STATUS ' + await page?.evaluate('status() + " " + document.body.innerText.slice(0, 600)')); } catch { /* disconnected */ }
   try { screenshot('failure'); } catch { /* no screen */ }
   if (page?.problems.length) console.log('PAGE_PROBLEMS ' + page.problems.join(' | ').slice(0, 4000));
   writeFileSync(OUT + '/shell-receipt.json', JSON.stringify({ ...receipt, error: String(error?.stack ?? error) }, null, 1) + '\n');
