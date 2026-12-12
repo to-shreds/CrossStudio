@@ -10,6 +10,7 @@ import android.content.UriPermission;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.res.AssetManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -24,6 +25,9 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
+import android.webkit.ServiceWorkerWebSettings;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebMessage;
@@ -85,6 +89,7 @@ public final class StudioActivity extends Activity implements CompleteJobService
     private StudioBridge.Done<Exception> pendingClueFailed;
     private String pendingOpenJob;
     private boolean destroyed;
+    private static boolean workersRouted;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -166,7 +171,31 @@ public final class StudioActivity extends Activity implements CompleteJobService
         }
     }
 
+    /**
+     * WebView can send a dedicated Worker's subresource requests here instead of to the page's
+     * WebViewClient (WebView 124, QA 48929946133). The client is process-wide and can run off
+     * the UI thread. Capture only the immutable routes and application assets, never an Activity,
+     * WebView, document grant or bridge. Both outlive a renderer restart or Activity recreation.
+     */
+    private static synchronized void routeWorkers(StudioRoutes routes, AssetManager assets) {
+        if (workersRouted) return;
+        ServiceWorkerController controller = ServiceWorkerController.getInstance();
+        ServiceWorkerWebSettings settings = controller.getServiceWorkerWebSettings();
+        settings.setAllowContentAccess(false);
+        settings.setAllowFileAccess(false);
+        controller.setServiceWorkerClient(new ServiceWorkerClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) {
+                StudioRoutes.Route route = routes.workerRoute(request.getMethod(), request.getUrl().toString());
+                if (route.kind != StudioRoutes.Kind.ASSET) return refused(route.status);
+                try { return assetResponse(route, assets); }
+                catch (java.io.IOException missing) { return refused(404); }
+            }
+        });
+        workersRouted = true;
+    }
+
     private void createWebView() {
+        routeWorkers(routes, getApplicationContext().getAssets());
         web = new WebView(this);
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         WebSettings settings = web.getSettings();
@@ -219,12 +248,16 @@ public final class StudioActivity extends Activity implements CompleteJobService
         }
     }
 
+    private static WebResourceResponse assetResponse(StudioRoutes.Route route, AssetManager assets) throws java.io.IOException {
+        return new WebResourceResponse(route.mime, route.text() ? "UTF-8" : null, 200, "OK", route.headers, assets.open(route.asset));
+    }
+
     private WebResourceResponse respond(WebResourceRequest request) {
         StudioRoutes.Route route = routes.route(request.getMethod(), request.getUrl().toString());
         try {
             switch (route.kind) {
                 case ASSET:
-                    return new WebResourceResponse(route.mime, route.text() ? "UTF-8" : null, 200, "OK", route.headers, getAssets().open(route.asset));
+                    return assetResponse(route, getAssets());
                 case CLUE_HISTORY: {
                     ClueHistoryProxy.Reply reply = clueHistory.handle(route.query);
                     Map<String, String> headers = new HashMap<>(route.headers);

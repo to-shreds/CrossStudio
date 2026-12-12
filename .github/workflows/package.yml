@@ -1,0 +1,65 @@
+name: CrossStudio signed package
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Full reviewed main commit to package (no publication or release certification)
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: crossstudio-package
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.repository == 'to-shreds/CrossStudio' && github.ref == 'refs/heads/main' && github.sha == inputs.source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.3'
+      - name: Check the revision and pinned inputs before restoring the identity
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 tooling/check_crossweb_pin.py
+          python3 tooling/bootstrap.py
+          echo "CROSSWORD_SIGNING_DIR=$RUNNER_TEMP/crossstudio-release-identity" >> "$GITHUB_ENV"
+      - name: Restore the original certificate and signing key
+        env:
+          CROSSSTUDIO_SIGNING_ZIP_B64: ${{ secrets.CROSSSTUDIO_SIGNING_ZIP_B64 }}
+        run: python3 tooling/restore_release_identity.py
+      - name: Build the production package
+        run: ./build.sh
+      - name: Remove temporary signing files
+        if: always()
+        run: rm -f "$RUNNER_TEMP/crossstudio-release-identity/crossword-studio.p12" "$RUNNER_TEMP/crossstudio-release-identity/password.txt"
+      - name: Verify the signed candidate without publishing
+        run: |
+          set -euo pipefail
+          python3 tooling/verify_apk.py dist/Crossword-Studio-2.0.0.apk > dist/Verification.json
+          cd dist
+          echo "$GITHUB_SHA" > SOURCE
+          sha256sum Crossword-Studio-2.0.0.apk Crossword-Studio-2.0.0-build.json Verification.json SOURCE > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-package-${{ github.sha }}
+          path: |
+            dist/Crossword-Studio-2.0.0.apk
+            dist/Crossword-Studio-2.0.0-build.json
+            dist/Verification.json
+            dist/SOURCE
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
