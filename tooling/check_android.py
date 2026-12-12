@@ -134,12 +134,12 @@ def settled(started):
     raise TimeoutError("Android's package manager did not answer after boot")
 
 
-def boot(avd, memory, log):
+def boot(avd, memory, log, cores="2"):
     """Starts a disposable emulator on port 5554 and waits for Android to finish booting."""
     accelerated=os.access("/dev/kvm",os.R_OK|os.W_OK)
     started=subprocess.Popen([CACHE/"emulator/emulator/emulator","-avd",avd,"-port","5554","-read-only",
         "-no-window","-no-audio","-no-boot-anim","-no-snapshot","-no-metrics","-gpu","swiftshader",
-        "-accel","on" if accelerated else "off","-memory",memory,"-cores","2","-feature","-Vulkan"],
+        "-accel","on" if accelerated else "off","-memory",memory,"-cores",cores,"-feature","-Vulkan"],
         env=env,stdout=log,stderr=subprocess.STDOUT)
     deadline=time.monotonic()+(300 if accelerated else 900)
     while time.monotonic()<deadline:
@@ -185,7 +185,7 @@ with (OUT/"emulator.log").open("wb") as log:
                 run(sys.executable,"tooling/check_shell_android.py","legacy")
         if second_device:
             stop(process); process=None
-            process=boot("Crossword35","3072",log)
+            process=boot("Crossword35","3072",log,"4")
             if shell_check:
                 run(sys.executable,"tooling/check_shell_android.py","shell","--apk",smoke_args[1])
             # 1.2.1 made a puzzle on its own screens, 2.0 installed over it, and the 2.0 interface showing it.

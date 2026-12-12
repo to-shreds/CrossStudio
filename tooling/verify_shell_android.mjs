@@ -207,10 +207,13 @@ try {
   step('complete puzzle started', { job, status: first.status });
   screenshot('job-running');
 
-  // The WebView is destroyed: "Don't keep activities", then Home.
-  adb('shell', 'settings', 'put', 'global', 'always_finish_activities', '1');
+  // The WebView is destroyed: Home, then the app swiped away in Recents (am stack remove removes the task the
+  // same way). Writing "Don't keep activities" with settings put does nothing until Android restarts (it is
+  // read at boot; QA run 48929134851), and Android keeps a process that runs a foreground service.
   page.close(); page = null;
   adb('shell', 'input', 'keyevent', '3');
+  const task = await until(() => (/com\.jon\.crosswordstudio\.qa\/com\.jon\.crosswordstudio\.StudioActivity t(\d+)/.exec(adb('shell', 'dumpsys', 'activity', 'activities')) ?? [])[1], 'the interface task', 30);
+  adb('shell', 'am', 'stack', 'remove', task);
   await until(() => !/StudioActivity/.test(adb('shell', 'dumpsys', 'activity', 'activities')), 'the interface activity to be destroyed', 30);
   const service = adb('shell', 'dumpsys', 'activity', 'services', PKG);
   const notification = adb('shell', 'dumpsys', 'notification', '--noredact').split('\n').filter(line => line.includes(PKG)).length;
@@ -220,7 +223,6 @@ try {
   step('runs without the interface', { serviceRunning: /CompleteJobService/.test(service), notificationLines: notification, before: first.status, after: later.status, progressed });
   if (first.status === 'running' && !/CompleteJobService/.test(service) && later.status === 'running') throw Error('The service is not running the search');
   if (!progressed) throw Error('The search made no progress without the interface');
-  adb('shell', 'settings', 'put', 'global', 'always_finish_activities', '0');
 
   // Opening from the notification reattaches: the same search, never a second one.
   adb('shell', 'am', 'start', '-W', '-n', STUDIO, '--es', 'com.jon.crosswordstudio.complete.OPEN_JOB', job);
@@ -368,5 +370,5 @@ try {
   throw error;
 } finally {
   page?.close();
-  try { adb('shell', 'settings', 'put', 'global', 'always_finish_activities', '0'); adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable'); } catch { /* best effort */ }
+  try { adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable'); } catch { /* best effort */ }
 }
