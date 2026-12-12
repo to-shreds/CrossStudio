@@ -38,6 +38,7 @@ public final class StudioShellTest {
         routes();
         clueHistory();
         bridge();
+        themes();
         legacy();
         System.out.println("PASS StudioShellTest " + checks + " checks");
     }
@@ -214,8 +215,75 @@ public final class StudioShellTest {
         LegacyData legacy; int migration; String migrationSummary;
         @Override public LegacyData legacy() { return legacy; }
         @Override public void recordMigration(int version, String summary) { migration = version; migrationSummary = summary; }
+        String themeLabel = "Not connected"; StudioBridge.Done<String> connectDone; final List<JSONObject> asked = new ArrayList<>();
+        JSONObject themeAnswer; Exception themeFailure;
+        @Override public String themeStatus() { return themeLabel; }
+        @Override public void themeConnect(StudioBridge.Done<String> done) { connectDone = done; }
+        @Override public void themeAsk(JSONObject request, StudioBridge.Done<JSONObject> done, StudioBridge.Done<Exception> failed) {
+            asked.add(request); if (themeFailure != null) failed.done(themeFailure); else done.done(themeAnswer);
+        }
         JSONObject last() { return new JSONObject(sent.get(sent.size() - 1)); }
     }
+    /** The request CrossWeb's assistantRequest builds (src/features/themes/assistant.test.ts). */
+    static JSONObject themeRequest() {
+        String context = "{\"gridSize\":15,\"mode\":\"brainstorm\",\"themeDescription\":\"Hidden animals\",\"revealerPosition\":\"bottom-right\","
+            + "\"preferFamiliar\":true,\"entries\":[{\"answer\":\"CATNAP\",\"revealer\":false},{\"answer\":\"HIDDENPETS\",\"revealer\":true}]}";
+        return new JSONObject().put("task", "crossword-themes").put("instruction", "Animals hiding in phrases").put("context", context).put("consent", true);
+    }
+
+    /** The 1.x theme assistant through the bridge: the label, the connection dialog and Ask AI with checked requests only. */
+    private static void themes() throws Exception {
+        Host host = new Host(Files.createTempDirectory("studio-themes").toFile());
+        StudioBridge bridge = new StudioBridge(host);
+        bridge.receive(call(1, "themes.status", new JSONObject()));
+        same("Not connected", host.last().getString("result"), "themes.status answers the 1.x connection label");
+        bridge.receive(call(2, "themes.connect", new JSONObject()));
+        int before = host.sent.size();
+        check(host.connectDone != null && host.sent.size() == before, "themes.connect waits for the connection dialog to close");
+        host.themeLabel = "Configured, not verified yet"; host.connectDone.done(host.themeLabel);
+        same(2L, host.last().getLong("id"), "and then answers");
+        same("Configured, not verified yet", host.last().getString("result"), "with the new label");
+
+        host.themeAnswer = new JSONObject().put("result", new JSONObject().put("summary", "One idea")).put("provider", "Managed AI").put("model", "");
+        JSONObject request = themeRequest();
+        bridge.receive(call(3, "themes.ask", new JSONObject().put("request", request)));
+        same(1, host.asked.size(), "A request in the 1.x shape is sent");
+        same(request.toString(), host.asked.get(0).toString(), "exactly as the page built it");
+        same("One idea", host.last().getJSONObject("result").getJSONObject("result").getString("summary"), "and the gateway's answer comes back");
+        same(15, ThemeAssistant.checkRequest(request), "The target size is read from the request");
+
+        java.util.List<JSONObject> refused = new ArrayList<>();
+        refused.add(themeRequest().put("consent", false));
+        refused.add(themeRequest().put("task", "chat"));
+        refused.add(themeRequest().put("grid", "secret"));
+        refused.add(themeRequest().put("instruction", " "));
+        refused.add(themeRequest().put("instruction", repeat("x", 2501)));
+        refused.add(themeRequest().put("context", new JSONObject(themeRequest().getString("context")).put("gridSize", 11).toString()));
+        refused.add(themeRequest().put("context", new JSONObject(themeRequest().getString("context")).put("clues", "all of them").toString()));
+        refused.add(themeRequest().put("context", new JSONObject(themeRequest().getString("context")).put("mode", "chat").toString()));
+        refused.add(themeRequest().put("context", new JSONObject(themeRequest().getString("context")).put("preferFamiliar", false).toString()));
+        refused.add(themeRequest().put("context", new JSONObject(themeRequest().getString("context")).put("entries",
+            new JSONArray().put(new JSONObject().put("answer", "cat nap").put("revealer", false))).toString()));
+        refused.add(themeRequest().put("context", new JSONObject(themeRequest().getString("context")).put("entries",
+            new JSONArray().put(new JSONObject().put("answer", "CAT").put("revealer", false).put("cells", "0,1,2"))).toString()));
+        JSONArray many = new JSONArray(); for (int i = 0; i < 13; i++) many.put(new JSONObject().put("answer", "CAT").put("revealer", false));
+        refused.add(themeRequest().put("context", new JSONObject(themeRequest().getString("context")).put("entries", many).toString()));
+        refused.add(themeRequest().put("context", "not json"));
+        long id = 10;
+        for (JSONObject bad : refused) {
+            bridge.receive(call(id, "themes.ask", new JSONObject().put("request", bad)));
+            same(id, host.last().getLong("id"), "A refused request is answered");
+            check(host.last().has("error"), "with an error: " + bad);
+            id++;
+        }
+        same(1, host.asked.size(), "and nothing else is sent to the gateway");
+
+        host.themeFailure = new IllegalStateException("The gateway did not accept the access token. Enter your existing managed gateway credential in Gateway connection.");
+        bridge.receive(call(40, "themes.ask", new JSONObject().put("request", themeRequest())));
+        same("The gateway did not accept the access token. Enter your existing managed gateway credential in Gateway connection.", host.last().getString("error"),
+            "A gateway failure reaches the page as its 1.x message");
+    }
+
     private static String call(long id, String method, JSONObject params) { return new JSONObject().put("id", id).put("method", method).put("params", params).toString(); }
 
     private static void bridge() throws Exception {
@@ -240,9 +308,15 @@ public final class StudioShellTest {
         host.saveDone.done("saved"); host.saveDone = null;
         same("saved", host.last().getString("result"), "The outcome is reported");
         same(3L, host.last().getLong("id"), "to the request that asked");
-        for (String bad : new String[] { "../x.json", ".hidden", "a/b.json", "" }) {
+        for (String bad : new String[] { "../x.json", ".hidden", "a/b.json", "", "a\\b.json", "a\u0000b.json", "line\nbreak.pdf", "é".repeat(128) + ".pdf" }) {
             bridge.receive(call(5, "files.save", new JSONObject().put("name", bad).put("base64", "")));
-            check(host.last().has("error") && host.saveDone == null, "A path in the name is refused: " + bad);
+            check(host.last().has("error") && host.saveDone == null, "A path, a control character or an overlong name is refused: " + bad);
+        }
+        // An NYT submission PDF keeps the constructor's surname as written.
+        for (String good : new String[] { "López_Deskacceptance.pdf", "O’Brien_Ups-Downs-draft.pdf", "d'Arc_Title.pdf" }) {
+            bridge.receive(call(5, "files.save", new JSONObject().put("name", good).put("base64", "")));
+            same(good, host.savedName, "A name with accents or an apostrophe reaches the dialog: " + good);
+            host.saveDone.done("saved"); host.saveDone = null;
         }
         bridge.receive(call(6, "files.save", new JSONObject().put("name", "x.puz").put("mime", "text/html; charset=x").put("base64", "")));
         same("application/octet-stream", host.savedMime, "An unusual type is saved as plain bytes");

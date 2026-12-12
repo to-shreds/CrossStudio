@@ -1,5 +1,6 @@
 package com.jon.crosswordstudio;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.HashSet;
@@ -13,9 +14,11 @@ import org.json.JSONObject;
  * the page; every request arrives here as JSON text {@code {id, method, params}} and is answered
  * {@code {id, result}} or {@code {id, error}}. Native events go out as {@code {event, data}}.
  *
- * Only the methods below exist. None runs code, reads or writes a path the page names, or
- * reaches the network: files are saved only where the user picks in the system dialog, and
- * Complete Puzzle states are kept by job id in the service's own store.
+ * Only the methods below exist. None runs code or reads or writes a path the page names: files are
+ * saved only where the user picks in the system dialog, and Complete Puzzle states are kept by job id
+ * in the service's own store. Only {@code themes.ask} reaches the network: it sends a theme request,
+ * checked to be exactly the 1.x ThemeAssistant request, to the managed gateway the user saved, with
+ * the token kept in Android Keystore; the page never sees the token.
  *
  * Calls arrive on the main thread; slow work goes to {@link Host#background}. Plain Java, so the
  * protocol is tested on the host.
@@ -54,6 +57,12 @@ final class StudioBridge {
         void background(Runnable work);
         /** Posts a message to the page, from any thread. */
         void send(String message);
+        /** The 1.x theme assistant's connection label (ThemeAssistant.connectionLabel). */
+        String themeStatus();
+        /** Opens the 1.x Managed AI connection dialog; answers the label once the dialog closes. */
+        void themeConnect(Done<String> done);
+        /** Sends a checked theme request to the managed gateway on a thread of its own (ThemeAssistant.ask). */
+        void themeAsk(JSONObject request, Done<JSONObject> done, Done<Exception> failed);
         long now();
     }
 
@@ -93,7 +102,8 @@ final class StudioBridge {
             case "app.backHandled": backPending = false; reply(id, JSONObject.NULL); return;
             case "files.save": {
                 String name = params.getString("name"), mime = params.optString("mime", "application/octet-stream");
-                if (!name.matches("[A-Za-z0-9 ._()-]{1,120}") || name.startsWith(".")) throw new IllegalArgumentException("Choose a simpler file name.");
+                // Letters with accents and apostrophes are allowed (an NYT PDF is named Surname_Title.pdf); never a path, a control character or more than 255 bytes.
+                if (!name.matches("[\\p{L}\\p{M}\\p{N} ._()'\u2019-]{1,255}") || name.startsWith(".") || name.getBytes(StandardCharsets.UTF_8).length > 255) throw new IllegalArgumentException("Choose a simpler file name.");
                 if (!mime.matches("[a-z]+/[a-z0-9.+-]{1,60}")) mime = "application/octet-stream";
                 byte[] bytes = Base64.getDecoder().decode(params.getString("base64"));
                 host.saveFile(name, mime, bytes, outcome -> reply(id, outcome));
@@ -178,6 +188,14 @@ final class StudioBridge {
                 String summary = params.optString("summary", "");
                 host.recordMigration(params.getInt("version"), summary.length() > 2000 ? summary.substring(0, 2000) : summary);
                 reply(id, JSONObject.NULL);
+                return;
+            }
+            case "themes.status": reply(id, host.themeStatus()); return;
+            case "themes.connect": host.themeConnect(label -> reply(id, label)); return;
+            case "themes.ask": {
+                JSONObject request = params.getJSONObject("request");
+                ThemeAssistant.checkRequest(request);
+                host.themeAsk(request, answer -> reply(id, answer), error -> fail(id, error));
                 return;
             }
             default: throw new IllegalArgumentException("Unknown request " + method + ".");

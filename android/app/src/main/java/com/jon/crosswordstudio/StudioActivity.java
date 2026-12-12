@@ -348,6 +348,20 @@ public final class StudioActivity extends Activity implements CompleteJobService
                 .putLong("legacyMigrationAt", System.currentTimeMillis()).putString("legacyMigrationSummary", summary).apply();
         }
         @Override public void background(Runnable task) { if (!work.isShutdown()) work.execute(task); }
+        // The 1.x theme assistant's saved connection, shared with Classic (preferences crossword_ai_gateway).
+        @Override public String themeStatus() { return ThemeAssistant.connectionLabel(StudioActivity.this); }
+        @Override public void themeConnect(StudioBridge.Done<String> done) {
+            ThemeAssistant.settings(StudioActivity.this, () -> { }, () -> done.done(ThemeAssistant.connectionLabel(StudioActivity.this)));
+        }
+        @Override public void themeAsk(JSONObject request, StudioBridge.Done<JSONObject> done, StudioBridge.Done<Exception> failed) {
+            // A request can take a minute and a half: on its own thread, as in 1.x, so other requests are not held up.
+            Thread worker = new Thread(() -> {
+                try { done.done(ThemeAssistant.ask(StudioActivity.this, request)); }
+                catch (Exception error) { failed.done(error); }
+            }, "theme-assistant");
+            worker.setDaemon(true);
+            worker.start();
+        }
         @Override public void send(final String message) {
             main.post(() -> {
                 WebMessagePort target = port;

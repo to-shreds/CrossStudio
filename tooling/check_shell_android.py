@@ -154,6 +154,25 @@ def legacy():
     print("SHELL_LEGACY_DEVICE_VERIFIED " + json.dumps(receipt), flush=True)
 
 
+def restore(archive, names):
+    """
+    Puts the archived 1.x files in the freshly installed app's storage. The app has never run, so its
+    files and shared_prefs folders may not exist yet; tar runs where its exit status and messages come
+    back (adb exec-in reports neither), and a difference names the files.
+    """
+    run_as("mkdir -p files shared_prefs")
+    staged = "/data/local/tmp/legacy-1x.tar"
+    local = OUT / "legacy-1x.tar"
+    adb("push", str(local), staged, timeout=300)
+    said = adb("shell", "cat " + staged + " | run-as " + PKG + " tar -xf - 2>&1; echo TAR_EXIT=$?", timeout=300)
+    adb("shell", "rm", "-f", staged)
+    listed = set(by_path(legacy_listing()))
+    missing, extra = sorted(set(names) - listed), sorted(listed - set(names))
+    if "TAR_EXIT=0" not in said or missing or extra:
+        raise RuntimeError("The 1.x data was not restored exactly: " + str(len(names)) + " archived, " + str(len(listed)) + " present"
+                           + "\nmissing: " + ", ".join(missing[:20]) + "\nunexpected: " + ", ".join(extra[:20]) + "\ntar: " + said[-2000:])
+
+
 def shell(apk):
     archive = (OUT / "legacy-1x.tar").read_bytes()
     names = [m.name for m in tarfile.open(fileobj=io.BytesIO(archive)).getmembers() if m.isfile()]
@@ -162,10 +181,8 @@ def shell(apk):
     version = webview()
     adb("install", "-r", "-g", apk, timeout=300)
     adb("shell", "am", "force-stop", PKG)
-    adb("exec-in", "run-as", PKG, "tar", "-xf", "-", data=archive, timeout=300)
+    restore(archive, names)
     before = legacy_listing()
-    if len(before.splitlines()) != len(names):
-        raise RuntimeError("The 1.x data was not restored exactly")
     env = dict(os.environ, CROSSWORD_ADB=ADB, SHELL_SERIAL=SERIAL, SHELL_OUT=str(OUT),
                SHELL_EXPECT=json.dumps({"projects": projects, "checkpoints": checkpoints}))
     subprocess.run(["node", "tooling/verify_shell_android.mjs"], cwd=ROOT, env=env, check=True, timeout=1800)

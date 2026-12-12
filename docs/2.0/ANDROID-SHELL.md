@@ -21,11 +21,12 @@ After each page load the activity creates a `WebMessageChannel` and posts one po
 | Method | What it does |
 |---|---|
 | `app.info` | Version name and code. |
-| `files.save {name, mime, base64}` | Opens the system "save as" dialog with a suggested name (letters, digits, space and `._()-` only; no leading dot). Replies `saved` or `cancelled`. One at a time. |
+| `files.save {name, mime, base64}` | Opens the system "save as" dialog with a suggested name (letters, accented ones included, digits, space, apostrophes and `._()-` only, as an NYT submission PDF named Surname_Title.pdf needs; no leading dot, path or control character, and at most 255 bytes). Replies `saved` or `cancelled`. One at a time. |
 | `print.html {title, html}` | Lays out the interface's print page (Print or PDF) in a separate WebView with scripts, file access and network off, then opens Android printing, which prints or saves a PDF. Replies `shown`, or `unavailable` if printing could not open. Pages over 4 MB are refused. |
 | `notifications.enable` | Asks for the notification permission on Android 13 and later. |
 | `jobs.list`, `jobs.run {id, state}`, `jobs.control {id, value}`, `jobs.discard {id}` | Complete Puzzle searches in `CompleteJobService` (see [BACKGROUND-JOBS.md](BACKGROUND-JOBS.md)). One search at a time; asking for the search already running never starts a copy. |
 | `legacy.inventory`, `legacy.project {id}`, `legacy.checkpoint {puzzleId, file}`, `legacy.complete {version, summary}` | The 1.x data for migration (below). |
+| `themes.status`, `themes.connect`, `themes.ask {request}` | The 1.x theme assistant (`ThemeAssistant`) for the interface's AI theme workshop. `themes.status` is the 1.x connection label; `themes.connect` opens the 1.x Managed AI connection dialog (gateway URL and access token, the token encrypted with Android Keystore; the same saved connection Classic uses) and replies once it closes; `themes.ask` accepts only the exact 1.x request (task `crossword-themes`, the brief, the theme description, theme words, revealer position and size, consent) and sends it from a thread of its own to the saved gateway with the token, replying with the gateway's result after the 1.x checks, its provider and model, or the 1.x failure message. It is the only method that reaches the network, and the page never sees the token. |
 | `app.backHandled`, `app.exit` | The page's answer to the back gesture. |
 
 Events: `jobs.progress` (at most five a second), `jobs.finished` (with the stored final state), `jobs.error`, `app.back`, `app.pause` (the page saves at once), `app.openJob` (a notification was tapped).
