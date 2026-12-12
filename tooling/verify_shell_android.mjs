@@ -162,6 +162,13 @@ try {
   if (stored.checkpoints.length !== report.checkpoints) throw Error('Stored checkpoints differ from the report');
   if (!/Imported \d+ puzzles? from Crossword Studio 1\.x/.test(await page.evaluate('status()'))) throw Error('No migration notice');
   screenshot('migrated');
+  // The engine's Web Worker loaded its vocabulary. Its requests once never reached the app (QA run 48929946133:
+  // "Crossword solver unavailable: TypeError: Failed to fetch"); Fill missing in step 6 then uses the engine.
+  await delay(5000);
+  const engine = await page.evaluate(`(() => { const text = document.body.innerText;
+    return (/Crossword solver unavailable[^\\n]*/.exec(text) ?? [])[0] ?? (/! Engine/.test(text) ? '! Engine' : ''); })()`);
+  if (engine) throw Error('The engine did not load: ' + engine);
+  step('engine loaded');
 
   // 2. Back closes the open dialog, then leaves the app.
   await page.evaluate(`click('button', 'Puzzles')`);
@@ -214,7 +221,9 @@ try {
   adb('shell', 'input', 'keyevent', '3');
   const task = await until(() => (/com\.jon\.crosswordstudio\.qa\/com\.jon\.crosswordstudio\.StudioActivity t(\d+)/.exec(adb('shell', 'dumpsys', 'activity', 'activities')) ?? [])[1], 'the interface task', 30);
   adb('shell', 'am', 'stack', 'remove', task);
-  await until(() => !/StudioActivity/.test(adb('shell', 'dumpsys', 'activity', 'activities')), 'the interface activity to be destroyed', 30);
+  // The task, and with it the activity and its WebView, is gone from Android's list of tasks. (The whole activity
+  // dump still named StudioActivity afterwards in QA run 48929946133, though the home screen showed.)
+  await until(() => !new RegExp('taskId=' + task + ':').test(adb('shell', 'am', 'stack', 'list')), 'the interface task to be removed', 30);
   const service = adb('shell', 'dumpsys', 'activity', 'services', PKG);
   const notification = adb('shell', 'dumpsys', 'notification', '--noredact').split('\n').filter(line => line.includes(PKG)).length;
   await delay(15000);
@@ -366,6 +375,7 @@ try {
   console.log('SHELL_ANDROID_VERIFIED ' + JSON.stringify(receipt.steps.map(s => s.name)));
 } catch (error) {
   try { screenshot('failure'); } catch { /* no screen */ }
+  if (page?.problems.length) console.log('PAGE_PROBLEMS ' + page.problems.join(' | ').slice(0, 4000));
   writeFileSync(OUT + '/shell-receipt.json', JSON.stringify({ ...receipt, error: String(error?.stack ?? error) }, null, 1) + '\n');
   throw error;
 } finally {
