@@ -109,6 +109,7 @@ jobs:
         with:
           node-version: '24.22.3'
       - name: Install PDF and PUZ checkers
+        if: inputs.shell_from_run == ''
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends poppler-utils
@@ -134,14 +135,18 @@ jobs:
           test -n "$found" || { echo "Run $FROM_RUN saved no legacy-1x.tar" >&2; exit 1; }
           cp "$found" build/device-checks/legacy-1x.tar
           sha256sum build/device-checks/legacy-1x.tar
+          if [[ "$FROM_RUN" == 48917730505 ]]; then
+            echo '16a6e1bd5770edb02a3838a0fb1f9f483c2d4f8b79831a7a69b26ad66b77867a  build/device-checks/legacy-1x.tar' | sha256sum -c -
+          fi
       - name: Exercise native upgrades, history, offline screens and PDF layout
         if: inputs.shell_from_run == ''
         run: .build-tools/qa-python/bin/python tooling/check_android.py
       - name: Exercise the Android 15 part only
         if: inputs.shell_from_run != ''
-        run: .build-tools/qa-python/bin/python tooling/check_android.py --shell-only
+        timeout-minutes: 20
+        run: python3 tooling/check_android.py --shell-only
       - name: Print reduced screenshots for review
-        if: always()
+        if: always() && inputs.shell_from_run == ''
         run: |
           .build-tools/qa-python/bin/python - <<'PY' || true
           import base64, glob, io
