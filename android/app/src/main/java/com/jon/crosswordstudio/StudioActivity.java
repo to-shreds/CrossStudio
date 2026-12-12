@@ -24,6 +24,9 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
+import android.webkit.ServiceWorkerWebSettings;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebMessage;
@@ -85,6 +88,17 @@ public final class StudioActivity extends Activity implements CompleteJobService
     private StudioBridge.Done<Exception> pendingClueFailed;
     private String pendingOpenJob;
     private boolean destroyed;
+    /**
+     * The interface whose routes answer its Web Workers. WebView gives a dedicated worker's requests no
+     * frame and passes them to the process's ServiceWorkerClient, not to the page's WebViewClient
+     * (Chromium android_webview aw_content_browser_client.cc: "A service worker and worker subresources
+     * set nullptr to |frame|"). Unanswered, they went to the network for this made-up host, and the
+     * engine's worker could not load its vocabulary (QA run 48929946133, Android 15 with WebView 124:
+     * "Crossword solver unavailable: TypeError: Failed to fetch"). Only this interface runs workers on
+     * this host; with no interface open, requests are left to WebView as before.
+     */
+    private static volatile StudioActivity serving;
+    private static boolean workersRouted;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -166,7 +180,24 @@ public final class StudioActivity extends Activity implements CompleteJobService
         }
     }
 
+    private static synchronized void routeWorkers(StudioActivity activity) {
+        serving = activity;
+        if (workersRouted) return;
+        ServiceWorkerController controller = ServiceWorkerController.getInstance();
+        ServiceWorkerWebSettings settings = controller.getServiceWorkerWebSettings();
+        settings.setAllowContentAccess(false);
+        settings.setAllowFileAccess(false);
+        controller.setServiceWorkerClient(new ServiceWorkerClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) {
+                StudioActivity current = serving;
+                return current == null ? null : current.respond(request);
+            }
+        });
+        workersRouted = true;
+    }
+
     private void createWebView() {
+        routeWorkers(this);
         web = new WebView(this);
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         WebSettings settings = web.getSettings();
@@ -536,6 +567,7 @@ public final class StudioActivity extends Activity implements CompleteJobService
     }
     @Override protected void onDestroy() {
         destroyed = true;
+        synchronized (StudioActivity.class) { if (serving == this) serving = null; }
         CompleteJobService.unobserve(this);
         if (pendingFile != null) pendingFile.onReceiveValue(null);
         closePort();
