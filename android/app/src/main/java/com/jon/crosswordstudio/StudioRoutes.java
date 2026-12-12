@@ -47,7 +47,7 @@ final class StudioRoutes {
                 && ("/".equals(path) || "/index.html".equals(path));
         } catch (Exception malformed) { return false; }
     }
-    enum Kind { ASSET, CLUE_HISTORY, SOLVE_SOURCE, REFUSED }
+    enum Kind { ASSET, CLUE_HISTORY, SOLVE_SOURCE, CLUE_FILE, REFUSED }
 
     static final class Route {
         final Kind kind; final int status; final String asset, mime, query;
@@ -91,6 +91,8 @@ final class StudioRoutes {
         if (path == null || path.isEmpty() || path.contains("%") || path.contains("..") || path.contains("//")) return Route.refused(404);
         if ("/api/clue-history".equals(path)) return new Route(Kind.CLUE_HISTORY, 200, null, "application/json", uri.getRawQuery(), noStore());
         if ("/api/solve-source".equals(path)) return new Route(Kind.SOLVE_SOURCE, 200, null, "application/json", uri.getRawQuery(), noStore());
+        // The content of the clue file the app keeps (KeptClueFile), read from its document each time; no query names a file.
+        if ("/api/clue-file".equals(path)) return new Route(Kind.CLUE_FILE, 200, null, "application/octet-stream", null, noStore());
         if ("/".equals(path) || "/index.html".equals(path)) {
             Map<String, String> headers = base("no-cache");
             headers.put("Content-Security-Policy", CONTENT_SECURITY_POLICY);

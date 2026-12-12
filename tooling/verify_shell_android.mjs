@@ -2,6 +2,7 @@
 // DevTools protocol over adb). Run by tooling/check_shell_android.py, which prepares the device with
 // 1.x data and passes what it expects in SHELL_EXPECT (JSON). Prints SHELL_ANDROID_VERIFIED.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -23,6 +24,33 @@ async function until(check, what, seconds = 60) {
 const resumed = () => adb('shell', 'dumpsys', 'activity', 'activities').split('\n').filter(line => /ResumedActivity/.test(line)).join(' ');
 const jobFiles = () => { try { return adb('shell', 'run-as', PKG, 'ls', 'files/complete-jobs').split(/\s+/).filter(name => /\.json$/.test(name)); } catch { return []; } };
 const jobState = id => JSON.parse(adb('shell', 'run-as', PKG, 'cat', 'files/complete-jobs/' + id + '.json'));
+// Native screens (the system file picker), read with uiautomator.
+const uiNodes = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/shell-ui.xml'); return [...adb('shell', 'cat', '/sdcard/shell-ui.xml').matchAll(/<node [^>]*>/g)].map(match => match[0]); };
+const attr = (node, name) => (new RegExp(' ' + name + '="([^"]*)"').exec(node) ?? [])[1] ?? '';
+const findNode = pattern => uiNodes().find(node => pattern.test(attr(node, 'text')) || pattern.test(attr(node, 'content-desc')));
+const tapNode = node => { const [x1, y1, x2, y2] = attr(node, 'bounds').match(/\d+/g).map(Number); adb('shell', 'input', 'tap', String((x1 + x2) >> 1), String((y1 + y2) >> 1)); };
+/** Picks a file in the system picker: where the app opened it (Downloads), or through its list of places. */
+async function pickDocument(name) {
+  const exact = new RegExp('^' + name.replace(/\./g, '\\.') + '$');
+  let node = await until(() => findNode(exact), name + ' in the picker', 20).catch(() => null);
+  if (!node) {
+    tapNode(await until(() => findNode(/^Show roots$/i), 'the picker’s list of places', 20));
+    tapNode(await until(() => findNode(/^Downloads?$/), 'Downloads in the picker', 20));
+    node = await until(() => findNode(exact), name + ' in Downloads', 20);
+  }
+  screenshot('clue-picker');
+  tapNode(node);
+}
+/** A clue file in the local binary (Ginsberg) format, with one clue for each answer given (as tests/browser/autoclue.mjs in CrossWeb). */
+function ginsberg(answers) {
+  const bytes = [], int = n => bytes.push(n & 255, n >>> 8 & 255, n >>> 16 & 255, n >>> 24 & 255);
+  const small = n => bytes.push(n & 255, n >>> 8 & 255);
+  const text = value => { bytes.push(value.length); for (const c of value) bytes.push(c.charCodeAt(0)); };
+  int(answers.length); answers.forEach(text); int(answers.length);
+  answers.forEach((_, i) => { text('Kept clue ' + i); int(0); });
+  answers.forEach((_, i) => { int(i); small(2); small(6); small(2024); bytes.push(0, 8); int(i); });
+  return Buffer.from(bytes);
+}
 
 /** One page connection: Runtime.evaluate with a small DOM helper, plus console errors and CSP reports. */
 async function connect() {
@@ -221,6 +249,79 @@ try {
   adb('shell', 'input', 'keyevent', '4');
   await until(() => /StudioActivity/.test(resumed()), 'the interface after closing printing', 30);
   step('print', { filledForPrint, printing: 'com.android.printspooler' });
+
+  // 7. The Ginsberg clue file (K6): chosen in the system picker, the app keeps it as 1.x did. After a
+  // restart, still offline, it is still chosen, the page reads its exact bytes from the app's own
+  // route, and Autoclue clues from it. Disconnecting stops keeping it. The grid is complete (step 6).
+  const openAutoclue = async () => {
+    await page.evaluate(`(() => {
+      if (!find('section', 'Clue editor')) { click('button[title="More tools"]', /.*/); click('.cw-dropmenu button', 'Clues'); }
+      return true; })()`);
+    await until(() => page.evaluate(`!!find('section', 'Clue editor')`), 'the clue editor');
+    await page.evaluate(`find('section', 'Autoclue') || click('button', 'Autoclue', find('section', 'Clue editor'))`);
+    await until(() => page.evaluate(`!!find('section', 'Autoclue')`), 'the Autoclue bar');
+    await page.evaluate(`(() => { const source = find('section', 'Autoclue').querySelector('details.cw-clue-source-details'); source.open = true; return true; })()`);
+  };
+  const answers = await page.evaluate(`(() => {
+    const cells = [...document.querySelectorAll('[role=grid].cw-board [role=gridcell]')].map(cell => {
+      const label = cell.getAttribute('aria-label') ?? '', at = /row (\\d+), column (\\d+), ([^,]+)/.exec(label);
+      return at ? { row: +at[1], column: +at[2], value: at[3] } : null; }).filter(Boolean);
+    const size = Math.max(...cells.map(c => c.row)), grid = new Map(cells.map(c => [(c.row - 1) * size + c.column - 1, c.value]));
+    const letter = index => { const value = grid.get(index); return /^[A-Z]$/.test(value ?? '') ? value : null; };
+    const open = index => grid.has(index) && grid.get(index) !== 'black square';
+    const found = [];
+    for (let index = 0; index < size * size; index++) for (const [step, first] of [[1, index % size === 0 || !open(index - 1)], [size, index < size || !open(index - size)]]) {
+      if (!open(index) || !first) continue;
+      let word = '', at = index, whole = true;
+      while (at < size * size && open(at) && (step === size || Math.floor(at / size) === Math.floor(index / size))) { const l = letter(at); if (!l) whole = false; word += l ?? '?'; at += step; }
+      if (whole && word.length >= 3) found.push(word);
+    }
+    return found; })()`);
+  if (!answers.length) throw Error('The grid has no complete answers to clue from the kept file');
+  const clueBytes = ginsberg(answers);
+  writeFileSync(OUT + '/k6.cluedata', clueBytes);
+  adb('push', OUT + '/k6.cluedata', '/sdcard/Download/k6.cluedata');
+  try { adb('shell', 'content', 'call', '--uri', 'content://media', '--method', 'scan_volume', '--arg', 'external_primary'); } catch { /* the picker lists the folder itself */ }
+  await openAutoclue();
+  if (await page.evaluate(`!!find('section', 'Autoclue').querySelector('input[type=file]')`)) throw Error('The app offers a page file input instead of the system picker');
+  await page.evaluate(`click('button', 'Choose clue file', find('section', 'Autoclue'))`);
+  await until(() => /documentsui/i.test(resumed()), 'the system file picker', 30);
+  await pickDocument('k6.cluedata');
+  await until(() => /StudioActivity/.test(resumed()), 'the interface after choosing', 30);
+  await until(() => page.evaluate(`!!find('.cw-clue-filename', 'k6.cluedata')`), 'the chosen file in Autoclue', 30);
+  const keptPref = adb('shell', 'run-as', PKG, 'cat', 'shared_prefs/studio2.xml');
+  if (!/name="clueFile">content:\/\//.test(keptPref)) throw Error('The choice was not kept in the 2.0 preferences: ' + keptPref);
+  screenshot('clue-chosen');
+  problems.push(...page.problems);
+  page.close(); page = null;
+  adb('shell', 'am', 'force-stop', PKG);
+  adb('shell', 'am', 'start', '-W', '-n', STUDIO);
+  page = await connect();
+  await until(() => page.evaluate(`!!document.querySelector('[role=grid]')`), 'the grid after the restart', 120);
+  await openAutoclue();
+  await until(() => page.evaluate(`!!find('.cw-clue-filename', 'k6.cluedata')`), 'the kept file after the restart', 30);
+  const readBack = await page.evaluate(`(async () => {
+    const response = await fetch('/api/clue-file', { cache: 'no-store' });
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await response.arrayBuffer()));
+    return response.status + ':' + [...digest].map(b => b.toString(16).padStart(2, '0')).join(''); })()`);
+  if (readBack !== '200:' + createHash('sha256').update(clueBytes).digest('hex')) throw Error('The kept file read back differs: ' + readBack);
+  await page.evaluate(`(() => {
+    const bar = find('section', 'Autoclue'), set = (select, value) => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, value); select.dispatchEvent(new Event('change', { bubbles: true })); };
+    if (find('input[type=radio]', 'Standard Autoclue', bar)) click('input[type=radio]', 'Standard Autoclue', bar);
+    set(bar.querySelector('select[aria-label="Autoclue difficulty"]'), '2');
+    set(bar.querySelector('select[aria-label="Clues to fill"]'), 'all');
+    return true; })()`);
+  await page.evaluate(`click('button', 'Run Autoclue', find('section', 'Autoclue'))`);
+  const summary = await until(() => page.evaluate(`(() => { const text = find('[role=status]', 'Autoclue results')?.textContent ?? '';
+    return /Autoclue (finished|stopped early)\\. \\d+ clues? applied/.test(text) ? text : null; })()`), 'Autoclue from the kept file', 120);
+  const applied = Number(/(\d+) clues? applied/.exec(summary)[1]);
+  if (!applied || /Unreadable|truncated|invalid/i.test(summary)) throw Error('Autoclue did not clue from the kept file: ' + summary);
+  screenshot('clue-kept');
+  await page.evaluate(`click('button', 'Disconnect file', find('section', 'Autoclue'))`);
+  await until(() => /name="clueFile"(\s*\/>|><\/string>)/.test(adb('shell', 'run-as', PKG, 'cat', 'shared_prefs/studio2.xml')), 'the app to stop keeping the file', 30);
+  await until(() => page.evaluate(`!!find('button', 'Choose clue file', find('section', 'Autoclue'))`), 'Choose clue file after disconnecting', 30);
+  step('kept clue file', { answers: answers.length, applied, bytes: clueBytes.length, restartedOffline: true, readBack: 'same SHA-256', disconnected: true });
   problems.push(...page.problems);
   adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable');
   if (problems.length) throw Error('Page problems: ' + problems.join(' | '));

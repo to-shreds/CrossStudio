@@ -27,6 +27,7 @@
 - **Locked answers**, in the menu, lists every locked answer and every complete answer with a tick each, as in 1.x; Save locks and unlocks them as one Undo step.
 - **Word Preferences > This puzzle only** lists the words left out of this puzzle and the words deleted this session, each with Allow again, as in 1.x.
 - **Theme layout > AI theme workshop** brainstorms or critiques a theme through your managed AI gateway, as in 1.x. It uses the connection you saved in Classic, or one you enter with Gateway connection; the access token stays encrypted on the device. It sends only your brief, theme description and theme words, and Use this theme set replaces the theme-word list.
+- **Autoclue > Optional local clue archive** keeps the Ginsberg clue file you choose, as 1.x did: it stays connected after the app closes until you choose another or disconnect it, and the file you chose in Classic is used until you choose one here. A Complete Puzzle search that reads it continues after a restart without asking for the file again.
 - If Android System WebView on the device is older than version 98, the new interface cannot open. The app explains this and offers to update WebView or to open Classic.
 
 Install over the regular Crossword Studio app with **Update**. A copy labeled Crossword Studio QA has separate storage and does not receive your regular puzzles.

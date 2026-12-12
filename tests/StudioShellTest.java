@@ -39,6 +39,7 @@ public final class StudioShellTest {
         clueHistory();
         bridge();
         themes();
+        clueFiles();
         legacy();
         System.out.println("PASS StudioShellTest " + checks + " checks");
     }
@@ -69,6 +70,13 @@ public final class StudioShellTest {
         same(StudioRoutes.Kind.CLUE_HISTORY, routes.route("GET", o + "/api/clue-history?answer=APPLE").kind, "Clue history is answered natively");
         same("answer=APPLE", routes.route("GET", o + "/api/clue-history?answer=APPLE").query, "with its raw query");
         same(StudioRoutes.Kind.SOLVE_SOURCE, routes.route("GET", o + "/api/solve-source?route=prince-index&arg=true").kind, "Solving archives are answered natively");
+        StudioRoutes.Route kept = routes.route("GET", o + "/api/clue-file");
+        same(StudioRoutes.Kind.CLUE_FILE, kept.kind, "The kept clue file is answered natively");
+        same("application/octet-stream", kept.mime, "as bytes");
+        same("private, no-store", kept.headers.get("Cache-Control"), "and never cached");
+        same(null, routes.route("GET", o + "/api/clue-file?uri=content://other/doc").query, "No query names another document");
+        same(405, routes.route("POST", o + "/api/clue-file").status, "and it is only read");
+        same(404, routes.route("GET", o + "/api/clue-file/x").status, "No path below it");
         // Refusals.
         same(403, routes.route("GET", "https://example.com/").status, "Another site is refused");
         same(403, routes.route("GET", "https://crosshare.org/api/clues/APPLE").status, "The page cannot reach the clue service directly");
@@ -222,6 +230,13 @@ public final class StudioShellTest {
         @Override public void themeAsk(JSONObject request, StudioBridge.Done<JSONObject> done, StudioBridge.Done<Exception> failed) {
             asked.add(request); if (themeFailure != null) failed.done(themeFailure); else done.done(themeAnswer);
         }
+        JSONObject keptClue; Exception keptFailure; StudioBridge.Done<JSONObject> clueDone; StudioBridge.Done<Exception> clueFailed; int forgets;
+        @Override public JSONObject clueFile() throws Exception { if (keptFailure != null) throw keptFailure; return keptClue; }
+        @Override public void chooseClueFile(StudioBridge.Done<JSONObject> done, StudioBridge.Done<Exception> failed) {
+            if (clueDone != null) throw new IllegalStateException("The file picker is already open.");
+            clueDone = done; clueFailed = failed;
+        }
+        @Override public void forgetClueFile() { forgets++; keptClue = null; }
         JSONObject last() { return new JSONObject(sent.get(sent.size() - 1)); }
     }
     /** The request CrossWeb's assistantRequest builds (src/features/themes/assistant.test.ts). */
@@ -282,6 +297,62 @@ public final class StudioShellTest {
         bridge.receive(call(40, "themes.ask", new JSONObject().put("request", themeRequest())));
         same("The gateway did not accept the access token. Enter your existing managed gateway credential in Gateway connection.", host.last().getString("error"),
             "A gateway failure reaches the page as its 1.x message");
+    }
+
+    /** K6: the kept clue file through the bridge, and which document is kept and which grant may be released. */
+    private static void clueFiles() throws Exception {
+        Host host = new Host(Files.createTempDirectory("studio-clues").toFile());
+        StudioBridge bridge = new StudioBridge(host);
+        bridge.receive(call(1, "clues.file", new JSONObject()));
+        check(host.last().isNull("result"), "No clue file is kept at first");
+        host.keptClue = KeptClueFile.describe("ginsberg.cluedata", 1234);
+        bridge.receive(call(2, "clues.file", new JSONObject()));
+        same("ginsberg.cluedata", host.last().getJSONObject("result").getString("name"), "The kept file is named");
+        same(1234L, host.last().getJSONObject("result").getLong("size"), "with its size");
+        host.keptFailure = new IllegalStateException("Unreadable");
+        bridge.receive(call(3, "clues.file", new JSONObject()));
+        check(host.last().has("error"), "A failure is answered as an error");
+        host.keptFailure = null;
+
+        int before = host.sent.size();
+        bridge.receive(call(4, "clues.choose", new JSONObject()));
+        check(host.clueDone != null && host.sent.size() == before, "clues.choose waits for the picker");
+        bridge.receive(call(5, "clues.choose", new JSONObject()));
+        same(5L, host.last().getLong("id"), "A second picker while one is open");
+        same("The file picker is already open.", host.last().getString("error"), "is refused");
+        StudioBridge.Done<JSONObject> chosen = host.clueDone; host.clueDone = null;
+        chosen.done(null);
+        same(4L, host.last().getLong("id"), "A cancelled picker is answered");
+        check(host.last().isNull("result"), "with nothing chosen");
+        bridge.receive(call(6, "clues.choose", new JSONObject()));
+        host.clueDone.done(KeptClueFile.describe("new.cluedata", 99)); host.clueDone = null;
+        same("new.cluedata", host.last().getJSONObject("result").getString("name"), "A chosen file is answered");
+        bridge.receive(call(7, "clues.choose", new JSONObject()));
+        host.clueFailed.done(new IllegalStateException("Android did not let the app keep this file. Choose it again, or choose another.")); host.clueDone = null;
+        same("Android did not let the app keep this file. Choose it again, or choose another.", host.last().getString("error"), "A refused grant is reported");
+        bridge.receive(call(8, "clues.forget", new JSONObject()));
+        same(1, host.forgets, "clues.forget stops keeping the file");
+        check(host.last().isNull("result"), "and answers");
+
+        java.util.Map<String, Object> studio = new java.util.HashMap<>(), studio2 = new java.util.HashMap<>();
+        same(null, KeptClueFile.current(studio2, studio), "Nothing chosen anywhere: no file");
+        studio.put(AutoclueDialog.FILE_PREF, "content://docs/classic");
+        same("content://docs/classic", KeptClueFile.current(studio2, studio), "Until 2.0 chooses, the file chosen in Classic is used");
+        same(null, KeptClueFile.released(studio2, studio, "content://docs/mine"), "Choosing in 2.0 never releases Classic's grant");
+        studio2.put(KeptClueFile.PREF, "content://docs/mine");
+        same("content://docs/mine", KeptClueFile.current(studio2, studio), "2.0's own choice comes first");
+        same(null, KeptClueFile.released(studio2, studio, "content://docs/mine"), "Choosing the same document again releases nothing");
+        same("content://docs/mine", KeptClueFile.released(studio2, studio, "content://docs/other"), "Choosing another releases 2.0's earlier grant");
+        same("content://docs/mine", KeptClueFile.released(studio2, studio, null), "and so does disconnecting");
+        studio.put(AutoclueDialog.FILE_PREF, "content://docs/mine");
+        same(null, KeptClueFile.released(studio2, studio, null), "unless Classic now uses the same document");
+        studio2.put(KeptClueFile.PREF, "");
+        same(null, KeptClueFile.current(studio2, studio), "Disconnected in 2.0: no file, and Classic's is not taken up again");
+        same(null, KeptClueFile.released(studio2, studio, "content://docs/next"), "and there is no grant of 2.0's to release");
+        same("Clue file", KeptClueFile.describe(null, -1).getString("name"), "A provider without a name gets a plain one");
+        same(0L, KeptClueFile.describe(null, -1).getLong("size"), "and an unknown size is not negative");
+        same("abc", KeptClueFile.describe("a\u0000b\nc\u2028", 1).getString("name"), "Control characters are dropped from names");
+        same(200, KeptClueFile.describe(repeat("n", 300), 1).getString("name").length(), "Names are capped");
     }
 
     private static String call(long id, String method, JSONObject params) { return new JSONObject().put("id", id).put("method", method).put("params", params).toString(); }

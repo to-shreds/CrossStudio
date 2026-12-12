@@ -16,9 +16,11 @@ import org.json.JSONObject;
  *
  * Only the methods below exist. None runs code or reads or writes a path the page names: files are
  * saved only where the user picks in the system dialog, and Complete Puzzle states are kept by job id
- * in the service's own store. Only {@code themes.ask} reaches the network: it sends a theme request,
- * checked to be exactly the 1.x ThemeAssistant request, to the managed gateway the user saved, with
- * the token kept in Android Keystore; the page never sees the token.
+ * in the service's own store. The kept clue file is a document the user picks in the system dialog
+ * ({@code clues.choose}); the page reads it only from the shell's own route. Only {@code themes.ask}
+ * reaches the network: it sends a theme request, checked to be exactly the 1.x ThemeAssistant
+ * request, to the managed gateway the user saved, with the token kept in Android Keystore; the page
+ * never sees the token.
  *
  * Calls arrive on the main thread; slow work goes to {@link Host#background}. Plain Java, so the
  * protocol is tested on the host.
@@ -63,6 +65,12 @@ final class StudioBridge {
         void themeConnect(Done<String> done);
         /** Sends a checked theme request to the managed gateway on a thread of its own (ThemeAssistant.ask). */
         void themeAsk(JSONObject request, Done<JSONObject> done, Done<Exception> failed);
+        /** The clue file kept now ({@link KeptClueFile#describe}), or null when there is none or it cannot be read. Called in the background. */
+        JSONObject clueFile() throws Exception;
+        /** Opens the system file picker; answers the newly kept file, or null when nothing was chosen. Throws when the picker is already open. */
+        void chooseClueFile(Done<JSONObject> done, Done<Exception> failed);
+        /** Stops keeping the clue file (KeptClueFile); the document is untouched. */
+        void forgetClueFile();
         long now();
     }
 
@@ -198,6 +206,12 @@ final class StudioBridge {
                 host.themeAsk(request, answer -> reply(id, answer), error -> fail(id, error));
                 return;
             }
+            // The Ginsberg clue file the app keeps, as 1.x did; the page reads its content from /api/clue-file.
+            case "clues.file": host.background(() -> {
+                try { reply(id, host.clueFile()); } catch (Exception error) { fail(id, error); }
+            }); return;
+            case "clues.choose": host.chooseClueFile(file -> reply(id, file), error -> fail(id, error)); return;
+            case "clues.forget": host.forgetClueFile(); reply(id, JSONObject.NULL); return;
             default: throw new IllegalArgumentException("Unknown request " + method + ".");
         }
     }

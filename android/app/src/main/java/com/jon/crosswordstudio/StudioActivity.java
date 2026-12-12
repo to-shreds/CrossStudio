@@ -5,6 +5,8 @@ import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.UriPermission;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -13,6 +15,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.util.Log;
@@ -61,7 +65,7 @@ import org.json.JSONObject;
  */
 public final class StudioActivity extends Activity implements CompleteJobService.Observer {
     private static final String TAG = "StudioActivity";
-    private static final int REQUEST_SAVE = 21, REQUEST_OPEN = 22, REQUEST_NOTIFY = 23;
+    private static final int REQUEST_SAVE = 21, REQUEST_OPEN = 22, REQUEST_NOTIFY = 23, REQUEST_CLUE = 24;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService work = Executors.newFixedThreadPool(2);
     private FrameLayout frame;
@@ -77,6 +81,8 @@ public final class StudioActivity extends Activity implements CompleteJobService
     private byte[] pendingSave;
     private StudioBridge.Done<String> pendingSaveDone;
     private StudioBridge.Done<Boolean> pendingNotify;
+    private StudioBridge.Done<JSONObject> pendingClue;
+    private StudioBridge.Done<Exception> pendingClueFailed;
     private String pendingOpenJob;
     private boolean destroyed;
 
@@ -226,6 +232,13 @@ public final class StudioActivity extends Activity implements CompleteJobService
                     return new WebResourceResponse("application/json", "UTF-8", reply.status, reason(reply.status), headers,
                         new ByteArrayInputStream(reply.body.getBytes(StandardCharsets.UTF_8)));
                 }
+                case CLUE_FILE: {
+                    // The kept clue file's content, streamed from its document; nothing is copied into the app.
+                    String kept = keptClueFile();
+                    InputStream content = kept == null ? null : getContentResolver().openInputStream(Uri.parse(kept));
+                    if (content == null) return refused(404);
+                    return new WebResourceResponse(route.mime, null, 200, "OK", route.headers, content);
+                }
                 case SOLVE_SOURCE: {
                     Uri uri = request.getUrl();
                     SolveSource.Result result = sources.fetch(uri.getQueryParameter("route"), uri.getQueryParameter("arg"));
@@ -348,6 +361,26 @@ public final class StudioActivity extends Activity implements CompleteJobService
                 .putLong("legacyMigrationAt", System.currentTimeMillis()).putString("legacyMigrationSummary", summary).apply();
         }
         @Override public void background(Runnable task) { if (!work.isShutdown()) work.execute(task); }
+        // The Ginsberg clue file the app keeps (KeptClueFile): chosen as in 1.x, with a persistable read grant.
+        @Override public JSONObject clueFile() {
+            String kept = keptClueFile();
+            if (kept == null) return null;
+            try { return describeClueFile(Uri.parse(kept)); }
+            catch (Exception unreadable) { Log.w(TAG, "The kept clue file cannot be read", unreadable); return null; }
+        }
+        @Override public void chooseClueFile(StudioBridge.Done<JSONObject> done, StudioBridge.Done<Exception> failed) {
+            if (pendingClue != null) throw new IllegalStateException("The file picker is already open.");
+            Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+            pick.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
+            String current = keptClueFile();
+            pick.putExtra(DocumentsContract.EXTRA_INITIAL_URI, current != null ? Uri.parse(current)
+                : DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download"));
+            pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            pendingClue = done; pendingClueFailed = failed;
+            try { startActivityForResult(pick, REQUEST_CLUE); }
+            catch (ActivityNotFoundException none) { pendingClue = null; pendingClueFailed = null; throw new IllegalStateException("This device has no file picker."); }
+        }
+        @Override public void forgetClueFile() { keepClueFile(null); }
         // The 1.x theme assistant's saved connection, shared with Classic (preferences crossword_ai_gateway).
         @Override public String themeStatus() { return ThemeAssistant.connectionLabel(StudioActivity.this); }
         @Override public void themeConnect(StudioBridge.Done<String> done) {
@@ -388,6 +421,23 @@ public final class StudioActivity extends Activity implements CompleteJobService
             Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
             pendingFile.onReceiveValue(uri != null && "content".equals(uri.getScheme()) ? new Uri[] { uri } : null);
             pendingFile = null;
+        } else if (request == REQUEST_CLUE && pendingClue != null) {
+            final StudioBridge.Done<JSONObject> done = pendingClue;
+            final StudioBridge.Done<Exception> failed = pendingClueFailed;
+            pendingClue = null; pendingClueFailed = null;
+            final Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
+            // Cancelled: the kept file stays as it was.
+            if (uri == null) { done.done(null); return; }
+            if (!"content".equals(uri.getScheme())) { failed.done(new IllegalArgumentException("Choose a document on this device.")); return; }
+            try { getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION); }
+            catch (SecurityException refused) { failed.done(new IllegalStateException("Android did not let the app keep this file. Choose it again, or choose another.")); return; }
+            keepClueFile(uri.toString());
+            work.execute(() -> {
+                JSONObject kept;
+                try { kept = describeClueFile(uri); }
+                catch (Exception unreadable) { main.post(() -> failed.done(new IllegalStateException("The chosen file cannot be read."))); return; }
+                main.post(() -> done.done(kept));
+            });
         } else if (request == REQUEST_SAVE && pendingSaveDone != null) {
             final StudioBridge.Done<String> done = pendingSaveDone;
             final byte[] bytes = pendingSave;
@@ -408,6 +458,45 @@ public final class StudioActivity extends Activity implements CompleteJobService
                 main.post(() -> done.done(reported));
             });
         }
+    }
+
+    private SharedPreferences studio2() { return getSharedPreferences("studio2", MODE_PRIVATE); }
+    /** The kept clue file's URI, while the app still holds a read grant for it; otherwise null. */
+    private String keptClueFile() {
+        String kept = KeptClueFile.current(studio2().getAll(), getSharedPreferences("studio", MODE_PRIVATE).getAll());
+        if (kept == null) return null;
+        Uri uri = Uri.parse(kept);
+        for (UriPermission grant : getContentResolver().getPersistedUriPermissions())
+            if (grant.isReadPermission() && uri.equals(grant.getUri())) return kept;
+        return null;
+    }
+    /** Keeps {@code uri} in 2.0's own preferences (null disconnects), then releases 2.0's earlier grant unless Classic uses it. */
+    private void keepClueFile(String uri) {
+        String released = KeptClueFile.released(studio2().getAll(), getSharedPreferences("studio", MODE_PRIVATE).getAll(), uri);
+        studio2().edit().putString(KeptClueFile.PREF, uri == null ? "" : uri).commit();
+        if (released == null) return;
+        try { getContentResolver().releasePersistableUriPermission(Uri.parse(released), Intent.FLAG_GRANT_READ_URI_PERMISSION); }
+        catch (SecurityException gone) { /* The document provider already revoked the grant. */ }
+    }
+    private JSONObject describeClueFile(Uri uri) throws Exception {
+        String name = null;
+        long size = -1;
+        try (android.database.Cursor row = getContentResolver().query(uri, new String[] { OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE }, null, null, null)) {
+            if (row != null && row.moveToFirst()) {
+                if (!row.isNull(0)) name = row.getString(0);
+                if (!row.isNull(1)) size = row.getLong(1);
+            }
+        }
+        if (size < 0) {
+            // A provider that does not report the size: count it once.
+            try (InputStream input = getContentResolver().openInputStream(uri)) {
+                if (input == null) throw new java.io.IOException("The clue file cannot be opened.");
+                byte[] buffer = new byte[64 * 1024];
+                size = 0;
+                for (int read; (read = input.read(buffer)) > 0; ) size += read;
+            }
+        }
+        return KeptClueFile.describe(name, size);
     }
 
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
