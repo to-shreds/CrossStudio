@@ -28,6 +28,9 @@ public final class SubmissionData {
     public final Set<String> requiredThemeAnswers = new LinkedHashSet<>();
     public String requiredRevealerAnswer = "";
 
+    public static boolean newspaperSize(int size) { return size==15 || size==21; }
+    public static boolean constructionSize(int size) { return size==5 || size==9 || size==11 || newspaperSize(size); }
+
     public SubmissionData(int size) {
         if (size < 3 || size > 25) throw new IllegalArgumentException("Unsupported crossword dimensions.");
         this.size = size; cells = new String[size * size]; circles = new boolean[cells.length];

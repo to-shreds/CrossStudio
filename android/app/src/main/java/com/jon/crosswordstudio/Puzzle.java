@@ -108,9 +108,14 @@ public final class Puzzle {
     public final List<RequiredWords.Word> required = new ArrayList<>();
     public final RequiredWords.Options requiredOptions = new RequiredWords.Options();
 
+    public static boolean supportsSize(int size) { return SubmissionData.constructionSize(size); }
+    public static boolean standardSize(int size) { return SubmissionData.newspaperSize(size); }
+
     public Puzzle(int size) {
-        if (size != 15 && size != 21) throw new IllegalArgumentException("Choose a 15 × 15 or 21 × 21 grid.");
+        if (!supportsSize(size)) throw new IllegalArgumentException("Choose a 5, 9, 11, 15 or 21 square grid.");
         this.size = size;
+        if (!standardSize(size)) publicationProfile = "general";
+        if (size == 5) pangramMode = FillSettings.PREFER;
         blocks = new boolean[size * size];
         manual = new char[size * size];
         rebus = new String[size * size];

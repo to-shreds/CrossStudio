@@ -10,6 +10,10 @@ on:
         description: Preserve a checked source and evidence archive in private Releases
         type: boolean
         default: false
+      shell_from_run:
+        description: Retry only the Android 15 part (2.0 interface and the 1.2.1 update) with the 1.x data an earlier full run of this workflow saved; give that run's ID. Skips the host job. A release candidate still runs everything.
+        type: string
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -17,6 +21,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   host:
+    if: inputs.shell_from_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -85,7 +90,12 @@ jobs:
   android:
     runs-on: ubuntu-24.04
     # 1.1: the device check seeds 1.0.0 through its screens before the upgrade and tours the 1.1 screens after it.
-    timeout-minutes: 55
+    # 2.0: then the 2.0 interface on a second, Android 15 device, with the 1.x data those screens wrote,
+    # and a 1.2.1 build updated to 2.0 through the screens alone.
+    timeout-minutes: 110
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -111,8 +121,25 @@ jobs:
           sudo rm -rf "${ANDROID_HOME:?}/ndk"
           sudo setfacl -m u:"$(id -un)":rw /dev/kvm
           df -h .
+      - name: Take the 1.x data from the earlier full run
+        if: inputs.shell_from_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM_RUN: ${{ inputs.shell_from_run }}
+        run: |
+          case "$FROM_RUN" in *[!0-9]*) echo "shell_from_run must be a run ID" >&2; exit 1;; esac
+          mkdir -p build/device-checks
+          gh run download "$FROM_RUN" --repo "$GITHUB_REPOSITORY" --pattern 'android-checks-*' --dir build/earlier
+          found=$(find build/earlier -name legacy-1x.tar | head -n 1)
+          test -n "$found" || { echo "Run $FROM_RUN saved no legacy-1x.tar" >&2; exit 1; }
+          cp "$found" build/device-checks/legacy-1x.tar
+          sha256sum build/device-checks/legacy-1x.tar
       - name: Exercise native upgrades, history, offline screens and PDF layout
+        if: inputs.shell_from_run == ''
         run: .build-tools/qa-python/bin/python tooling/check_android.py
+      - name: Exercise the Android 15 part only
+        if: inputs.shell_from_run != ''
+        run: .build-tools/qa-python/bin/python tooling/check_android.py --shell-only
       - name: Print reduced screenshots for review
         if: always()
         run: |
@@ -140,6 +167,7 @@ jobs:
             build/device-checks/*.png
             build/device-checks/qa-*.txt
             build/device-checks/emulator.log
+            build/device-checks/legacy-1x.tar
             build/pdf-verification/
             build/submission-pdfs/*.pdf
           retention-days: 7

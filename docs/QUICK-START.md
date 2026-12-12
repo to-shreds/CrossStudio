@@ -1,6 +1,6 @@
-# Crossword Studio 1.1
+# Crossword Studio 1.2.1
 
-An Android workbench for constructing 15 × 15 and 21 × 21 crosswords: grid, fill, clues, quality review and submission files. Filling works offline. Clue history and optional AI use the network only when you ask, or after you switch automatic clue references on.
+An Android workbench for constructing 5 × 5, 9 × 9, 11 × 11, 15 × 15 and 21 × 21 crosswords: grid, fill, clues, quality review and submission files. Filling works offline. Clue history and optional AI use the network only when you ask, or after you switch automatic clue references on.
 
 The app's own short version of this page is Menu > Settings & help > How to use.
 
@@ -16,11 +16,11 @@ Menu shows six headings. Tap one to open it; the one that was open closes.
 
 | Heading | Actions |
 | --- | --- |
-| Puzzles | Saved puzzles, Solve puzzles, New 15 × 15 puzzle, New 21 × 21 puzzle, Layout gallery, Rename / save, Puzzle history / checkpoints |
+| Puzzles | Saved puzzles, Solve puzzles, New small puzzle, New 15 × 15 puzzle, New 21 × 21 puzzle, Layout gallery, Rename / save, Puzzle history / checkpoints |
 | Construction | Rebus / circle this square, Symmetry, Delete word, Keep entire fill, Required words, Theme workshop / word placement |
 | Fill & repair | Fill missing, New fill, Deep search, Improve fill, Improve around this square, Alternative fills, Repair workshop, Word ratings, Locked answers |
 | Clues & review | All clues, Individual clues, Autoclue, Puzzle quality, Submission preview, Test solve, Submission suite / PDF / PUZ |
-| Import & export | Export project, Export IPUZ, Import project / IPUZ / PUZ |
+| Import & export | Export project, Export IPUZ, Import project / IPUZ / PUZ, Print puzzle / PDF, Back up puzzles, Restore backup |
 | Settings & help | Settings, Appearance, Button layout, Grid controls, How to use, About / credits |
 
 ## Fill a grid
@@ -84,6 +84,8 @@ Menu > Fill & repair > Word ratings keeps one list for automatic fill in every p
 Long-press a word in Words to rate it, or to leave it out of the open puzzle only. Word ratings shows how many words the open puzzle leaves out and lets you put them back.
 
 ## Choose a layout
+
+New small puzzle opens a blank 5 × 5, 9 × 9 or 11 × 11 general-print project. Small puzzles use the same editing, fill and clue tools. The 5 × 5 pangram rule defaults to Prefer. Preset and generated newspaper layouts remain 15 × 15 and 21 × 21.
 
 Menu > Puzzles > Layout gallery, or New 15 × 15 puzzle / New 21 × 21 puzzle. The gallery has 288 layouts. It shows every layout matching your filters, with checked starters first in Recommended order. The mark on a card is the result of a fill test with the puzzle's word list:
 
@@ -172,6 +174,8 @@ The checks cover incomplete fill, missing or outdated clues, duplicate answers, 
 Choose New York Times. Set the intended day and difficulty and fill in your name, mailing address, email and working title. Use the optional PDF surname for a compound surname or a collaboration. The checklist flags incomplete grids and clues, missing checks and editorial exceptions. The usual 15 × 15 limits are 78 entries for themed and 72 for themeless. The usual Sunday limit is 140. The PDF has the numbered solution, circles and rebus legend, contact information and double-spaced clues with answers at the far right. The default filename is LastName_PuzzleTitle.pdf. Drafts carry a visible label and a filename suffix.
 
 ## Save, history and export
+
+The Saved puzzles dialog groups construction, solving, history and file actions. Opening the current puzzle leaves the active session unchanged. Print puzzle / PDF exports a completed puzzle and reviewed clues or its solution without changing publication settings. Back up puzzles saves all native construction projects and their checkpoints in a local JSON file. Restore backup validates it and creates independent copies; it never overwrites existing puzzles. This is a native backup, not a CrossWeb archive, and does not include global settings or solving-library downloads.
 
 Projects save automatically. Undo and Redo cover letters, blocks, locks and applied fills during the session.
 

@@ -180,7 +180,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.operation == 'candidate' || inputs.operation == 'publish') && needs.access.outputs.configured == 'true'
     needs: access
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    # 2.0 adds the Android 15 device: the interface with the 1.x data, then a 1.2.1 build updated to 2.0.
+    timeout-minutes: 120
     permissions:
       contents: read
     steps:
@@ -250,7 +251,8 @@ jobs:
   candidate:
     needs: release-tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    # 2.0 adds the signed 1.2.1 update on Android 11 and into the 2.0 interface on Android 15.
+    timeout-minutes: 85
     permissions:
       contents: write
       actions: read
@@ -303,6 +305,7 @@ jobs:
           path: |
             build/device-checks/release-identity.json
             build/device-checks/signed-upgrade.json
+            build/device-checks/shell-update-*.json
             build/device-checks/*.xml
             build/device-checks/*.png
             build/device-checks/qa-*.txt

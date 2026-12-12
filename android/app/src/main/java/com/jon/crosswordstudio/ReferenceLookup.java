@@ -20,7 +20,8 @@ import java.util.Map;
  *   - No duplicates: one request per answer however many views ask for it.
  *   - Debounce: an automatic lookup waits {@link #DEBOUNCE_MS}; moving on within that time means
  *     the earlier answer is never requested. An explicit lookup goes at once.
- *   - At most {@link #MAX_IN_FLIGHT} requests at a time. A request nobody is waiting for any more
+ *   - Ordinary views admit at most {@link #MAX_IN_FLIGHT} requests; a deliberate Autoclue batch
+ *     admits at most {@link #MAX_BATCH_IN_FLIGHT} total requests. A request nobody is waiting for any more
  *     gives up its place when a wanted one needs it.
  *   - Stale responses are not shown: a result reaches a view only while that view still wants
  *     that answer. It is kept in the cache, so going back costs no second request.
@@ -37,9 +38,8 @@ import java.util.Map;
  */
 public final class ReferenceLookup {
     public static final String BASE = "https://crosshare.org/api/clues/";
-    public static final int MAX_IN_FLIGHT = 2, CACHE_ANSWERS = 150, CACHE_ROWS = 30000, TOP = 5;
+    public static final int MAX_IN_FLIGHT = 2, MAX_BATCH_IN_FLIGHT = 10, CACHE_ANSWERS = 150, CACHE_ROWS = 30000, TOP = 5;
     public static final long DEBOUNCE_MS = 400, RETRY_AFTER_MAX_MS = 3600000L, TOO_MANY_MS = 300000L, ANSWER_RETRY_MS = 300000L;
-    static final long PREVIEW_INTERVAL_MS = 2200L;
     public static final int ANSWER_FAILURES = 3;
     private static final long[] PAUSE_MS = { 15000L, 60000L, 300000L };
     private static final int FAILED_ANSWERS = 200;
@@ -71,9 +71,11 @@ public final class ReferenceLookup {
         /** The rows as returned; empty unless the state is READY. Never modified. */
         public final List<ReferenceTools.ClueRow> rows;
         final int status;
-        Result(State state, String answer, List<ReferenceTools.ClueRow> rows) { this(state,answer,rows,-1); }
-        Result(State state, String answer, List<ReferenceTools.ClueRow> rows,int status) {
-            this.status=status;
+        final long retryAfterMs;
+        Result(State state, String answer, List<ReferenceTools.ClueRow> rows) { this(state,answer,rows,-1,0); }
+        Result(State state, String answer, List<ReferenceTools.ClueRow> rows,int status) { this(state,answer,rows,status,0); }
+        Result(State state, String answer, List<ReferenceTools.ClueRow> rows,int status,long retryAfterMs) {
+            this.status=status; this.retryAfterMs=Math.max(0,retryAfterMs);
             this.state = state; this.answer = answer == null ? "" : answer;
             this.rows = rows == null ? Collections.<ReferenceTools.ClueRow>emptyList() : rows;
         }
@@ -84,8 +86,8 @@ public final class ReferenceLookup {
     }
 
     private static final class Want {
-        final String answer; final boolean automatic; final Listener listener;
-        Want(String answer, boolean automatic, Listener listener) { this.answer = answer; this.automatic = automatic; this.listener = listener; }
+        final String answer; final boolean automatic, batch; final Listener listener;
+        Want(String answer, boolean automatic, boolean batch, Listener listener) { this.answer = answer; this.automatic = automatic; this.batch=batch; this.listener = listener; }
     }
     private static final class Job {
         final String answer; long due; boolean started, finished; Cancelable handle;
@@ -107,7 +109,7 @@ public final class ReferenceLookup {
     };
     private Waker waker;
     private int cachedRows, inFlight, failures, pauses;
-    private long pausedUntil, askedUntil, sourceRetryUntil, nextPreviewRequest;
+    private long pausedUntil, askedUntil, sourceRetryUntil;
     private boolean pumping, pumpAgain;
 
     public ReferenceLookup(Clock clock, Transport transport, Gate gate) { this(clock, transport, gate, CACHE_ANSWERS, CACHE_ROWS); }
@@ -172,6 +174,10 @@ public final class ReferenceLookup {
      * channel's earlier request.
      */
     public Result request(String channel, String answer, boolean automatic, Listener listener) {
+        return request(channel,answer,automatic,false,listener);
+    }
+
+    private Result request(String channel, String answer, boolean automatic, boolean batch, Listener listener) {
         forget(channel, null, false);
         if (!valid(answer)) { pump(); return new Result(State.INCOMPLETE, answer, null); }
         if (automatic && !gate.allowed(channel)) { pump(); return new Result(State.OFF, answer, null); }
@@ -180,7 +186,8 @@ public final class ReferenceLookup {
         long now = clock.now();
         Job job = jobs.get(answer);
         if (automatic && job == null && (paused(now) || failedLately(answer, now))) { pump(); return new Result(State.UNAVAILABLE, answer, null); }
-        Want want = new Want(answer, automatic, listener);
+        if (batch && job == null && providerPausedFor() > 0) { pump(); return new Result(State.UNAVAILABLE,answer,null,429,providerPausedFor()); }
+        Want want = new Want(answer, automatic, batch, listener);
         wants.put(channel, want);
         if (job == null) jobs.put(answer, new Job(answer, now + (automatic ? DEBOUNCE_MS : 0)));
         else if (!job.started && !automatic) job.due = now;
@@ -191,24 +198,15 @@ public final class ReferenceLookup {
         return hit != null ? new Result(State.READY, answer, hit) : new Result(State.UNAVAILABLE, answer, null);
     }
 
-    long previewDelay(String answer) {
-        if (cache.containsKey(answer) || jobs.containsKey(answer)) return 0;
-        return Math.max(0, nextPreviewRequest - clock.now());
+    /** Explicit user-requested Autoclue. The caller owns the batch and its adaptive retry policy.
+     * Normal background/individual lookups retain their original two-request admission limit.
+     * All callers share the cache, deduplication and the provider's actual Retry-After hold. */
+    Result requestBatch(String channel, String answer, Listener listener) {
+        return request(channel,answer,false,true,listener);
     }
 
-    /** User-requested drafting still observes the shared service pause and per-answer backoff. */
-    Result requestPaced(String channel, String answer, Listener listener) {
-        if (cached(answer) == null && (pacedPausedFor() > 0 || failedLately(answer, clock.now())))
-            return new Result(State.UNAVAILABLE, answer, null);
-        if (cache.containsKey(answer)) return request(channel, answer, false, listener);
-        Result result = request(channel, answer, false, response -> {
-            nextPreviewRequest = clock.now() + PREVIEW_INTERVAL_MS;
-            if (listener != null) listener.update(response);
-        });
-        // A cancelled or immediately completed request also spaces the next preview.
-        nextPreviewRequest = Math.max(nextPreviewRequest, clock.now() + PREVIEW_INTERVAL_MS);
-        return result;
-    }
+    long now() { return clock.now(); }
+    long providerPausedFor() { return Math.max(0, sourceRetryUntil-clock.now()); }
 
     /** The answer from the cache, or null. Never causes a request. */
     public Result cached(String answer) {
@@ -253,7 +251,14 @@ public final class ReferenceLookup {
                     if (job.due > now) { next = next < 0 ? job.due - now : Math.min(next, job.due - now); continue; }
                     // Queued before a failure started the pause: an automatic lookup is not sent during it.
                     if (paused(now) && !explicit(job)) { jobs.remove(job.answer); deliver(job.answer, new Result(State.UNAVAILABLE, job.answer, null)); continue; }
-                    if (inFlight >= MAX_IN_FLIGHT && !yieldSlot()) continue;
+                    boolean batch = batchRequested(job);
+                    if (batch && providerPausedFor()>0) {
+                        jobs.remove(job.answer);
+                        deliver(job.answer,new Result(State.UNAVAILABLE,job.answer,null,429,providerPausedFor()));
+                        continue;
+                    }
+                    int limit=batch?MAX_BATCH_IN_FLIGHT:MAX_IN_FLIGHT;
+                    if (inFlight >= limit && (!yieldSlot() || inFlight >= limit)) continue;
                     start(job);
                 }
             } while (pumpAgain);
@@ -301,7 +306,7 @@ public final class ReferenceLookup {
                 pausedUntil = Math.max(pausedUntil, now + PAUSE_MS[Math.min(pauses, PAUSE_MS.length) - 1]);
             }
         }
-        deliver(job.answer, ok ? new Result(State.READY, job.answer, cache.get(job.answer)) : new Result(State.UNAVAILABLE, job.answer, null,status));
+        deliver(job.answer, ok ? new Result(State.READY, job.answer, cache.get(job.answer)) : new Result(State.UNAVAILABLE, job.answer, null,status,retryAfterMs));
         pump();
     }
 
@@ -316,6 +321,11 @@ public final class ReferenceLookup {
             if (want.listener != null) waiting.add(want.listener);
         }
         for (Listener listener : waiting) listener.update(result);
+    }
+
+    private boolean batchRequested(Job job) {
+        for (Want want : wants.values()) if (want.batch && want.answer.equals(job.answer)) return true;
+        return false;
     }
 
     /** True when some channel asked for this job's answer explicitly, not through an automatic lookup. */

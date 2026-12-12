@@ -23,6 +23,11 @@ public final class SubmissionExportTest {
             SubmissionData old=PuzFormat.decode(Files.readAllBytes(out.resolve("puzpy-legacy.puz")));check(old.title.equals("Legacy café"),"Latin-1 PUZ 1.3 imports without text loss");check(old.clues.size()==6,"Legacy clue ordering");
             System.out.println("PASS: "+assertions+" independent PUZ import checks");return;
         }
+        for(int size:new int[]{5,9,11}) {
+            SubmissionData personal=new SubmissionData(size);
+            check(SubmissionProfiles.preflight(personal,SubmissionProfiles.Publisher.GENERAL).errors.stream().noneMatch(s->s.contains("dimensions")||s.contains("submission size")),"General print accepts smaller grid "+size);
+            check(SubmissionProfiles.preflight(personal,SubmissionProfiles.Publisher.NYT).errors.stream().anyMatch(s->s.contains("submission size")),"Newspaper profile refuses smaller grid "+size);
+        }
         SubmissionData tiny=new SubmissionData(3);String letters="SIRorenap".toUpperCase(java.util.Locale.ROOT);for(int i=0;i<9;i++)tiny.cells[i]=letters.substring(i,i+1);
         for(SubmissionData.Entry entry:tiny.entries())tiny.clues.put(entry.key(),entry.label());
         check(tiny.entries().size()==6,"Row-major Across/Down slot count");check(tiny.entries().get(0).key().equals("A1")&&tiny.entries().get(1).key().equals("D1")&&tiny.entries().get(2).key().equals("D2"),"PUZ clue interleaving");

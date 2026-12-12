@@ -33,6 +33,15 @@ public final class MainActivity extends Activity {
                     output(rebus,SubmissionProfiles.Publisher.GENERAL,SubmissionPdf.Mode.SOLUTION,"test-"+size+"-solution.pdf",files);
                     File puz=new File(getFilesDir(),"test-"+size+"-rebus.puz");try(FileOutputStream stream=new FileOutputStream(puz)){stream.write(PuzFormat.encode(rebus));}
                 }
+                for(int size:new int[]{5,9,11}) {
+                    SubmissionData personal=new SubmissionData(size);
+                    personal.title="Printer’s proof: "+size+" × "+size+" personal test";
+                    personal.author="Example Constructor (test fixture)";
+                    for(int i=0;i<personal.cells.length;i++)personal.cells[i]=String.valueOf((char)('A'+i%26));
+                    for(SubmissionData.Entry e:personal.entries())personal.clues.put(e.key(),"Small puzzle clue "+e.label());
+                    output(personal,SubmissionProfiles.Publisher.GENERAL,SubmissionPdf.Mode.SOLVER,"test-"+size+"-solver.pdf",files);
+                    output(personal,SubmissionProfiles.Publisher.GENERAL,SubmissionPdf.Mode.SOLUTION,"test-"+size+"-solution.pdf",files);
+                }
                 JSONObject manifest=new JSONObject().put("status","PASS").put("runtime","android.graphics.pdf.PdfDocument").put("sdk",android.os.Build.VERSION.SDK_INT).put("files",files);
                 result=manifest.toString(2);
             }catch(Throwable error){result="FAIL\n"+Log.getStackTraceString(error);}

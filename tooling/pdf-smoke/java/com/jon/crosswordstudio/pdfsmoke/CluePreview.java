@@ -31,7 +31,8 @@ public final class CluePreview extends Instrumentation {
         int outcome=Activity.RESULT_CANCELED;
         Set<String> answers=new HashSet<>();
         CountDownLatch delivered=new CountDownLatch(1);
-        long[] last={-1}, minimum={Long.MAX_VALUE};
+        long[] first={-1}, finished={-1};
+        int[] active={0}, peak={0}, completed={0};
         try {
             String base="com.jon.crosswordstudio.";
             Class<?> lookup=loader.loadClass(base+"ReferenceLookup");
@@ -47,23 +48,21 @@ public final class CluePreview extends Instrumentation {
                 String answer=url.substring(prefix.length());
                 if(!answer.matches("[A-Z]{2,100}") || !answers.add(answer)) throw new AssertionError("Unexpected or repeated answer");
                 long now=SystemClock.elapsedRealtime();
-                if(last[0]>=0) minimum[0]=Math.min(minimum[0],now-last[0]);
-                last[0]=now;
+                if(first[0]<0) first[0]=now;
+                peak[0]=Math.max(peak[0],++active[0]);
                 int request=answers.size();
                 Object row=clue.newInstance("Controlled online wording "+request,true,2020,3,request%2==0?12.0:9.0);
-                if (request==1) {
-                    // Wait for the outside driver to observe the actual progress view before responding.
-                    File observed=new File(dir,"qa-online-continue");
-                    Handler main=new Handler(Looper.getMainLooper());
-                    main.post(new Runnable() {
-                        public void run() {
-                            if (!observed.isFile()) { main.postDelayed(this,150); return; }
-                            try { rows.invoke(values[1],Collections.singletonList(row)); }
-                            catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
-                        }
-                    });
-                } else rows.invoke(values[1],Collections.singletonList(row));
-                if(request==70) delivered.countDown();
+                File observed=new File(dir,"qa-online-continue");
+                Handler main=new Handler(Looper.getMainLooper());
+                main.postDelayed(new Runnable() {
+                    public void run() {
+                        if (!observed.isFile()) { main.postDelayed(this,100); return; }
+                        active[0]--;
+                        try { rows.invoke(values[1],Collections.singletonList(row)); }
+                        catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
+                        if(++completed[0]==70) {finished[0]=SystemClock.elapsedRealtime();delivered.countDown();}
+                    }
+                },100);
                 return null;
             });
             Object queue=lookup.getConstructor(clock,transport,gate).newInstance(
@@ -84,10 +83,10 @@ public final class CluePreview extends Instrumentation {
                 long exportDeadline=SystemClock.elapsedRealtime()+360000;
                 while(!done.isFile() && SystemClock.elapsedRealtime()<exportDeadline) SystemClock.sleep(160);
             }
-            int[] count={0};long[] spacing={0};
-            runOnMainSync(()->{count[0]=answers.size();spacing[0]=minimum[0];});
-            result.putInt("requests",count[0]);result.putLong("minimumSpacingMs",spacing[0]);
-            if(!deliveredInTime || count[0]!=70 || spacing[0]<2200) throw new IllegalStateException("Controlled retrieval failed its time, count or spacing check");
+            int[] count={0}, concurrent={0};long[] elapsed={0};
+            runOnMainSync(()->{count[0]=answers.size();concurrent[0]=peak[0];elapsed[0]=finished[0]-first[0];});
+            result.putInt("requests",count[0]);result.putInt("maxConcurrent",concurrent[0]);result.putLong("elapsedMs",elapsed[0]);
+            if(!deliveredInTime || count[0]!=70 || concurrent[0]!=10 || elapsed[0]<0 || elapsed[0]>=60000) throw new IllegalStateException("Controlled retrieval failed its time, count or concurrency check");
             if(!done.isFile()) throw new IllegalStateException("The driver did not finish checking its exports");
             outcome=Activity.RESULT_OK;
         } catch(Exception error) { result.putString("error",error.toString()); }

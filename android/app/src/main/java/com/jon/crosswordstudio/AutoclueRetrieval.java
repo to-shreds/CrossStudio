@@ -1,79 +1,134 @@
 package com.jon.crosswordstudio;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.*;
 
-/** Drives a single user-requested preview. Only the shared single-answer transport sees answers. */
+/** One deliberate Autoclue run. Transport receives individual answers only.
+ * Batches finish before new requests start; selection order remains the grid's order.
+ * All state and transport callbacks are confined to the lookup's owner (main) thread. */
 final class AutoclueRetrieval {
+    private static final long MAX_WAIT_MS=30000, SLOWED_BATCH_MS=700;
+    private static final long[] RETRY_MS={1000,3000};
     private static int sequence;
-    private final String channel = "autoclue-" + (++sequence);
+    private final String channel="autoclue-"+(++sequence)+"-";
     private final Autoclue.Draft draft;
     private final ReferenceLookup lookup;
     private final boolean fetchMissing;
-    private final Set<String> failed = new HashSet<>();
-    private String waiting;
-    private ReferenceLookup.Result received;
+    private final LinkedHashSet<String> pending=new LinkedHashSet<>();
+    private final Set<String> attempted=new HashSet<>(), failed=new HashSet<>();
+    private final Map<String,List<ReferenceTools.ClueRow>> histories=new HashMap<>();
+    private final List<String> batch=new ArrayList<>();
+    private final Map<String,ReferenceLookup.Result> responses=new HashMap<>();
+    private boolean initialized, slowed;
     boolean sourceStopped;
-    private int retries;
-    private boolean retryPending;
+    private int concurrency, retries;
+    private long notBefore;
 
-    AutoclueRetrieval(Autoclue.Draft draft, ReferenceLookup lookup) {
-        this.draft = draft;
-        this.lookup = lookup;
-        this.fetchMissing = draft.single || lookup.permitsPuzzleRequests;
+    AutoclueRetrieval(Autoclue.Draft draft,ReferenceLookup lookup) {
+        this.draft=draft; this.lookup=lookup;
+        fetchMissing=draft.single||lookup.permitsPuzzleRequests;
+        concurrency=draft.single?1:ReferenceLookup.MAX_BATCH_IN_FLIGHT;
     }
 
     void cancel() {
         draft.cancel();
-        waiting = null;
-        received = null;
-        lookup.optOut(channel);
+        for(String answer:new ArrayList<>(batch)) lookup.optOut(channel+answer);
+        batch.clear(); responses.clear(); pending.clear(); histories.clear();
     }
 
-    /** Return the delay to the next progress tick, or -1 once the preview is ready. */
-    long advance() {
-        while (!draft.cancelled && draft.index < draft.entries.size()) {
-            String answer = draft.nextAnswer();
-            if (answer == null || draft.seen.containsKey(answer)) {
-                if (failed.contains(answer)) draft.sourceFailures++;
-                draft.step(a -> null);
-                continue;
-            }
-            ReferenceLookup.Result result = received != null ? received : lookup.cached(answer);
-            if (result == null && fetchMissing && !sourceStopped) {
-                if (waiting != null) return 100;
-                if (retryPending && lookup.pacedPausedFor()>0 && lookup.pacedPausedFor()<=30000)
-                    return Math.min(250,lookup.pacedPausedFor());
-                if (lookup.pacedPausedFor() > 0) sourceStopped = true;
-                else {
-                    long delay = lookup.previewDelay(answer);
-                    if (delay > 0) return Math.min(250, delay);
-                    waiting = answer; retryPending=false;
-                    result = lookup.requestPaced(channel, answer, response -> {
-                        if (response.answer.equals(waiting) && !draft.cancelled) received = response;
-                    });
-                    if (result.state == ReferenceLookup.State.LOADING) return 100;
-                    if (received!=null) result=received;
-                }
-            }
-            if (result != null && result.state == ReferenceLookup.State.UNAVAILABLE) {
-                // Retry an interrupted connection or temporary source outage after its shared backoff.
-                // A refusal or a long Retry-After ends new requests but still allows cached selections.
-                if ((result.status==0 || result.status==503) && retries<2 && lookup.pacedPausedFor()<=30000) {
-                    retries++; retryPending=true; waiting=null; received=null;
-                    return Math.max(100,Math.min(250,lookup.pacedPausedFor()));
-                }
-                failed.add(answer);
-                draft.sourceFailures++;
-                // A failed connection or a service refusal ends this run. Cached answers still work.
-                sourceStopped = true;
-            }
-            if (sourceStopped) draft.lookupPaused = true;
-            final ReferenceLookup.Result resolved = result;
-            draft.step(a -> resolved == null || resolved.state != ReferenceLookup.State.READY ? null : resolved.rows);
-            waiting = null;
-            received = null; retries=0; retryPending=false;
+    private void stop() {
+        sourceStopped=true; draft.lookupPaused=true;
+        for(String answer:attempted) if(!histories.containsKey(answer)) failed.add(answer);
+        pending.clear();
+    }
+
+    private void drain() {
+        while(!draft.cancelled && draft.index<draft.entries.size()) {
+            String answer=draft.nextAnswer();
+            if(answer!=null && !histories.containsKey(answer) && !draft.seen.containsKey(answer)
+                    && fetchMissing && !sourceStopped) return;
+            if(answer!=null && failed.contains(answer)) draft.sourceFailures++;
+            draft.step(histories::get);
         }
-        return -1;
+    }
+
+    private static boolean denied(ReferenceLookup.Result result) {
+        return result.status==400||result.status==401||result.status==403||result.status==404;
+    }
+
+    private void finishBatch() {
+        List<String> misses=new ArrayList<>();
+        long requestedWait=0;
+        boolean forbidden=false;
+        for(String answer:batch) {
+            ReferenceLookup.Result result=responses.get(answer);
+            if(result.state==ReferenceLookup.State.READY) histories.put(answer,result.rows);
+            else {
+                misses.add(answer);
+                requestedWait=Math.max(requestedWait,result.retryAfterMs);
+                forbidden|=denied(result);
+            }
+        }
+        batch.clear(); responses.clear();
+        if(misses.isEmpty()) {
+            if(slowed) notBefore=lookup.now()+SLOWED_BATCH_MS;
+            return;
+        }
+        concurrency=Math.max(1,concurrency/2); slowed=true;
+        requestedWait=Math.max(requestedWait,lookup.providerPausedFor());
+        if(forbidden || requestedWait>MAX_WAIT_MS || retries>=RETRY_MS.length) {
+            stop(); return;
+        }
+        // Failed answers go first, then previously unattempted answers; successful rows stay local.
+        List<String> rest=new ArrayList<>(pending);
+        pending.clear(); pending.addAll(misses); pending.addAll(rest);
+        notBefore=lookup.now()+Math.max(RETRY_MS[retries++],requestedWait);
+    }
+
+    /** Return milliseconds until the next UI tick, or -1 once all selections are ready. */
+    long advance() {
+        if(draft.cancelled) return -1;
+        if(!initialized) {
+            initialized=true;
+            // Copy hits before later requests can evict them from the shared bounded cache.
+            for(String answer:draft.neededAnswers()) {
+                ReferenceLookup.Result hit=lookup.cached(answer);
+                if(hit!=null) histories.put(answer,hit.rows);
+                else if(fetchMissing) pending.add(answer);
+            }
+            if(!pending.isEmpty()) {
+                long hold=lookup.pacedPausedFor();
+                if(hold>MAX_WAIT_MS) stop();
+                else notBefore=lookup.now()+hold;
+            }
+        }
+        if(!batch.isEmpty()) {
+            if(responses.size()<batch.size()) return 100;
+            finishBatch();
+        }
+        drain();
+        if(draft.index>=draft.entries.size()||draft.cancelled) return -1;
+        if(sourceStopped||!fetchMissing) return -1;
+        long hold=lookup.providerPausedFor();
+        if(hold>MAX_WAIT_MS) { stop(); drain(); return -1; }
+        long delay=Math.max(hold,notBefore-lookup.now());
+        if(delay>0) return Math.min(250,delay);
+        int slots=Math.min(concurrency,ReferenceLookup.MAX_BATCH_IN_FLIGHT-lookup.inFlight());
+        if(slots<=0) return 100;
+        if(pending.isEmpty()) { stop(); drain(); return -1; }
+        Iterator<String> next=pending.iterator();
+        while(slots-->0 && next.hasNext()) {
+            if(lookup.providerPausedFor()>0) break;
+            String answer=next.next(); next.remove();
+            ReferenceLookup.Result hit=lookup.cached(answer);
+            if(hit!=null) { histories.put(answer,hit.rows); continue; }
+            batch.add(answer); attempted.add(answer);
+            ReferenceLookup.Result result=lookup.requestBatch(channel+answer,answer,response->{
+                if(!draft.cancelled && batch.contains(answer)) responses.put(answer,response);
+            });
+            if(result.state!=ReferenceLookup.State.LOADING && !responses.containsKey(answer)) responses.put(answer,result);
+            ReferenceLookup.Result immediate=responses.get(answer);
+            if(immediate!=null && immediate.state!=ReferenceLookup.State.READY) break;
+        }
+        return 100;
     }
 }

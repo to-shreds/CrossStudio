@@ -143,6 +143,32 @@ public final class LocalConstructionCheck {
         history.remember(p);proposal.apply(p);Puzzle prior=history.restore(p,false);
         check(Arrays.equals(prior.shownCells(),base) && Arrays.equals(p.shownCells(),better) && !p.lockTokens.isEmpty(),"improve apply / undo");
     }
+    private static void smallGrids() throws Exception {
+        for(int size:new int[]{5,9,11}) {
+            Puzzle p=new Puzzle(size);p.curated=false;p.familiarOnly=false;p.pangramMode="off";
+            Random random=new Random(430+size);
+            String[] full=new String[size*size];
+            for(int i=0;i<full.length;i++)full[i]=String.valueOf((char)('A'+random.nextInt(26)));
+            LinkedHashSet<String> dictionary=new LinkedHashSet<>();
+            for(Puzzle.Entry entry:p.entries()){
+                StringBuilder word=new StringBuilder();for(int cell:entry.cells)word.append(full[cell]);
+                dictionary.add(word.toString());
+            }
+            check(dictionary.size()==size*2,"distinct small-grid witness entries");
+            StringBuilder text=new StringBuilder();for(String word:dictionary)text.append(word).append(";90\n");
+            call(new JSONObject().put("op","loadDictionary").put("text",text.toString().trim()));
+            int hole=size+1;
+            for(int i=0;i<full.length;i++)if(i!=hole)p.setManualToken(i,full[i]);
+            p.selected=hole;
+            EditHistory edits=new EditHistory();FillFlow flow=new FillFlow();
+            JSONObject spec=flow.explicit(p,k->settings().engineOptions(p,ratings),FillRequest.Kind.FILL_MISSING);
+            JSONObject result=run(spec,"start","step");
+            check(Arrays.equals(full,FillRequest.solution(result)),"exact small-grid completion "+size);
+            flow.receive(p,result,edits);
+            check(Arrays.equals(full,p.shownCells()) && p.manualCount()==full.length-1 && edits.undoSteps()==1,"small-grid fill preserves typed letters "+size);
+            check(edits.restore(p,false).displayedToken(hole).equals(" "),"small-grid Undo restores hole");
+        }
+    }
     public static void main(String[] args) throws Exception {
         System.setProperty("javet.lib.loading.type","custom");
         System.setProperty("javet.lib.loading.path",new File(".build-tools/javet-host").getAbsolutePath());
@@ -153,7 +179,8 @@ public final class LocalConstructionCheck {
                 for(boolean legacy:new boolean[]{true,false}) for(boolean kept:new boolean[]{true,false}) missing(n,legacy,kept);
                 navigation(n);rebusRequired(n);planners(n);
             }
+            smallGrids();
         }
-        System.out.println("PASS LocalConstructionCheck: 8 retained-corner completions, both navigation directions, 2 one-square repairs and 2 strictly better regional fills, with apply and undo.");
+        System.out.println("PASS LocalConstructionCheck: 8 retained-corner completions, both navigation directions, 2 one-square repairs and 2 strictly better regional fills, with apply and undo; small-grid 5/9/11 exact fill and undo.");
     }
 }

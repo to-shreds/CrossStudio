@@ -105,12 +105,23 @@ final class PuzzleHistory {
         write(p, name.trim(), pinned, beforeRestore, false, limit, list(p.id));
     }
     private void write(Puzzle p, String name, boolean pinned, boolean backup, boolean automatic, int limit, List<Item> items) throws Exception {
+        write(p,name,pinned,backup,automatic,limit,items,null);
+    }
+    synchronized void importCheckpoint(Puzzle p,String name,boolean pinned,boolean beforeRestore,long time) throws Exception {
+        write(p,name,pinned,beforeRestore,false,Integer.MAX_VALUE,list(p.id),time);
+    }
+    synchronized void deleteCopiedHistory(String id) throws IOException {
+        File dir=folder(id); if(!dir.exists()) return;
+        File[] files=dir.listFiles(); if(files==null)throw new IOException("Could not list copied history.");
+        for(File file:files)Files.deleteIfExists(file.toPath()); Files.deleteIfExists(dir.toPath());
+    }
+    private void write(Puzzle p, String name, boolean pinned, boolean backup, boolean automatic, int limit, List<Item> items, Long restoreTime) throws Exception {
         JSONObject project = ProjectStore.encode(p);
         byte[] body = project.toString().getBytes(StandardCharsets.UTF_8);
         if (body.length > ProjectStore.FILE_LIMIT) throw new IOException("Project exceeds the checkpoint size limit");
         String fingerprint = fingerprint(project, p);
         if (automatic && !items.isEmpty() && fingerprint.equals(items.get(0).header.optString("fingerprint"))) return;
-        long now = clock.getAsLong(), order = now;
+        long now = restoreTime == null ? clock.getAsLong() : restoreTime, order = now;
         if (!items.isEmpty()) order = Math.max(now, Long.parseLong(items.get(0).file.getName().substring(0,19)) + 1);
         File dir = folder(p.id);
         Files.createDirectories(dir.toPath());

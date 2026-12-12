@@ -61,7 +61,7 @@ class ThemePlanner {
   makeLayout(source,index) {
     {
       const width=Number(source.width||source.size),height=Number(source.height||source.size||width);
-      if(![15,21].includes(width)||height!==width)throw Error('Theme layouts must be 15 × 15 or 21 × 21.');
+      if(![5,9,11,15,21].includes(width)||height!==width)throw Error('Unsupported square theme layout.');
       let cells=source.cells;
       if(!cells&&Array.isArray(source.rows))cells=source.rows.flatMap(row=>String(row).split('').map(c=>c==='#'?'.':c==='.'?' ':c));
       cells=normalizeCells(cells,width,height);

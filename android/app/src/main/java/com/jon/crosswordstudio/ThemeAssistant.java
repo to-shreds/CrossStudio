@@ -149,6 +149,61 @@ public final class ThemeAssistant {
         return new JSONObject().put("task", TASK).put("instruction", instruction.trim()).put("context", source.toString()).put("consent", true);
     }
 
+    /**
+     * The 2.0 interface's request (CrossWeb assistantRequest), accepted only in the exact shape
+     * requestBody builds: this task, a brief, the theme context with nothing more, and consent.
+     * Returns the target grid size.
+     */
+    static int checkRequest(JSONObject request) throws Exception {
+        exactKeys(request, "task", "instruction", "context", "consent");
+        if (!TASK.equals(request.opt("task")) || !Boolean.TRUE.equals(request.opt("consent"))) throw new IllegalArgumentException("Invalid theme request.");
+        requiredString(request, "instruction", 2500);
+        Object raw = request.get("context");
+        if (!(raw instanceof String) || ((String) raw).length() > 16000) throw new IllegalArgumentException("Invalid theme request.");
+        JSONObject context = new JSONObject((String) raw);
+        exactKeys(context, "gridSize", "mode", "themeDescription", "revealerPosition", "preferFamiliar", "entries");
+        Object size = context.get("gridSize");
+        int gridSize = size instanceof Integer ? (Integer) size : 0;
+        if (gridSize != 15 && gridSize != 21) throw new IllegalArgumentException("Choose a 15 × 15 or 21 × 21 grid.");
+        Object mode = context.get("mode"), description = context.get("themeDescription"), position = context.get("revealerPosition");
+        if (!"brainstorm".equals(mode) && !"critique".equals(mode)) throw new IllegalArgumentException("Invalid theme request.");
+        if (!(description instanceof String) || ((String) description).length() > 2000) throw new IllegalArgumentException("Invalid theme request.");
+        if (!"middle".equals(position) && !"bottom-right".equals(position) && !"either".equals(position)) throw new IllegalArgumentException("Invalid theme request.");
+        if (!Boolean.TRUE.equals(context.get("preferFamiliar"))) throw new IllegalArgumentException("Invalid theme request.");
+        JSONArray entries = context.getJSONArray("entries");
+        if (entries.length() > 12) throw new IllegalArgumentException("Too many theme entries");
+        for (int i = 0; i < entries.length(); i++) {
+            JSONObject entry = entries.getJSONObject(i); exactKeys(entry, "answer", "revealer");
+            Object answer = entry.get("answer");
+            if (!(answer instanceof String) || !((String) answer).matches("[A-Z]{0,40}") || !(entry.get("revealer") instanceof Boolean)) throw new IllegalArgumentException("Check the theme words and try again.");
+        }
+        return gridSize;
+    }
+
+    /**
+     * Ask AI for the 2.0 interface, as the 1.x dialog does it: the saved connection, the same request
+     * and the same checks on the reply. Answers {result, provider, model}. Blocks; never on the main thread.
+     */
+    static JSONObject ask(Context context, JSONObject request) throws Exception {
+        int gridSize = checkRequest(request);
+        String token;
+        try { token = readToken(context); }
+        catch (Exception error) { throw new GatewayFailure("The saved connection could not be unlocked. Re-enter your existing gateway access token in Gateway connection."); }
+        if (token.isEmpty()) throw new GatewayFailure("Connect your managed gateway first: choose Gateway connection.");
+        String endpoint = preferences(context).getString("endpoint", DEFAULT_ENDPOINT);
+        try {
+            JSONObject response = callGateway(endpoint, token, request);
+            JSONObject result = response.getJSONObject("result");
+            parseResult(result, gridSize);
+            preferences(context).edit().putBoolean("last_request_ok", true).apply();
+            return new JSONObject().put("result", result).put("provider", safeMetadata(response.optString("provider", "Managed AI"))).put("model", safeMetadata(response.optString("model", "")));
+        } catch (Exception error) {
+            preferences(context).edit().putBoolean("last_request_ok", false).apply();
+            if (error instanceof GatewayFailure) throw error;
+            throw new GatewayFailure("The gateway could not complete this request. Check the connection and try again. Your puzzle has not changed.");
+        }
+    }
+
     /** Strict client validation complements the gateway; model output never writes the grid. */
     public static ThemeResult parseResult(JSONObject result, int gridSize) throws Exception {
         if (gridSize != 15 && gridSize != 21) throw new IllegalArgumentException("Invalid grid size");
@@ -224,7 +279,9 @@ public final class ThemeAssistant {
         return uri.toASCIIString();
     }
 
-    public static void settings(Context context, Runnable changed) {
+    public static void settings(Context context, Runnable changed) { settings(context, changed, null); }
+    /** As settings, and closed (when given) runs once the dialog closes: saved, forgotten or cancelled. */
+    static void settings(Context context, Runnable changed, Runnable closed) {
         SharedPreferences prefs = preferences(context); LinearLayout content = column(context); content.setPadding(dp(context, 18), dp(context, 7), dp(context, 18), dp(context, 6));
         EditText endpoint = new EditText(context); endpoint.setText(prefs.getString("endpoint", DEFAULT_ENDPOINT)); endpoint.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI); endpoint.setSingleLine(true); endpoint.setTextSize(14); endpoint.setHint("Managed gateway URL"); content.addView(endpoint);
         EditText token = new EditText(context); token.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD); token.setSingleLine(true); token.setHint(hasToken(context) ? "Existing access token saved; leave blank to keep" : "Existing gateway access token"); token.setTextSize(14); token.setFilters(new InputFilter[] { new InputFilter.LengthFilter(250) }); content.addView(token);
@@ -241,6 +298,7 @@ public final class ThemeAssistant {
             } catch (Exception failure) { error.setText("The connection could not be saved. Use an HTTPS URL ending in /api/assist and check that device security is available."); }
         });
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> { prefs.edit().clear().apply(); try { KeyStore keys = KeyStore.getInstance("AndroidKeyStore"); keys.load(null); keys.deleteEntry(KEY_ALIAS); } catch (Exception ignored) { } changed.run(); dialog.dismiss(); });
+        if (closed != null) dialog.setOnDismissListener(d -> closed.run());
     }
 
     private static boolean hasToken(Context context) { return preferences(context).contains("encrypted_token") && preferences(context).contains("token_iv"); }

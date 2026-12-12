@@ -1344,6 +1344,7 @@ public final class MainActivity extends Activity {
         switch (item) {
             case "Solve puzzles": startActivity(new Intent(this,SolvingActivity.class)); break;
             case "Saved puzzles": showProjects(); break;
+            case "New small puzzle": chooseSmallPuzzle(); break;
             case "New 15 × 15 puzzle": newPuzzleMenu(15); break;
             case "New 21 × 21 puzzle": newPuzzleMenu(21); break;
             case "Layout gallery": showLayouts(puzzle.size); break;
@@ -1370,6 +1371,9 @@ public final class MainActivity extends Activity {
             case "All clues": showAllClues(); break;
             case "Individual clues": showClueWorkshop(); break;
             case "Autoclue": autoclue(null); break;
+            case "Print puzzle / PDF": printPuzzle(); break;
+            case "Back up puzzles": backupPuzzles(); break;
+            case "Restore backup": chooseBackup(); break;
             case "Export project": export(false); break;
             case "Export IPUZ": export(true); break;
             case "Import project / IPUZ / PUZ":
@@ -1524,7 +1528,11 @@ public final class MainActivity extends Activity {
 
     private FillSettings fill() { return FillSettings.from(getSharedPreferences("studio", 0).getAll()); }
 
-    private void newPuzzleMenu(int size) { showLayouts(size); }
+    private void newPuzzleMenu(int size) { if (Puzzle.standardSize(size)) showLayouts(size); else openNewPuzzle(new Puzzle(size)); }
+    private void chooseSmallPuzzle() {
+        int[] sizes = {5,9,11};
+        new AlertDialog.Builder(this).setTitle("New small puzzle").setItems(new String[]{"5 × 5", "9 × 9", "11 × 11"}, (dialog,which)->newPuzzleMenu(sizes[which])).setNegativeButton("Cancel",null).show();
+    }
 
     private void leaveWorkspace() {
         if (themeView != null) { themeTargetSize = themeView.targetSize(); themeScope = themeView.scopeSelection(); themeView.pauseSearch(); }
@@ -1627,6 +1635,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showLayouts(int size) {
+        if (!Puzzle.standardSize(size)) size = 15;
         leaveWorkspace(); screen = "layouts"; themeView = null;
         setContentView(new LayoutPicker(this, layouts, layoutAudit, puzzle.profile(), size, new LayoutPicker.Host() {
             public void back() { showGrid(); }
@@ -1649,7 +1658,7 @@ public final class MainActivity extends Activity {
     private void openNewPuzzle(Puzzle next) {
         if (!saveNow(false)) return;
         next.inheritVocabulary(puzzle);
-        opened(next); puzzle = next; themeTargetSize = next.size; themeScope = 0; edits.clear();
+        opened(next); puzzle = next; themeTargetSize = next.size; themeScope = Puzzle.standardSize(next.size) ? 0 : 1; edits.clear();
         saveNow(false); buildUi(); changed();
     }
 
@@ -1669,6 +1678,7 @@ public final class MainActivity extends Activity {
             public void openLayout(int size, boolean[] blocks, String[] tokens, int[][] placed) { openGeneratedLayout(size, blocks, tokens, placed); }
         });
         if (themeTargetSize != 0) themeView.restoreOptions(themeTargetSize, themeScope);
+        else if (!Puzzle.standardSize(puzzle.size)) themeView.restoreOptions(15, 1);
         setContentView(themeView);
     }
 
@@ -1682,7 +1692,7 @@ public final class MainActivity extends Activity {
             JSONObject validation = plan.optJSONObject("validation");
             if (!plan.optBoolean("verified") || validation == null || !validation.optBoolean("valid")) throw new IllegalArgumentException("This plan has no verified complete fill.");
             int size = plan.getInt("width");
-            if ((size != 15 && size != 21) || plan.getInt("height") != size) throw new IllegalArgumentException("Unsupported plan size.");
+            if (!Puzzle.supportsSize(size) || plan.getInt("height") != size) throw new IllegalArgumentException("Unsupported plan size.");
             boolean current = plan.optString("layoutId").equals("current");
             if (current && size != puzzle.size) throw new IllegalArgumentException("The current grid changed. Search again.");
             Puzzle next = current ? puzzle.copy() : themedPuzzle(size, plan.optString("name", "Theme puzzle"));
@@ -1962,14 +1972,74 @@ public final class MainActivity extends Activity {
     private void showProjects() {
         if (!saveNow(false)) return;
         List<Puzzle> saved = store.list();
-        List<String> labels = new ArrayList<>(); labels.add("＋ New 15 × 15"); labels.add("＋ New 21 × 21"); labels.add("History of this puzzle");
-        for (Puzzle p : saved) labels.add(p.title + " · " + p.size + " × " + p.size + "\n" + p.manualCount() + " entered letters · " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(p.modified));
-        new AlertDialog.Builder(this).setTitle("Saved puzzles").setItems(labels.toArray(new String[0]), (d, which) -> {
-            if (which < 2) { newPuzzleMenu(which == 0 ? 15 : 21); return; }
-            if (which == 2) { openHistory(); return; }
-            puzzle = saved.get(which - 3); opened(puzzle); edits.clear(); grid.resetZoom(); changed();
-        }).show();
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(12),dp(6),dp(12),dp(12)); scroll.addView(body);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Saved puzzles").setView(scroll).setNegativeButton("Close",null).create();
+        body.addView(text("New puzzle",14,INK));
+        projectButtons(body,dialog,new String[]{"5 × 5","9 × 9","11 × 11"},new Runnable[]{()->newPuzzleMenu(5),()->newPuzzleMenu(9),()->newPuzzleMenu(11)});
+        projectButtons(body,dialog,new String[]{"New 15 × 15","New 21 × 21"},new Runnable[]{()->newPuzzleMenu(15),()->newPuzzleMenu(21)});
+        projectButtons(body,dialog,new String[]{"Solve puzzles","History of this puzzle"},new Runnable[]{()->startActivity(new Intent(this,SolvingActivity.class)),this::openHistory});
+        body.addView(text("Your saved puzzles",14,INK));
+        for (Puzzle p : saved) {
+            boolean current=p.id.equals(puzzle.id);
+            String label=p.title+" · "+p.size+" × "+p.size+(current?" · Current":"")+"\n"+p.manualCount()+" entered letters · "+DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(p.modified);
+            Button item=button(label,()->{
+                dialog.dismiss();
+                // Reopening the current project must not discard Undo or the visible fill.
+                if (p.id.equals(puzzle.id)) return;
+                if (!saveNow(false)) return;
+                opened(p); puzzle=p; edits.clear(); themeTargetSize=p.size; themeScope=Puzzle.standardSize(p.size)?0:1; buildUi(); changed();
+            });
+            item.setGravity(Gravity.START|Gravity.CENTER_VERTICAL); item.setMinHeight(dp(54)); item.setPadding(dp(10),dp(6),dp(10),dp(6));
+            if(current)item.setTypeface(null,Typeface.BOLD);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(3),0,dp(3));body.addView(item,lp);
+        }
+        body.addView(text("Files",14,INK));
+        projectButtons(body,dialog,new String[]{"Import project","Export project"},new Runnable[]{()->menuAction("Import project / IPUZ / PUZ"),()->export(false)});
+        projectButtons(body,dialog,new String[]{"Export IPUZ","Print / PDF"},new Runnable[]{()->export(true),this::printPuzzle});
+        projectButtons(body,dialog,new String[]{"Back up puzzles","Restore backup"},new Runnable[]{this::backupPuzzles,this::chooseBackup});
+        dialog.show();
     }
+
+    private void projectButtons(LinearLayout body,AlertDialog dialog,String[] labels,Runnable[] actions) {
+        LinearLayout line=row();body.addView(line,new LinearLayout.LayoutParams(-1,-2));
+        for(int i=0;i<labels.length;i++){
+            final Runnable action=actions[i];Button b=button(labels[i],()->{dialog.dismiss();action.run();});
+            b.setMinHeight(dp(44));b.setPadding(dp(4),dp(5),dp(4),dp(5));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(2),dp(3),dp(2),dp(3));line.addView(b,lp);
+        }
+    }
+
+    private void printPuzzle() {
+        SubmissionData snapshot=SubmissionBridge.fromPuzzle(puzzle.copy());
+        new AlertDialog.Builder(this).setTitle("Print puzzle / PDF").setItems(new String[]{"Puzzle and clues","Solution"},(dialog,which)->{
+            if (!snapshot.complete() || !snapshot.connected()) {showError("Finish the grid before printing.");return;}
+            if(which==0) for(SubmissionData.Entry entry:snapshot.entries()) {
+                if(snapshot.clue(entry).trim().isEmpty()||snapshot.reviewClues.contains(entry.key())) {showError("Finish or review all clues before printing.");return;}
+            }
+            final SubmissionPdf.Mode mode=which==0?SubmissionPdf.Mode.SOLVER:SubmissionPdf.Mode.SOLUTION;
+            new Thread(()->{
+                try(java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
+                    SubmissionPdf.write(snapshot,SubmissionProfiles.Publisher.GENERAL,mode,out);
+                    String title=snapshot.title.replaceAll("[^A-Za-z0-9_-]+","-");
+                    String name=(title.isEmpty()?"Crossword":title)+(mode==SubmissionPdf.Mode.SOLVER?"-puzzle.pdf":"-solution.pdf");
+                    byte[] bytes=out.toByteArray();handler.post(()->exportDocument(name,"application/pdf",bytes));
+                }catch(Exception e){showErrorLater("PDF could not be created: "+e.getMessage());}
+            },"print-puzzle").start();
+        }).setNegativeButton("Cancel",null).show();
+    }
+
+    private void backupPuzzles() {
+        if(!saveNow(false)) return;
+        try { exportDocument("CrosswordStudio-backup.json","application/json",ProjectBackup.encode(store.listStrict(),history)); }
+        catch(Exception e){showError("Backup could not be created: "+e.getMessage());}
+    }
+
+    private void chooseBackup() {
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE);
+        startActivityForResult(intent,74);
+    }
+
 
     private void rename() {
         EditText input = new EditText(this); input.setSingleLine(true); input.setText(puzzle.title); input.setSelectAllOnFocus(true); input.setFilters(new InputFilter[] { new InputFilter.LengthFilter(100) });
@@ -2339,6 +2409,15 @@ public final class MainActivity extends Activity {
                 handler.post(this::reopenClueSource);
             } else if (request == 72) {
                 finishExport(uri);
+            } else if (request == 74) {
+                if(!saveNow(false)) return;
+                byte[] bytes;
+                try(InputStream input=getContentResolver().openInputStream(uri)) { if(input==null) throw new IOException("Cannot open backup.");bytes=ProjectStore.readBytes(input,ProjectBackup.LIMIT); }
+                List<ProjectBackup.Project> projects=ProjectBackup.decode(bytes);
+                new AlertDialog.Builder(this).setTitle("Restore puzzles as copies?").setMessage("Import "+projects.size()+" saved puzzle(s) and their checkpoints. Existing puzzles will not be replaced.").setNegativeButton("Cancel",null).setPositiveButton("Restore",(dialog,which)->{
+                    try { ProjectBackup.restore(projects,store,history);toast("Restored "+projects.size()+" puzzles as copies.");showProjects(); }
+                    catch(Exception e){showError("Restore failed: "+e.getMessage());}
+                }).show();
             } else if (request == 71) {
                 Puzzle imported;
                 try (InputStream input = getContentResolver().openInputStream(uri)) { if (input == null) throw new IllegalArgumentException("The file could not be opened."); byte[] raw = ProjectStore.readBytes(input, ProjectStore.FILE_LIMIT); if (raw.length >= 14 && "ACROSS&DOWN".equals(new String(raw, 2, 11, StandardCharsets.US_ASCII))) imported = SubmissionBridge.toPuzzle(PuzFormat.decode(raw)); else imported = ProjectStore.importFile(new JSONObject(new String(raw, StandardCharsets.UTF_8).replace("\ufeff", ""))); }

@@ -1,5 +1,5 @@
 """Upgrade check on a disposable test emulator: the 1.0.0 app is given real data through its own
-screens, 1.1.0, 1.1.1 and 1.1.2 are installed in place, then the 1.2.0 update is tested.
+screens, 1.1.0, 1.1.1 and 1.1.2 are installed in place, then the current update (the manifest version) is tested.
 
 QA builds use com.jon.crosswordstudio.qa and allow saved files to be read with run-as. The production
 check installs the published original-signed 1.0.0, 1.1.0 and 1.1.1 APKs followed by the signed candidate.
@@ -19,26 +19,45 @@ import traceback
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
+CURRENT_VERSION = re.search(r'android:versionName="([^"]+)"', (ROOT/"android/app/src/main/AndroidManifest.xml").read_text()).group(1)
 OUT = ROOT / "build/device-checks"
 OUT.mkdir(parents=True, exist_ok=True)
 ADB = os.environ.get("CROSSWORD_ADB", str(ROOT / ".build-tools/platform-tools/platform-tools/adb"))
 parser = argparse.ArgumentParser()
-parser.add_argument("previous", type=Path, help="The 1.0.0 APK (a test build from v1.0.0 source, or the published APK with --production)")
-parser.add_argument("current", type=Path, help="The 1.2.0 APK to install over the existing app")
+parser.add_argument("previous", type=Path, help="The 1.0.0 APK for the full chain or the published 1.2.0 with --pair-only")
+parser.add_argument("current", type=Path, help="The current APK (the manifest version) to install over the existing app")
 parser.add_argument("--production", action="store_true")
 parser.add_argument("--phase", choices=("all", "online", "offline", "direct", "upgrades"), default="all",
                     help="Run an individual QA phase and write a separate receipt. Signed verification always runs all phases.")
-parser.add_argument("--intermediate", type=Path, required=True)
-parser.add_argument("--patch-base", type=Path, required=True)
-parser.add_argument("--gallery-base", type=Path, required=True)
+parser.add_argument("--intermediate", type=Path)
+parser.add_argument("--patch-base", type=Path)
+parser.add_argument("--gallery-base", type=Path)
+parser.add_argument("--previous-1-2-0", type=Path, help="Also check the published 1.2.0 directly")
+parser.add_argument("--previous-1-2-1", type=Path, help="Also check the signed 1.2.1 (delivered privately) directly")
+parser.add_argument("--pair-only", action="store_true", help="Supplement an existing release receipt with the published 1.2.0 update only")
 args = parser.parse_args()
+chain = (args.intermediate, args.patch_base, args.gallery_base)
+if args.previous_1_2_0:
+    if not args.production or hashlib.sha256(args.previous_1_2_0.read_bytes()).hexdigest() != "68f7d1d293185113ad570f6cababeff333d98e2a44ed557036b8a3a53a2bd644":
+        parser.error("Use the published signed 1.2.0 APK")
+if args.previous_1_2_1:
+    if not args.production or args.pair_only or hashlib.sha256(args.previous_1_2_1.read_bytes()).hexdigest() != "08d7616392718b23470915f88886c44b77e307f1a07bbb3c45164693dab179e8":
+        parser.error("Use the signed 1.2.1 APK from its candidate release, with the full check")
+if args.pair_only:
+    if not args.previous_1_2_0 or args.previous != args.previous_1_2_0 or any(chain):
+        parser.error("The supplemental check requires only the published 1.2.0 and the signed update")
+elif not all(chain):
+    parser.error("The full upgrade chain requires --intermediate, --patch-base and --gallery-base")
 if args.production and args.phase != "all":
     parser.error("Signed verification requires the full suite")
 pkg = "com.jon.crosswordstudio" + ("" if args.production else ".qa")
 evidence = {"package": pkg, "checks": [], "apkSha256": hashlib.sha256(args.current.read_bytes()).hexdigest()}
 report = OUT / ("signed-upgrade.json" if args.production else "android-smoke.json")
 STEPS = OUT / "qa-steps.txt"
-if args.phase != "all":
+if args.pair_only:
+    report = OUT / "direct-from-1.2.0.json"
+    STEPS = OUT / "direct-from-1.2.0-steps.txt"
+elif args.phase != "all":
     evidence["phase"] = args.phase
     report = OUT / f"android-qa-{args.phase}.json"
     STEPS = OUT / f"qa-{args.phase}-steps.txt"
@@ -345,7 +364,8 @@ def saved_row(marker):
         for node in nodes:
             text = node.get("text","")
             if marker in text and re.search(r"\d+ (?:entered|fixed) letters", text): return node
-        time.sleep(.5)
+        swipe_up(nodes)
+        time.sleep(.3)
     raise AssertionError("No saved puzzle row for "+marker+"; visible: "+visible(nodes))
 
 
@@ -560,9 +580,10 @@ def seed_one_point_zero():
 def check_upgrade(seeded):
     step("1.1: both projects are listed")
     menu("Saved puzzles")
-    rows = [n.get("text","") for n in ui()]
-    assert any("UpgradeMarker" in s and re.search(r"\b[1-9]\d* entered letters", s) for s in rows), rows
-    assert any("SecondMarker" in s for s in rows), rows
+    marker=saved_row("UpgradeMarker").get("text","")
+    assert re.search(r"\b[1-9]\d* entered letters", marker), marker
+    key("KEYCODE_BACK"); find("Menu")
+    menu("Saved puzzles"); saved_row("SecondMarker")
     key("KEYCODE_BACK"); find("Menu")
     step("1.1: the second project after the upgrade")
     open_saved("SecondMarker")
@@ -735,7 +756,7 @@ def tour():
     find("PatchRows", prefix=True); click("Apply"); find("Menu")
     key("KEYCODE_HOME"); adb("shell", "am", "force-stop", pkg); launch()
     menu("Button layout"); find("PatchRows", prefix=True); click("Reset"); click("Apply")
-    menu("Autoclue"); find("Clues to fill"); find("Fill empty clues only"); find("Allow nearest difficulty"); click("Cancel")
+    menu("Autoclue"); find("Clues to fill"); find("Fill empty clues only"); find("Allow nearest difficulty", scroll=True); click("Cancel")
     passed("The native activity saved a named layout, reopened it after restart, reset it, and opened the offline Autoclue controls")
 
 
@@ -835,7 +856,7 @@ def select_download(filename, open_picker=None, ready=None):
 
 
 def allow_nearest():
-    check = find("Allow nearest difficulty")
+    check = find("Allow nearest difficulty", scroll=True)
     if check.get("checked") != "true":
         tap(check)
 
@@ -869,6 +890,8 @@ def online_autoclue_fixture(fixtures):
         shot("autoclue-cold-online"); click("Done")
         result = export_project("OnlineAutoclueCheck")
         assert len(result["clues"]) == 70 and all(c.get("historyText") and c.get("historyYear")==2020 for c in result["clues"].values())
+        # Selecting the active puzzle must leave the single batch undo available.
+        open_saved("OnlineAutoclueCheck")
         click("Undo"); assert not export_project("OnlineAutoclueCheck")["clues"]
         click("Redo"); assert export_project("OnlineAutoclueCheck")["clues"] == result["clues"]
     finally:
@@ -876,22 +899,24 @@ def online_autoclue_fixture(fixtures):
         output = process.communicate(timeout=30)[0].decode()
         (OUT/"qa-controlled-transport.txt").write_text(output)
     assert "INSTRUMENTATION_CODE: -1" in output and "requests=70" in output, output[-1500:]
-    spacing = int(re.search(r"minimumSpacingMs=(\d+)",output).group(1))
-    assert spacing>=2200, spacing
+    peak = int(re.search(r"maxConcurrent=(\d+)",output).group(1))
+    elapsed = int(re.search(r"elapsedMs=(\d+)",output).group(1))
+    assert peak == 10 and 0 <= elapsed < 60000, (peak, elapsed)
     launch(); assert export_project("OnlineAutoclueCheck")["clues"] == result["clues"]
-    evidence["autoclueEmptyCacheOnline"] = {"source":"controlled single-answer transport","entries":70,"requests":70,"minimumSpacingMs":spacing,"exact":35,"nearest":35,"undoRedoRestart":True}
-    passed("File-free native Autoclue fetched 70 distinct answers from an empty cache at the configured pace. All clues survived Apply, Undo, Redo and restart.")
+    evidence["autoclueEmptyCacheOnline"] = {"source":"controlled single-answer transport","entries":70,"requests":70,"maxConcurrent":peak,"elapsedMs":elapsed,"exact":35,"nearest":35,"undoRedoRestart":True}
+    passed("File-free native Autoclue fetched 70 distinct answers from an empty cache with ten concurrent requests. All clues survived Apply, Undo, Redo and restart.")
 
 
-def direct_one_one_one_update():
-    """Install the update over 1.1.1 without removing its saved project."""
-    step("Direct install of 1.2.0 over 1.1.1")
-    install(args.patch_base); install(ROOT/".build-tools/pdf-smoke.apk"); launch()
-    assert installed_version()=="1.1.1"
+def direct_update(baseline, version, receipt):
+    """Install the update over a published baseline without removing its saved project."""
+    step(f"Direct install of {CURRENT_VERSION} over {version}")
+    install(baseline); install(ROOT/".build-tools/pdf-smoke.apk"); launch()
+    assert installed_version()==version
     subprocess.run([sys.executable, str(ROOT/"tests/fixtures/autoclue-1.1.2/generate.py")], check=True)
     fixtures=ROOT/"build/autoclue-fixtures"
     source=json.loads((fixtures/"AutoclueCheck.crossword.json").read_text())
-    source.update(id="direct-hop-test",title="DirectHop")
+    marker={"1.2.0":"HopFrom120","1.2.1":"HopFrom121"}.get(version,"DirectHop")
+    source.update(id="direct-hop-test",title=marker)
     first_block = next(i for i, token in enumerate(source["cells"][:source["size"]]) if token in ("#", "."))
     first_across = "A:" + "".join(f"{i}," for i in range(first_block))
     authored = {
@@ -900,7 +925,7 @@ def direct_one_one_one_update():
         "source": "Constructor notebook",
     }
     source["clues"] = {first_across: authored}
-    document=fixtures/"DirectHop.crossword.json"
+    document=fixtures/(marker+".crossword.json")
     document.write_text(json.dumps(source))
     adb("push",str(document),"/sdcard/Download/"+document.name)
     adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file:///sdcard/Download/"+document.name)
@@ -909,17 +934,19 @@ def direct_one_one_one_update():
     if not any(n.get("content-desc","") == "Search answers and clues" for n in ui()): click("All clues")
     assert find("Clue for 1 Across",desc=True).get("text") == authored["text"]
     click("‹ Grid"); find("Menu")
-    before=export_project("DirectHop")
+    before=export_project(marker)
     baseline_clue = before["clues"][first_across]
-    assert {field: baseline_clue.get(field) for field in authored} == authored, "1.1.1 lost the authored clue or its source"
+    assert {field: baseline_clue.get(field) for field in authored} == authored, f"{version} lost the authored clue or its source"
     key("KEYCODE_HOME")
     install(args.current); launch()
-    assert installed_version()=="1.2.0"
-    open_saved("DirectHop"); after=export_project("DirectHop"); compare_authored("DirectHop",before,after)
+    assert installed_version()==CURRENT_VERSION
+    open_saved(marker); after=export_project(marker); compare_authored(marker,before,after)
+    assert after["clues"][first_across]==baseline_clue
     menu("Autoclue"); find_containing("Autoclue sends eligible answers"); click("Cancel")
-    evidence["directFromOneOneOne"]={"previousApkSha256":hashlib.sha256(args.patch_base.read_bytes()).hexdigest(),
+    evidence[receipt]={"previousApkSha256":hashlib.sha256(baseline.read_bytes()).hexdigest(),
+        "previousVersion":version,"currentVersion":installed_version(),
         "currentApkSha256":evidence["apkSha256"],"publishedBaseline":args.production,"authoredFieldsCompared":True,"savedClue":True}
-    passed("Direct 1.1.1 to 1.2.0 update preserved the completed puzzle and its authored clue")
+    passed(f"Direct {version} to {CURRENT_VERSION} update preserved the completed puzzle and its authored clue")
     # Only this independent test project exists. Release this disposable installation before the 1.0 history fixture is seeded.
     key("KEYCODE_HOME"); adb("uninstall",pkg)
 
@@ -944,7 +971,17 @@ def cold_clue_file():
     adb("shell","svc","wifi","disable"); adb("shell","svc","data","disable")
     try:
         menu("Autoclue"); find_containing("Autoclue sends eligible answers"); click("Find clues")
-        find_containing("69 unavailable",tries=90); find_containing("1 failed"); click("Done")
+        # The first wave attempts ten distinct answers. The five- and two-wide
+        # retries revisit those same answers. The other sixty were never sent.
+        find_containing("Autoclue finished", tries=90)
+        summary = find_containing("unavailable").get("text","")
+        assert summary == "0 exact · 0 nearest · 0 preserved · 60 unavailable · 10 failed", summary
+        click("Done")
+        offline = export_project("AutoclueCheck")
+        original = json.loads((fixtures/"AutoclueCheck.crossword.json").read_text())
+        assert offline["cells"] == ["." if c=="#" else c for c in original["cells"]] and not offline["clues"]
+        evidence["offlineAutoclue"] = {"summary":summary, "puzzleUnchanged":True}
+        passed("Offline Autoclue left all 70 entries unchanged after ten distinct failures")
     finally:
         if prior_wifi != "0": adb("shell","svc","wifi","enable")
         if prior_data != "0": adb("shell","svc","data","enable")
@@ -1034,8 +1071,14 @@ def qa_checks(seeded):
     adb("shell",f"run-as {pkg} sh -c 'cat > {path}.new'",data=b'{"partial":')
     launch()
     menu("Saved puzzles")
-    rows = [n.get("text","") for n in ui()]
+    # Find both copies together, including on compact screens below the new controls.
+    for _ in range(6):
+        nodes = ui()
+        rows = [n.get("text","") for n in nodes]
+        if sum(t.startswith("UpgradeMarker") for t in rows) >= 2: break
+        swipe_up(nodes)
     assert sum(t.startswith("UpgradeMarker") for t in rows) == 2, rows
+    assert sum(p["title"].startswith("UpgradeMarker") for p in saved_files().values()) == 2
     recovered = json.loads(adb("exec-out","run-as",pkg,"cat",path))
     assert recovered["cells"] == edited["cells"] and recovered["clues"] == edited["clues"]
     key("KEYCODE_BACK"); find("Menu")
@@ -1139,8 +1182,20 @@ def main():
     adb("shell","input","keyevent","KEYCODE_WAKEUP");adb("shell","wm","dismiss-keyguard")
     for name in ("window_animation_scale","transition_animation_scale","animator_duration_scale"):
         adb("shell","settings","put","global",name,"0")
+    if args.previous_1_2_0:
+        if "package:" + pkg in adb("shell", "pm", "list", "packages", pkg).decode().splitlines():
+            raise RuntimeError("Use a clean disposable emulator for the signed upgrade check")
+        APP["version"]="1.1"
+        direct_update(args.previous_1_2_0, "1.2.0", "directFromOneTwoZero")
+        APP["version"]="1.0"
+        if args.pair_only:
+            return
+    if args.previous_1_2_1:
+        APP["version"]="1.1"
+        direct_update(args.previous_1_2_1, "1.2.1", "directFromOneTwoOne")
+        APP["version"]="1.0"
     if args.production or args.phase == "direct":
-        APP["version"]="1.1"; direct_one_one_one_update(); APP["version"]="1.0"
+        APP["version"]="1.1"; direct_update(args.patch_base, "1.1.1", "directFromOneOneOne"); APP["version"]="1.0"
         if args.phase == "direct":
             return
     if not args.production and args.phase != "upgrades":
@@ -1215,12 +1270,12 @@ def main():
         prior[marker]=current_record
     open_saved("SecondMarker"); open_history(); find("★ PatchCheckpoint",prefix=True); click("Close")
     key("KEYCODE_HOME")
-    step("Install the 1.2.0 Autoclue update over the existing app: " + args.current.name)
+    step(f"Install the {CURRENT_VERSION} update over the existing app: " + args.current.name)
     install(args.current)
     APP["version"] = "1.1"
     launch()
     if args.intermediate:
-        assert installed_version() == "1.2.0"
+        assert installed_version() == CURRENT_VERSION
         for marker, previous in prior.items():
             open_saved(marker); now = export_project(marker)
             compare_authored(marker, previous, now)
@@ -1236,7 +1291,7 @@ def main():
     check_upgrade(seeded)
     if not args.production:
         step("1.1: navigation timing")
-        launch(); measure_navigation("1.2.0"); key("KEYCODE_HOME")
+        launch(); measure_navigation(CURRENT_VERSION); key("KEYCODE_HOME")
         install(ROOT/".build-tools/pdf-smoke.apk")
         step("Open published puzzles through the Android solving library")
         adb("shell","svc","wifi","enable"); adb("shell","svc","data","enable")
@@ -1254,9 +1309,28 @@ def main():
         install(ROOT/".build-tools/pdf-smoke.apk"); cold_clue_file()
         passed("Historical production signer and package accepted the install-over upgrade from the installed 1.1.2 with both projects, their locks, settings and ratings")
 
+def small_puzzle_smoke():
+    step(f"{CURRENT_VERSION}: small construction sizes and personal print entry point")
+    for size in (5,9,11):
+        menu("New small puzzle"); click(f"{size} × {size}"); find("Menu")
+        marker=f"MiniParity{size}"
+        menu("Rename / save"); replace_text(edit_field(),marker); click("Save"); find("Menu")
+        record=export_project(marker)
+        assert record["size"]==size and len(record["cells"])==size*size
+        assert record["publicationProfile"]=="general"
+        if size==5: assert record["pangramMode"]=="prefer"
+        key("KEYCODE_HOME"); adb("shell","am","force-stop",pkg); launch()
+        open_saved(marker)
+        restored=export_project(marker)
+        for field in ("id","size","cells","publicationProfile","pangramMode"):
+            assert restored.get(field)==record.get(field), (marker,field)
+        menu("Print puzzle / PDF"); find("Puzzle and clues"); find("Solution"); click("Cancel")
+        evidence.setdefault("smallConstruction",[]).append(size)
+    passed("All three small construction sizes opened, exported and survived restart with their print settings")
 
 try:
     main()
+    if args.phase=="all" and not args.pair_only: small_puzzle_smoke()
     evidence["passed"]=True
 except BaseException as failure:
     evidence["passed"]=False

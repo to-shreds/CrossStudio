@@ -64,6 +64,20 @@ def emulator_identity():
     return key, password, "emulator-test"
 
 
+def side_by_side_identity():
+    """A local key for the side-by-side QA package only; never the release identity, never committed."""
+    folder = CACHE / "side-by-side-identity"
+    folder.mkdir(exist_ok=True, mode=0o700)
+    key, password = folder / "qa.p12", folder / "qa.pass"
+    if not key.is_file():
+        password.write_text(secrets.token_urlsafe(32) + "\n")
+        password.chmod(0o600)
+        run(["keytool", "-genkeypair", "-noprompt", "-keystore", key, "-storetype", "PKCS12",
+             "-storepass:file", password, "-alias", "side-by-side", "-keyalg", "RSA",
+             "-keysize", "3072", "-validity", "3650", "-dname", "CN=Crossword Studio QA"])
+    return key, password, "side-by-side"
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--abis", default="arm64-v8a,x86_64")
@@ -71,10 +85,13 @@ def main():
     parser.add_argument("--app", default=None, help="Alternate native source root for the runtime smoke test")
     parser.add_argument("--emulator-test", action="store_true", help="Install under a separate test application ID")
     parser.add_argument("--unsigned", action="store_true", help="Compile an aligned, unsigned production APK")
+    parser.add_argument("--side-by-side", action="store_true",
+                        help="A QA copy for a phone: installs beside the regular app (own ID, labels and storage), not debuggable, local QA key")
     args = parser.parse_args()
-    if args.emulator_test and args.unsigned:
+    if sum((args.emulator_test, args.unsigned, args.side_by_side)) > 1:
         parser.error("Choose one build type")
-    identity = None if args.unsigned else emulator_identity() if args.emulator_test else release_identity()
+    identity = (None if args.unsigned else emulator_identity() if args.emulator_test
+                else side_by_side_identity() if args.side_by_side else release_identity())
     abis = args.abis.split(",")
     if not abis or any(x not in ("arm64-v8a", "x86_64", "armeabi-v7a", "x86") for x in abis):
         parser.error("Unsupported ABI")
@@ -91,9 +108,9 @@ def main():
     if minimum < 29:
         raise RuntimeError("This V8 runtime requires Android 10 / API 29 or newer")
     package = m.get("package")
-    if not args.emulator_test and package != RELEASE_PACKAGE:
+    if not (args.emulator_test or args.side_by_side) and package != RELEASE_PACKAGE:
         parser.error("Production output requires the original application ID")
-    suffix = "-emulator-test" if args.emulator_test else "-unsigned" if args.unsigned else ""
+    suffix = "-emulator-test" if args.emulator_test else "-side-by-side" if args.side_by_side else "-unsigned" if args.unsigned else ""
     output = Path(args.output).resolve() if args.output else ROOT / "dist" / ("Crossword-Studio-" + version + suffix + ".apk")
     output.parent.mkdir(parents=True, exist_ok=True)
     if BUILD.exists():
@@ -107,10 +124,23 @@ def main():
     resdir = app / "res"
     link = [bt / "aapt2", "link", "-o", BUILD / "resources.ap_", "-I", android,
             "--manifest", manifest, "--java", BUILD / "generated", "--auto-add-overlay"]
-    if args.emulator_test:
-        package += ".qa"
-        # Give only the isolated emulator build access to run-as for state assertions.
-        m.find("application").set(android_ns + "debuggable", "true")
+    if args.emulator_test or args.side_by_side:
+        package += ".qa" if args.emulator_test else ".qa.studio2"
+        application = m.find("application")
+        if args.emulator_test:
+            # Give only the isolated emulator build access to run-as for state assertions.
+            application.set(android_ns + "debuggable", "true")
+        else:
+            # Distinct launcher names beside the regular app's "Crossword Studio" and "Crossword Studio Classic".
+            application.set(android_ns + "label", "Studio 2.0 QA")
+            for activity in application.findall("activity"):
+                if activity.get(android_ns + "label") == "Crossword Studio Classic":
+                    activity.set(android_ns + "label", "Studio 2.0 QA Classic")
+        # Task affinities are global names: keep this copy's tasks apart from the regular app's.
+        for activity in application.findall("activity"):
+            affinity = activity.get(android_ns + "taskAffinity")
+            if affinity and affinity.startswith(RELEASE_PACKAGE + "."):
+                activity.set(android_ns + "taskAffinity", package + affinity[len(RELEASE_PACKAGE):])
         manifest = BUILD / "test-manifest.xml"
         ET.ElementTree(m).write(manifest, encoding="utf-8", xml_declaration=True)
         link[link.index("--manifest") + 1] = manifest
@@ -161,7 +191,9 @@ def main():
         verification = subprocess.check_output([*signer, "verify", "--print-certs", packaged], text=True)
         cert = next(line.split(": ", 1)[1] for line in verification.splitlines()
                     if line.startswith("Signer #1 certificate SHA-256 digest: "))
-        if not args.emulator_test and cert != RELEASE_CERT:
+        if args.side_by_side and cert == RELEASE_CERT:
+            raise RuntimeError("The side-by-side copy must not carry the release signature")
+        if not (args.emulator_test or args.side_by_side) and cert != RELEASE_CERT:
             raise RuntimeError("Signed APK certificate mismatch")
     run([bt / "zipalign", "-c", "-P", "16", "4", packaged])
     info = subprocess.check_output([bt / "aapt2", "dump", "badging", packaged], text=True).splitlines()[0]

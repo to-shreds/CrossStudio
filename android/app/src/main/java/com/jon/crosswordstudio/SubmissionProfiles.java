@@ -47,7 +47,8 @@ public final class SubmissionProfiles {
 
     public static Report preflight(SubmissionData data,Publisher publisher) {
         Report r=new Report();List<SubmissionData.Entry> entries=data.entries();r.words=entries.size();r.blocks=data.blocks();r.rebusCells=data.rebuses();
-        if(data.size!=15&&data.size!=21)r.errors.add("American newspaper profiles support 15 × 15 and 21 × 21 grids.");
+        if (!SubmissionData.constructionSize(data.size)) r.errors.add("Unsupported construction dimensions.");
+        else if (publisher!=Publisher.GENERAL && !SubmissionData.newspaperSize(data.size)) r.errors.add("This smaller grid is for general printing, not a supported newspaper submission size.");
         if(!data.complete())r.errors.add("Complete every white square with letters before submitting.");
         if(!data.connected())r.errors.add("All white squares must form one connected grid.");
         List<String> shortAnswers=new ArrayList<>(),missing=new ArrayList<>(),reviews=new ArrayList<>();
@@ -79,7 +80,7 @@ public final class SubmissionProfiles {
         if(publisher!=Publisher.GENERAL&&data.author.trim().isEmpty())r.errors.add("Add the constructor’s name.");
         if(publisher!=Publisher.GENERAL&&data.email.trim().isEmpty())r.errors.add("Add a contact email address.");
         if(!data.email.trim().isEmpty()&&(!data.email.contains("@")||data.email.contains(" ")))r.warnings.add("Check the contact email address.");
-        if(publisher==Publisher.WSJ) {
+        if(publisher==Publisher.WSJ && SubmissionData.newspaperSize(data.size)) {
             if(data.title.trim().isEmpty())r.errors.add("WSJ submissions need a title for either size.");
             if(data.address.trim().isEmpty())r.errors.add("WSJ asks for your mailing address.");
             if(data.phone.trim().isEmpty())r.errors.add("WSJ asks for your telephone number.");
@@ -90,7 +91,7 @@ public final class SubmissionProfiles {
             if(r.rebusCells>0)r.warnings.add("WSJ uses rebuses very sparingly. Use PUZ to preserve them; the tab-delimited grid text does not encode rebuses.");
             r.information.add("Accepted regular-crossword formats: Across Lite PUZ or answer-grid text with tab-delimited clues. PDF output is a review copy.");
             r.information.add("Include your name, mailing address, email, and phone in the accompanying message.");
-        } else if(publisher==Publisher.LAT) {
+        } else if(publisher==Publisher.LAT && SubmissionData.newspaperSize(data.size)) {
             if(r.rebusCells>0&&!PublisherRules.rebusAllowed(publisher))r.errors.add("LAT’s linked guidelines require one letter per square. This rebus grid is incompatible with that profile.");
             int max=PublisherRules.words(publisher,data.size,data.themeless).usual;
             if(PublisherRules.fit(publisher,data.size,data.themeless,r.words)!=PublisherRules.Fit.FITS)r.errors.add("LAT’s "+(data.size==21?"21 × 21":data.themeless?"themeless 15 × 15":"themed 15 × 15")+" maximum is "+max+" words.");
@@ -112,7 +113,7 @@ public final class SubmissionProfiles {
             r.information.add("Send PUZ. LAT expressly asks constructors not to send PDFs or Word documents.");
             r.information.add("Send one puzzle per email and keep no more than three unanswered submissions with the editor. Original, unpublished work is required.");
             r.information.add("For a Sunday theme query, include the title, theme answers, and theme clues. Do not send an uninvited revision of a rejected puzzle.");
-        } else if(publisher==Publisher.NYT) {
+        } else if(publisher==Publisher.NYT && SubmissionData.newspaperSize(data.size)) {
             NytSubmission.check(data,r,entries);
         }
         if(r.rebusCells>0)r.information.add("PUZ stores full rebus values and circles. PDF uses a labeled rebus legend when the cell text cannot fit clearly.");
