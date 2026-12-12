@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Download pinned public build dependencies into the ignored local cache."""
 from pathlib import Path
-import concurrent.futures, hashlib, json, os, shutil, stat, urllib.request, zipfile
+import concurrent.futures, hashlib, json, os, shutil, stat, time, urllib.error, urllib.request, zipfile
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".build-tools"
 CACHE.mkdir(exist_ok=True)
@@ -17,17 +17,32 @@ ARTIFACTS = {
     "javet-v8-linux-x86_64-6.0.4.jar": ("https://repo.maven.apache.org/maven2/com/caoccao/javet/javet-v8-linux-x86_64/6.0.4/javet-v8-linux-x86_64-6.0.4.jar", None),
     "javet-6.0.4-sources.jar": ("https://repo.maven.apache.org/maven2/com/caoccao/javet/javet/6.0.4/javet-6.0.4-sources.jar", None),
 }
+def opened(url, timeout):
+    """urlopen, tried again after a pause when the server is busy (HTTP 429 or 5xx) or the connection fails."""
+    for wait in (5, 20, 60, None):
+        try:
+            return urllib.request.urlopen(url, timeout=timeout)
+        except urllib.error.HTTPError as error:
+            if wait is None or not (error.code == 429 or error.code >= 500):
+                raise
+            asked = (error.headers.get("Retry-After") or "").strip()
+            wait = min(max(wait, int(asked)), 120) if asked.isdigit() else wait
+        except (urllib.error.URLError, TimeoutError):
+            if wait is None:
+                raise
+        print("Retrying " + url.rsplit("/", 1)[-1] + " in " + str(wait) + " s", flush=True)
+        time.sleep(wait)
 def fetch(item):
     name, (url, expected) = item
     dest = CACHE / name
     pinned = LOCK.get(name, {})
     expected = pinned.get("sha1", expected)
     if expected is None:
-        expected = urllib.request.urlopen(url + ".sha1", timeout=60).read().decode().strip().split()[0]
+        expected = opened(url + ".sha1", 60).read().decode().strip().split()[0]
     if not dest.exists() or hashlib.sha1(dest.read_bytes()).hexdigest() != expected:
         print("Downloading " + name, flush=True)
         temp = dest.with_suffix(dest.suffix + ".part")
-        with urllib.request.urlopen(url, timeout=120) as response, open(temp, "wb") as out:
+        with opened(url, 120) as response, open(temp, "wb") as out:
             shutil.copyfileobj(response, out)
         if hashlib.sha1(temp.read_bytes()).hexdigest() != expected:
             raise RuntimeError("Checksum mismatch: " + name)
