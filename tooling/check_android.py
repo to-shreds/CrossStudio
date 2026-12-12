@@ -25,8 +25,9 @@ parser.add_argument("--previous-1-1-1", type=Path, help="Published signed v1.1.1
 parser.add_argument("--previous-1-1-2", type=Path, help="Optional 1.1.2 migration fixture. Defaults to a build from its pinned development revision.")
 parser.add_argument("--previous-1-2-0", type=Path, help="Published signed 1.2.0 APK to test directly before the full chain")
 parser.add_argument("--previous-1-2-1", type=Path, help="Signed 1.2.1 APK delivered privately: tested directly on Android 11 and into the 2.0 interface on Android 15")
+parser.add_argument("--previous-studio", type=Path, help="Signed earlier 2.0 build for the standalone Android 15 check")
 parser.add_argument("--pair-only", action="store_true", help="Compare exported authored data for one signed 1.2.x update on Android 11")
-parser.add_argument("--signed-shell-only", action="store_true", help="Check one signed 1.2.x update in the Android 15 shell")
+parser.add_argument("--signed-shell-only", action="store_true", help="Check one signed update in the Android 15 shell")
 parser.add_argument("--shell-only", action="store_true", help="Retry only the Android 15 part (the 2.0 interface and the 1.2.1 update) "
                     "with the 1.x data an earlier full run saved in build/device-checks/legacy-1x.tar. A release candidate runs the full check.")
 args = parser.parse_args()
@@ -38,10 +39,12 @@ if args.previous_1_2_0 and not args.signed:
     parser.error("--previous-1-2-0 requires --signed")
 if args.previous_1_2_1 and not args.signed:
     parser.error("--previous-1-2-1 requires --signed")
+if args.previous_studio and not args.signed_shell_only:
+    parser.error("--previous-studio requires --signed-shell-only")
 if args.pair_only or args.signed_shell_only:
     if not args.signed or args.running or args.shell_only or (args.pair_only and args.signed_shell_only) or \
-            bool(args.previous_1_2_0) == bool(args.previous_1_2_1) or any((args.previous, args.previous_1_1, args.previous_1_1_1, args.previous_1_1_2)):
-        parser.error("Select one standalone check, a signed candidate and exactly one 1.2.x baseline on a disposable emulator")
+            sum(map(bool, (args.previous_1_2_0, args.previous_1_2_1, args.previous_studio))) != 1 or any((args.previous, args.previous_1_1, args.previous_1_1_1, args.previous_1_1_2)):
+        parser.error("Select one standalone check, a signed candidate and exactly one baseline on a disposable emulator")
 
 
 def run(*argv):
@@ -119,7 +122,7 @@ elif args.shell_only:
     run("bash","build.sh","--emulator-test","--abis","x86_64","--output",smoke_args[1])
 else:
     smoke_args = upgrade_arguments()
-update_from = (args.previous_1_2_0 or args.previous_1_2_1) if args.signed_shell_only else (None if args.pair_only else update_baseline())
+update_from = (args.previous_1_2_0 or args.previous_1_2_1 or args.previous_studio) if args.signed_shell_only else (None if args.pair_only else update_baseline())
 if not (args.shell_only or args.signed_shell_only):
     # Both native gates use the DocumentsUI picker instrumentation for the local clue file.
     run(sys.executable,"tooling/pdf-smoke/build.py")

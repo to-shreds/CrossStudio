@@ -94,7 +94,7 @@ export async function fillOffline(page, until, step) {
   await checkSaved(page, until);
   step('offline Fill missing', { validated: valid.entries, revision: valid.revision, elapsedToSaveMs: Date.now() - started,
     cellsCompared: solution.length, locks: 2, authoredClues: 1, suggested: 1 });
-  await page.evaluate(`click('button','Alternatives')`);
+  await page.evaluate(`click('.cw-strip--entry button','Words')`);
   await until(() => page.evaluate(`!!dialog('Word alternatives')`), 'checked word list');
   const words = await page.evaluate(`[...document.querySelectorAll('.cw-candidate')].map(el => [el.querySelector('strong').textContent,el.querySelector('span').textContent])`);
   assert.equal(words.length, 40);

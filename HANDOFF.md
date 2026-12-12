@@ -1,8 +1,14 @@
 # Crossword Studio handoff
 
-## Current candidate · December 12, 2026
+## Classic workspace candidate · December 12, 2026
 
-Use **2.0.0 (14)** from [package 48934427465](https://github.com/to-shreds/CrossStudio/actions/runs/48934427465) at `c04b359c55ad5b4c41f6aff589cdec81706f69f1`. SHA-256 `29c082e38f2aef0effbf2f5505c3ea9ee5319bba2768a035c1d153c1645e4d50`. The owner has the exact file and checksums in private ProjectStatus at `projects/crossword-studio/artifacts/2.0.0-candidate/`. Original key and package, both ABIs, Android 10+. Keep this file for promotion. The older side-by-side APK has the Worker failure and signed code 13 predates the Words fix. No stable release was published.
+Build 15 of 2.0.0 pins [CrossWeb 790679a](https://github.com/to-shreds/CrossWeb/commit/790679a6b651a82f4e526e83a3b769861574f59b). The classic puzzle fits the viewport, Clues and Puzzle occupy the same top-right position, and six accordion groups organize the tools. Only the HTML, app script and CSS changed in the pin. The Android ID, engine, worker code, database and data files are unchanged.
+
+Local pin rebuild, Java suites including 282 shell checks, unsigned build and APK input checks passed. The local web tests cover 22 layout cases, the accordion, retaining a selected square and clue draft, Android Back and the Words list. Run the Android 15 QA workflow with the existing run 48917730505 fixture. Package the reviewed main commit with package.yml. After independent verification, signed-updates.yml can also check the previous build with from_build_14 while its original package is retained. This is a candidate, with stable release a separate decision.
+
+## Previous candidate · December 12, 2026
+
+Previous **2.0.0 (14)** from [package 48934427465](https://github.com/to-shreds/CrossStudio/actions/runs/48934427465) at `c04b359c55ad5b4c41f6aff589cdec81706f69f1`. SHA-256 `29c082e38f2aef0effbf2f5505c3ea9ee5319bba2768a035c1d153c1645e4d50`. The owner has the exact file and checksums in private ProjectStatus at `projects/crossword-studio/artifacts/2.0.0-candidate/`. Original key and package, both ABIs, Android 10+. Keep this file for promotion. The older side-by-side APK has the Worker failure and signed code 13 predates the Words fix. No stable release was published.
 
 - [#29](https://github.com/to-shreds/CrossStudio/pull/29) preserved both commits from `88003cd` and restricted the process-wide Worker handler to the offline asset route without retaining an Activity. [#30](https://github.com/to-shreds/CrossStudio/pull/30) pinned [CrossWeb e659211](https://github.com/to-shreds/CrossWeb/commit/e6592114e751377ac86f38e29ff6d6e38dccc222). [#31](https://github.com/to-shreds/CrossStudio/pull/31) changes tests and documentation only. Its results below supersede the earlier pending steps.
 - **Production package.** All four direct installs of that SHA passed over original 1.2.0 and 1.2.1. [Android 11 jobs](https://github.com/to-shreds/CrossStudio/actions/runs/48934608989) compared completed puzzles and authored clues in Classic. The two Android 15 jobs in that run failed in the old-version setup. [Corrected Android 15 checks](https://github.com/to-shreds/CrossStudio/actions/runs/48935470020) on `efef418` verified migration, reopening the named project with a typed W after a cold start, and opening Classic.

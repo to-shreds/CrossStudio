@@ -345,6 +345,56 @@ def navigation(version):
     return metrics
 
 
+def installed_code():
+    return int(re.search(r"versionCode=(\d+)", adb("shell", "dumpsys", "package", PKG)).group(1))
+
+
+def studio_upgrade(previous, apk):
+    """An install-over from the last signed Studio. Both builds display 2.0.0."""
+    old = installed_code()
+    # Leave room to tap the previous build's on-screen keyboard without scrolling.
+    adb("shell", "wm", "size", "800x1660")
+    adb("shell", "wm", "density", "160")
+    adb("shell", "am", "start", "-W", "-n", activity("StudioActivity"))
+    def press(label):
+        def bounds():
+            return next((n.get("bounds") for n in ui_nodes() if label in
+                         (n.get("content-desc"), n.get("text")) and n.get("bounds")), None)
+        rect = until(bounds, label, 90)
+        x, y, right, bottom = map(int, re.findall(r"\d+", rect))
+        adb("shell", "input", "tap", (x + right) // 2, (y + bottom) // 2)
+
+    press("Enter W")
+    pattern = r"row \d+, column \d+, W,.*entered"
+    entered = find_text(pattern, "entered W in the earlier 2.0 build")
+    same_cell = re.escape(entered.split("W,")[0]) + r"W,.*entered"
+    screen("studio-before")
+    adb("shell", "am", "force-stop", PKG)
+    adb("shell", "wm", "size", "reset")
+    adb("shell", "wm", "density", "reset")
+    install("-r", "-g", apk)
+    new = installed_code()
+    if new <= old or installed_version() != "2.0.0":
+        raise RuntimeError("The signed Studio update did not advance the version code")
+    adb("shell", "am", "start", "-W", "-n", activity("StudioActivity"))
+    find_text(same_cell, "the letter saved by the previous 2.0 build", 90)
+    screen("studio-updated")
+    press("Clues")
+    find_text(r"^Puzzle$", "the return button in All Clues")
+    screen("studio-clues")
+    press("Puzzle")
+    find_text(same_cell, "the same letter after returning from Clues")
+    adb("shell", "am", "force-stop", PKG)
+    adb("shell", "am", "start", "-W", "-n", activity("StudioActivity"))
+    find_text(same_cell, "the same letter after cold start", 90)
+    receipt = {"package": PKG, "previousCode": old, "currentCode": new, "webview": webview(),
+               "previousApkSha256": hashlib.sha256(Path(previous).read_bytes()).hexdigest(),
+               "currentApkSha256": hashlib.sha256(Path(apk).read_bytes()).hexdigest(),
+               "entered": entered, "cluesRoundTrip": True, "reopened": True, "passed": True}
+    (OUT / "studio-update.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    print("STUDIO_UPDATE_VERIFIED " + json.dumps(receipt), flush=True)
+
+
 def upgrade(previous, apk, package):
     global PKG
     PKG = package
@@ -356,6 +406,8 @@ def upgrade(previous, apk, package):
     calm()
     install("-g", previous)
     before = installed_version()
+    if before == "2.0.0":
+        return studio_upgrade(previous, apk)
     adb("shell", "am", "start", "-W", "-n", activity("MainActivity"))
     marker = "UpdateProbe" + str(int(time.time()) % 100000)
     # The small-puzzle chooser first shipped in 1.2.1. On 1.2.0 use
@@ -416,7 +468,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=["legacy", "shell", "upgrade"])
     parser.add_argument("--apk", type=Path, help="The 2.0 APK to install (shell and upgrade modes)")
-    parser.add_argument("--previous", type=Path, help="The 1.x APK to install first (upgrade mode)")
+    parser.add_argument("--previous", type=Path, help="The earlier APK to install first (upgrade mode)")
     parser.add_argument("--package", default=PKG, choices=[PKG, RELEASE], help="The package both APKs use (upgrade mode)")
     args = parser.parse_args()
     if args.mode == "legacy":
