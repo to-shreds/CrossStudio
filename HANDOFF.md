@@ -1,16 +1,22 @@
 # Crossword Studio handoff
 
+## Current private candidate · 2.0.0 (15) · December 12, 2026
+
+[All five signed upgrade jobs](https://github.com/to-shreds/CrossStudio/actions/runs/48987224996) passed on the exact package below. Build 14 → 15 on Android 15 retained a letter through a Clues round trip and cold restart. The 1.2.0 and 1.2.1 cases on Android 11 compared authored fields and saved clues in Classic. Both Android 15 migrations retained the entered letter, reopened the project and still opened Classic. See the private ProjectStatus folder `projects/crossword-studio/artifacts/2.0.0-build15` for the original APK and evidence.
+
+The Android 15 navigation measurements missed both frame targets. In each 24-key run, `gfxinfo` for the signed build 15 reported 23 frames, p95 32 ms and one 117 ms frame at p99. Targets are 16 and 33 ms. These samples cannot measure end-to-end typing latency. Profile both the WebView renderer and app, and finish outstanding device, performance and historical acceptance before seeking stable release approval. Preserve the verified candidate. An app change requires a higher version code and new verification.
+
 ## Signed build 15 verification · December 12, 2026
 
 [Main package 48987074474](https://github.com/to-shreds/CrossStudio/actions/runs/48987074474) signed `767d40ed8d8bb0a1e07cfe6167a532e073b3ddd7` with the original certificate. The 56,116,685-byte APK has SHA-256 `5669b1005109fd8ba11daa308c59cef0c022d05e35b6c7a9acf5af012e8171df`. A fresh private ProjectStatus checkout at `d744b901e02084abaa6846a2aa9045f456661745` reproduced those bytes and verification report. All 70 entries from the local unsigned build matched. The v2 and v3 signatures and 16 KiB alignment passed. [The direct update from 14](https://github.com/to-shreds/CrossStudio/actions/runs/48987224996/job/150673403110) kept an entered letter through the Clues switch and a cold start.
 
-The [first API 35 QA run](https://github.com/to-shreds/CrossStudio/actions/runs/48986859633) passed the offline shell and device checks, including 30 visible keys at 360×568, selection after Back, 70 checked answers, 40 word choices and an unchanged 1.x archive. The subsequent 1.2.1 QA update hit a failed UI Automator dump after the density change. The screenshot shows the imported project, letter and import notice. The test can now repeat a failed read once after two seconds. Persistent failure still fails the check. This change affects no app or signing input.
+The [first API 35 QA run](https://github.com/to-shreds/CrossStudio/actions/runs/48986859633) passed the offline shell and device checks, including 30 visible keys at 360×568, selection after Back, 70 checked answers, 40 word choices and an unchanged 1.x archive. The subsequent 1.2.1 QA update hit a failed UI Automator dump after the density change. The screenshot shows the imported project, letter and import notice. The test can now repeat a failed read once after two seconds. Persistent failure still fails the check. This change affects no app or signing input. The [single focused retry](https://github.com/to-shreds/CrossStudio/actions/runs/48987567944) passed all 17 shell steps, the 1.x file checks and the 1.2.1 QA upgrade. No second snapshot read was needed on that run.
 
 ## Classic workspace candidate · December 12, 2026
 
 Build 15 of 2.0.0 pins [CrossWeb 790679a](https://github.com/to-shreds/CrossWeb/commit/790679a6b651a82f4e526e83a3b769861574f59b). The classic puzzle fits the viewport, Clues and Puzzle occupy the same top-right position, and six accordion groups organize the tools. Only the HTML, app script and CSS changed in the pin. The Android ID, engine, worker code, database and data files are unchanged.
 
-Local pin rebuild, Java suites including 282 shell checks, unsigned build and APK input checks passed. The local web tests cover 22 layout cases, the accordion, retaining a selected square and clue draft, Android Back and the Words list. Run the Android 15 QA workflow with the existing run 48917730505 fixture. Package the reviewed main commit with package.yml. After independent verification, signed-updates.yml can also check the previous build with from_build_14 while its original package is retained. This is a candidate, with stable release a separate decision.
+Local pin rebuild, Java suites including 282 shell checks, unsigned build and APK input checks passed. The local web tests cover 22 layout cases, the accordion, retaining a selected square and clue draft, Android Back and the Words list. The focused Android 15 workflow used the existing run 48917730505 fixture. The main-only package.yml job signed the reviewed source. The signed-updates.yml run used from_build_14 while its original package was still available.
 
 ## Previous candidate · December 12, 2026
 
