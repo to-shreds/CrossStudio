@@ -52,8 +52,42 @@ function ginsberg(answers) {
   return Buffer.from(bytes);
 }
 
-/** One page connection: Runtime.evaluate with a small DOM helper, plus console errors and CSP reports. */
+const focus = () => adb('shell', 'dumpsys', 'window').split('\n').filter(line => /mCurrentFocus/.test(line)).join(' ').trim();
+/** Answers "System UI isn't responding" with Wait, as calm() in check_shell_android.py does; a dialog naming this app is a fault. */
+async function answerSystemDialog() {
+  const now = focus();
+  if (!/Not Responding/.test(now)) return;
+  if (now.includes(PKG)) throw Error('The app stopped responding: ' + now);
+  console.log('SYSTEM_DIALOG ' + now.slice(0, 300));
+  try { const wait = findNode(/^Wait$/i); if (wait) tapNode(wait); } catch (error) { console.log('SYSTEM_DIALOG_NOT_ANSWERED ' + error.message.slice(0, 200)); }
+  await delay(3000);
+}
+/** What held the focus and the processor when the page did not answer (QA run 48917730505). */
+function diagnose() {
+  try { console.log('FOCUS ' + focus()); console.log(adb('shell', 'cat', '/proc/loadavg')); console.log(adb('shell', 'top', '-b', '-n', '1', '-m', '15')); }
+  catch (error) { console.log('No diagnostics: ' + error.message); }
+}
+
+/**
+ * The page connection. A WebView whose renderer is starved (a freshly booted emulator, System UI not
+ * responding) can accept the DevTools socket and leave Runtime.enable unanswered; the connection is then
+ * made again, up to five times, after answering any system dialog.
+ */
 async function connect() {
+  await answerSystemDialog();
+  for (let attempt = 1; ; attempt++) {
+    try { return await connectOnce(); }
+    catch (error) {
+      if (attempt === 5 || !/Runtime\.enable timed out/.test(error.message)) { diagnose(); throw error; }
+      console.log('PAGE_RECONNECT ' + attempt + ' ' + error.message);
+      diagnose();
+      await answerSystemDialog();
+    }
+  }
+}
+
+/** One page connection: Runtime.evaluate with a small DOM helper, plus console errors and CSP reports. */
+async function connectOnce() {
   const pid = await until(() => { try { return adb('shell', 'pidof', PKG).split(' ')[0]; } catch { return ''; } }, 'the app process');
   const port = adb('forward', 'tcp:0', 'localabstract:webview_devtools_remote_' + pid);
   const tab = await until(async () => {
@@ -70,18 +104,19 @@ async function connect() {
     if (message.method === 'Log.entryAdded' && /Content Security Policy|Refused to/i.test(message.params.entry.text)) problems.push('csp: ' + message.params.entry.text);
     if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') problems.push('console: ' + message.params.args.map(a => a.value ?? a.description).join(' '));
   };
-  const send = (method, params = {}) => new Promise((resolve, reject) => {
-    const id = ++serial, timer = setTimeout(() => reject(Error(method + ' timed out')), 120000);
+  const send = (method, params = {}, timeout = 120000) => new Promise((resolve, reject) => {
+    const id = ++serial, timer = setTimeout(() => reject(Error(method + ' timed out')), timeout);
     pending.set(id, value => { clearTimeout(timer); value.error ? reject(Error(JSON.stringify(value.error))) : resolve(value.result); });
     socket.send(JSON.stringify({ id, method, params }));
   });
-  await send('Runtime.enable'); await send('Log.enable');
+  const close = () => { socket.close(); try { adb('forward', '--remove', 'tcp:' + port); } catch { /* gone */ } };
+  try { await send('Runtime.enable', {}, 45000); await send('Log.enable'); } catch (error) { close(); throw error; }
   const evaluate = async expression => {
     const result = await send('Runtime.evaluate', { expression: '(async()=>{' + HELPERS + 'return (' + expression + ');})()', awaitPromise: true, returnByValue: true });
     if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
     return result.result.value;
   };
-  return { evaluate, problems, close: () => { socket.close(); try { adb('forward', '--remove', 'tcp:' + port); } catch { /* gone */ } } };
+  return { evaluate, problems, close };
 }
 
 // Accessible names the way the browser tests address controls (aria-label, labelledby, label, legend, text).

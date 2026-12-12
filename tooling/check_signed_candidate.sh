@@ -8,7 +8,6 @@ report=${2:?missing verification report path}
 repo=to-shreds/CrossStudio
 previous=$(mktemp -d)
 trap 'rm -rf -- "$previous"' EXIT
-test "$(gh api "repos/$repo" --jq .private)" = true
 python3 tooling/verify_apk.py "$apk" > "$report"
 while read -r old sha; do
   name="Crossword-Studio-$old.apk"

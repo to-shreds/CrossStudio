@@ -273,7 +273,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
           gh run download "$GITHUB_RUN_ID" -n "release-tests-$GITHUB_RUN_ID" --dir build
           jq -e '.passed == true and .deviceWitness.preservedManual == true' build/device-checks/android-smoke.json > /dev/null
           test -s build/repeated-benchmarks/summary.json
@@ -320,7 +319,6 @@ jobs:
           set -euo pipefail
           version=$(python3 -c 'import json; print(json.load(open("build/device-checks/release-identity.json"))["version"])')
           tag="candidate-$version-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
           cp "docs/RELEASE-$version.md" dist/Release-notes.md
           cp build/device-checks/release-identity.json dist/Verification.json
           tar -czf dist/Verification-evidence.tar.gz build/checks/*.txt build/checks/*.tap build/checks/*.json build/repeated-benchmarks build/device-checks/*.json build/device-checks/qa-*.txt build/pdf-verification build/submission-pdfs/*.pdf

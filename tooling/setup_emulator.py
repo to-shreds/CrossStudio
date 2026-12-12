@@ -56,7 +56,7 @@ def download(item):
     print("Ready " + target, flush=True)
 
 
-def avd(name, api, sysdir, ram, disk="2G"):
+def avd(name, api, sysdir, ram, disk="2G", cores="2"):
     avdhome = CACHE / "avds"
     avdhome.mkdir(exist_ok=True)
     avd = avdhome / (name + ".avd")
@@ -65,7 +65,7 @@ def avd(name, api, sysdir, ram, disk="2G"):
     config = {
         "AvdId": name, "avd.ini.displayname": "Crossword Studio Test " + str(api),
         "avd.ini.encoding": "UTF-8", "abi.type": "x86_64", "hw.cpu.arch": "x86_64",
-        "hw.cpu.ncore": "2", "hw.ramSize": ram, "hw.lcd.width": "720",
+        "hw.cpu.ncore": cores, "hw.ramSize": ram, "hw.lcd.width": "720",
         "hw.lcd.height": "1280", "hw.lcd.density": "320", "hw.keyboard": "yes",
         "hw.gpu.enabled": "yes", "hw.gpu.mode": "swiftshader", "hw.mainKeys": "no",
         "hw.initialOrientation": "Portrait", "image.sysdir.1": str(CACHE / sysdir / "x86_64"),
@@ -73,8 +73,8 @@ def avd(name, api, sysdir, ram, disk="2G"):
         "PlayStore.enabled": "false", "disk.dataPartition.size": disk, "showDeviceFrame": "no",
         "fastboot.forceColdBoot": "yes",
     }
-    if not (avd / "config.ini").exists():
-        (avd / "config.ini").write_text("\n".join(k + "=" + v for k, v in config.items()) + "\n")
+    # Written each time, so a changed setting reaches a device set up earlier.
+    (avd / "config.ini").write_text("\n".join(k + "=" + v for k, v in config.items()) + "\n")
 
 
 def main():
@@ -87,7 +87,8 @@ def main():
         list(pool.map(download, items))
     avd("Crossword", 30, "system-image", "2048")
     if args.api == 35:
-        avd("Crossword35", 35, "system-image-35", "3072", "4G")
+        # Four cores: with two, System UI stopped responding just after boot (QA run 48917730505).
+        avd("Crossword35", 35, "system-image-35", "3072", "4G", "4")
     sdk = CACHE / "sdk"
     sdk.mkdir(exist_ok=True)
     (CACHE / "android-user").mkdir(exist_ok=True)

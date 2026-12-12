@@ -96,6 +96,47 @@ def resumed():
     return " ".join(line for line in adb("shell", "dumpsys", "activity", "activities").splitlines() if "ResumedActivity" in line)
 
 
+def focused():
+    """The window that has input focus, as the window manager reports it."""
+    return " ".join(line.strip() for line in adb("shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in line)
+
+
+def calm(seconds=300):
+    """
+    Waits out the busy period after boot and answers a system "isn't responding" dialog. A freshly booted
+    Android 15 emulator with software rendering showed "System UI isn't responding" over the app under
+    test (QA run 48917730505, 03:10), and the page under test never answered. Wait keeps System UI
+    running. A dialog that names this app is a real fault, so the check stops there instead. The load
+    average must first fall below the core count (at most four minutes, then the check goes on), and
+    the focus must then stay clear of such dialogs for 15 seconds.
+    """
+    cores, deadline = max(1, int(adb("shell", "nproc") or "1")), time.monotonic() + 240
+    while time.monotonic() < deadline:
+        load = float(adb("shell", "cat", "/proc/loadavg").split()[0])
+        if load < cores:
+            break
+        time.sleep(10)
+    print("DEVICE_LOAD " + adb("shell", "cat", "/proc/loadavg") + " cores " + str(cores), flush=True)
+    clear, deadline = 0, time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        focus = focused()
+        if "Not Responding" in focus:
+            if PKG in focus:
+                raise RuntimeError("The app stopped responding: " + focus)
+            clear = 0
+            print("SYSTEM_DIALOG " + focus[:300], flush=True)
+            try:
+                tap("Wait")
+            except (RuntimeError, ET.ParseError, subprocess.TimeoutExpired) as failed:
+                print("SYSTEM_DIALOG_NOT_ANSWERED " + str(failed).splitlines()[0][:200], flush=True)
+        else:
+            clear += 1
+            if clear >= 5:
+                return
+        time.sleep(3)
+    raise TimeoutError("A system dialog kept returning: " + focused())
+
+
 def until(check, what, seconds=60):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
@@ -211,12 +252,14 @@ def shell(apk):
     checkpoints = sum(1 for n in names if CHECKPOINT.match(n) and CHECKPOINT.match(n).group(1) in projects)
     version = webview()
     package_manager()
+    calm()
     install("-r", "-g", apk)
     adb("shell", "am", "force-stop", PKG)
     restore(archive, names)
     before = legacy_listing()
     env = dict(os.environ, CROSSWORD_ADB=ADB, SHELL_SERIAL=SERIAL, SHELL_OUT=str(OUT),
                SHELL_EXPECT=json.dumps({"projects": projects, "checkpoints": checkpoints}))
+    calm()
     subprocess.run(["node", "tooling/verify_shell_android.mjs"], cwd=ROOT, env=env, check=True, timeout=1800)
     if legacy_listing() != before:
         raise RuntimeError("2.0 changed a 1.x file")
@@ -239,7 +282,13 @@ def texts():
 
 def find_text(pattern, what, seconds=60):
     """The first text on screen (a native control or a node of the WebView) that matches."""
-    return until(lambda: next((t for t in texts() if re.search(pattern, t, re.I)), None), what, seconds)
+    def look():
+        seen = texts()
+        if any(re.search(r"isn.t responding", t, re.I) for t in seen):
+            calm()
+            return None
+        return next((t for t in seen if re.search(pattern, t, re.I)), None)
+    return until(look, what, seconds)
 
 
 def scroll_menu():
@@ -282,6 +331,7 @@ def upgrade(previous, apk, package):
             raise RuntimeError("Use a clean disposable emulator for the signed update check")
         adb("uninstall", PKG)
     package_manager()
+    calm()
     install("-g", previous)
     before = installed_version()
     adb("shell", "am", "start", "-W", "-n", activity("MainActivity"))
