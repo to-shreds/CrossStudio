@@ -1,5 +1,11 @@
 # Crossword Studio handoff
 
+## Signed build 15 verification · December 12, 2026
+
+[Main package 48987074474](https://github.com/to-shreds/CrossStudio/actions/runs/48987074474) signed `767d40ed8d8bb0a1e07cfe6167a532e073b3ddd7` with the original certificate. The 56,116,685-byte APK has SHA-256 `5669b1005109fd8ba11daa308c59cef0c022d05e35b6c7a9acf5af012e8171df`. A fresh private ProjectStatus checkout at `d744b901e02084abaa6846a2aa9045f456661745` reproduced those bytes and verification report. All 70 entries from the local unsigned build matched. The v2 and v3 signatures and 16 KiB alignment passed. [The direct update from 14](https://github.com/to-shreds/CrossStudio/actions/runs/48987224996/job/150673403110) kept an entered letter through the Clues switch and a cold start.
+
+The [first API 35 QA run](https://github.com/to-shreds/CrossStudio/actions/runs/48986859633) passed the offline shell and device checks, including 30 visible keys at 360×568, selection after Back, 70 checked answers, 40 word choices and an unchanged 1.x archive. The subsequent 1.2.1 QA update hit a failed UI Automator dump after the density change. The screenshot shows the imported project, letter and import notice. The test can now repeat a failed read once after two seconds. Persistent failure still fails the check. This change affects no app or signing input.
+
 ## Classic workspace candidate · December 12, 2026
 
 Build 15 of 2.0.0 pins [CrossWeb 790679a](https://github.com/to-shreds/CrossWeb/commit/790679a6b651a82f4e526e83a3b769861574f59b). The classic puzzle fits the viewport, Clues and Puzzle occupy the same top-right position, and six accordion groups organize the tools. Only the HTML, app script and CSS changed in the pin. The Android ID, engine, worker code, database and data files are unchanged.

@@ -152,8 +152,22 @@ def screen(name):
 
 
 def ui_nodes():
-    adb("shell", "uiautomator", "dump", "/sdcard/shell-ui.xml")
-    return list(ET.fromstring(adb("shell", "cat", "/sdcard/shell-ui.xml")).iter("node"))
+    # After a density change, Android can return no root while the WebView
+    # is attaching. Repeat only the read, never an install, key, or assertion.
+    path = "/sdcard/shell-ui.xml"
+
+    def snapshot():
+        message = adb("shell", "uiautomator", "dump", path)
+        if "ERROR:" in message:
+            raise RuntimeError(message)
+        return list(ET.fromstring(adb("shell", "cat", path)).iter("node"))
+
+    try:
+        return snapshot()
+    except (RuntimeError, ET.ParseError) as failed:
+        print("UI_SNAPSHOT_RETRY", str(failed)[:180], flush=True)
+        time.sleep(2)
+        return snapshot()
 
 
 def tap(text):
